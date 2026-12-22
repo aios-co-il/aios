@@ -11,6 +11,7 @@ import { runDirectBatch } from "./direct/run-batch.ts";
 import { runMakeTables, tenantMakeAccount } from "./make/tenant-make.ts";
 import { type CronRequest, readCronRequest } from "./request.ts";
 import { corsHeaders, jsonResponse, runResponse } from "./response.ts";
+import { alertMassSyncFailure } from "./mass-failure.ts";
 import { alertStoppedCampaigns } from "./zero-spend.ts";
 
 /**
@@ -74,6 +75,7 @@ export async function handleRequest(req: Request): Promise<Response> {
         });
       }
       if (isLastScheduled) {
+        await alertMassSyncFailure(ctx);
         await refreshPulse(ctx);
       }
       return runResponse(results, { batch_offset: offset });
@@ -81,6 +83,7 @@ export async function handleRequest(req: Request): Promise<Response> {
 
     await runTenants(ctx, tables, request, webhookUrl, results);
     if (isLastScheduled) {
+      await alertMassSyncFailure(ctx);
       await refreshPulse(ctx);
     }
     return runResponse(results);

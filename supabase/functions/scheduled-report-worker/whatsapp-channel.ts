@@ -12,6 +12,8 @@ import type {
   ReportSenderType,
 } from "../_shared/report-sender/types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { reportRecipient, sendWithPicture } from "./picture-send.ts";
+import { pictureClock, reportPictureUrl } from "./report-picture.ts";
 
 export type ScheduleForWhatsApp = {
   id: string;
@@ -35,6 +37,8 @@ export type WhatsAppChannelResult = {
   ok: boolean;
   error?: string;
   sender?: WhatsAppSenderDetail;
+  /** True when the report went out as its picture with the message as caption. */
+  picture?: boolean;
 };
 
 export type FunctionReply = { ok: boolean; status: number; text: string };
@@ -47,6 +51,8 @@ export type WhatsAppChannelDeps = {
     name: string,
     body: Record<string, unknown>,
   ): Promise<FunctionReply>;
+  /** A signed URL of the report's picture (report-picture.ts), or null to send text. */
+  reportPicture?(tenantId: string, shareUrl: string): Promise<string | null>;
 };
 
 /**
@@ -62,6 +68,7 @@ export async function sendScheduledWhatsApp(
   deps: WhatsAppChannelDeps,
   schedule: ScheduleForWhatsApp,
   message: string,
+  shareUrl?: string,
 ): Promise<WhatsAppChannelResult> {
   if (!schedule.created_by) {
     return { ok: false, error: "Missing schedule owner" };
@@ -79,27 +86,28 @@ export async function sendScheduledWhatsApp(
   if ("error" in pick) {
     return { ok: false, error: pick.error };
   }
-  const reply = await deps.callFunction(
-    reportSenderFunction(pick.type, "text"),
-    {
-      clientId: schedule.client_id,
-      tenantId: schedule.tenant_id,
-      groupId:
-        schedule.whatsapp_group_id || schedule.clients?.whatsapp_group_id,
-      phoneNumber: schedule.phone || schedule.clients?.phone,
-      message,
-      senderUserId: schedule.created_by,
-      integrationId: pick.sender.id,
-      // Logged on the client card once, from report_deliveries.
-      sendKind: "report",
-      sendRef: schedule.id,
-    },
-  );
+  const recipient = reportRecipient(schedule, pick.sender.id);
   const sender = {
     integration_id: pick.sender.id,
     type: pick.type,
     source: pick.source,
   };
+  const withPicture = await sendWithPicture(
+    deps,
+    pick.type,
+    recipient,
+    message,
+    shareUrl,
+  );
+  if (withPicture) {
+    return { ...replyOutcome(withPicture), sender, picture: true };
+  }
+  // The text body keeps its key order (index.characterization.test.ts).
+  const { clientId, tenantId, groupId, phoneNumber, ...from } = recipient;
+  const reply = await deps.callFunction(
+    reportSenderFunction(pick.type, "text"),
+    { clientId, tenantId, groupId, phoneNumber, message, ...from },
+  );
   return { ...replyOutcome(reply), sender };
 }
 
@@ -125,7 +133,10 @@ export function workerWhatsAppDeps(
   supabaseUrl: string,
   serviceRoleKey: string,
 ): WhatsAppChannelDeps {
+  const clock = pictureClock();
   return {
+    reportPicture: (tenantId, shareUrl) =>
+      reportPictureUrl(admin, clock, tenantId, shareUrl),
     async listSenders(tenantId, userId) {
       const { data, error } = await admin.rpc("list_report_whatsapp_senders", {
         p_tenant_id: tenantId,

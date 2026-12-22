@@ -4,6 +4,7 @@
  */
 
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { provingApproval } from "./approval-stamp.ts";
 import {
   type CallFunction,
   type QueuedSend,
@@ -75,6 +76,7 @@ export async function sendClaimed(
       integrationType: line.data.integration_type,
       senderUserId: sender.data.sender_user_id,
       groupId,
+      approvalId: await provingApproval(db, send, groupId),
     },
     callFunction,
   );
@@ -91,7 +93,7 @@ export async function claim(
     .eq("id", logId)
     .eq("status", "queued")
     .select(
-      "id, tenant_id, sender_key, integration_id, chat_id, content, files",
+      "id, tenant_id, sender_key, integration_id, chat_id, content, files, requested_by",
     )
     .maybeSingle();
   if (error) {

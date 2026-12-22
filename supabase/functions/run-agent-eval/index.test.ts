@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 
 import {
@@ -46,10 +47,13 @@ function judged() {
 }
 
 /** What run-agent-eval answers to one request. */
-function runEval(call: RunCall) {
+async function runEval(call: RunCall) {
+  using time = new FakeTime();
+  void time;
+
   const entry = new URL("./index.ts", import.meta.url);
 
-  return callRunFunction(entry, TABLES, call, judged);
+  return await callRunFunction(entry, TABLES, call, judged);
 }
 
 /** MEMBER_A running an eval under a tenant. */

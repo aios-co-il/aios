@@ -1,10 +1,14 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing list_wa_groups executor and side-effect order. */
 export async function executeListWaGroups(
   args: ListWaGroupsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listWaGroupsInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   let q = supabase
@@ -13,7 +17,7 @@ export async function executeListWaGroups(
     .eq("tenant_id", tenantId)
     .eq("is_blocked", false)
     .order("group_name", { ascending: true })
-    .limit(args.limit || 50);
+    .limit(input.limit ?? 50);
   if (args.name_search) {
     q = q.ilike("group_name", `%${args.name_search}%`);
   }
@@ -25,3 +29,9 @@ export async function executeListWaGroups(
 }
 
 type ListWaGroupsArgs = { name_search?: string; limit?: number };
+
+const listWaGroupsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: toolNumberSchema.optional(),
+  }),
+);

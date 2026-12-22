@@ -41,13 +41,14 @@ export async function loadCrmContact(
       .from("leads")
       .select("id, manychat_subscriber_id, contact_name, phone")
       .eq("id", data.lead_id)
+      .eq("tenant_id", ctx.tenantId)
       .single();
     ctx.contactRecord = lead;
     ctx.contactType = "lead";
     if (!ctx.contactPhone && !ctx.phoneField) {
       ctx.contactPhone = lead?.phone ?? null;
     }
-    if (ctx.contactPhone && shouldLinkSubscriberToCrm(ctx)) {
+    if (lead && ctx.contactPhone && shouldLinkSubscriberToCrm(ctx)) {
       const savedId = isValidSubscriberId(lead?.manychat_subscriber_id)
         ? lead.manychat_subscriber_id
         : null;

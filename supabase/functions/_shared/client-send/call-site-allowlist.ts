@@ -44,31 +44,39 @@ export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
   "send-green-api-file/send/green-upload.ts": {
     proof: "send-green-api-file/send/prepare.test.ts",
   },
+  "send-green-api-file/send/green-url-send.ts": {
+    proof: "send-green-api-file/send/prepare.test.ts",
+  },
 };
 
 /** User JWT only: a signed-in person picks the recipient. */
 export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
-  "add-calendar-event/index.ts": "the calendar form picks the attendees",
+  "add-calendar-event/google-event.ts": "the calendar form picks the attendees",
   "add-manychat-tag/index.ts": "a person tags one subscriber",
   "gmail-api/index.ts": "the person's own Gmail",
   "invite-user/index.ts": "an owner invites a team member",
   "send-chat-message/manychat/send-text.ts": "the chat screen",
-  "send-meeting-notification/index.ts": "a person triggers one ManyChat flow",
+  "send-meeting-notification/manychat-flow.ts":
+    "a person triggers one ManyChat flow",
 };
 
 export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "broadcast-dispatch/send/green-image.ts": "AIO-261(b) Green API images",
-  "manage-manus-wa/index.ts": "AIO-261(b) send_message, after AIO-229",
+  "manage-manus-wa/send-text.ts":
+    "AIO-261(b) send_message, send-guard in manage-manus-wa/index",
   "notify-team-message/send/green-sender.ts":
     "AIO-261(b) staff notices, override phones",
   "scheduled-report-worker/email-channel.ts": "AIO-261(b) report emails",
   "send-manus-wa-voice/index.ts": "AIO-246 no caller or tenant check yet",
   "send-resend-email/index.ts": "AIO-246 no caller or tenant check yet",
   "telegram-send/index.ts": "AIO-246 no caller or tenant check yet",
-  "_shared/calendar-conference.mjs": "AIO-248 Carmen's calendar invites",
+  "_shared/calendar-conference/google-event.mjs":
+    "AIO-248 Carmen's calendar invites, moved from _shared/calendar-conference.mjs",
   "_shared/calendar-conference.ts":
     "AIO-248 Carmen's calendar notification parameters",
   "_shared/signature/resend.ts": "AIO-267 signature emails, automations",
+  "_shared/user-invite/invitation-email.ts":
+    "AIO-246 org invite emails via Resend, shared by invite-user and create-org-for-client",
   "_shared/wa-gateway/send-text.ts":
     "AIO-267 Manus text send for automation steps, same as trigger-automation",
   "auto-sync-new-lead/subscriber-update.ts":

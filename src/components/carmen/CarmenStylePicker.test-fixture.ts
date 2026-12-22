@@ -27,3 +27,6 @@ vi.mock("@/hooks/useUserRole", () => ({
 vi.mock("@/components/carmen/MiniMe/MiniMeGenderPicker", () => ({
   MiniMeGenderPicker: () => "gender-picker",
 }));
+vi.mock("@/components/carmen/CarmenMinimePackPicker", () => ({
+  CarmenMinimePackPicker: () => "minime-pack-picker",
+}));

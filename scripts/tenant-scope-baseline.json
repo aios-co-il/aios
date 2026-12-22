@@ -451,8 +451,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/client-follow-up-worker/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/client-follow-up-worker/due-clients.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/clone-entity-to-tenant/index.ts": {
@@ -467,8 +467,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/create-task-calendar-event/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/create-task-calendar-event/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/create-tenant-with-owner/index.ts": {
@@ -543,8 +543,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/duplicate-client/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/duplicate-client/copy-parts.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/duplicate-client/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-auth/pages/integration.ts": {
@@ -639,10 +643,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/import-broadcast-list-sheet/index.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/landing-domain/site-store.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -653,10 +653,6 @@
   },
   "supabase/functions/manus-notify/index.ts": {
     "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/manus-wa-status/index.ts": {
-    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/manus-wa-webhook/index.ts": {
@@ -707,7 +703,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/meeting-bot-webhook/index.ts": {
+  "supabase/functions/meeting-bot-webhook/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1219,7 +1215,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/send-meeting-notification/index.ts": {
+  "supabase/functions/send-meeting-notification/subscriber.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
@@ -1235,8 +1231,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/summarize-recording/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/summarize-recording/request-context.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/summarize-recording/summary-target.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/sync-facebook-ecommerce/table/load.ts": {
@@ -1299,7 +1299,7 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/sync-tasks-to-calendar/index.ts": {
+  "supabase/functions/sync-tasks-to-calendar/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1311,8 +1311,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/task-notification-worker/index.ts": {
-    "unscoped": 8,
+  "supabase/functions/task-notification-worker/due-tasks.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/task-notification-worker/task-scope.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/telegram-poll/index.ts": {
@@ -1339,10 +1343,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/campaigner/sender.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1355,8 +1355,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/executors/crm-updates.ts": {
-    "unscoped": 2,
+  "supabase/functions/trigger-automation/executors/crm-updates/client-update.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/flow/run-flow.ts": {
@@ -1391,16 +1391,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/whatsapp/integration.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/trigger-automation/whatsapp/single-chat-id.ts": {
     "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/trigger-automation/whatsapp/single-sender.ts": {
-    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/update-user-agencies/index.ts": {

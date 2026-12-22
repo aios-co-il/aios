@@ -1,4 +1,11 @@
-import { asConfig } from "@/components/carmen-command/automations/carmenAutomationRows";
+import { z } from "zod";
+
+const connectionLabelSettingsSchema = z.object({
+  display_name: z.unknown().optional(),
+  phone_number: z.unknown().optional(),
+  display_phone_number: z.unknown().optional(),
+  instance_id: z.unknown().optional(),
+});
 
 /** A WhatsApp connection's label: provider, then its name or number, then who shared it. */
 export function connectionLabel(c: {
@@ -8,7 +15,7 @@ export function connectionLabel(c: {
   settings: unknown;
   shared_from_tenant_name?: string | null;
 }): string {
-  const settings = asConfig(c.settings);
+  const settings = connectionLabelSettings(c.settings);
   const displayName =
     c.display_name ||
     settings.display_name ||
@@ -29,4 +36,19 @@ export function connectionLabel(c: {
     ? `${providerLabel} — ${displayName}`
     : providerLabel;
   return `${label}${sharedLabel}`;
+}
+
+/** Read the identity fields of current and legacy stringified connection settings. */
+function connectionLabelSettings(
+  value: unknown,
+): z.infer<typeof connectionLabelSettingsSchema> {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch (error) {
+      console.error("[whatsapp-connection] invalid legacy settings", error);
+      return {};
+    }
+  }
+  return connectionLabelSettingsSchema.safeParse(value).data ?? {};
 }

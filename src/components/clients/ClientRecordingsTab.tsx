@@ -165,16 +165,16 @@ export function ClientRecordingsTab({
     enabled: !!tenantId && !!clientId,
   });
 
-  const workItemForRecording = (recording: RecordingRow) => {
+  function workItemForRecording(recording: RecordingRow) {
     const ids = new Set(recording._ids || [recording.id]);
     return workItems.find(
       (wi) =>
         wi.payload?.source_recording_id &&
         ids.has(wi.payload.source_recording_id),
     );
-  };
+  }
 
-  const handlePlay = async (rec: RecordingRow) => {
+  async function handlePlay(rec: RecordingRow) {
     if (!rec.file_path) {
       const pending = recordingNeedsRecallRefresh(rec)
         ? beginExternalOpen()
@@ -211,9 +211,9 @@ export function ClientRecordingsTab({
     }
     setPlayingId(rec.id);
     setPlaybackUrl(data.signedUrl);
-  };
+  }
 
-  const handleDownload = async (rec: RecordingRow) => {
+  async function handleDownload(rec: RecordingRow) {
     if (rec.file_path) {
       const { data, error } = await supabase.storage
         .from("recordings")
@@ -242,9 +242,9 @@ export function ClientRecordingsTab({
         error instanceof Error ? error.message : "שגיאה בהורדת ההקלטה",
       );
     }
-  };
+  }
 
-  const transcriptionBadge = (rec: RecordingRow) => {
+  function transcriptionBadge(rec: RecordingRow) {
     if (rec.transcription) {
       return (
         <Badge
@@ -279,7 +279,7 @@ export function ClientRecordingsTab({
       );
     }
     return null;
-  };
+  }
 
   if (!tenantId || isLoading) {
     return (

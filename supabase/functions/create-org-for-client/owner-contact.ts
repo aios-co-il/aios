@@ -1,5 +1,17 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
+/** Prefer the client record email, then the primary contact's. */
+export function resolveOwnerEmail(
+  client: { email?: string | null },
+  primaryContact: { email?: string | null } | null | undefined,
+): string | null | undefined {
+  const direct = client.email?.trim();
+  if (direct) {
+    return direct;
+  }
+  return primaryContact?.email || null;
+}
+
 /** The client's contacts and who becomes the new org's owner. */
 export async function loadOwnerContact(
   admin: SupabaseClient,
@@ -15,8 +27,7 @@ export async function loadOwnerContact(
     .order("is_primary", { ascending: false });
 
   const primaryContact = contacts?.[0];
-  const ownerEmail =
-    primaryContact?.email || client.contact_email || client.email;
+  const ownerEmail = resolveOwnerEmail(client, primaryContact);
   const ownerName =
     primaryContact?.contact_name || client.contact_name || client.name;
 

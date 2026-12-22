@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 
 /** The fields of the Sumit integration row the settings page writes. */
 export type SumitSettingsUpdate = {
@@ -51,7 +51,7 @@ export function useSumitIntegration(tenantId: string | null | undefined) {
 async function fetchSumitIntegration(tenantId: string) {
   const { data, error } = await supabase
     .from("tenant_integrations")
-    .select("*")
+    .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
     .eq("tenant_id", tenantId)
     .eq("integration_type", "sumit")
     .maybeSingle();
@@ -65,7 +65,8 @@ async function fetchSumitIntegration(tenantId: string) {
 /** Updates the existing row, or inserts the tenant's first Sumit row. */
 async function saveSumitIntegration(
   tenantId: string,
-  integration: Tables<"tenant_integrations"> | null | undefined,
+  integration:
+    Awaited<ReturnType<typeof fetchSumitIntegration>> | null | undefined,
   data: SumitSettingsUpdate,
 ) {
   if (integration) {

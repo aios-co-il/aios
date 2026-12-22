@@ -140,59 +140,10 @@ export function shouldFollow(
   return following && nextCount > previousCount;
 }
 
-function isStoragePath(url: string | null): url is string {
-  return !!url && !/^(https?:|data:|blob:)/i.test(url);
-}
-
-/** Files in the private creative-video bucket are stored as paths and need a signed link to show. */
-export function storagePathsIn(artifacts: Array<WorkshopArtifact>) {
-  return [
-    ...new Set(
-      artifacts.flatMap((a) => [a.url, a.thumb_url]).filter(isStoragePath),
-    ),
-  ];
-}
-
-export function withSignedUrls(
-  artifacts: Array<WorkshopArtifact>,
-  signed: Record<string, string>,
-): Array<WorkshopArtifact> {
-  return artifacts.map((a) => ({
-    ...a,
-    url: isStoragePath(a.url) ? (signed[a.url] ?? null) : a.url,
-    thumb_url: isStoragePath(a.thumb_url)
-      ? (signed[a.thumb_url] ?? null)
-      : a.thumb_url,
-  }));
-}
-
 /** The project's own main format, read from the brief page Carmen wrote when she opened it. */
 export function projectFormat(artifacts: Array<WorkshopArtifact>): string {
   const brief = artifacts.find((a) => a.kind === "brief");
   const plan = brief?.meta?.plan as Record<string, unknown> | undefined;
   const format = plan?.format;
   return typeof format === "string" ? format : "4:5";
-}
-
-const CLIP_ENGINE: Record<string, string> = {
-  elevenlabs: "ElevenLabs",
-  higgsfield: "Higgsfield",
-  kling: "Kling",
-  mock: "מנוע התצוגה החינמי",
-};
-
-function engineName(value: unknown) {
-  return typeof value === "string" ? (CLIP_ENGINE[value] ?? value) : "";
-}
-
-/** When the worker could not use the chosen engine for a clip, the page says what it used instead. */
-export function fallbackNote(artifact: WorkshopArtifact): string | null {
-  const from = engineName(artifact.meta.fallback_from);
-  if (!from) {
-    return null;
-  }
-  const used = engineName(artifact.meta.provider);
-  return used
-    ? `הונפש ב${used} במקום ${from}`
-    : `הונפש במנוע אחר במקום ${from}`;
 }

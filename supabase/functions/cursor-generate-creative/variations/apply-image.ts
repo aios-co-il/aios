@@ -1,5 +1,5 @@
 import { buildLayersForComplete } from "../../_shared/creative/completeVariation.ts";
-import type { CompositionId } from "../../_shared/creative/compositions.ts";
+import type { CompositionId } from "../../_shared/creative/compositions-catalog.ts";
 import {
   brandColorsFromPayload,
   logoUrlFromPayload,

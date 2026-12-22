@@ -1,7 +1,15 @@
+import { loadNamedLine } from "./named-line.ts";
+
+/**
+ * The line a multi-recipient step sends from: external Green API credentials,
+ * else the line it names (the automation's tenant's own or shared with it),
+ * else the run tenant's first active Green API line.
+ */
 export async function resolveWaIntegration(
   supabase: any,
   config: any,
   tenantId: string,
+  automationTenantId: string | null,
 ) {
   const integration_id =
     config.integration_id || config.green_api_integration_id;
@@ -25,12 +33,11 @@ export async function resolveWaIntegration(
   }
 
   if (integration_id) {
-    const { data: row } = await supabase
-      .from("tenant_integrations")
-      .select("id, api_key, settings, user_id, integration_type, instance_id")
-      .eq("id", integration_id)
-      .eq("is_active", true)
-      .maybeSingle();
+    const row = await loadNamedLine(
+      supabase,
+      integration_id,
+      automationTenantId,
+    );
     if (row) {
       integration = row;
       if (row.integration_type === "manus_wa") {

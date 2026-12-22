@@ -49,6 +49,23 @@ describe("loadPersonaSpeaker", () => {
     );
   });
 
+  it("keeps לילו feminine in a user's male Mini Me set", async () => {
+    const db = fakeSupabase({
+      carmen_persona_choices: [
+        { tenant_id: "t1", user_id: USER, persona_key: "lilo" },
+      ],
+      profiles: [{ id: USER, minime_gender: "male", gender: "male" }],
+    });
+
+    const speaker = await loadPersonaSpeaker(db, "t1", {
+      kind: "user",
+      userId: USER,
+    });
+
+    assertEquals(speaker?.persona.displayName, "לילו");
+    assertEquals(speaker?.gender, "female");
+  });
+
   it("keeps a picture of Carmen feminine without reading the profile", async () => {
     const db = fakeSupabase({
       carmen_persona_choices: [

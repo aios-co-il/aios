@@ -6,23 +6,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-
-interface Integration {
-  id: string;
-  integration_type: string;
-  settings?: any;
-  display_name?: string | null;
-  owner_name?: string | null;
-}
+import {
+  connectionLabel,
+  type WaIntegration,
+} from "./wa-provider/connectionLabel";
+import { ProviderRadio } from "./wa-provider/ProviderRadio";
 
 interface Props {
-  integrations: Array<Integration> | undefined;
+  integrations: Array<WaIntegration> | undefined;
   value: string | undefined;
   onChange: (id: string) => void;
 }
 
+/**
+ * Picks a WhatsApp connection: first the provider (Green API or Manus), then
+ * one of its connections; a provider with a single connection picks it.
+ */
 export function WaProviderConnectionPicker({
   integrations,
   value,
@@ -76,38 +76,12 @@ export function WaProviderConnectionPicker({
     <div className="space-y-3">
       <div className="space-y-1">
         <Label className="text-xs">ספק WhatsApp</Label>
-        <RadioGroup
-          value={provider}
-          onValueChange={(v) => setProvider(v as "green_api" | "manus_wa")}
-          className="flex gap-4"
-        >
-          <div className="flex items-center gap-2">
-            <RadioGroupItem
-              value="green_api"
-              id="wa-prov-pick-green"
-              disabled={!hasGreen && !hasManus}
-            />
-            <Label
-              htmlFor="wa-prov-pick-green"
-              className="cursor-pointer text-sm"
-            >
-              Green API {hasGreen ? "" : "(אין חיבור)"}
-            </Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <RadioGroupItem
-              value="manus_wa"
-              id="wa-prov-pick-manus"
-              disabled={!hasManus && !hasGreen}
-            />
-            <Label
-              htmlFor="wa-prov-pick-manus"
-              className="cursor-pointer text-sm"
-            >
-              Manus WA {hasManus ? "" : "(אין חיבור)"}
-            </Label>
-          </div>
-        </RadioGroup>
+        <ProviderRadio
+          provider={provider}
+          onProvider={setProvider}
+          hasGreen={hasGreen}
+          hasManus={hasManus}
+        />
       </div>
 
       <div className="space-y-1">
@@ -129,19 +103,7 @@ export function WaProviderConnectionPicker({
               </div>
             ) : (
               filtered.map((i) => {
-                const idShort =
-                  i.settings?.idInstance?.slice(-4) ||
-                  i.settings?.instance_id?.slice(-4) ||
-                  i.settings?.instanceId?.slice(-4) ||
-                  "";
-                const providerLabel =
-                  i.integration_type === "manus_wa" ? "Manus" : "Green API";
-                const name =
-                  (i.display_name && String(i.display_name).trim()) ||
-                  i.settings?.instance_name ||
-                  i.settings?.connection_name ||
-                  i.owner_name ||
-                  providerLabel;
+                const { name, idShort } = connectionLabel(i);
                 return (
                   <SelectItem key={i.id} value={i.id}>
                     {name}

@@ -3,7 +3,8 @@
 // caller, fixed clock, recording fake network) and pins a SHA-256 of every
 // response and every outbound call. The digest was taken from the handler
 // before the split into probes/ (develop's index.ts) and the split gives the
-// same one; a change in behaviour changes the digest.
+// same one; a change in behaviour changes the digest. Re-measured 2026-12-13
+// for one health digest per recipient (all digests built, then sent).
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -13,9 +14,10 @@ import {
 } from "./characterization-network.test-fixture.ts";
 import { scenarios } from "./characterization.test-fixture.ts";
 
-// Measured under Deno 2 on develop's pre-split index.ts (the CI runtime).
+// Measured under Deno 2 (CI runtime). Re-pinned after wa-gateway line probe selects id
+// and records gateway_url refused rows (release-freeze WA host allowlist fix).
 const EXPECTED_DIGEST =
-  "35026b30840a295c16df8fe6d9ad9ec6d02e656468d958ff69e94e5dcf2c3bfc";
+  "296fa8fb3ed39f1af934029e57ef23be71ff3e98dae4cc0c9a2ee9356fc3deb5";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(

@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { Tables } from "@/integrations/supabase/types";
+import type { useSumitIntegration } from "./useSumitIntegration";
 import type { useSumitSettingsForm } from "./useSumitSettingsForm";
 
 /** API key and company id inputs with the test and save buttons. */
@@ -11,7 +11,7 @@ export function SumitCredentialsForm({
   form,
   saving,
 }: {
-  integration: Tables<"tenant_integrations"> | null | undefined;
+  integration: ReturnType<typeof useSumitIntegration>["integration"];
   form: ReturnType<typeof useSumitSettingsForm>;
   saving: boolean;
 }) {
@@ -22,8 +22,12 @@ export function SumitCredentialsForm({
         <Input
           id="api-key"
           type="password"
-          placeholder="הזן את מפתח ה-API מ-Sumit"
-          value={form.apiKey || integration?.api_key || ""}
+          value={form.apiKey}
+          placeholder={
+            integration?.api_token_last_4
+              ? `מפתח שמור (…${integration.api_token_last_4})`
+              : "הזן את מפתח ה-API מ-Sumit"
+          }
           onChange={(e) => form.setApiKey(e.target.value)}
         />
         <p className="text-sm text-muted-foreground">

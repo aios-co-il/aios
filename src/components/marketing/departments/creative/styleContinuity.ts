@@ -2,21 +2,27 @@ import type { CopyVariationBlock } from "./copyVariations";
 import type { CreativeLayer, CreativeVariation } from "./types";
 
 /** A designed field under type — not a thin accent bar. */
-export const isTypePlate = (layer: CreativeLayer): boolean =>
-  layer.type === "shape" &&
-  (layer.width ?? 0) >= 20 &&
-  (layer.height ?? 0) >= 6;
+export function isTypePlate(layer: CreativeLayer): boolean {
+  return (
+    layer.type === "shape" &&
+    (layer.width ?? 0) >= 20 &&
+    (layer.height ?? 0) >= 6
+  );
+}
 
-export const usesIntegratedType = (
+export function usesIntegratedType(
   variation: Pick<CreativeVariation, "layers" | "compositionId">,
-): boolean =>
-  variation.compositionId === "flush" || !variation.layers.some(isTypePlate);
+): boolean {
+  return (
+    variation.compositionId === "flush" || !variation.layers.some(isTypePlate)
+  );
+}
 
-export const missingCopyBlocks = (
+export function missingCopyBlocks(
   blocks: Array<CopyVariationBlock>,
   variations: Array<CreativeVariation>,
   source: Pick<CreativeVariation, "id" | "copyKey">,
-): Array<CopyVariationBlock> => {
+): Array<CopyVariationBlock> {
   const taken = new Set(
     variations
       .filter((variation) => !variation.rejected && variation.id !== source.id)
@@ -27,7 +33,7 @@ export const missingCopyBlocks = (
     taken.add(source.copyKey);
   }
   return blocks.filter((block) => block.text.trim() && !taken.has(block.key));
-};
+}
 
 const CASTS = [
   "a new adult — different face, age, and wardrobe than any previous card",
@@ -52,23 +58,27 @@ const MARKS = [
   "one bold geometric slash of paper color with the figure off-center",
 ];
 
-export const hashStylePlaySeed = (text: string): number => {
+export function hashStylePlaySeed(text: string): number {
   let hash = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
     hash ^= text.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
-};
+}
 
-export const pickStylePlay = (seed: number) => ({
-  cast: CASTS[seed % CASTS.length],
-  crop: CROPS[Math.floor(seed / CASTS.length) % CROPS.length],
-  mark: MARKS[Math.floor(seed / (CASTS.length * CROPS.length)) % MARKS.length],
-});
+export function pickStylePlay(seed: number) {
+  return {
+    cast: CASTS[seed % CASTS.length],
+    crop: CROPS[Math.floor(seed / CASTS.length) % CROPS.length],
+    mark: MARKS[
+      Math.floor(seed / (CASTS.length * CROPS.length)) % MARKS.length
+    ],
+  };
+}
 
 /** Same technique family, a new picture — style is not a 1:1 reprint. */
-export const buildStylePlayLock = ({
+export function buildStylePlayLock({
   copyText,
   copyLabel,
   copyKey,
@@ -80,7 +90,7 @@ export const buildStylePlayLock = ({
   copyKey?: string;
   index?: number;
   avoidLabels?: Array<string>;
-}): string => {
+}): string {
   const seed = hashStylePlaySeed(
     `${copyKey || ""}|${copyLabel || ""}|${copyText || ""}|${index}`,
   );
@@ -96,9 +106,9 @@ export const buildStylePlayLock = ({
   ]
     .filter(Boolean)
     .join(" ");
-};
+}
 
-export const buildStyleContinuityLock = ({
+export function buildStyleContinuityLock({
   sourceLabel,
   sourceIdea,
   attachStill = true,
@@ -106,8 +116,8 @@ export const buildStyleContinuityLock = ({
   sourceLabel?: string;
   sourceIdea?: string;
   attachStill?: boolean;
-}): string =>
-  [
+}): string {
+  return [
     attachStill
       ? "CAMPAIGN STYLE LOCK — an approved still is attached as a TECHNIQUE sample only (paper, ink, collage method, color family)."
       : "CAMPAIGN STYLE LOCK — keep the same TECHNIQUE family (paper, ink, collage method, color family, composition approach). No still is attached to copy — invent a new picture.",
@@ -122,3 +132,4 @@ export const buildStyleContinuityLock = ({
   ]
     .filter(Boolean)
     .join(" ");
+}

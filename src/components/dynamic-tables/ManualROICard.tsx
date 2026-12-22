@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/collapsible";
 
 import { RoiField, RoiInputField } from "./manual-roi/RoiField";
-import { inputText, roiFigures, signColor } from "./manual-roi/roiFigures";
+import { RoiResults } from "./manual-roi/RoiResults";
+import { inputText, roiFigures } from "./manual-roi/roiFigures";
 import {
   type ManualRoi,
   useManualRoiSave,
@@ -108,42 +109,11 @@ export function ManualROICard({
             />
           </div>
 
-          {figures.hasData ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t text-sm">
-              <RoiField label="אחוז סגירה">
-                {figures.closingRate.toLocaleString("he-IL", {
-                  maximumFractionDigits: 1,
-                })}
-                %
-              </RoiField>
-              <RoiField label="עלות לסגירה">
-                {figures.closures > 0
-                  ? formatCurrency(figures.costPerClosure)
-                  : "—"}
-              </RoiField>
-              <RoiField
-                label="רווח"
-                className={`font-semibold ${signColor(figures.profit)}`}
-              >
-                {formatCurrency(figures.profit)}
-              </RoiField>
-              <RoiField
-                label="ROI"
-                className={`font-semibold ${signColor(figures.roi)}`}
-              >
-                {figures.roi.toLocaleString("he-IL", {
-                  maximumFractionDigits: 1,
-                })}
-                %
-              </RoiField>
-            </div>
-          ) : (
-            !readOnly && (
-              <div className="pt-3 border-t text-xs text-muted-foreground">
-                הזן סגירות והכנסות כדי לראות חישוב רווח ו-ROI.
-              </div>
-            )
-          )}
+          <RoiResults
+            figures={figures}
+            readOnly={readOnly}
+            formatCurrency={formatCurrency}
+          />
         </CollapsibleContent>
       </Collapsible>
     </Card>

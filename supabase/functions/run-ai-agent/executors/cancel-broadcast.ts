@@ -1,16 +1,19 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing cancel_broadcast executor and side-effect order. */
 export async function executeCancelBroadcast(
   args: CancelBroadcastArgs,
   context: ToolExecutionContext,
 ) {
+  const input = cancelBroadcastInputSchema.parse(args);
+
   const { supabase, tenantId, agentId, actorUserId } = context;
 
   const { data: bc, error: bcErr } = await supabase
     .from("broadcasts")
     .select("id, name, status")
-    .eq("id", args.broadcast_id)
+    .eq("id", input.broadcast_id)
     .eq("tenant_id", tenantId)
     .single();
   if (bcErr || !bc) {
@@ -45,3 +48,9 @@ export async function executeCancelBroadcast(
 }
 
 type CancelBroadcastArgs = { broadcast_id: string };
+
+const cancelBroadcastInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    broadcast_id: z.string({ required_error: "broadcast_id is required" }),
+  }),
+);

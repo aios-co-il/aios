@@ -56,6 +56,8 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     schedule_broadcast: "external_send",
     send_message: "external_send",
     send_whatsapp_via_gateway: "external_send",
+    send_report_now: "external_send",
+    create_report_schedule: "external_send",
     publish_social_post: "external_send",
     reply_to_social_comment: "external_send",
     hide_social_comment: "external_send",
@@ -102,4 +104,7 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     // AIO-236: a pulse target only changes which campaigns alert; the manager or
     // campaigner who asked for it approves it, and it can be changed again any time.
     set_pulse_target: "internal_write",
+    // Waits only where the org turned on outbound approval (run-ai-agent/org-approval);
+    // whoever asked confirms it, and the status can be changed back any time.
+    update_lead_status: "internal_write",
   });

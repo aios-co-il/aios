@@ -168,7 +168,7 @@ export function validateReportTableAccountId(
 }
 
 /**
- * @param {import('@supabase/supabase-js').SupabaseClient} supabase
+ * @param {import('https://esm.sh/@supabase/supabase-js@2.75.0').SupabaseClient} supabase
  * @param {{ id?: string, client_id?: string|null, integration_type?: string|null, integration_settings?: Record<string, unknown>|null }} tableRow
  * @param {{ logPrefix?: string }} [opts]
  */
@@ -264,7 +264,7 @@ export async function syncClientCardFromReportTable(
 
 /**
  * Resolve Google Ads customer_id: assigned google_ads crm_table first, then clients.google_ads_account_id.
- * @param {import('@supabase/supabase-js').SupabaseClient} supabase
+ * @param {import('https://esm.sh/@supabase/supabase-js@2.75.0').SupabaseClient} supabase
  * @param {string} clientId
  */
 export async function googleResolveClientCustomerId(supabase, clientId) {
@@ -296,62 +296,4 @@ export async function googleResolveClientCustomerId(supabase, clientId) {
   return null;
 }
 
-/**
- * Build customer_id → client map from both client card fields and assigned google_ads tables.
- * @param {import('@supabase/supabase-js').SupabaseClient} supabase
- * @param {string[]} tenantIds
- */
-export async function buildGoogleCustomerClientMap(supabase, tenantIds) {
-  /** @type {Map<string, { id: string, name: string }>} */
-  const map = new Map();
-
-  const { data: linkedClients } = await supabase
-    .from("clients")
-    .select("id, name, google_ads_account_id")
-    .in("tenant_id", tenantIds)
-    .not("google_ads_account_id", "is", null);
-
-  for (const c of linkedClients || []) {
-    const cid = normalizeGoogleCustomerId(c.google_ads_account_id);
-    if (cid) {
-      map.set(cid, { id: c.id, name: c.name });
-    }
-  }
-
-  const { data: gTables } = await supabase
-    .from("crm_tables")
-    .select("client_id, integration_settings")
-    .eq("integration_type", "google_ads")
-    .not("client_id", "is", null);
-
-  const tableClientIds = [
-    ...new Set((gTables || []).map((t) => t.client_id).filter(Boolean)),
-  ];
-  if (tableClientIds.length === 0) {
-    return map;
-  }
-
-  const { data: tableClients } = await supabase
-    .from("clients")
-    .select("id, name, tenant_id")
-    .in("id", tableClientIds)
-    .in("tenant_id", tenantIds);
-
-  const clientById = new Map((tableClients || []).map((c) => [c.id, c]));
-
-  for (const t of gTables || []) {
-    const customerId = extractAccountIdFromReportTable(
-      "google_ads",
-      t.integration_settings,
-    );
-    if (!customerId || map.has(customerId)) {
-      continue;
-    }
-    const client = clientById.get(t.client_id);
-    if (client?.id) {
-      map.set(customerId, { id: client.id, name: client.name });
-    }
-  }
-
-  return map;
-}
+export { buildGoogleCustomerClientMap } from "./client-report-sync/google-client-map.ts";

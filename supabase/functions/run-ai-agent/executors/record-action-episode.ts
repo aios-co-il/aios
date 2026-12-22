@@ -1,10 +1,14 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { toolStringListSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing record_action_episode executor and side-effect order. */
 export async function executeRecordActionEpisode(
   args: RecordActionEpisodeArgs & { topic?: string },
   context: ToolExecutionContext,
 ) {
+  const input = recordActionEpisodeInputSchema.parse(args);
+
   const { supabase, tenantId, callerPhone } = context;
 
   // Persist a heavy-action result into long-term memory so future calls
@@ -13,14 +17,9 @@ export async function executeRecordActionEpisode(
   if (!topic) {
     throw new Error("action_type required");
   }
-  const summary = String(args.summary || "").slice(0, 4000);
-  if (!summary) {
-    throw new Error("summary required");
-  }
-  const tags =
-    Array.isArray(args.topic_tags) && args.topic_tags.length > 0
-      ? args.topic_tags
-      : [topic];
+  const summary = input.summary.slice(0, 4000);
+  const topicTags = input.topic_tags;
+  const tags = topicTags && topicTags.length ? topicTags : [topic];
   const importance = Math.max(1, Math.min(100, Number(args.importance) || 50));
   const { data, error } = await supabase
     .from("carmen_memory_episodes")
@@ -48,3 +47,12 @@ type RecordActionEpisodeArgs = {
   topic_tags?: Array<string>;
   importance?: number;
 };
+
+const recordActionEpisodeInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    summary: z
+      .string({ required_error: "summary required" })
+      .min(1, "summary required"),
+    topic_tags: toolStringListSchema,
+  }),
+);

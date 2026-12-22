@@ -8,7 +8,7 @@ import {
 } from "./textSlots.ts";
 import type { CreativeLayer } from "./types.ts";
 
-const paintRect = (
+function paintRect(
   data: Uint8ClampedArray,
   width: number,
   x0: number,
@@ -18,7 +18,7 @@ const paintRect = (
   r: number,
   g: number,
   b: number,
-) => {
+) {
   for (let y = y0; y < y1; y += 1) {
     for (let x = x0; x < x1; x += 1) {
       const i = (y * width + x) * 4;
@@ -28,7 +28,7 @@ const paintRect = (
       data[i + 3] = 255;
     }
   }
-};
+}
 
 test("inkOnLuma picks contrast for a quiet pocket", () => {
   expect(inkOnLuma(0.2)).toBe("#ffffff");

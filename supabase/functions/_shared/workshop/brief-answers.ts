@@ -160,30 +160,6 @@ export function withBriefAnswers(
   };
 }
 
-/** The film brief written from the film answers, once every film question is answered. */
-export function filmFromAnswers(answers: BriefAnswers): string | null {
-  const lines = FILM_CHOICES.map((choice) => {
-    const answer = answerFor(answers, choice.label);
-    return answer ? `${choice.label}: ${answer}` : null;
-  });
-  return lines.every(Boolean) ? lines.join(". ") : null;
-}
-
-/**
- * A style bible written from the style answers, once every style question is answered, so a
- * fully answered brief needs no further question. Carmen's own bible, when she writes one, wins.
- */
-export function styleFromAnswers(
-  answers: BriefAnswers,
-  kind: "video" | "static",
-): string | null {
-  const lines = STYLE_CHOICES[kind].map((choice) => {
-    const answer = answerFor(answers, choice.label);
-    return answer ? `${choice.label}: ${answer}` : null;
-  });
-  return lines.every(Boolean) ? lines.join(". ") : null;
-}
-
 /** Questions not yet answered under any of their names. */
 export const unanswered = (choices: Array<Choice>, answers: BriefAnswers) =>
   choices.filter((choice) => !answerFor(answers, choice.label));

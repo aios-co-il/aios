@@ -1,7 +1,7 @@
 import { Route } from "react-router-dom";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 
-const SharedDashboard = lazy(() => import("@/pages/SharedDashboard"));
+const SharedDashboard = lazy(() => import("@/pages/SharedDashboardRoute"));
 const SharedTable = lazy(() => import("@/pages/SharedTable"));
 const SharedSeoMonthly = lazy(() => import("@/pages/SharedSeoMonthly"));
 const SharedMeetingSummary = lazy(() => import("@/pages/SharedMeetingSummary"));

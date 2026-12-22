@@ -3,6 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import ChatIntegrations from "./ChatIntegrations";
 
 const state = vi.hoisted(() => {
@@ -97,7 +98,7 @@ describe("ChatIntegrations provider queries", () => {
         expect(params.get("select")).toBe(
           provider.type === "meta_whatsapp"
             ? "id,user_id,display_name,is_active,settings"
-            : "*",
+            : TENANT_INTEGRATION_PUBLIC_COLUMNS,
         );
         expect(params.get("order")).toBe(
           provider.type === "meta_whatsapp" ? "created_at.asc" : null,

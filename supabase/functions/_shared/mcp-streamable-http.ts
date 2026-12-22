@@ -1,6 +1,8 @@
 // Minimal Streamable HTTP MCP transport for Grok Bot and other remote MCP clients.
 // Spec: https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http
 
+import { mcpSseKeepaliveStream } from "./mcp-sse-keepalive.ts";
+
 export type McpRpcMessage = {
   jsonrpc?: string;
   id?: unknown;
@@ -82,28 +84,7 @@ export async function handleStreamableMcpRequest(
         sessionId,
       );
     }
-    const stream = new ReadableStream({
-      start(controller) {
-        const enc = new TextEncoder();
-        const ping = () => controller.enqueue(enc.encode(": keepalive\n\n"));
-        ping();
-        const timer = setInterval(ping, 15000);
-        // Edge functions time out; close gracefully before hard limit.
-        const closer = setTimeout(() => {
-          clearInterval(timer);
-          controller.close();
-        }, 120_000);
-        Object.assign(controller, {
-          _cleanup: () => {
-            clearInterval(timer);
-            clearTimeout(closer);
-          },
-        });
-      },
-      cancel() {
-        // no-op
-      },
-    });
+    const stream = mcpSseKeepaliveStream(req);
     return new Response(stream, {
       status: 200,
       headers: {

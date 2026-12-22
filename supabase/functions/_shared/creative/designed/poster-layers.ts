@@ -1,4 +1,4 @@
-import type { CompositionLayout } from "../compositions.ts";
+import type { CompositionLayout } from "../compositions-catalog.ts";
 import { withLayerShadow } from "../layerShadow.ts";
 import type { CreativeLayer } from "../types.ts";
 import { layer } from "./logo-layer.ts";

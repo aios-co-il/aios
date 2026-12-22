@@ -35,12 +35,18 @@
   min-height: 0;
   height: 100%;
 }
-/* Carmen's picture: a floating video-call card the user can drag anywhere.
-   Light by default; dark mode keeps the navy card. */
-.carmen-session-video {
-  position: fixed;
-  z-index: 70;
-  width: 236px;
+/* The assistant's picture: in the middle of the empty chat, never over the page. */
+.carmen-session-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 24px auto 0;
+  width: min(180px, 60%);
+}
+.carmen-session-portrait-frame {
+  position: relative;
+  width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border: 1px solid hsl(var(--border));
@@ -50,13 +56,6 @@
     hsl(var(--brand-accent-100)),
     hsl(var(--card)) 80%
   );
-  box-shadow: 0 20px 50px hsl(var(--brand-ink) / 0.18);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.carmen-session-video:active {
-  cursor: grabbing;
 }
 .carmen-session-character {
   position: absolute;
@@ -72,6 +71,15 @@
   width: 100%;
   left: 0;
 }
+/* Pack art (לילו) is a full-body figure, taller than wide: show all of it. */
+.carmen-session-character.is-pack {
+  inset: 4% 0;
+  width: 100%;
+  height: 92%;
+  object-fit: contain;
+  /* The art has wide transparent margins; `scale` leaves the breathing transform alone. */
+  scale: 1.15;
+}
 /* Orb style: the humanised orb floats in the middle of the card. */
 .carmen-session-orb {
   position: absolute;
@@ -81,19 +89,13 @@
   pointer-events: none;
 }
 .carmen-session-caption {
-  position: absolute;
-  bottom: 0;
-  inset-inline: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 22px 14px 12px;
-  background: linear-gradient(transparent, hsl(var(--card) / 0.92));
   color: hsl(var(--foreground));
   font-size: 13px;
 }
 .carmen-session-caption > span:last-child {
-  margin-inline-start: auto;
   color: hsl(var(--muted-foreground));
   font-size: 11px;
 }
@@ -103,13 +105,11 @@
   background: hsl(var(--brand-accent));
   border-radius: 50%;
 }
-.dark .carmen-session-video {
+.dark .carmen-session-portrait-frame {
   border-color: rgb(136 193 255 / 26%);
   background: radial-gradient(ellipse at 55% 40%, #254c69, #0a1526 80%);
-  box-shadow: 0 20px 60px #02091855;
 }
 .dark .carmen-session-caption {
-  background: linear-gradient(transparent, #081323e6);
   color: #f2f7ff;
 }
 .dark .carmen-session-caption > span:last-child {
@@ -164,9 +164,6 @@
     width: auto;
     border: 0;
   }
-  .carmen-session-video {
-    width: 140px;
-  }
 }
 /* Workshop phones: the board stays on screen and the same session sits under it. */
 @media (max-width: 767px) {
@@ -188,15 +185,6 @@
   .carmen-session-layout.is-workshop > .carmen-session-content {
     order: 1;
     min-height: 0;
-  }
-  .carmen-session-layout.is-workshop .carmen-session-video {
-    position: absolute !important;
-    width: 72px !important;
-    top: 46px !important;
-    right: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    inset-inline-start: 8px !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {

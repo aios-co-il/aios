@@ -82,6 +82,7 @@ export async function settleEngine(
   } else {
     return { args };
   }
-  const { engine: _dropped, ...rest } = args;
+  const rest = { ...args };
+  delete rest.engine;
   return { args: rest, note: engineNote(raw) };
 }

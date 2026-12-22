@@ -14,19 +14,20 @@
  * Auth: requires a Supabase Bearer token; the public anon key gets 401.
  * send_message accepts this project's service-role key (run-ai-agent) or a
  * user JWT that send-auth.ts accepts, and passes the Staging outbound guard
- * (send-guard.ts). A failed integration lookup is a logged 500.
+ * (send-guard.ts). Every other action accepts the service-role key or an
+ * admin of the tenant (line-admin-auth.ts). A failed integration lookup is a
+ * logged 500.
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
-import {
-  anonRefusal,
-  integrationLookupFailure,
-  manusSendRefusal,
-  stagingBlockResponse,
-} from "./send-guard.ts";
+import { sendAddress } from "./send-address.ts";
+import { sendLineText } from "./send-text.ts";
+// prettier-ignore
+import { anonRefusal, integrationLookupFailure, lineAdminRefusal, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
-import { gatewayAdminClient, gatewayRest, lineRoute } from "./line-gateway.ts";
+import { gatewayAdminClient, gatewayRest } from "./line-gateway.ts";
+import type { ManagedLine } from "./line-admin-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,22 +44,6 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const gatewayAdmin = gatewayAdminClient(GATEWAY_BASE, GATEWAY_WORKER_SECRET);
-
-// ── Phone normalizer ──────────────────────────────────────────────────────────
-
-function normalizePhone(input: string, defaultCc = "972"): string {
-  let d = (input || "").replace(/[^0-9]/g, "");
-  if (d.startsWith("00")) {
-    d = d.slice(2);
-  }
-  if (d.startsWith(defaultCc)) {
-    return d;
-  }
-  if (d.startsWith("0")) {
-    return defaultCc + d.slice(1);
-  }
-  return defaultCc + d;
-}
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
@@ -107,21 +92,13 @@ Deno.serve(async (req) => {
     }
 
     // ── Fetch integration record from DB (if integrationId provided) ──────────
-    let integration: {
-      id: string;
-      tenant_id: string | null;
-      api_key: string | null;
-      settings: Record<string, unknown>;
-    } | null = null;
+    let integration: ManagedLine | null = null;
     let resolvedInstanceId = instanceId;
     let resolvedApiKey: string | null = null;
 
     if (integrationId) {
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("id, tenant_id, api_key, settings")
-        .eq("id", integrationId)
-        .maybeSingle();
+      // prettier-ignore
+      const { data, error } = await supabase.from("tenant_integrations").select("id, tenant_id, api_key, settings").eq("id", integrationId).eq("integration_type", "manus_wa").maybeSingle();
       if (error) {
         return integrationLookupFailure(integrationId, error, corsHeaders);
       }
@@ -134,8 +111,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    // prettier-ignore
+    const adminRefusal = await lineAdminRefusal(action, { authorization: authHeader, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY, integration, requestedIntegrationId: integrationId ?? null, requestedTenantId: tenantId ?? null, requestedInstanceId: instanceId ?? null, supabase }, corsHeaders);
+    if (adminRefusal) {
+      return adminRefusal;
+    }
+
     // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
-    const line = lineRoute(integration?.settings, GATEWAY_BASE);
+    // prettier-ignore
+    const lineResult = lineRouteOrRefusal(integration?.settings, GATEWAY_BASE, corsHeaders, integration?.id ? { integrationId: integration.id } : undefined);
+    if (lineResult instanceof Response) {
+      return lineResult;
+    }
+    const line = lineResult;
 
     // ── create_instance ───────────────────────────────────────────────────────
     if (action === "create_instance") {
@@ -164,11 +152,9 @@ Deno.serve(async (req) => {
       const webhookUrl = publicFunctionUrl("manus-wa-webhook");
 
       // 1. Create instance in Gateway via Admin API (WORKER_SECRET authenticated)
-      const newInstance = await gatewayAdmin("/api/admin/instances", "POST", {
-        name: displayName,
-        webhookUrl,
-        webhookSecret,
-      });
+      // The gateway files the instance under tenantId (tenant-scoped gateway).
+      // prettier-ignore
+      const newInstance = await gatewayAdmin("/api/admin/instances", "POST", { name: displayName, tenantId, webhookUrl, webhookSecret });
 
       // 2. Save to tenant_integrations
       const { data: integ, error: insertErr } = await supabase
@@ -234,7 +220,7 @@ Deno.serve(async (req) => {
       const tokenRow = await gatewayAdmin(
         `/api/admin/instances/${resolvedInstanceId}/qr-token`,
         "POST",
-        { ttlHours: 2 },
+        { ttlHours: 2, tenantId: integration?.tenant_id ?? tenantId },
       );
 
       const qrUrl = `${GATEWAY_BASE}/qr/${tokenRow.token}`;
@@ -270,7 +256,7 @@ Deno.serve(async (req) => {
             resolvedApiKey ?? "",
           )
         : await gatewayAdmin(
-            `/api/admin/instances/${resolvedInstanceId}/status`,
+            `/api/admin/instances/${resolvedInstanceId}/status?tenantId=${encodeURIComponent(integration?.tenant_id ?? tenantId ?? "")}`,
             "GET",
           );
 
@@ -374,28 +360,23 @@ Deno.serve(async (req) => {
           ?.country_code as string) ||
         countryCode ||
         "972";
-      const normalizedPhone = normalizePhone(phone, cc);
+      const normalizedPhone = sendAddress(phone, cc);
 
       const blocked = stagingBlockResponse(normalizedPhone, corsHeaders);
       if (blocked) {
         return blocked;
       }
 
-      const result = await gatewayRest(
-        line.base,
-        `/api/v1/instances/${resolvedInstanceId}/send/text`,
-        "POST",
-        resolvedApiKey,
-        { to: normalizedPhone, body: message },
-      );
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          sentTo: normalizedPhone,
-          result,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      return await sendLineText(
+        supabase,
+        {
+          base: line.base,
+          instanceId: resolvedInstanceId,
+          apiKey: resolvedApiKey,
+          integration,
+        },
+        { to: normalizedPhone, message },
+        corsHeaders,
       );
     }
 

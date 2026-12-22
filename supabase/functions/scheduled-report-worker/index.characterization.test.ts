@@ -1,7 +1,9 @@
 // Characterization of scheduled-report-worker: seeded worlds (due schedules,
 // shares, report lines, outside answers) go through the served handler with
 // a fixed clock and ids, and the digest of every response, outbound call and
-// console line is pinned on index.ts before the split.
+// console line is pinned on index.ts before the split, and recaptured when a
+// Manus line's report first queues its picture (report_shot): only the 26
+// seeds that send from a Manus line changed, by that insert and its warning.
 // deno-lint-ignore-file no-explicit-any
 /* eslint-disable @typescript-eslint/no-explicit-any, func-style */
 import { assertEquals } from "jsr:@std/assert@1";
@@ -12,8 +14,10 @@ import {
 } from "./characterization-world.test-fixture.ts";
 
 const COUNT = Number(Deno.env.get("CHAR_COUNT") ?? 1000);
+// Re-taken when the worker stopped accepting REPORT_WORKER_SECRET (the gateway
+// now verifies a service_role JWT): only the "Bearer worker" worlds changed, to 401.
 const DIGEST =
-  "1b3a83ee97f031338a22a00a80c81183989cc7d8ebc21cd881e1d947043112e5";
+  "a792868d81cb1865f0651eaa599dfbc10bb326016642e2610493f4f8674aa5bb";
 const FIXED = Date.parse("2026-12-12T06:00:00Z");
 
 type Handler = (req: Request) => Promise<Response>;

@@ -18,15 +18,22 @@ Deno.test("focusedRoute", async (t) => {
     assertEquals(focusedRoute("ומה עם זה?", [CTO], focus(5), NOW)?.id, CTO.id);
   });
 
-  await t.step("Carmen's name, by text or voice, takes the message", () => {
-    for (const text of [
-      "כרמן, מה המצב",
-      "היי כרמן מה יש לי",
-      "🎤 מיני מי תזכירי לי",
-    ]) {
-      assertEquals(focusedRoute(text, [CTO], focus(5), NOW), null);
-    }
-  });
+  await t.step(
+    "Carmen's or Lilo's name, by text or voice, takes the message",
+    () => {
+      for (const text of [
+        "כרמן, מה המצב",
+        "קרמן, מה המצב",
+        "היי כרמן מה יש לי",
+        "לילו, מה המצב",
+        "היי לילו מה יש לי",
+        "🎤 לילו תזכירי לי",
+        "🎤 מיני מי תזכירי לי",
+      ]) {
+        assertEquals(focusedRoute(text, [CTO], focus(5), NOW), null);
+      }
+    },
+  );
 
   await t.step("30 quiet minutes, a removed route or no project end it", () => {
     assertEquals(focusedRoute("ומה עם זה?", [CTO], focus(31), NOW), null);
@@ -141,5 +148,35 @@ Deno.test(
     });
     assertEquals(target?.route.id, CTO.id);
     assertEquals(row, null);
+  },
+);
+
+Deno.test(
+  "chatTarget leaves a direct command to its channel and keeps the chat's project",
+  async () => {
+    const writes: Array<string> = [];
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      update: () => (writes.push("update"), chain),
+      delete: () => (writes.push("delete"), chain),
+      upsert: () => (writes.push("upsert"), Promise.resolve({ error: null })),
+      maybeSingle: () => Promise.resolve({ data: focus(5), error: null }),
+    };
+    const sb = { from: () => chain } as unknown as Parameters<
+      typeof chatTarget
+    >[0];
+
+    for (const message of ["קרסר שומע?", "claude: מה המצב", "קלוד תבדוק"]) {
+      const target = await chatTarget(sb, {
+        tenantId: "tenant",
+        chatKey: "whatsapp:972521234567",
+        message,
+        routes: [CTO, LILO],
+        useDefault: true,
+      });
+      assertEquals(target, null);
+    }
+    assertEquals(writes, []);
   },
 );

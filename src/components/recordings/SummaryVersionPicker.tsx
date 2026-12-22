@@ -14,22 +14,26 @@ interface SummaryVersionPickerProps {
   hasShort: boolean;
   includeLink: boolean;
   onIncludeLinkChange: (include: boolean) => void;
+  includeTranscript: boolean;
+  onIncludeTranscriptChange: (include: boolean) => void;
   tenantId: string;
   recordingId: string;
 }
 
-/** Short or full summary, whether to add the share link, and a copy-link button. */
+/** Short or full summary, whether to add the share link (and the transcript in it), and a copy-link button. */
 export function SummaryVersionPicker({
   version,
   onVersionChange,
   hasShort,
   includeLink,
   onIncludeLinkChange,
+  includeTranscript,
+  onIncludeTranscriptChange,
   tenantId,
   recordingId,
 }: SummaryVersionPickerProps) {
   function copyLink() {
-    ensureSummaryShareLink(tenantId, recordingId)
+    ensureSummaryShareLink(tenantId, recordingId, includeTranscript)
       .then((url) => navigator.clipboard.writeText(url))
       .then(() => toast.success("הקישור הועתק"))
       .catch((error) => {
@@ -68,6 +72,15 @@ export function SummaryVersionPicker({
           העתק קישור
         </Button>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={includeTranscript}
+          onCheckedChange={(checked) =>
+            onIncludeTranscriptChange(checked === true)
+          }
+        />
+        <span>הצג גם את התמלול בקישור</span>
+      </label>
     </div>
   );
 }

@@ -3,7 +3,8 @@ import {
   assertNotEquals,
   assertStringIncludes,
 } from "jsr:@std/assert@1";
-import { inferKind, planProject } from "../defaults.ts";
+import { inferKind } from "../defaults.ts";
+import { planProject } from "../project-plan.ts";
 import { workshopRole } from "../roles.ts";
 import {
   COPY_CHOICE,

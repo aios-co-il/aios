@@ -22,6 +22,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { appLinkOrigin } from "../_shared/google-oauth/app-origin.ts";
 import { authenticateCaller } from "./caller.ts";
 import { cloneIntoTenant } from "./clone-entities.ts";
 import { copyClientProfile } from "./copy-client.ts";
@@ -105,10 +106,18 @@ serve(async (req: Request) => {
         warnings,
       },
     );
-    const { ownerStatus, invitedEmail } = await assignOwner(
+    const appOrigin = appLinkOrigin(req.headers.get("origin"));
+    const { ownerStatus, invitedEmail, invitationUrl } = await assignOwner(
       admin,
       targetTenantId,
-      { email: ownerEmail, name: ownerName, tenantName, invitedBy: user.id },
+      {
+        email: ownerEmail,
+        name: ownerName,
+        tenantName,
+        invitedBy: user.id,
+        appOrigin,
+        warnings,
+      },
     );
 
     let copiedClientId: string | null = null;
@@ -154,6 +163,7 @@ serve(async (req: Request) => {
       tenant: newTenant,
       owner_status: ownerStatus,
       invited_email: invitedEmail,
+      invitation_url: invitationUrl,
       copied_client_id: copiedClientId,
       shared: {
         integrations: sharedIntegrationCount,

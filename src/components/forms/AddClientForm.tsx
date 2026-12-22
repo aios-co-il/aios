@@ -5,6 +5,7 @@ import * as z from "zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
@@ -72,7 +73,7 @@ type FormValues = z.infer<typeof formSchema>;
 export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
   const [open, setOpen] = useState(false);
   const [additionalContacts, setAdditionalContacts] = useState<
-    Array<{ contact_name: string; phone: string; email: string; role: string }>
+    Array<contactsSave.NewClientContact>
   >([]);
   const [agencyPopoverOpen, setAgencyPopoverOpen] = useState(false);
   const [showAddContact, setShowAddContact] = useState(false);
@@ -203,26 +204,14 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
         throw error;
       }
 
-      // Save additional contacts
-      if (additionalContacts.length > 0 && newClientId) {
-        const contactsToInsert = additionalContacts.map((c) => ({
-          client_id: newClientId as string,
-          tenant_id: tenantId,
-          contact_name: c.contact_name,
-          phone: c.phone || null,
-          email: c.email || null,
-          role: c.role || null,
-        }));
-        const { error: contactsError } = await supabase
-          .from("client_contacts")
-          .insert(contactsToInsert);
-        if (contactsError) {
-          console.error("Error saving contacts:", contactsError);
-        }
-      }
+      return await contactsSave.saveClientContacts(supabase, {
+        tenantId,
+        clientId: newClientId,
+        contacts: additionalContacts,
+      });
     },
-    onSuccess: () => {
-      toast.success("הלקוח נוסף בהצלחה");
+    onSuccess: (unsavedContacts) => {
+      contactsSave.announceNewClient(unsavedContacts);
       queryClient.invalidateQueries({ queryKey: ["clients", tenantId] });
       form.reset();
       setAdditionalContacts([]);

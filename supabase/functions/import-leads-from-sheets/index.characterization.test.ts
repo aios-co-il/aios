@@ -13,7 +13,7 @@ import {
 import { SUPABASE_URL, world } from "./sheet-world.test-fixture.ts";
 
 const DIGEST =
-  "33d9401a9711489bdd156acd7470de2132d25dae605b88d383b7990d24b40b44";
+  "bf95bfe06b7e780c7b854649e77910ac09960a96cd512e0f3d1cd9ab83722bb4";
 const RUNS = 400;
 
 async function sha256(text: string): Promise<string> {

@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
+import { bindToolRoute } from "../tool-execution/route.ts";
 import { executeCompleteTaskStep } from "./complete-task-step.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
 
@@ -38,4 +39,32 @@ describe("task step activity attribution", () => {
       }
     });
   }
+
+  it('does not mark the task complete when mark_complete is "false"', async () => {
+    const fixture = executorClient([{ id: "task" }, null], 200, {
+      userId: user,
+      actorUserId: user,
+    });
+    const route = bindToolRoute(executeCompleteTaskStep);
+
+    const result = await route(
+      {
+        task_id: "task",
+        step_description: "Still in progress",
+        mark_complete: "false",
+      },
+      fixture.context,
+      async () => undefined,
+    );
+
+    assertEquals(result, {
+      success: true,
+      task_id: "task",
+      completed: false,
+    });
+    assertEquals(
+      fixture.calls.map((call) => call.method),
+      ["GET", "POST"],
+    );
+  });
 });

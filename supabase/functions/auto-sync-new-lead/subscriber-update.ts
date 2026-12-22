@@ -1,4 +1,5 @@
-import { PHONE_CUSTOM_FIELD_NAME, safeJson } from "./manychat-http.ts";
+import { safeJson } from "../_shared/manychat/http.ts";
+import { PHONE_CUSTOM_FIELD_NAME } from "./phone-field-name.ts";
 
 // Set custom field value for a subscriber using field_name (this still works)
 export async function setPhoneCustomField(

@@ -3,6 +3,7 @@ import { runClip } from "./clip-handler.ts";
 import { failClip } from "./jobs/clip.ts";
 import { generateLipsync } from "./jobs/lipsync.ts";
 import { renderFilm } from "./jobs/render.ts";
+import { runReportShot } from "./report-shot/handler.ts";
 import { analyzeReference } from "./jobs/referenceAnalysis.ts";
 import { generateMusic, generateVoice } from "./jobs/sound.ts";
 import type { VideoRun } from "./jobs/types.ts";
@@ -51,6 +52,7 @@ export const HANDLERS: Record<string, Handler> = {
       return generateLipsync({ ...ctx, keys });
     },
   },
+  report_shot: { run: (ctx) => runReportShot(ctx) },
   render: {
     run: (ctx) =>
       renderFilm({

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Globe } from "lucide-react";
 import type { AnalyticsReportMode } from "@/lib/analyticsReportMode";
 import { GaChannelBreakdown } from "./GaReport/GaChannelBreakdown";
 import { GaDailyTrendChart } from "./GaReport/GaDailyTrendChart";
-import { GaDateFilters, type GaCustomRange } from "./GaReport/GaDateFilters";
+import { GaDateFilters } from "./GaReport/GaDateFilters";
 import { GaKpiStrip } from "./GaReport/GaKpiStrip";
 import { GaPhoneCallsCard } from "./GaReport/GaPhoneCallsCard";
 import { GaReportModeToggle } from "./GaReport/GaReportModeToggle";
@@ -13,16 +13,11 @@ import { GaSourcesTable } from "./GaReport/GaSourcesTable";
 import { GaTopPagesTable } from "./GaReport/GaTopPagesTable";
 import { buildGaDashboardData } from "./GaReport/gaDashboardData";
 import {
-  mapExternalGaPreset,
-  type GaDatePreset,
-} from "./GaReport/gaDatePreset";
-import { resolveGaRange } from "./GaReport/gaRange";
-import {
   formatGaCurrency,
   formatGaNumber,
-  previousGaRange,
   type GaRecord,
 } from "./GaReport/gaRecord";
+import { useGaPeriod } from "./GaReport/useGaPeriod";
 import { useGaReportMode } from "./GaReport/useGaReportMode";
 
 interface GoogleAnalyticsDashboardProps {
@@ -49,35 +44,25 @@ export function GoogleAnalyticsDashboard({
   dashboardId,
   defaultReportMode,
 }: GoogleAnalyticsDashboardProps) {
-  const usesExternalFilter = typeof externalDateFilter === "string";
-  const [datePreset, setDatePreset] = useState<GaDatePreset>(
-    mapExternalGaPreset(externalDateFilter),
-  );
-  const [customDateRange, setCustomDateRange] = useState<GaCustomRange>({
-    from: undefined,
-    to: undefined,
-  });
-  // Sync with external date filter when it changes
-  useEffect(() => {
-    if (externalDateFilter) {
-      setDatePreset(mapExternalGaPreset(externalDateFilter));
-    }
-  }, [externalDateFilter]);
-  const [showComparison, setShowComparison] = useState(false);
+  const {
+    usesExternalFilter,
+    datePreset,
+    setDatePreset,
+    customDateRange,
+    setCustomDateRange,
+    showComparison,
+    setShowComparison,
+    calendarOpen,
+    setCalendarOpen,
+    currentRange,
+    previousRange,
+  } = useGaPeriod(externalDateFilter, externalCustomDateRange);
   const { reportMode, changeReportMode } = useGaReportMode({
     defaultReportMode,
     tableId,
     relatedTableIds,
     dashboardId,
   });
-  const [calendarOpen, setCalendarOpen] = useState(false);
-
-  const currentRange = resolveGaRange(datePreset, {
-    usesExternalFilter,
-    external: externalCustomDateRange,
-    own: customDateRange,
-  });
-  const previousRange = previousGaRange(currentRange);
   const data = useMemo(
     () =>
       buildGaDashboardData({

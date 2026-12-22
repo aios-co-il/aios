@@ -13,7 +13,8 @@ export type CarmenAutomationRow = {
   hasCarmenTrigger: boolean;
 };
 
-type StepConfig = Record<string, any>;
+import { asConfig, type StepConfig } from "./carmenStepConfig";
+export { asConfig } from "./carmenStepConfig";
 
 export type CarmenStep = { step_type: string; configuration: StepConfig };
 
@@ -25,24 +26,6 @@ export type AutomationRead = {
   trigger_type: string;
   configuration: unknown;
 };
-
-/** A step or automation configuration as an object (legacy rows hold JSON text). */
-export function asConfig(value: unknown): StepConfig {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return value as StepConfig;
-  }
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed as StepConfig;
-      }
-    } catch {
-      // ignore malformed legacy configuration
-    }
-  }
-  return {};
-}
 
 /** Group the Carmen session steps by their automation. */
 export function groupSteps(

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PersonaEditor } from "./PersonaEditor";
 import { characterEditor, editorPersonas } from "./PersonaEditor.test-fixture";
+import { withTestQuery } from "@/test/withTestQuery";
 
 vi.mock("@/hooks/useCarmenIdentity", () => ({
   useCarmenIdentity: () => ({ image: "carmen.png", custom: false }),
@@ -24,16 +25,18 @@ describe("PersonaEditor characterization", () => {
           for (const busy of flags) {
             for (const withDelete of flags) {
               const { container, unmount } = render(
-                <PersonaEditor
-                  persona={persona}
-                  busy={busy}
-                  characterEditor={characterEditor}
-                  isOwn={isOwn}
-                  canManageOrg={canManageOrg}
-                  onSave={vi.fn()}
-                  onDelete={withDelete ? vi.fn() : undefined}
-                  onCancel={vi.fn()}
-                />,
+                withTestQuery(
+                  <PersonaEditor
+                    persona={persona}
+                    busy={busy}
+                    characterEditor={characterEditor}
+                    isOwn={isOwn}
+                    canManageOrg={canManageOrg}
+                    onSave={vi.fn()}
+                    onDelete={withDelete ? vi.fn() : undefined}
+                    onCancel={vi.fn()}
+                  />,
+                ),
               );
               out.push(
                 `${p} own=${isOwn} org=${canManageOrg} busy=${busy} del=${withDelete} ${hash(container.innerHTML)}`,

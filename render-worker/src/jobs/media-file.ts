@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { readMedia } from "../guard.ts";
+import { readMedia } from "../media-source.ts";
 import type { SupabaseRest } from "../supabaseRest.ts";
 
 export const BUCKET = "creative-video";

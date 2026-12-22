@@ -11,6 +11,7 @@ import { isCarmenName } from "./brain-access.ts";
 /** The fields of an `ai_agents` row that identify Carmen and name her. */
 export type CarmenAgentRef = {
   is_carmen?: boolean | null;
+  tenant_id?: string | null;
   name?: string | null;
   metadata?: unknown;
   active?: boolean | null;

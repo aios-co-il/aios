@@ -32,6 +32,8 @@ export default defineConfig({
           environment: "node",
           include: [
             "render-worker/test/**/*.test.ts",
+            // render-job.mjs of the Remotion worker, run with Remotion faked.
+            "workers/creative-video/remotion/test/**/*.test.mjs",
             "scripts/**/*.test.mjs",
             "scripts/**/*.test.ts",
             "vite-plugins/**/*.test.ts",

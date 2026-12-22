@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration settings JSON is untyped */
+import type { StoredFacebookSettings } from "./useMappingData";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +6,10 @@ import type { FacebookForm } from "./types";
 import type { EditorState } from "./useEditorState";
 
 /** Writes the integration's settings JSON. */
-async function writeSettings(integrationId: string, settings: any) {
+async function writeSettings(
+  integrationId: string,
+  settings: StoredFacebookSettings,
+) {
   const { error } = await supabase
     .from("tenant_integrations")
     .update({ settings, updated_at: new Date().toISOString() })
@@ -39,7 +42,7 @@ async function subscribePage(integrationId: string, pageId: string) {
 export function useMappingMutations(
   tenantId: string,
   integrationId: string | null,
-  existingSettings: any,
+  existingSettings: StoredFacebookSettings | null | undefined,
   s: EditorState,
   selectedForm: FacebookForm | undefined,
 ) {
@@ -48,7 +51,7 @@ export function useMappingMutations(
   /** Refreshes the settings readers after a write. */
   function refreshSettings() {
     queryClient.invalidateQueries({
-      queryKey: ["facebook-integration-settings", tenantId],
+      queryKey: ["facebook-integration-settings", integrationId],
     });
     queryClient.invalidateQueries({
       queryKey: ["facebook-lead-ads-integration", tenantId],
@@ -61,7 +64,7 @@ export function useMappingMutations(
         throw new Error("חסרים פרטי אינטגרציה או טופס");
       }
       const currentSettings = existingSettings || {};
-      const formMappings = currentSettings.form_mappings || {};
+      const formMappings = { ...(currentSettings.form_mappings || {}) };
       const ids = s.selectedSalesPersonIds;
       formMappings[s.selectedFormId] = {
         field_mappings: s.fieldMappings,

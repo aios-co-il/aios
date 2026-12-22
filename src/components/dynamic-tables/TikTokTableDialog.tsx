@@ -149,7 +149,7 @@ export function TikTokTableDialog({
     onError: (e: any) => toast.error("שגיאה ביצירת הטבלה: " + e?.message),
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!tableName.trim()) {
       toast.error("יש להזין שם לטבלה");
@@ -160,16 +160,16 @@ export function TikTokTableDialog({
       return;
     }
     createMutation.mutate();
-  };
+  }
 
-  const handleClose = () => {
+  function handleClose() {
     setTableName("");
     setMaxVideos("50");
     setAgencyId("");
     setClientId("");
     setClientSearch("");
     onOpenChange(false);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>

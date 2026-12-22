@@ -28,12 +28,17 @@ export const DIRECT_BLOCKED_TOOLS = Object.freeze([
  * money, agent behavior). Directly they are queued for David's approval instead.
  * Tools that already queue themselves (Meta/Google mutations, accounting, broadcasts,
  * automations, campaign schedules) are not listed: their own gate applies.
+ * join_meeting_for_client runs directly: a recording bot joining a meeting the owner asked
+ * about sends nothing outside, and Lilo (Claude) must join as Carmen does.
  */
 export const DIRECT_APPROVAL_TOOLS = Object.freeze([
   "send_message",
   "send_whatsapp_to_staff",
   "send_message_to_campaigner",
   "send_whatsapp_via_gateway",
+  // Client reports through report_schedules (scheduled-report-worker).
+  "send_report_now",
+  "create_report_schedule",
   "publish_social_post",
   "reply_to_social_comment",
   "hide_social_comment",
@@ -45,7 +50,6 @@ export const DIRECT_APPROVAL_TOOLS = Object.freeze([
   "send_calendar_invite",
   "update_calendar_invite",
   "cancel_calendar_invite",
-  "join_meeting_for_client",
   "create_whatsapp_instance",
   "toggle_integration",
   "create_agent",

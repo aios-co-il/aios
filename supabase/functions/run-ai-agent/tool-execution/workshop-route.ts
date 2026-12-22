@@ -9,7 +9,7 @@ import { imageProvidersFor } from "../../_shared/workshop/capabilities.ts";
 import { connectedProviders } from "../../_shared/workshop/capabilities.ts";
 import { fetchPublic } from "../../_shared/public-fetch.ts";
 import { workshopVoiceSample } from "../../_shared/workshop/voice-sample.ts";
-import { importWebImage } from "../../_shared/workshop/tools/add-assets.ts";
+import { importWebImage } from "../../_shared/workshop/tools/web-image-import.ts";
 import { sceneEngineFor } from "../../_shared/workshop/scene-engine-for.ts";
 import { videoConnectionsFor } from "../../_shared/workshop/video-connections.ts";
 import { connectedSceneEngines } from "../../_shared/workshop/engine-choice.ts";

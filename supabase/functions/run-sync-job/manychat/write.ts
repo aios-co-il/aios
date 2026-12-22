@@ -1,6 +1,6 @@
 // Writing to ManyChat: create a subscriber, set the phone custom field, add
 // the job's tag. Literal URLs, so the client-send call-site scan sees the tag call.
-import { manychatHeaders, safeJson } from "./http.ts";
+import { manychatHeaders, safeJson } from "../../_shared/manychat/http.ts";
 
 /** The fields of a lead a new subscriber is created from. */
 export type SubscriberLead = {

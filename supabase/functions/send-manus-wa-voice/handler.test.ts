@@ -1,4 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { LineGatewayRefusedError } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { createVoiceNoteHandler, type VoiceLine } from "./handler.ts";
 import {
   fakeDeps,
@@ -134,6 +135,30 @@ Deno.test("send-manus-wa-voice receiving line (AIO-654)", async (t) => {
       [LINE_ID],
     );
   });
+
+  await t.step(
+    "a refused gateway_url returns 400 and does not send",
+    async () => {
+      const refusal = new LineGatewayRefusedError("line_gateway_refused", {
+        reason: "host_not_allowed",
+        host: "evil.example.com",
+        integrationId: LINE_ID,
+      });
+      const { deps, sent } = fakeDeps({
+        loadLine: () => Promise.reject(refusal),
+      });
+
+      const res = await createVoiceNoteHandler(deps)(
+        voiceRequest(`Bearer ${SERVICE_KEY}`),
+      );
+
+      assertEquals(res.status, 400);
+      const body = await res.json();
+      assertEquals(body.error, "line_gateway_refused");
+      assertEquals(body.reason, "host_not_allowed");
+      assertEquals(sent, []);
+    },
+  );
 
   await t.step(
     "a line that cannot send sends nothing, from no other line",

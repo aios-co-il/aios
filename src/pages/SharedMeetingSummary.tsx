@@ -9,8 +9,9 @@ import {
   useSharedMeetingSummary,
   useSharedTaskAction,
 } from "@/components/SharedMeetingSummary/useSharedMeetingSummary";
+import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
 
-/** Public meeting summary: short, full and tasks tabs, opened by a share link. */
+/** Public meeting summary: short, full, tasks and (when shared) transcript tabs, opened by a share link. */
 export default function SharedMeetingSummary() {
   const { shareToken } = useParams<{ shareToken: string }>();
   const { data, isLoading, error } = useSharedMeetingSummary(shareToken);
@@ -56,21 +57,30 @@ export default function SharedMeetingSummary() {
       </header>
 
       <Tabs defaultValue={data.summary_short ? "short" : "full"} dir="rtl">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList
+          className={`grid w-full ${data.transcript ? "grid-cols-4" : "grid-cols-3"}`}
+        >
           <TabsTrigger value="short">סיכום קצר</TabsTrigger>
           <TabsTrigger value="full">סיכום מלא</TabsTrigger>
           <TabsTrigger value="tasks">משימות ({openCount})</TabsTrigger>
+          {data.transcript && (
+            <TabsTrigger value="transcript">תמלול</TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="short" className={SUMMARY_PROSE_CLASS}>
           <ReplyMarkdown>
-            {data.summary_short || "אין סיכום קצר לפגישה הזו."}
+            {data.summary_short
+              ? stripPlaybackFromSummary(data.summary_short)
+              : "אין סיכום קצר לפגישה הזו."}
           </ReplyMarkdown>
         </TabsContent>
 
         <TabsContent value="full" className={SUMMARY_PROSE_CLASS}>
           <ReplyMarkdown>
-            {data.summary_md || "אין סיכום לפגישה הזו."}
+            {data.summary_md
+              ? stripPlaybackFromSummary(data.summary_md)
+              : "אין סיכום לפגישה הזו."}
           </ReplyMarkdown>
         </TabsContent>
 
@@ -87,6 +97,14 @@ export default function SharedMeetingSummary() {
             onAdd={(task) => taskAction.mutate({ action: "add_task", ...task })}
           />
         </TabsContent>
+        {data.transcript && (
+          <TabsContent
+            value="transcript"
+            className="whitespace-pre-wrap text-right text-sm leading-7"
+          >
+            {data.transcript}
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

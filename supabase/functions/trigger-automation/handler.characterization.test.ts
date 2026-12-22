@@ -7,19 +7,19 @@
 // sorted list, since those automations run concurrently.
 // Updated once on purpose: a paused delay now also stores reply_guard (null
 // unless the step stops on a lead reply), which changes the recorded insert.
+// Updated for AIO-708 (#1591): lead lookups by payload lead_id now filter by tenant_id.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { servedHandler } from "../_shared/testing/served-handler.ts";
-import {
-  NOW,
-  type Scenario,
-  scenario,
-} from "./handler-scenarios.test-fixture.ts";
+import { type Scenario, scenario } from "./handler-scenarios.test-fixture.ts";
 import { worldRoutes } from "./handler-world.test-fixture.ts";
 
 const SEEDS = 3000;
+/** The clock every run reads, so dates in the output don't follow the wall clock. */
+const CLOCK = Date.UTC(2026, 11, 12, 10, 30);
+// Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "694d6af22a10dfcf0ddba819a32198a7d8420a5191a6f6f9d4c676793c544de7";
+  "94285ea07d94018694ff3c896e860a29ce785c467ab887ff974596e81e8bbd5a";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
@@ -48,6 +48,23 @@ function authHeader(s: Scenario): Record<string, string> {
 
 type Handler = (req: Request) => Promise<Response>;
 
+/** A Date whose clock stands at `at`: `new Date()` and `Date.now()` both read it. */
+function frozenDate(Real: DateConstructor, at: number): DateConstructor {
+  class FrozenDate extends Real {
+    constructor(...args: Array<unknown>) {
+      if (args.length === 0) {
+        super(at);
+      } else {
+        super(...(args as [string]));
+      }
+    }
+    static override now(): number {
+      return at;
+    }
+  }
+  return FrozenDate as DateConstructor;
+}
+
 async function run(handler: Handler, seed: number): Promise<string> {
   const s = scenario(seed);
   const logs: Array<string> = [];
@@ -58,10 +75,10 @@ async function run(handler: Handler, seed: number): Promise<string> {
       logs.push(`${m} ${args.map(show).join(" ")}`.replace(ISO_TIME, "<time>"));
     };
   });
-  const realNow = Date.now;
+  const RealDate = Date;
   const realUuid = crypto.randomUUID;
   let uuids = 0;
-  Date.now = () => NOW;
+  globalThis.Date = frozenDate(RealDate, CLOCK);
   crypto.randomUUID = () =>
     `00000000-0000-4000-8000-${String((uuids += 1)).padStart(12, "0")}` as ReturnType<
       typeof crypto.randomUUID
@@ -87,7 +104,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
     });
   } finally {
     network.restore();
-    Date.now = realNow;
+    globalThis.Date = RealDate;
     crypto.randomUUID = realUuid;
     methods.forEach((m, i) => (console[m] = saved[i]));
   }
@@ -103,23 +120,31 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-Deno.test("trigger-automation handler keeps its behaviour", async () => {
-  const saved = Object.keys(ENV).map((k) => [k, Deno.env.get(k)] as const);
-  Object.entries(ENV).forEach(([k, v]) => Deno.env.set(k, v));
-  try {
-    const handler = await servedHandler(new URL("./index.ts", import.meta.url));
-    const runs: Array<string> = [];
-    for (let seed = 1; seed <= SEEDS; seed += 1) {
-      runs.push(await run(handler, seed));
+Deno.test({
+  name: "trigger-automation handler keeps its behaviour",
+  // supabase-js starts an unref'd auth refresh timer per client.
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const saved = Object.keys(ENV).map((k) => [k, Deno.env.get(k)] as const);
+    Object.entries(ENV).forEach(([k, v]) => Deno.env.set(k, v));
+    try {
+      const handler = await servedHandler(
+        new URL("./index.ts", import.meta.url),
+      );
+      const runs: Array<string> = [];
+      for (let seed = 1; seed <= SEEDS; seed += 1) {
+        runs.push(await run(handler, seed));
+      }
+      const dump = Deno.env.get("CHAR_DUMP");
+      if (dump) {
+        await Deno.writeTextFile(dump, runs.join("\n"));
+      }
+      assertEquals(await sha256(runs.join("\n")), DIGEST);
+    } finally {
+      saved.forEach(([k, v]) =>
+        v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v),
+      );
     }
-    const dump = Deno.env.get("CHAR_DUMP");
-    if (dump) {
-      await Deno.writeTextFile(dump, runs.join("\n"));
-    }
-    assertEquals(await sha256(runs.join("\n")), DIGEST);
-  } finally {
-    saved.forEach(([k, v]) =>
-      v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v),
-    );
-  }
+  },
 });

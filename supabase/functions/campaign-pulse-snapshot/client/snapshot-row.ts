@@ -22,6 +22,8 @@ export type SnapshotRowInput = {
 export function snapshotRow(input: SnapshotRowInput) {
   const { client, scored, statuses, lastMetaChange, latestCall } = input;
   const { leadMetrics, ecommerceMetrics } = scored;
+  // No campaign runs: the change is from before the pause, so none is shown.
+  const inactive = statuses.status === "inactive";
   return {
     tenant_id: input.tenantId,
     agency_id: client.agency_id,
@@ -36,11 +38,11 @@ export function snapshotRow(input: SnapshotRowInput) {
     spend_7d: round(leadMetrics.spend + ecommerceMetrics.spend),
     leads_7d: round(leadMetrics.outcomes),
     cpl_7d: round(leadMetrics.efficiency),
-    cpl_change_pct: round(leadMetrics.changePct, 1),
+    cpl_change_pct: inactive ? null : round(leadMetrics.changePct, 1),
     purchases_7d: round(ecommerceMetrics.outcomes),
     revenue_7d: round(ecommerceMetrics.revenue),
     roas_7d: round(ecommerceMetrics.efficiency),
-    roas_change_pct: round(ecommerceMetrics.changePct, 1),
+    roas_change_pct: inactive ? null : round(ecommerceMetrics.changePct, 1),
     lead_goal_status: statuses.leadStatus,
     ecommerce_goal_status: statuses.ecommerceStatus,
     campaign_breakdown: scored.campaignBreakdown,

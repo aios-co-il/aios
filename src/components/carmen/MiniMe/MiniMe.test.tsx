@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MiniMe } from "./MiniMe";
 import { MiniMeGenderContext } from "./miniMeGender";
+import { MiniMePackContext } from "./miniMePack";
 import { CARMEN_ROLES } from "../../../../supabase/functions/_shared/carmen/skin-roles";
 
 describe("MiniMe", () => {
@@ -38,6 +39,24 @@ describe("MiniMe", () => {
     ]);
 
     expect(shownImages(container)).toEqual(expected);
+  });
+
+  it("in the לילו pack shows לילו herself, whole, even without a skin", () => {
+    const { container } = render(
+      <MiniMePackContext.Provider value="lilo">
+        <MiniMe />
+        <MiniMe skin="cfo" />
+      </MiniMePackContext.Provider>,
+    );
+
+    expect(shownImages(container)).toEqual([
+      "/brand/minime-packs/lilo/marketing_manager.webp",
+      "/brand/minime-packs/lilo/cfo.webp",
+    ]);
+    expect(container.querySelector(".mini-me")).toHaveAttribute(
+      "data-pack",
+      "lilo",
+    );
   });
 
   it("follows the signed-in user's set from context unless a gender is passed", () => {

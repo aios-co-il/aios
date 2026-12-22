@@ -19,6 +19,12 @@ export interface CarmenPersona extends PersonaProfile {
   ownerUserId: string | null;
   /** The org-level row behind this card (a built-in's org edit, or a shared character). */
   orgRowId: string | null;
+  /** The org's display name for a built-in, even when the user has their own version. */
+  orgDisplayName?: string;
+  /** The picture a created character was made from (`<tenant>/agent-avatars/personas/...`), or null. */
+  imagePath: string | null;
+  /** Role skin slug -> picture path, made from `imagePath` in its style. */
+  skinPaths: Record<string, string>;
 }
 
 export type PersonaRow = Tables<"carmen_personas">;
@@ -26,7 +32,10 @@ export type PersonaRow = Tables<"carmen_personas">;
 export { canEditPersona, saveTarget, type SaveTarget } from "./personaAccess";
 
 /** The fields a user edits; the key and ownership come from where it is saved. */
-export type PersonaDraft = PersonaProfile;
+export type PersonaDraft = PersonaProfile & {
+  /** A created character's new picture; left out when unchanged, and for a built-in. */
+  imagePath?: string | null;
+};
 
 /**
  * The characters a user can pick: each built-in as the user's own version, else
@@ -49,6 +58,9 @@ export function mergePersonas(
     );
     const row = own ?? org;
     const orgRowId = org?.id ?? null;
+    const orgDisplayName = org
+      ? personaFromRow(org).displayName
+      : BUILTIN_PERSONAS[key].displayName;
     return row
       ? {
           ...personaFromRow(row),
@@ -56,6 +68,7 @@ export function mergePersonas(
           key,
           builtinKey: key,
           orgRowId,
+          orgDisplayName,
         }
       : {
           ...BUILTIN_PERSONAS[key],
@@ -64,6 +77,9 @@ export function mergePersonas(
           rowId: null,
           ownerUserId: null,
           orgRowId,
+          orgDisplayName,
+          imagePath: null,
+          skinPaths: {},
         };
   });
   const created = visible
@@ -95,7 +111,24 @@ export function parseCallWords(input: string): Array<string> {
   return [...new Set(words)].slice(0, 10);
 }
 
-/** Where a stored character lives. */
+/** Where a stored character lives, and its pictures. */
 function stored(row: PersonaRow) {
-  return { rowId: row.id, ownerUserId: row.owner_user_id };
+  return {
+    rowId: row.id,
+    ownerUserId: row.owner_user_id,
+    imagePath: row.image_path,
+    skinPaths: skinPathsOf(row.skin_paths),
+  };
+}
+
+/** The stored skin pictures, without anything that is not a slug -> path pair. */
+function skinPathsOf(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
 }

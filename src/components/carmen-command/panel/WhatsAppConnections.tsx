@@ -64,7 +64,7 @@ export function WhatsAppConnections({
           אין עדיין חיבורי ווטסאפ.
         </p>
       )}
-      {rows.map((row: any) => {
+      {rows.map((row) => {
         const meta = WA_TYPES[row.integration_type];
         const role = resolveCarmenConnectionRole(row, {
           tenantHasActiveManus,

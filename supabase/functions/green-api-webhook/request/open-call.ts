@@ -11,6 +11,7 @@ import {
   refuseUnverifiedCall,
   unauthorizedWebhookResponse,
 } from "../webhook-auth.ts";
+import { readWebhookBody } from "./read-body.ts";
 import type { WebhookCall } from "./webhook-call.ts";
 
 /** The verified call, or the Response that ends it. */
@@ -24,7 +25,7 @@ export async function openCall(req: Request): Promise<WebhookCall | Response> {
     return jsonResponse({ received: true, deferred: true });
   }
 
-  const webhookData: GreenWebhook = await req.json();
+  const webhookData = await readWebhookBody(req);
 
   // Extract instance ID from webhook to identify the tenant
   const instanceId = webhookData.instanceData?.idInstance;
@@ -81,11 +82,15 @@ async function describeCall(
   integration: WebhookCall["integration"],
 ): Promise<WebhookCall> {
   const connectionUserId = integration.user_id;
-  const { data: connectionProfile } = await supabaseClient
-    .from("profiles")
-    .select("full_name")
-    .eq("id", connectionUserId)
-    .maybeSingle();
+  let connectionDisplayName: string | null = null;
+  if (connectionUserId) {
+    const { data: connectionProfile } = await supabaseClient
+      .from("profiles")
+      .select("full_name")
+      .eq("id", connectionUserId)
+      .maybeSingle();
+    connectionDisplayName = connectionProfile?.full_name || null;
+  }
 
   const typeWebhook = webhookData.typeWebhook;
 
@@ -97,7 +102,7 @@ async function describeCall(
     tenantId: integration.tenant_id,
     connectionUserId,
     apiToken: integration.api_key,
-    connectionDisplayName: connectionProfile?.full_name || null,
+    connectionDisplayName,
     typeWebhook,
     selfWid: webhookData?.instanceData?.wid || null,
     senderWid: webhookData?.senderData?.sender || null,

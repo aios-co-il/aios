@@ -15,7 +15,7 @@ import {
 } from "./handler-network.test-fixture.ts";
 
 const DIGEST =
-  "1006db489d3ea9bba00e3679d7c99d1dcd5ba65b188e4505ef9a6826dd7cf7fe";
+  "e034cf6abf6111673b404234bcdb528e6bdce995a86886acd628986465d8948a";
 const COUNT = Number(Deno.env.get("CHAR_COUNT") || 300);
 const NOW = Date.parse("2026-12-10T09:00:00Z");
 

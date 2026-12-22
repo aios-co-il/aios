@@ -1,27 +1,18 @@
 // scheduled-report-worker: sends the due report schedules (share link by
 // WhatsApp and/or email). Called by the cron with the service role key or
-// REPORT_WORKER_SECRET.
+// any other service_role JWT the gateway verified.
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { workerCallerAllowed } from "./caller.ts";
 import { claimSchedule, loadDueSchedules } from "./due.ts";
 import { runSchedule } from "./run-schedule.ts";
 import { workerWhatsAppDeps } from "./whatsapp-channel.ts";
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
-/** Whether the bearer is the service role key or the worker secret. */
-function isWorkerCaller(req: Request, serviceRoleKey: string): boolean {
-  const workerSecret = Deno.env.get("REPORT_WORKER_SECRET") || "";
-  const bearer = req.headers.get("Authorization") || "";
-  return (
-    (!!serviceRoleKey && bearer === `Bearer ${serviceRoleKey}`) ||
-    (!!workerSecret && bearer === `Bearer ${workerSecret}`)
-  );
-}
-
 /** Runs every due, claimable schedule and answers what happened to each. */
 export async function handleReportWorker(req: Request): Promise<Response> {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!isWorkerCaller(req, serviceRoleKey)) {
+  if (!workerCallerAllowed(req)) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: jsonHeaders,

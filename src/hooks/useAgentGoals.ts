@@ -3,19 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
 
-export interface AgentGoal {
-  id: string;
-  tenant_id: string;
-  agent_id: string;
-  title: string;
-  description: string | null;
-  priority: "high" | "medium" | "low";
-  status: "active" | "paused" | "done";
-  target_date: string | null;
-  metadata: any;
-  created_at: string;
-  updated_at: string;
-}
+import type { Tables } from "@/integrations/supabase/types";
+
+export type AgentGoal = Tables<"agent_goals">;
 
 export function useAgentGoals(agentId: string | null) {
   return useQuery({
@@ -23,14 +13,14 @@ export function useAgentGoals(agentId: string | null) {
     enabled: !!agentId,
     queryFn: async (): Promise<Array<AgentGoal>> => {
       const { data, error } = await supabase
-        .from("agent_goals" as any)
+        .from("agent_goals")
         .select("*")
         .eq("agent_id", agentId!)
         .order("created_at", { ascending: false });
       if (error) {
         throw error;
       }
-      return (data ?? []) as any;
+      return data ?? [];
     },
   });
 }
@@ -44,7 +34,7 @@ export function useAgentGoalMutations(agentId: string | null) {
       if (!agentId || !tenantId) {
         throw new Error("missing agent/tenant");
       }
-      const { error } = await supabase.from("agent_goals" as any).insert({
+      const { error } = await supabase.from("agent_goals").insert({
         agent_id: agentId,
         tenant_id: tenantId,
         title: input.title!,
@@ -61,7 +51,7 @@ export function useAgentGoalMutations(agentId: string | null) {
       qc.invalidateQueries({ queryKey: ["agent-goals", agentId] });
       toast.success("מטרה נוספה");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e.message),
   });
 
   const update = useMutation({
@@ -70,7 +60,7 @@ export function useAgentGoalMutations(agentId: string | null) {
       ...patch
     }: Partial<AgentGoal> & { id: string }) => {
       const { error } = await supabase
-        .from("agent_goals" as any)
+        .from("agent_goals")
         .update(patch)
         .eq("id", id);
       if (error) {
@@ -79,13 +69,13 @@ export function useAgentGoalMutations(agentId: string | null) {
     },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["agent-goals", agentId] }),
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e.message),
   });
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("agent_goals" as any)
+        .from("agent_goals")
         .delete()
         .eq("id", id);
       if (error) {
@@ -96,7 +86,7 @@ export function useAgentGoalMutations(agentId: string | null) {
       qc.invalidateQueries({ queryKey: ["agent-goals", agentId] });
       toast.success("נמחק");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e.message),
   });
 
   return { create, update, remove };

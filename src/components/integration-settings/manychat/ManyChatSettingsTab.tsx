@@ -58,7 +58,11 @@ export function ManyChatSettingsTab({
         </Button>
         <Button
           onClick={() => save.mutate()}
-          disabled={!state.apiKey || save.isPending || state.isLoading}
+          disabled={
+            (!state.apiKey.trim() && !state.hasCredential) ||
+            save.isPending ||
+            state.isLoading
+          }
           className="w-full"
         >
           <Save className="h-4 w-4 ml-2" />
