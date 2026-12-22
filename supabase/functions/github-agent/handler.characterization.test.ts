@@ -10,8 +10,11 @@
 // approval reads are scoped to the tenant.
 // AIO-107: updated after comparing all 4,873 scenarios; only 40 chat-support
 // audit statuses change from pending_approval to success when approval is false.
+// AIO-102: all 4,873 scenarios compared; only 36 invalid approved-fix cases
+// gain the validation diagnostic. Responses and outbound calls are unchanged.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
+import { FakeTime } from "jsr:@std/testing@1/time";
 import {
   ENV_KEYS,
   recordingFetch,
@@ -20,7 +23,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "237ddd6c35ec38f0eadd4a3199d5190177eae0bc1b3f20ab7992bbb3bee26d5d";
+  "3151aee4c5752d0b8b334dcbc6c8dd385a1315b114b2214e6af8ce245126233e";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = ENV_KEYS;
 
@@ -75,6 +78,9 @@ async function run(
 Deno.test(
   "github-agent: responses and calls match the reviewed contract",
   async () => {
+    using time = new FakeTime();
+    void time;
+
     const saved = {
       Date: globalThis.Date,
       fetch: globalThis.fetch,
