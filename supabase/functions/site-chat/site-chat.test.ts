@@ -1,6 +1,8 @@
 import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 
 import { fakeFetch } from "../_shared/testing/fake-fetch.ts";
+import { fakeSupabase } from "../_shared/testing/fake-supabase.ts";
+import { ownerAlertPhone } from "./alert.ts";
 import { leadAlertText, readyLead, sendLead, transcriptText } from "./lead.ts";
 import { MAX_MESSAGE_CHARS } from "./limits.ts";
 import { parseAnswer } from "./llm.ts";
@@ -169,4 +171,50 @@ Deno.test("leadAlertText keeps the visitor's long text short", () => {
   assertEquals(text.includes("א".repeat(61)), false);
   assertEquals(text.includes("ב".repeat(201)), false);
   assertEquals(text.includes("עסק: -"), true);
+});
+
+/** An in-memory db with one owner profile and campaigners in two orgs (fakeSupabase). */
+function phoneDb(profile: Record<string, unknown>) {
+  // The fake's type does not satisfy DbClient yet (AIO-34), as in calendar-user.test.ts.
+  return fakeSupabase({
+    profiles: [{ id: "u1", ...profile }],
+    campaigners: [
+      { id: "c1", tenant_id: "t1", phone: "972500000002" },
+      { id: "c2", tenant_id: "t2", phone: "972500000009" },
+    ],
+  }) as unknown as Parameters<typeof ownerAlertPhone>[0];
+}
+
+Deno.test("ownerAlertPhone prefers the owner's profile phone", async () => {
+  const db = phoneDb({ phone: "972500000001", campaigner_id: "c1" });
+
+  assertEquals(await ownerAlertPhone(db, "t1", "u1"), "972500000001");
+});
+
+Deno.test(
+  "ownerAlertPhone falls back to the owner's campaigner phone in the same org",
+  async () => {
+    assertEquals(
+      await ownerAlertPhone(
+        phoneDb({ phone: null, campaigner_id: "c1" }),
+        "t1",
+        "u1",
+      ),
+      "972500000002",
+    );
+    assertEquals(
+      await ownerAlertPhone(
+        phoneDb({ phone: null, campaigner_id: "c2" }),
+        "t1",
+        "u1",
+      ),
+      null,
+    );
+  },
+);
+
+Deno.test("ownerAlertPhone is null without any phone", async () => {
+  const db = phoneDb({ phone: "", campaigner_id: null });
+
+  assertEquals(await ownerAlertPhone(db, "t1", "u1"), null);
 });
