@@ -30,3 +30,16 @@ export function currentAssignment(
 export function hasSummary(rec: FeedRecording): boolean {
   return !!(rec.summary_md || rec.summary_file_url);
 }
+
+function latest(dates: Array<string | null | undefined>): number {
+  return Math.max(0, ...dates.map((date) => (date ? Date.parse(date) : 0)));
+}
+
+/** True when the meeting's last requested summary failed or never arrived. */
+export function lastSummaryFailed(rec: FeedRecording): boolean {
+  const rows = rec._group ?? [rec];
+  return (
+    latest(rows.map((row) => row.summary_failed_at)) >
+    latest(rows.map((row) => row.summary_generated_at))
+  );
+}

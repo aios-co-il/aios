@@ -1,3 +1,4 @@
+import { matchClientFromParticipantEmails } from "../client-email-match.ts";
 import type { CalendarClient, CalendarEventLike } from "./types.ts";
 
 function calendarEventText(event: CalendarEventLike): string {
@@ -68,6 +69,29 @@ export function matchClientFromCalendarTitle(
       .map((match) => match.client.id),
   );
   return bestIds.size === 1 ? matches[0].client : null;
+}
+
+/** Collects attendee emails Google Calendar returned on an event. */
+export function participantEmailsFromEvent(
+  event: CalendarEventLike,
+): Array<string> {
+  return (event.attendees ?? [])
+    .map((attendee) => attendee.email?.trim() ?? "")
+    .filter((email) => email.includes("@"));
+}
+
+/** Picks a client from participant emails when the title alone was ambiguous. */
+export function matchClientFromCalendarParticipants(
+  event: CalendarEventLike,
+  clients: Array<CalendarClient>,
+  hostEmail?: string | null,
+): CalendarClient | null {
+  const matched = matchClientFromParticipantEmails(
+    participantEmailsFromEvent(event),
+    clients,
+    hostEmail ? [hostEmail] : [],
+  );
+  return matched ?? null;
 }
 
 export function isMeaningfulEventTitle(title: string): boolean {

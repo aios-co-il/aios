@@ -100,6 +100,32 @@ Deno.test("chooses the closest timed Zoom event and assigns its client", () => {
   assertStrictEquals(match?.eventTitle, "פגישת סטטוס אקסיטו");
   assertStrictEquals(match?.clientId, "client-exito");
   assertStrictEquals(match?.startDeltaMinutes, 4);
+  assertStrictEquals(match?.meetingTopic, "אקסיטו | פגישת סטטוס | 24.08.26");
+});
+
+Deno.test("assigns a client from a unique participant email", () => {
+  const match = chooseCalendarRecordingMatch(
+    {
+      start_time: "2026-08-24T07:00:00.000Z",
+      duration: 60,
+      host_email: "david@aios.co.il",
+    },
+    [
+      zoomEvent({
+        summary: "שיחת סטטוס",
+        attendees: [
+          { email: "david@aios.co.il" },
+          { email: "team@exito.co.il" },
+        ],
+      }),
+    ],
+    clients.map((client) =>
+      client.id === "client-exito"
+        ? { ...client, email: "team@exito.co.il" }
+        : client,
+    ),
+  );
+  assertStrictEquals(match?.clientId, "client-exito");
 });
 
 Deno.test(
