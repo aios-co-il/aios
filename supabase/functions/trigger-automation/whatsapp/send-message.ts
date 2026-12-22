@@ -1,3 +1,4 @@
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { claimIdenticalWhatsAppSend } from "../../_shared/facebook-lead-dedup.ts";
 import { resolveLineGatewayBase } from "../../_shared/wa-gateway/line-gateway-resolve.ts";
 import { sendManusText } from "../../_shared/wa-gateway/send-text.ts";
@@ -71,7 +72,7 @@ export async function sendWaMessage(opts: {
     return j;
   } else {
     const url = `https://api.green-api.com/waInstance${idInstance}/sendMessage/${apiTokenInstance}`;
-    const r = await fetch(url, {
+    const r = await fetchGreenApi(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -96,7 +97,7 @@ export async function sendWaMessage(opts: {
         resolvedMediaUrl.split("/").pop()?.split("?")[0] ||
         "file";
       const fileUrl = `https://api.green-api.com/waInstance${idInstance}/sendFileByUrl/${apiTokenInstance}`;
-      await fetch(fileUrl, {
+      await fetchGreenApi(fileUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
