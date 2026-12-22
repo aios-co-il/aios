@@ -3,6 +3,7 @@
 // carries no user (requested_by and user_id stay null).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database } from "../_shared/database.types.ts";
 import { handleAnalyzeError } from "./actions/analyze-error.ts";
 import { handleApproval } from "./actions/approval.ts";
 import { handleChatSupport } from "./actions/chat-support.ts";
@@ -33,7 +34,10 @@ export async function handle(req: Request): Promise<Response> {
       throw new Error("Missing authorization header");
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
     const token = authHeader.replace("Bearer ", "");
 
     // Internal calls from run-ai-agent come in with the service-role key as
