@@ -60,6 +60,11 @@ const CLAUDE: BridgeContext = {
   caller: "agent",
 };
 const GROK: BridgeContext = { tenantId: "t-a", userId: "u-1", caller: "grok" };
+const CODEX: BridgeContext = {
+  tenantId: "t-a",
+  userId: "u-1",
+  caller: "codex",
+};
 const OTHER_TENANT: BridgeContext = {
   tenantId: "t-b",
   userId: "u-1",
@@ -71,6 +76,7 @@ Deno.test(
   async () => {
     const { db } = fakeDb();
     await executeBridgeTool(db, CLAUDE, "bridge_send", {
+      to: "grok",
       body: "בדוק את PR 5",
     });
     const first = await executeBridgeTool(db, GROK, "bridge_poll", {});
@@ -101,7 +107,7 @@ Deno.test(
       tenant_id: "t-b",
       user_id: "u-9",
       sender: "claude",
-      to: "grok",
+      to: "claude",
     });
     assertEquals(
       [rows[0].tenant_id, rows[0].user_id, rows[0].sender, rows[0].recipient],
@@ -115,10 +121,13 @@ Deno.test(
 Deno.test("rejects an empty or oversized body and a bad reply_to", async () => {
   const { db } = fakeDb();
   await assertRejects(() =>
-    executeBridgeTool(db, CLAUDE, "bridge_send", { body: "  " }),
+    executeBridgeTool(db, CLAUDE, "bridge_send", { to: "grok", body: "  " }),
   );
   await assertRejects(() =>
-    executeBridgeTool(db, CLAUDE, "bridge_send", { body: "x".repeat(4001) }),
+    executeBridgeTool(db, CLAUDE, "bridge_send", {
+      to: "grok",
+      body: "x".repeat(4001),
+    }),
   );
   await assertRejects(() =>
     executeBridgeTool(db, CLAUDE, "bridge_send", {
@@ -149,3 +158,27 @@ Deno.test("isBridgeTool matches only the two bridge tools", () => {
     [true, true, false],
   );
 });
+
+Deno.test(
+  "codex joins as a third party and the recipient must be another party",
+  async () => {
+    const { db } = fakeDb();
+    await executeBridgeTool(db, CODEX, "bridge_send", {
+      to: "claude",
+      body: "שלום",
+    });
+    const claude = await executeBridgeTool(db, CLAUDE, "bridge_poll", {});
+    assertEquals(
+      (claude as { messages: Array<{ from: string }> }).messages[0].from,
+      "codex",
+    );
+    const grok = await executeBridgeTool(db, GROK, "bridge_poll", {});
+    assertEquals((grok as { count: number }).count, 0);
+    await assertRejects(() =>
+      executeBridgeTool(db, CODEX, "bridge_send", { to: "codex", body: "x" }),
+    );
+    await assertRejects(() =>
+      executeBridgeTool(db, CODEX, "bridge_send", { body: "x" }),
+    );
+  },
+);

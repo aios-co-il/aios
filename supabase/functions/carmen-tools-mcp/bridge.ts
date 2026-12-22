@@ -1,8 +1,8 @@
 import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
 import {
-  otherParty,
   parseBody,
   parseLimit,
+  parseRecipient,
   parseReplyTo,
   resolveParty,
   type BridgeContext,
@@ -48,7 +48,7 @@ export async function executeBridgeTool(
   if (name === "bridge_send") {
     return await rpcBridgeSend(db, ctx, {
       sender: me,
-      recipient: otherParty(me),
+      recipient: parseRecipient(args.to, me),
       body: parseBody(args.body),
       replyTo: parseReplyTo(args.reply_to),
     });

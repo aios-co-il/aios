@@ -4,11 +4,12 @@ export const BRIDGE_TOOLS: Array<BridgeToolDefinition> = [
   {
     name: "bridge_send",
     description:
-      "Leave a message for the other side of the Claude <-> Grok Bot bridge (Claude projects and the Grok Bot app). The sender is taken from the connector, the recipient is the other side.",
+      "Leave a message for another agent on the bridge between Claude projects, the Grok Bot app and Codex. The sender is taken from the connector; `to` names the recipient.",
     inputSchema: {
       type: "object",
-      required: ["body"],
+      required: ["to", "body"],
       properties: {
+        to: { type: "string", enum: ["claude", "grok", "codex"] },
         body: {
           type: "string",
           description: "The message, up to 4000 characters.",
@@ -23,7 +24,7 @@ export const BRIDGE_TOOLS: Array<BridgeToolDefinition> = [
   {
     name: "bridge_poll",
     description:
-      "Read and mark as read the unread bridge messages left for you by the other side (oldest first). Call it at the start of every turn.",
+      "Read and mark as read the unread bridge messages left for you by the other agents (oldest first). Call it at the start of every turn.",
     inputSchema: {
       type: "object",
       properties: {

@@ -1,4 +1,4 @@
-export const BRIDGE_PARTIES = ["claude", "grok"] as const;
+export const BRIDGE_PARTIES = ["claude", "grok", "codex"] as const;
 export type BridgeParty = (typeof BRIDGE_PARTIES)[number];
 
 export const MAX_BODY_CHARS = 4000;
@@ -33,15 +33,27 @@ export type BridgeToolDefinition = {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The calling side, from the trusted `?agent=` label of the MCP URL: grok or cursor labels are Grok Bot, the rest is Claude. */
+/** The calling side, from the trusted `?agent=` label of the MCP URL: grok, cursor or codex labels are those apps, the rest is Claude. */
 export function resolveParty(caller: string): BridgeParty {
   const label = caller.trim().toLowerCase();
+  if (label.includes("codex")) {
+    return "codex";
+  }
   return label.includes("grok") || label.includes("cursor") ? "grok" : "claude";
 }
 
-/** The other side of the conversation. */
-export function otherParty(party: BridgeParty): BridgeParty {
-  return party === "claude" ? "grok" : "claude";
+/** Validates the required recipient: a party other than the sender. */
+export function parseRecipient(
+  value: unknown,
+  sender: BridgeParty,
+): BridgeParty {
+  const to = parseOptionalParty(value, "to");
+  if (to === undefined || to === sender) {
+    throw new Error(
+      `bridge_send: to must be one of the other parties: ${BRIDGE_PARTIES.filter((p) => p !== sender).join(", ")}`,
+    );
+  }
+  return to;
 }
 
 /** Validates an optional party argument. */
@@ -52,10 +64,10 @@ export function parseOptionalParty(
   if (value === undefined || value === null || value === "") {
     return undefined;
   }
-  if (value !== "claude" && value !== "grok") {
-    throw new Error(`bridge: ${field} must be claude or grok`);
+  if (!BRIDGE_PARTIES.includes(value as BridgeParty)) {
+    throw new Error(`bridge: ${field} must be claude, grok or codex`);
   }
-  return value;
+  return value as BridgeParty;
 }
 
 /** Validates the message body against the DB check. */
