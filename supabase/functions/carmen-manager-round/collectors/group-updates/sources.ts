@@ -20,7 +20,7 @@ import { type LiveDraft, loadLiveDrafts } from "./live-drafts.ts";
 import { type GroupHistory, loadGroupHistories } from "./messages.ts";
 import type { StaffRoster } from "../chat/roster.ts";
 import { loadGroupStaff } from "./staff-keys.ts";
-import { markersOnlyPorts, type SummarizePorts } from "./summarize.ts";
+import type { SummarizePorts } from "./summarize.ts";
 import { LOOKBACK_DAYS } from "./watermark.ts";
 
 const DAY_MS = 86_400_000;
@@ -81,7 +81,7 @@ function dbSources(ctx: CollectorContext): GroupUpdateSources {
         clientIds,
       }),
     summarize: ctx.dryRun
-      ? markersOnlyPorts()
+      ? { ask: null }
       : {
           ask: tenantModelAsker(db, tenantId, {
             source: GROUP_LLM_SOURCE,

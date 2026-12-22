@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { CLIENT, entry } from "./group-fixtures.ts";
 import { recordingClient } from "../../tests/recording-client.ts";
+import { GROUP_UPDATES_VERSION } from "./id.ts";
 import { keptDrafts, type LiveDraft, loadLiveDrafts } from "./live-drafts.ts";
 
 const now = new Date("2026-11-10T17:30:00Z");
@@ -178,8 +179,15 @@ Deno.test("loadLiveDrafts", async (t) => {
       const query = calls[0].query;
       assertEquals(calls[0].path, "carmen_findings");
       assertEquals(
-        [query.get("tenant_id"), query.get("kind"), query.get("collector")],
-        ["eq.t1", "eq.card_stale_group", "eq.group_updates"],
+        ["tenant_id", "kind", "collector", "detector_version"].map((key) =>
+          query.get(key),
+        ),
+        [
+          "eq.t1",
+          "eq.card_stale_group",
+          "eq.group_updates",
+          `eq.${GROUP_UPDATES_VERSION}`,
+        ],
       );
     },
   );

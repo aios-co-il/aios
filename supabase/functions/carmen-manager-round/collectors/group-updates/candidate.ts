@@ -3,8 +3,7 @@
  * staff (sent as is), and the drafted card entry an approval writes
  * (evidence.card_draft, source group_digest, source_ref
  * '<group_id>:<last_message_id>'). Message ids, counts and the digest's items
- * only; no phone, and no raw message beyond the markers' quotes, of which
- * the staff line carries at most MAX_ITEM_CHARS (a group quote's limit). The
+ * only; no phone and no raw message. The
  * fingerprint names the window's first message, so a window digested again
  * after a lost watermark updates its finding instead of adding one. A call
  * or meeting the group reports as held rides along as card_draft.contact
@@ -81,8 +80,6 @@ export function draftCandidate(digested: WindowDigest): FindingCandidate {
         : null,
       items: digest.items,
       chat_handoff: chatHandoff(digest.items),
-      digested_by: digested.by,
-      model_material: digested.modelMaterial,
       dropped_items: digested.dropped,
     },
     owner_user_id: null,

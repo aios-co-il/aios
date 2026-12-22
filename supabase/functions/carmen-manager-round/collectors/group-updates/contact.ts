@@ -3,8 +3,7 @@
  * held ("בהמשך לפגישתנו", "דיברנו בטלפון"). Only the model proposes one: it
  * names the message (its transcript line), the kind and whether it was held,
  * is planned, or is asked about, and only a held one is taken. Without a
- * usable model answer there is no contact (the digest's own markers never
- * propose one). The message must be one a person typed (authorship.ts),
+ * usable model answer there is no contact. The message must be one a person typed (authorship.ts),
  * and its own words must pass contactRefusal. The contact is drafted beside
  * the summary and written only on a staff member's approval
  * (_shared/manager-round/card-contact.ts).
@@ -23,9 +22,8 @@ import {
   type Digest,
   MAX_ITEM_CHARS,
 } from "./digest.ts";
-import { QUOTED_SPEAKER_HE } from "./fallback.ts";
 import { maskPhones, transcriptLines } from "./prompt.ts";
-import type { GroupWindow, WindowMessage } from "./windows.ts";
+import type { GroupWindow, Speaker, WindowMessage } from "./windows.ts";
 
 /** The model's answer: the transcript line (#n), the kind, its tense and a short description. */
 export type ContactClaim = {
@@ -61,6 +59,12 @@ const NOT_CLIENT =
 const IN_GROUP = /בקבוצה|כאן|בצ['׳]?אט|בוו?א?טסאפ|בווצאפ|בהודע|במייל|בסמס/;
 
 const QUOTE_CHARS = 120;
+/** How a quote names its speaker. */
+const QUOTED_SPEAKER_HE: Record<Speaker, string> = {
+  client: "הלקוח",
+  staff: "הצוות",
+  unknown: "משתתף לא מזוהה",
+};
 
 /**
  * The model's contact claim (its JSON answer's `contact`), or null. A claim

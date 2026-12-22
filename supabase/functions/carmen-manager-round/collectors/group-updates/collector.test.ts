@@ -22,6 +22,12 @@ const busy = history([
   message("m4", "2026-11-01T09:30:00Z", "עולה מחר בבוקר", { key: STAFF_KEY }),
 ]);
 
+const ANSWER = {
+  material: true,
+  update_text: "הלקוח קבע תקציב של 4,000 ₪",
+  items: [{ type: "client_decision", text: "תקציב של 4,000 ₪" }],
+};
+
 /** A scheduled run's context at `now` (or a fixture run with `fixtures`). */
 function ctx(
   watermark: Json | null,
@@ -44,12 +50,13 @@ function ctx(
 
 /**
  * Fake sources over these histories, card entries and live drafts; the model
- * answers nothing (markers decide) and each history read is recorded.
+ * gives `answer` and each history read is recorded.
  */
 function sources(
   histories: Array<GroupHistory>,
   entries: Array<CardEntry> = [],
   drafts: Array<LiveDraft> = [],
+  answer: string | null = JSON.stringify(ANSWER),
 ) {
   const asked: Array<{ since: Date; lines: GroupLines }> = [];
   const fake: GroupUpdateSources = {
@@ -67,7 +74,7 @@ function sources(
     cardEntries: () => Promise.resolve(entries),
     liveDrafts: () => Promise.resolve(drafts),
     summarize: {
-      ask: () => Promise.resolve({ text: null, costUsd: 0.001 }),
+      ask: () => Promise.resolve({ text: answer, costUsd: 0.001 }),
     },
   };
   return { fake, asked };
@@ -173,19 +180,34 @@ Deno.test("groupUpdatesCollector", async (t) => {
     },
   );
 
-  await t.step("fixtures run on the markers with no model call", async () => {
+  await t.step(
+    "no model answer: no draft, and the group is read again next run",
+    async () => {
+      const { fake } = sources([busy], [], [], null);
+      const result = await collectGroupUpdates(
+        ctx({ floor, groups: {} }),
+        fake,
+      );
+      assertEquals(
+        [result.candidates, result.watermark],
+        [[], { floor, groups: {}, read_lines: READ_LINES }],
+      );
+    },
+  );
+
+  await t.step("fixtures digest their own answer, no model call", async () => {
     const fixture = {
       group_updates: {
         histories: [{ ...busy, messages: busy.messages }],
         staff_keys: [STAFF_KEY],
         card_entries: [],
+        model_answer: ANSWER,
       },
     };
     const run = ctx({ floor, groups: {} }, fixture);
     const result = await groupUpdatesCollector.collect(run);
     assertEquals(result.candidates.length, 1);
-    assertEquals(result.candidates[0].evidence.digested_by, "markers");
-    assertEquals(result.llm, { calls: 0, costUsd: 0 });
+    assertEquals(result.llm?.costUsd, 0);
   });
 });
 

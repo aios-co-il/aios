@@ -1,7 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordingClient } from "../../tests/recording-client.ts";
-import { CARD_ENTRY_LIMIT, loadCardEntries } from "./card-entries.ts";
-import { CLIENT } from "./group-fixtures.ts";
+import {
+  CARD_ENTRY_LIMIT,
+  loadCardEntries,
+  weeklyUpdateSince,
+} from "./card-entries.ts";
+import { CLIENT, entry } from "./group-fixtures.ts";
 
 const since = new Date("2026-11-01T00:00:00Z");
 
@@ -14,6 +18,7 @@ Deno.test("loadCardEntries", async (t) => {
         created_at: "2026-11-01T10:00:00Z",
         source: "human",
         source_ref: null,
+        update_type: "general",
         content: "עדכון מהשותף",
       };
       const { db, calls } = recordingClient(() => [partnerEntry]);
@@ -32,6 +37,7 @@ Deno.test("loadCardEntries", async (t) => {
       created_at: "2026-11-01T10:00:00Z",
       source: "human",
       source_ref: null,
+      update_type: "general",
       content: "x",
     };
     const { db } = recordingClient(() =>
@@ -53,4 +59,31 @@ Deno.test("loadCardEntries", async (t) => {
     assertEquals(await loadCardEntries(db, { clientIds: [], since }), []);
     assertEquals(calls, []);
   });
+});
+
+Deno.test("weeklyUpdateSince", async (t) => {
+  const at = "2026-11-09T09:00:00Z";
+  const weekly = (created_at: string, source = "human") =>
+    entry(created_at, "סיכום השבוע", source, null, "weekly_update");
+
+  await t.step("a person's weekly update from three days before on", () => {
+    assertEquals(
+      weeklyUpdateSince([weekly("2026-11-08T09:00:00Z")], CLIENT, at),
+      true,
+    );
+  });
+
+  await t.step(
+    "last week's, another client's or another kind is not it",
+    () => {
+      for (const other of [
+        weekly("2026-11-02T10:00:00Z"),
+        { ...weekly("2026-11-08T09:00:00Z"), client_id: "other" },
+        weekly("2026-11-08T09:00:00Z", "automation"),
+        entry("2026-11-08T09:00:00Z", "דיברתי עם הלקוח"),
+      ]) {
+        assertEquals(weeklyUpdateSince([other], CLIENT, at), false);
+      }
+    },
+  );
 });

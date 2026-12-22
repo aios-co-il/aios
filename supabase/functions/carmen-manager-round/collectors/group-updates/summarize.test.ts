@@ -2,18 +2,19 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { RoundBudget } from "../../budget.ts";
 import { entry, window } from "./group-fixtures.ts";
 import type { AskModel } from "./ask-model.ts";
-import { digestWindows, markersOnlyPorts } from "./summarize.ts";
+import type { CardEntry } from "./card-entries.ts";
+import { digestWindows } from "./summarize.ts";
 
 const now = new Date("2026-11-01T17:30:00Z");
 const marked = window([
-  { text: "מאשר את הבאנר החדש" },
+  { text: "הולכים על הבאנר החדש" },
   { text: "מתי עולה?" },
   { text: "מחר בבוקר", speaker: "staff" },
 ]);
 const answer = JSON.stringify({
   material: true,
   update_text: "הלקוח אישר את הבאנר; עולה מחר",
-  items: [{ type: "approval", text: "אישר את הבאנר" }],
+  items: [{ type: "client_decision", text: "אישר את הבאנר" }],
 });
 
 /** Ports with a scripted model. */
@@ -31,11 +32,15 @@ const run = (apiCalls = 10) => ({
   now,
 });
 
+/** A weekly update a person wrote on the card. */
+function weeklyEntry(at: string) {
+  return entry(at, "סיכום השבוע", "human", null, "weekly_update");
+}
+
 Deno.test("digestWindows", async (t) => {
   await t.step("one counted model call per window", async () => {
     const { ports: p, prompts } = ports(answer);
     const { digests, llm } = await digestWindows([marked], [], p, run());
-    assertEquals(digests[0].by, "model");
     assertEquals(
       digests[0].digest.update_text,
       "הלקוח אישר את הבאנר; עולה מחר",
@@ -44,56 +49,79 @@ Deno.test("digestWindows", async (t) => {
     assertEquals(llm.costUsd, 0.002);
   });
 
-  await t.step("the model never drops what the markers found", async () => {
-    const quiet = JSON.stringify({
-      material: false,
-      update_text: "",
-      items: [],
-    });
-    const { ports: p } = ports(quiet);
-    const [found] = (await digestWindows([marked], [], p, run())).digests;
-    assertEquals(
-      [found.by, found.modelMaterial, found.digest.material],
-      ["markers", false, true],
-    );
-    const chat = window([
-      { text: "מה שלומכם?" },
-      { text: "הכל טוב" },
-      { text: "נדבר" },
-    ]);
-    const [smallTalk] = (await digestWindows([chat], [], p, run())).digests;
-    assertEquals([smallTalk.by, smallTalk.digest.material], ["model", false]);
-  });
-
   await t.step(
-    "a preview never asks the model: the markers decide",
+    "the model's quiet verdict stands, whatever the words",
     async () => {
-      const { digests, llm } = await digestWindows(
-        [marked],
-        [],
-        markersOnlyPorts(),
-        run(),
-      );
-      assertEquals(
-        [digests[0].by, digests[0].digest.material],
-        ["markers", true],
-      );
-      assertEquals(llm.calls, 0);
+      // The Production noise: numbers during the week and bare approvals.
+      const routine = window([
+        { text: "עד עכשיו 82 לידים, עלות לליד 10.4 ₪", speaker: "staff" },
+        { text: "מאושר" },
+        { text: "הכל מאושר" },
+      ]);
+      const quiet = JSON.stringify({
+        material: false,
+        update_text: "",
+        items: [],
+      });
+      const [found] = (
+        await digestWindows([routine], [], ports(quiet).ports, run())
+      ).digests;
+      assertEquals(found.digest.material, false);
     },
   );
 
-  await t.step("no API call left in the round: markers", async () => {
-    const { ports: p, prompts } = ports(answer);
-    const { digests } = await digestWindows([marked], [], p, run(0));
-    assertEquals([digests[0].by, prompts.length], ["markers", 0]);
+  await t.step("a request alone is not card news", async () => {
+    const request = JSON.stringify({
+      material: true,
+      update_text: "ביקש תאריכים",
+      items: [{ type: "request", text: "ביקש תאריכים" }],
+    });
+    const [found] = (
+      await digestWindows([marked], [], ports(request).ports, run())
+    ).digests;
+    assertEquals(found.digest.material, false);
   });
 
   await t.step(
-    "an unusable answer is counted and the markers decide",
+    "a weekly update is news unless a person put it on the card",
     async () => {
-      const { ports: p } = ports("not json");
-      const { digests, llm } = await digestWindows([marked], [], p, run());
-      assertEquals([digests[0].by, llm.calls], ["markers", 1]);
+      const weekly = JSON.stringify({
+        material: true,
+        update_text: "עדכון שבועי: 26 פניות",
+        items: [{ type: "weekly_update", text: "עדכון שבועי: 26 פניות" }],
+      });
+      const cases: Array<[Array<CardEntry>, boolean]> = [
+        [[], true],
+        [[weeklyEntry("2026-10-31T09:00:00Z")], false],
+        [[weeklyEntry("2026-10-25T09:00:00Z")], true],
+      ];
+      for (const [entries, expected] of cases) {
+        const { digests } = await digestWindows(
+          [marked],
+          entries,
+          ports(weekly).ports,
+          run(),
+        );
+        assertEquals(digests[0].digest.material, expected);
+      }
+    },
+  );
+
+  await t.step(
+    "no digest in a preview, with no API call left, or on an unusable answer",
+    async () => {
+      const preview = await digestWindows([marked], [], { ask: null }, run());
+      assertEquals([preview.digests, preview.llm.calls], [[], 0]);
+      const { ports: p, prompts } = ports(answer);
+      const spent = await digestWindows([marked], [], p, run(0));
+      assertEquals([spent.digests, prompts.length], [[], 0]);
+      const broken = await digestWindows(
+        [marked],
+        [],
+        ports("not json").ports,
+        run(),
+      );
+      assertEquals([broken.digests, broken.llm.calls], [[], 1]);
     },
   );
 
@@ -115,8 +143,8 @@ Deno.test("digestWindows", async (t) => {
         material: true,
         update_text: "הלקוח אישר את הבאנר; ביקש להעלות מחר בבוקר",
         items: [
-          { type: "approval", text: "אישר את הבאנר" },
-          { type: "request", text: "ביקש להעלות מחר בבוקר" },
+          { type: "client_decision", text: "אישר את הבאנר" },
+          { type: "client_decision", text: "ביקש להעלות מחר בבוקר" },
         ],
       });
       const { ports: p } = ports(two);
@@ -153,8 +181,8 @@ Deno.test("digestWindows", async (t) => {
       const { ports: held } = ports(quiet("past"));
       const [d] = (await digestWindows([called], [], held, run())).digests;
       assertEquals(
-        [d.by, d.contact?.kind, d.contact?.message.id, d.digest.material],
-        ["model", "call", "m2", true],
+        [d.contact?.kind, d.contact?.message.id, d.digest.material],
+        ["call", "m2", true],
       );
       // The card line only names it; the call entry carries the description.
       assertEquals(d.digest.update_text, "דווח בקבוצה על שיחה עם הלקוח");
@@ -169,7 +197,7 @@ Deno.test("digestWindows", async (t) => {
   );
 
   await t.step(
-    "without a model answer there is no contact, whatever the words",
+    "without the model's claim there is no contact, whatever the words",
     async () => {
       const called = window([
         { text: "מה שלומכם?" },
@@ -186,10 +214,6 @@ Deno.test("digestWindows", async (t) => {
         await digestWindows([called], [], ports(none).ports, run())
       ).digests;
       assertEquals(answered.contact, null);
-      const [silent] = (
-        await digestWindows([called], [], ports("not json").ports, run())
-      ).digests;
-      assertEquals([silent.by, silent.contact], ["markers", null]);
     },
   );
 

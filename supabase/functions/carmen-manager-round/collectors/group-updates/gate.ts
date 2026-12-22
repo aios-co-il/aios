@@ -5,7 +5,7 @@
  *   is current, the watermark moves on;
  * - fewer than MIN_SUBSTANTIVE substantive messages: wait for more (the
  *   watermark stays, the lookback still bounds the window);
- * - otherwise: digest it (one model call, or the markers).
+ * - otherwise: digest it (one model call).
  */
 import { type CardEntry, humanUpdateAfter } from "./card-entries.ts";
 import { type GroupWindow, substantive } from "./windows.ts";

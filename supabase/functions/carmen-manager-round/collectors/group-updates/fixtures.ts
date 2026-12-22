@@ -1,8 +1,9 @@
 /**
  * Fixture sources for a dry run outside Production:
- * fixtures.group_updates = { histories, staff_keys, card_entries }, shaped
- * like the database rows. The markers digest (no model call) and no live
- * draft is read, so a fixture run is deterministic and free.
+ * fixtures.group_updates = { histories, staff_keys, card_entries,
+ * model_answer }, shaped like the database rows; model_answer is the JSON
+ * object every window's digest is parsed from. No model is called and no
+ * live draft is read, so a fixture run is deterministic and free.
  */
 import type { Json } from "../../../_shared/database.types.ts";
 import { jsonObject } from "../../../_shared/pulse/json.ts";
@@ -10,7 +11,6 @@ import type { CardEntry } from "./card-entries.ts";
 import { GROUP_UPDATES_COLLECTOR } from "./id.ts";
 import { groupHistory } from "./messages.ts";
 import type { GroupUpdateSources } from "./sources.ts";
-import { markersOnlyPorts } from "./summarize.ts";
 
 /** Sources over fixtures.group_updates, or null without them. */
 export function fixtureSources(
@@ -28,6 +28,7 @@ export function fixtureSources(
     const parsed = fixtureHistory(row);
     return parsed ? [groupHistory(parsed)] : [];
   });
+  const answer = jsonObject(jsonObject(own)?.model_answer);
   return {
     lines: () => Promise.resolve({ green: [], carmen: [] }),
     histories: () => Promise.resolve(histories),
@@ -44,7 +45,11 @@ export function fixtureSources(
     cardEntries: () =>
       Promise.resolve(list("card_entries").flatMap(fixtureEntry)),
     liveDrafts: () => Promise.resolve([]),
-    summarize: markersOnlyPorts(),
+    summarize: {
+      ask: answer
+        ? () => Promise.resolve({ text: JSON.stringify(answer), costUsd: 0 })
+        : null,
+    },
   };
 }
 
@@ -72,11 +77,12 @@ function fixtureHistory(row: Json) {
 /** A fixture card entry, as a one-item list, or an empty list. */
 function fixtureEntry(row: Json): Array<CardEntry> {
   const fields = jsonObject(row);
-  const [clientId, at, source, ref, content] = [
+  const [clientId, at, source, ref, updateType, content] = [
     fields?.client_id,
     fields?.created_at,
     fields?.source,
     fields?.source_ref,
+    fields?.update_type,
     fields?.content,
   ];
   return typeof clientId === "string" &&
@@ -88,6 +94,7 @@ function fixtureEntry(row: Json): Array<CardEntry> {
           created_at: at,
           source: typeof source === "string" ? source : "human",
           source_ref: typeof ref === "string" ? ref : null,
+          update_type: typeof updateType === "string" ? updateType : "general",
           content,
         },
       ]

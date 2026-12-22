@@ -92,6 +92,14 @@ export function entry(
   content: string,
   source = "human",
   source_ref: string | null = null,
+  update_type = "general",
 ): CardEntry {
-  return { client_id: CLIENT, created_at, source, source_ref, content };
+  return {
+    client_id: CLIENT,
+    created_at,
+    source,
+    source_ref,
+    update_type,
+    content,
+  };
 }

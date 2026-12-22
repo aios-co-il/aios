@@ -1,5 +1,15 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { MAX_ITEM_CHARS, parseDigest } from "./digest.ts";
+import { CARD_EVENT_TYPES, MAX_ITEM_CHARS, parseDigest } from "./digest.ts";
+
+/** Whether an answer the model calls material stays so with one item of `type`. */
+function material(type: string) {
+  const raw = {
+    material: true,
+    update_text: "x",
+    items: [{ type, text: "x" }],
+  };
+  return parseDigest(JSON.stringify(raw))?.material;
+}
 
 Deno.test("parseDigest", async (t) => {
   await t.step("reads a material digest with known items", () => {
@@ -7,7 +17,7 @@ Deno.test("parseDigest", async (t) => {
       material: true,
       update_text: "  אישר תקציב ₪5,000\nלנובמבר ",
       items: [
-        { type: "budget_change", text: "תקציב ₪5,000" },
+        { type: "client_decision", text: "תקציב ₪5,000" },
         { type: "gossip", text: "x" },
         { type: "request", text: "" },
       ],
@@ -15,7 +25,7 @@ Deno.test("parseDigest", async (t) => {
     assertEquals(parseDigest(raw), {
       material: true,
       update_text: "אישר תקציב ₪5,000 לנובמבר",
-      items: [{ type: "budget_change", text: "תקציב ₪5,000" }],
+      items: [{ type: "client_decision", text: "תקציב ₪5,000" }],
     });
   });
 
@@ -25,11 +35,20 @@ Deno.test("parseDigest", async (t) => {
       JSON.stringify({
         material: true,
         update_text: "",
-        items: [{ type: "approval", text: long }],
+        items: [{ type: "client_decision", text: long }],
       }),
     );
     assertEquals(digest?.material, false);
     assertEquals(digest?.items[0].text.length, MAX_ITEM_CHARS);
+  });
+
+  await t.step("without a card event nothing is material", () => {
+    for (const type of ["request", "complaint", "approval", "budget_change"]) {
+      assertEquals(material(type), false, type);
+    }
+    for (const type of CARD_EVENT_TYPES) {
+      assertEquals(material(type), true, type);
+    }
   });
 
   await t.step(

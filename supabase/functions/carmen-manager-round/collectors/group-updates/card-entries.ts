@@ -10,7 +10,10 @@ import {
   jerusalemDayStartIso,
   jerusalemYmd,
 } from "../../../_shared/calendarTimeZone.ts";
-import { clientCardSourceCanCountAsContact } from "../../../_shared/client-card/sources.ts";
+import {
+  clientCardSourceCanCountAsContact,
+  type ClientUpdateType,
+} from "../../../_shared/client-card/sources.ts";
 import { isGroupContactRef } from "../../../_shared/manager-round/card-contact.ts";
 import type { DbClient } from "../../../_shared/supabase-clients.ts";
 import { throwIf } from "../../../_shared/manager-round/db-error.ts";
@@ -18,11 +21,20 @@ import { throwIf } from "../../../_shared/manager-round/db-error.ts";
 /** At most this many entries are compared per run; reaching it is logged. */
 export const CARD_ENTRY_LIMIT = 2_000;
 
+/**
+ * A campaigner may write the week on the card before sending it to the group.
+ * Short of a week, so last week's entry never covers this week's update.
+ */
+export const WEEKLY_UPDATE_DAYS = 3;
+const WEEKLY_UPDATE: ClientUpdateType = "weekly_update";
+const DAY_MS = 86_400_000;
+
 export type CardEntry = {
   client_id: string;
   created_at: string;
   source: string;
   source_ref: string | null;
+  update_type: string | null;
   content: string;
 };
 
@@ -41,7 +53,7 @@ export async function loadCardEntries(
   }
   const { data, error } = await db
     .from("client_updates")
-    .select("client_id, created_at, source, source_ref, content")
+    .select("client_id, created_at, source, source_ref, update_type, content")
     .in("client_id", query.clientIds)
     .gte("created_at", query.since.toISOString())
     .order("created_at", { ascending: false })
@@ -75,6 +87,25 @@ export function humanUpdateAfter(
       clientCardSourceCanCountAsContact(entry.source) &&
       !isGroupContactRef(entry.source_ref) &&
       Date.parse(entry.created_at) > Date.parse(at),
+  );
+}
+
+/**
+ * True when a person put a weekly update on the client's card from
+ * WEEKLY_UPDATE_DAYS before `at` on, so the group's weekly update is not news.
+ */
+export function weeklyUpdateSince(
+  entries: Array<CardEntry>,
+  clientId: string,
+  at: string,
+): boolean {
+  const since = Date.parse(at) - WEEKLY_UPDATE_DAYS * DAY_MS;
+  return entries.some(
+    (entry) =>
+      entry.client_id === clientId &&
+      entry.update_type === WEEKLY_UPDATE &&
+      clientCardSourceCanCountAsContact(entry.source) &&
+      Date.parse(entry.created_at) >= since,
   );
 }
 

@@ -3,14 +3,14 @@
  * Israel time (a slot of the round, never replayed), for each WhatsApp group
  * linked to exactly one client: when the group had at least three
  * substantive messages since its watermark and nobody updated the card after
- * the first of them, one metered model call (or the markers) decides whether
- * it matters and drafts one card line. A material digest becomes a
- * card_stale_group finding holding the draft; an approval ("אשר <code>") or,
- * in team mode with card_write on, Carmen writes it. Otherwise only the
- * watermark advances. Groups only, from the monitored lines (the tenant's
- * Carmen line included, AIO-515); another
- * tenant's copy is never read, and a group shared across tenants is read by
- * one of them.
+ * the first of them, one metered model call decides whether it holds a card
+ * event (digest.ts) and drafts one card line. Without a usable answer nothing
+ * is drafted and the group is read again on the next run. A material digest
+ * becomes a card_stale_group finding holding the draft; an approval
+ * ("אשר <code>") or, in team mode with card_write on, Carmen writes it. An
+ * immaterial one only advances the watermark. Groups only, from the monitored
+ * lines (the tenant's Carmen line included, AIO-515); another tenant's copy is
+ * never read, and a group shared across tenants is read by one of them.
  */
 import type {
   Collector,
@@ -18,10 +18,14 @@ import type {
   CollectorResult,
   FindingCandidate,
 } from "../types.ts";
-import { type CardEntry, startOfToday } from "./card-entries.ts";
+import {
+  type CardEntry,
+  startOfToday,
+  WEEKLY_UPDATE_DAYS,
+} from "./card-entries.ts";
 import { draftCandidate } from "./candidate.ts";
 import { gateWindow, type WindowAction } from "./gate.ts";
-import { GROUP_UPDATES_COLLECTOR } from "./id.ts";
+import { GROUP_UPDATES_COLLECTOR, GROUP_UPDATES_VERSION } from "./id.ts";
 import { keptDrafts, type LiveDraft } from "./live-drafts.ts";
 import { type GroupUpdateSources, groupUpdateSources } from "./sources.ts";
 import { digestWindows, type WindowDigest } from "./summarize.ts";
@@ -34,10 +38,12 @@ import {
 } from "./watermark.ts";
 import { type GroupWindow, groupWindows } from "./windows.ts";
 
+const DAY_MS = 86_400_000;
+
 export const groupUpdatesCollector: Collector = {
   id: GROUP_UPDATES_COLLECTOR,
   kinds: ["card_stale_group"],
-  detectorVersion: "1",
+  detectorVersion: GROUP_UPDATES_VERSION,
   schedule: { cron: "30 19 * * *" },
   // Every run reports each draft that is still useful, so one miss means the
   // card caught up or the draft grew too old.
@@ -72,9 +78,10 @@ export async function collectGroupUpdates(
   );
   return {
     candidates: candidates(digests, keptDrafts(drafts, entries, ctx.now)),
-    watermark: watermarkJson(advance(watermark, marks(gated), ctx.now), [
-      ...new Set([...lines.green, ...lines.carmen]),
-    ]),
+    watermark: watermarkJson(
+      advance(watermark, marks(gated, digests), ctx.now),
+      [...new Set([...lines.green, ...lines.carmen])],
+    ),
     coverage: { complete: true, clientIds: ctx.clientIds },
     llm,
   };
@@ -95,7 +102,7 @@ function cardEntries(
     ]),
   ];
   const since = Math.min(
-    from.getTime(),
+    from.getTime() - WEEKLY_UPDATE_DAYS * DAY_MS,
     startOfToday(now).getTime(),
     ...drafts.map((draft) => Date.parse(draft.from)),
   );
@@ -119,13 +126,18 @@ function candidates(
   ];
 }
 
-/** Each window that was digested or found covered moves to its last message. */
+/**
+ * Each window that was digested or found covered moves to its last message;
+ * one the model gave no answer for stays, so the next run reads it again.
+ */
 function marks(
   gated: Array<{ window: GroupWindow; action: WindowAction }>,
+  digests: Array<WindowDigest>,
 ): Record<string, GroupMark> {
+  const digested = new Set(digests.map((d) => d.window));
   return Object.fromEntries(
     gated
-      .filter((g) => g.action !== "wait")
+      .filter((g) => g.action === "advance" || digested.has(g.window))
       .map((g) => [g.window.groupId, g.window.last]),
   );
 }

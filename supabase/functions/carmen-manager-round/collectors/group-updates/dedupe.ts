@@ -1,13 +1,14 @@
 /**
- * Drops digest items already on the card today (any source): an item whose
- * words are contained in, or mostly shared with, one of today's entries. The
+ * Drops digest items already on the card: an item whose words are contained
+ * in, or mostly shared with, one of today's entries (any source), and a
+ * weekly update when a person already wrote the week's one. The
  * card line is what gets written, so after a drop it is rebuilt from the
- * items kept; a digest whose every item was dropped has nothing new and is
- * not material.
+ * card events kept; a digest left with no card event has nothing new for the
+ * card and is not material.
  */
 import type { CardEntry } from "./card-entries.ts";
 import { clamp } from "./clamp.ts";
-import { type Digest, MAX_UPDATE_CHARS } from "./digest.ts";
+import { cardEvents, type Digest, MAX_UPDATE_CHARS } from "./digest.ts";
 
 /** Share of an item's words an entry must hold for the item to be known. */
 const KNOWN_OVERLAP = 0.6;
@@ -15,21 +16,24 @@ const KNOWN_OVERLAP = 0.6;
 /** The digest without the known items, and how many were dropped. */
 export function dropKnownItems(
   digest: Digest,
-  today: Array<CardEntry>,
+  card: { today: Array<CardEntry>; hasWeeklyUpdate: boolean },
 ): { digest: Digest; dropped: number } {
-  const known = today.map((entry) => words(entry.content));
+  const known = card.today.map((entry) => words(entry.content));
   const items = digest.items.filter(
-    (item) => !known.some((entry) => isCovered(words(item.text), entry)),
+    (item) =>
+      !(card.hasWeeklyUpdate && item.type === "weekly_update") &&
+      !known.some((entry) => isCovered(words(item.text), entry)),
   );
   const dropped = digest.items.length - items.length;
   if (!dropped) {
     return { digest, dropped };
   }
+  const events = cardEvents(items);
   return {
     digest: {
-      material: digest.material && items.length > 0,
+      material: digest.material && events.length > 0,
       update_text: clamp(
-        items.map((item) => item.text).join("; "),
+        events.map((item) => item.text).join("; "),
         MAX_UPDATE_CHARS,
       ),
       items,

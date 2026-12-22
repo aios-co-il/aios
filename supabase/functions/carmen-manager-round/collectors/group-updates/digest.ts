@@ -2,17 +2,26 @@
  * What one group window says for the card: whether it is material, one
  * Hebrew line for the card and the items behind it. Parsed from the model's
  * JSON, with every field checked and clamped; anything else is no digest.
+ * Only a card event makes it material: a meeting or call that was held, work
+ * that was done, a decision of the client, or a weekly update nobody put on
+ * the card (dedupe.ts). Single numbers during the week, short approvals and
+ * answered questions have no item type, so they never do.
  */
 import type { Json } from "../../../_shared/database.types.ts";
 import { jsonObject, type JsonObject } from "../../../_shared/pulse/json.ts";
 import { clamp } from "./clamp.ts";
 
-/** Item types, in the order the card line lists them. */
+/** The item types that belong on the client card. */
+export const CARD_EVENT_TYPES = [
+  "meeting",
+  "work_done",
+  "client_decision",
+  "weekly_update",
+] as const;
+
+/** Every item type: the card events, then what is left to the chat collector (handoff.ts). */
 export const DIGEST_ITEM_TYPES = [
-  "decision",
-  "approval",
-  "budget_change",
-  "creative_change",
+  ...CARD_EVENT_TYPES,
   "request",
   "complaint",
 ] as const;
@@ -43,21 +52,25 @@ export function parseDigest(raw: string | null): Digest | null {
   if (!value || typeof value.material !== "boolean") {
     return null;
   }
-  const items = Array.isArray(value.items)
-    ? value.items.flatMap((item) => {
-        const parsed = parseItem(item);
-        return parsed ? [parsed] : [];
-      })
-    : [];
+  const items = (Array.isArray(value.items) ? value.items : [])
+    .flatMap((item) => parseItem(item) ?? [])
+    .slice(0, MAX_ITEMS);
   const updateText =
     typeof value.update_text === "string"
       ? clamp(value.update_text, MAX_UPDATE_CHARS)
       : "";
   return {
-    material: value.material && !!updateText,
+    material: value.material && !!updateText && cardEvents(items).length > 0,
     update_text: updateText,
-    items: items.slice(0, MAX_ITEMS),
+    items,
   };
+}
+
+/** The items that belong on the client card. */
+export function cardEvents(items: Array<DigestItem>): Array<DigestItem> {
+  return items.filter((item) =>
+    CARD_EVENT_TYPES.some((type) => type === item.type),
+  );
 }
 
 /** One item with a known type and some text, or null. */

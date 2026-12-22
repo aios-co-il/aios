@@ -1,4 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { DIGEST_ITEM_TYPES } from "./digest.ts";
 import { entry, window } from "./group-fixtures.ts";
 import { digestPrompt, maskPhones } from "./prompt.ts";
 
@@ -30,6 +31,14 @@ Deno.test("digestPrompt", async (t) => {
       assert(/^#2 \[.*\] צוות: מעלים מחר$/m.test(prompt));
     },
   );
+
+  await t.step("offers every item type and names the card's rule", () => {
+    const prompt = digestPrompt(window([{ text: "x" }]), []);
+    for (const type of DIGEST_ITEM_TYPES) {
+      assert(prompt.includes(type), type);
+    }
+    assert(prompt.includes("מספרים בודדים באמצע השבוע"));
+  });
 
   await t.step("a sender with no known phone is neither side", () => {
     const prompt = digestPrompt(
