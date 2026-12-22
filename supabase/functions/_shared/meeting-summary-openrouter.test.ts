@@ -74,31 +74,33 @@ Deno.test("an OpenRouter error names the model and status", async () => {
   );
 });
 
-// The strong OpenAI stage runs only on the platform key.
-Deno.env.set("OPENAI_API_KEY", "platform-key");
-
+// Production keeps AIOS's key on its system org, not in the OPENAI_API_KEY secret: reading only the
+// secret sent every summary to gpt-4o-mini.
 Deno.test(
-  "without the platform key the strong OpenAI model is skipped",
+  "the strong OpenAI model runs without the OPENAI_API_KEY secret",
   async () => {
     const calls: Array<Call> = [];
     const realFetch = globalThis.fetch;
+    const secret = Deno.env.get("OPENAI_API_KEY");
     globalThis.fetch = fakeFetch(() => completion("סיכום"), calls);
     Deno.env.delete("OPENAI_API_KEY");
     try {
       const summary = await generateMeetingSummary(
-        { openaiKey: "integration-key", openRouterKey: "", tenantId: "tenant" },
+        { openaiKey: "system-org-key", openRouterKey: "", tenantId: "tenant" },
         "short transcript",
         "",
         "",
       );
 
-      assertEquals(summary.model, "gpt-4o-mini");
+      assertEquals(summary.model, openAISummaryModel());
       assertEquals(
-        calls.every((c) => c.body.model === "gpt-4o-mini"),
-        true,
+        calls.map((c) => c.body.model),
+        [openAISummaryModel()],
       );
     } finally {
-      Deno.env.set("OPENAI_API_KEY", "platform-key");
+      if (secret !== undefined) {
+        Deno.env.set("OPENAI_API_KEY", secret);
+      }
       globalThis.fetch = realFetch;
     }
   },

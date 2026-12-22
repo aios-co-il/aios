@@ -147,6 +147,40 @@ Deno.test("aiTranscribe", async (t) => {
 });
 
 Deno.test("aiDiarizeTranscribe", async (t) => {
+  await t.step("logs only safe fields when Scribe HTTP fails", async () => {
+    const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });
+    const realFetch = globalThis.fetch;
+    const errors: Array<Array<unknown>> = [];
+    const prevError = console.error;
+    console.error = (...args: Array<unknown>) => {
+      errors.push(args);
+    };
+    globalThis.fetch = () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            secret: "api-key-leak",
+            signed_url: "https://x?token=abc",
+          }),
+          { status: 502 },
+        ),
+      );
+    try {
+      const { aiDiarizeTranscribe } = await import("./ai.ts");
+      const result = await aiDiarizeTranscribe(new Blob(["audio"]));
+      assertEquals(result, null);
+      assertEquals(errors.length, 1);
+      const line = errors[0].join(" ");
+      assertEquals(line.includes("502"), true);
+      assertEquals(line.includes("api-key-leak"), false);
+      assertEquals(line.includes("token="), false);
+    } finally {
+      globalThis.fetch = realFetch;
+      console.error = prevError;
+      restoreEnv();
+    }
+  });
+
   await t.step("logs the Scribe usage priced by audio length", async () => {
     const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });
     const realFetch = globalThis.fetch;

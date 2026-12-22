@@ -13,10 +13,16 @@ Deno.test("parseMarkdownHyperlink keeps URLs that contain )", () => {
   assertEquals(parsed?.url, url);
 });
 
-Deno.test("parseMarkdownHyperlink rejects non-http schemes", () => {
-  assertEquals(parseMarkdownHyperlink("[x](javascript:alert(1))", 0), null);
-  assertEquals(parseMarkdownHyperlink("[x](mailto:a@b.c)", 0), null);
-});
+Deno.test(
+  "parseMarkdownHyperlink rejects unsafe schemes but allows mailto",
+  () => {
+    assertEquals(parseMarkdownHyperlink("[x](javascript:alert(1))", 0), null);
+    assertEquals(
+      parseMarkdownHyperlink("[m](mailto:a@b.c)", 0)?.url,
+      "mailto:a@b.c",
+    );
+  },
+);
 
 Deno.test("makeParagraph registers only http(s) hyperlinks", () => {
   const links = createDocxHyperlinkRegistry();

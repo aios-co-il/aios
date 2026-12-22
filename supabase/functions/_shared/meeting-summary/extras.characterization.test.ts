@@ -8,7 +8,7 @@ import * as extras from "./extras.ts";
 
 const RUNS = 300;
 const DIGEST =
-  "7a1ebbb93c5d96f6585839cffb3aebef5833bbf4feacff51f3275dfd01503e12";
+  "86a8afb0852897a0332c4fa7a1038ded63abb726df1c123d414d1f3331a155a7";
 
 async function sha(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -102,6 +102,7 @@ const MODEL_ENV = [
   "MEETING_SUMMARY_MODEL",
   "MEETING_SUMMARY_OPENAI_MODEL",
   "MEETING_SUMMARY_EXTRAS_MODEL",
+  "MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS",
 ];
 
 function isolateEnv(): Map<string, string | undefined> {
@@ -109,6 +110,7 @@ function isolateEnv(): Map<string, string | undefined> {
   for (const key of MODEL_ENV) {
     Deno.env.delete(key);
   }
+  Deno.env.set("MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS", "0");
   return saved;
 }
 

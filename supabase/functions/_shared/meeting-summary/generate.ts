@@ -12,6 +12,7 @@ import { openAISummaryModel, summarizeWithOpenAI } from "./openai.ts";
 export { AiHttpError } from "./chunked-summary.ts";
 
 export interface MeetingSummaryKeys {
+  /** AIOS's own key from resolveOpenAIKey, never a tenant's integration key. */
   openaiKey: string;
   /** The tenant's OpenRouter key, or "" when the tenant has none. */
   openRouterKey: string;
@@ -60,17 +61,8 @@ export async function generateMeetingSummary(
       );
     }
   }
-  // The strong model runs only on the platform key, never on a tenant's integration key.
-  const platformKey = Deno.env.get("OPENAI_API_KEY") ?? "";
-  if (!platformKey) {
-    console.warn(
-      `[meeting-summary] no platform OPENAI_API_KEY; using ${FALLBACK_SUMMARY_MODEL}`,
-    );
-  }
   try {
-    if (platformKey) {
-      return await summarizeOnOpenAI(platformKey, input);
-    }
+    return await summarizeOnOpenAI(keys.openaiKey, input);
   } catch (err) {
     console.error(
       `[meeting-summary] OpenAI summary failed; using ${FALLBACK_SUMMARY_MODEL}`,

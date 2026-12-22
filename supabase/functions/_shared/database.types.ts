@@ -16188,6 +16188,7 @@ export type Database = {
           id: string
           impersonated_by: string | null
           lead_id: string | null
+          meeting_summary_task_id: string | null
           notes: string | null
           overdue_creator_notified_at: string | null
           overdue_notified_at: string | null
@@ -16231,6 +16232,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          meeting_summary_task_id?: string | null
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16274,6 +16276,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          meeting_summary_task_id?: string | null
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16329,6 +16332,13 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_meeting_summary_task_id_fkey"
+            columns: ["meeting_summary_task_id"]
+            isOneToOne: false
+            referencedRelation: "meeting_summary_tasks"
             referencedColumns: ["id"]
           },
           {
@@ -19605,6 +19615,12 @@ export type Database = {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
         Returns: boolean
       }
+      add_meeting_summary_task_to_board: {
+        Args: {
+          p_task: Database["public"]["Tables"]["meeting_summary_tasks"]["Row"]
+        }
+        Returns: undefined
+      }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
       agent_storage_file_link: {
         Args: {
@@ -21315,6 +21331,14 @@ export type Database = {
           similarity: number
           tool_name: string
         }[]
+      }
+      meeting_summary_task_campaigner: {
+        Args: { p_owner: string; p_tenant_id: string }
+        Returns: string
+      }
+      meeting_summary_task_note: {
+        Args: { p_due_text: string; p_owner: string }
+        Returns: string
       }
       member_outranks: {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }

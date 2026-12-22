@@ -2,6 +2,28 @@
 export const LONG_TRANSCRIPT_THRESHOLD = 18_000;
 export const TRANSCRIPT_CHUNK_SIZE = 14_000;
 
+/**
+ * When a transcript is longer than this, dispatch skips Cursor and callers use
+ * OpenRouter or the platform OpenAI long-context model (`MEETING_SUMMARY_SKIP_CURSOR_CHARS`
+ * overrides; otherwise `LONG_TRANSCRIPT_THRESHOLD`).
+ */
+export function meetingSummarySkipCursorThreshold(): number {
+  const raw = Deno.env.get("MEETING_SUMMARY_SKIP_CURSOR_CHARS")?.trim();
+  if (raw) {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return LONG_TRANSCRIPT_THRESHOLD;
+}
+
+export function shouldSkipCursorDispatch(
+  transcript: string | undefined,
+): boolean {
+  return (transcript ?? "").length > meetingSummarySkipCursorThreshold();
+}
+
 export function buildExtractionSystemPrompt(
   chunkNumber: number,
   totalChunks: number,
