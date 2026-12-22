@@ -1,3 +1,4 @@
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { z } from "npm:zod@3.25.76";
 import { providerMessageId } from "./providerMessageId.ts";
 // An image straight to Green API (sendFileByUrl), used because
@@ -65,7 +66,7 @@ export async function sendGreenImage(
   history: Omit<TablesInsert<"chat_messages">, "raw_provider_data">,
 ): Promise<SendOutcome> {
   const url = `https://api.green-api.com/waInstance${line.instanceId}/sendFileByUrl/${line.apiToken}`;
-  const res = await fetch(url, {
+  const res = await fetchGreenApi(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

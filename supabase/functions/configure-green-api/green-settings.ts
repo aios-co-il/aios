@@ -2,6 +2,7 @@
 // address and the line's new token. Green API docs (SetSettings): "When this
 // method is requested, the instance is rebooted. The settings are applied
 // within 5 minutes after invoking the setSettings method."
+import { fetchGreenApi } from "../_shared/green-api/fetch.ts";
 import type { WebhookLine } from "../_shared/green-api-webhook-auth/line.ts";
 import { webhookUrlTokenSetting } from "../_shared/green-api-webhook-auth/token.ts";
 
@@ -30,11 +31,15 @@ export async function saveGreenApiSettings(
   };
 
   try {
-    const response = await deps.fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    });
+    const response = await fetchGreenApi(
+      url,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      },
+      deps.fetch,
+    );
     const result: unknown = await response.json().catch(() => null);
     const saved =
       response.ok &&
