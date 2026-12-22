@@ -1,8 +1,11 @@
 // Characterization of agent-channel-send: the served handler over 4,000
 // seeded requests and stored worlds, recording each response and every
 // outbound request (as a sorted set, timestamps masked). The digest was
-// taken on index.ts before it was split and must not change.
+// taken before the split. AIO-102 now refuses 50 incomplete stored receipts;
+// all other seeded responses and every outbound request are unchanged.
 import { assertEquals } from "jsr:@std/assert@1";
+import { FakeTime } from "jsr:@std/testing@1/time";
+import { StoredDispatchError } from "../_shared/agent-channel/dispatch-contract.ts";
 import { isolateEnv } from "../_shared/agent-channel/char-env.test-fixture.ts";
 import {
   recordingFetch,
@@ -24,7 +27,7 @@ import { request } from "./handler-request.test-fixture.ts";
 const RUNS = 4000;
 // Digest updated for Hebrew-first default brain route seeds.
 const EXPECTED =
-  "f91a14500bd9b0ff931da37a5148cf3cf49de5732629bbc476f91e1617bbdd9b";
+  "2628e5e4e002b5eb77cfe3a8b1172b4d169155569e45fb36648b72e616717573";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
@@ -72,6 +75,9 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
     error: console.error,
     log: console.log,
   };
+  using time = new FakeTime();
+  void time;
+
   class FakeDate extends RealDate {
     constructor(...args: Array<unknown>) {
       super(...((args.length ? args : [START]) as [number]));
@@ -98,6 +104,7 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
       throw new Error("index.ts did not call Deno.serve");
     }
     const results: Array<string> = [];
+    let replayRefusals = 0;
     for (let i = 0; i < RUNS; i++) {
       const { world, req } = scenario(i);
       const restoreRun = isolateEnv({ ...BASE_ENV, ...world.env });
@@ -121,7 +128,18 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
             body: req.method === "POST" ? req.raw : undefined,
           }),
         );
-        out = { status: res.status, body: await res.text() };
+        const body = await res.text();
+        out = { status: res.status, body };
+        if (
+          res.status === 409 &&
+          JSON.parse(body).code === StoredDispatchError.code
+        ) {
+          assertEquals(JSON.parse(body), {
+            error: new StoredDispatchError().message,
+            code: StoredDispatchError.code,
+          });
+          replayRefusals++;
+        }
       } catch (e) {
         out = { error: e instanceof Error ? e.message : String(e) };
       }
@@ -133,6 +151,7 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
       results.push(stamped(JSON.stringify({ i, out, calls })));
     }
     const digest = await sha256(results.join("\n"));
+    assertEquals(replayRefusals, 50);
     assertEquals(digest, EXPECTED);
   } finally {
     restoreEnv();

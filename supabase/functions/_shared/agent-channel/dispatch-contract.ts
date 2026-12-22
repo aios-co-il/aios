@@ -48,3 +48,12 @@ export type SendResult = {
   /** Stream run-ai-agent with this brain_slug: the brain runs Carmen's loop. */
   run_brain?: string;
 };
+
+/** An existing receipt is unreadable, so no replacement run may be dispatched. */
+export class StoredDispatchError extends Error {
+  static readonly code = "stored_dispatch_unreadable";
+
+  constructor() {
+    super("Unable to replay stored dispatch result");
+  }
+}

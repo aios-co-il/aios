@@ -1,3 +1,4 @@
+import { StoredDispatchError } from "../_shared/agent-channel/dispatch-contract.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   channelActionDenied,
@@ -44,7 +45,17 @@ export async function handleChannelSend(req: Request): Promise<Response> {
   if (channel instanceof Response) {
     return channel;
   }
-  return await runAction(channel);
+  try {
+    return await runAction(channel);
+  } catch (error) {
+    if (error instanceof StoredDispatchError) {
+      return json(409, {
+        error: error.message,
+        code: StoredDispatchError.code,
+      });
+    }
+    throw error;
+  }
 }
 
 /** Tenant membership and the tenant's Carmen, with this user's permissions row. */

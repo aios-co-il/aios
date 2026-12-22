@@ -1,3 +1,4 @@
+import { StoredDispatchError } from "@functions/_shared/agent-channel/dispatch-contract.ts";
 import { useCallback, useState } from "react";
 import {
   channelHealthBanner,
@@ -59,8 +60,12 @@ export function useBrainChannel(tenantId: string | null) {
       });
       const json = res.json;
       if (!res.ok) {
+        const error =
+          json.code === StoredDispatchError.code
+            ? new StoredDispatchError()
+            : new Error(json.error || "שגיאה בשליחה לערוץ");
         if (
-          sendPathForRoute(route) === "internal_stream" &&
+          canFallbackToBrain(error, sendPathForRoute(route)) &&
           (res.status === 404 || res.status === 500)
         ) {
           return {
@@ -72,7 +77,7 @@ export function useBrainChannel(tenantId: string | null) {
             accepted_message: "",
           };
         }
-        throw new Error(json.error || "שגיאה בשליחה לערוץ");
+        throw error;
       }
       const result = json as ChannelSendResult;
       setStatus(result.status);
@@ -140,3 +145,13 @@ export function useBrainChannel(tenantId: string | null) {
 }
 
 export type BrainChannel = ReturnType<typeof useBrainChannel>;
+
+/** An unreadable stored receipt must never become a new internal-stream run. */
+export function canFallbackToBrain(
+  error: unknown,
+  sendPath: ReturnType<typeof sendPathForRoute>,
+): boolean {
+  return (
+    sendPath === "internal_stream" && !(error instanceof StoredDispatchError)
+  );
+}

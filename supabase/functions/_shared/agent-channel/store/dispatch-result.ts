@@ -1,6 +1,7 @@
 import { z } from "npm:zod@3.25.76";
 
 import {
+  StoredDispatchError,
   channelProviders,
   conversationStatuses,
   type SendResult,
@@ -37,7 +38,7 @@ export function readStoredDispatch(value: unknown): SendResult {
   if (!envelope.success || !result.success) {
     console.error("[agent-channel] invalid cached dispatch result");
     // Returning no result would allow an idempotent retry to dispatch again.
-    throw new Error("Unable to replay stored dispatch result");
+    throw new StoredDispatchError();
   }
 
   const capabilities = z.record(z.unknown()).parse(envelope.data.capabilities);

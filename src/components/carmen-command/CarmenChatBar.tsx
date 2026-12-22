@@ -83,7 +83,7 @@ import { projectInFocus, projectOf } from "@/lib/projectChat";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
 import { WaitingRow } from "./WaitingRow";
-import type { BrainChannel } from "./useBrainChannel";
+import { canFallbackToBrain, type BrainChannel } from "./useBrainChannel";
 import {
   AGENT_SPRITES,
   lastConversationStorageKeyForSeat,
@@ -1125,7 +1125,7 @@ export const CarmenChatBar = forwardRef<
         }
         runBrain = routed.run_brain;
       } catch (e) {
-        if (brain.sendPath !== "internal_stream") {
+        if (!canFallbackToBrain(e, brain.sendPath)) {
           return `לא הצלחתי לשלוח לערוץ: ${getErrorMessage(e)}`;
         }
       }
