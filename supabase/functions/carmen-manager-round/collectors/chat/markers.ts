@@ -20,11 +20,12 @@ const INFINITIVE =
 
 /**
  * The client saying what they will do ("ננסה לשלוח לך", "אשתדל מחר לעדכן"):
- * the commitment and its own infinitive, at most one word apart. Only that
- * infinitive is the client's act; a request elsewhere in the message stays.
+ * the commitment and its own infinitive, at most one word apart on one line.
+ * Only that infinitive is the client's act; a request elsewhere in the
+ * message, even on the next line, stays.
  */
 const OWN_COMMITMENT = new RegExp(
-  `(?:^|[\\s,.])(?:ננסה|נשתדל|אנסה|אשתדל|נדאג|אדאג)(?:\\s+\\S+)?\\s+(?:${INFINITIVE})`,
+  `(?:^|[\\s,.])(?:ננסה|נשתדל|אנסה|אשתדל|נדאג|אדאג)(?:[ \\t]+\\S+)?[ \\t]+(?:${INFINITIVE})`,
   "g",
 );
 
