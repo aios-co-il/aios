@@ -11,7 +11,7 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 const DIGEST =
-  "41a44f8536ac01ec3c6e0909b813f401e0f14cc8ecfdca2cdcd0eda2f5aaac20";
+  "ecf1a7545619e4ff272b96df8d477179517e77b5de0eb9877a2855765a6e6e87";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

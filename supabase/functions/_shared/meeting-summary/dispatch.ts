@@ -73,17 +73,21 @@ export async function dispatchMeetingSummary(
   return await dispatchCursor(sb, args);
 }
 
-/** True when the recording's stored transcript is the one being summarized. */
+/** True when the stored transcript is the one being summarized, or cannot be read: the org's route then decides. */
 async function storedTranscriptMatches(
   sb: DbClient,
   args: SummaryDispatchArgs,
 ): Promise<boolean> {
-  const { data } = await sb
+  const { data, error } = await sb
     .from("zoom_recordings")
     .select("transcription")
     .eq("tenant_id", args.tenantId)
     .eq("id", args.recordingId)
     .maybeSingle();
+  if (error) {
+    console.error("[meeting-summary] transcript lookup failed", error.message);
+    return true;
+  }
   const stored = (data?.transcription ?? "").trim();
   return stored !== "" && stored === (args.transcript ?? "").trim();
 }

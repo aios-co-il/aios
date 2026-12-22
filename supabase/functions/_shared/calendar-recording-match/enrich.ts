@@ -79,15 +79,27 @@ export async function enrichRecordingFromCalendar(
   }
 
   if (!recording.client_id && match.clientId) {
-    const { error: clientError } = await updateMeeting({
+    const { data: assigned, error: clientError } = await updateMeeting({
       client_id: match.clientId,
       suggested_client_id: null,
-    }).is("client_id", null);
+    })
+      .is("client_id", null)
+      .select("id");
     if (clientError) {
       console.error(
         "[calendar-recording-match] client assignment failed",
         clientError,
       );
+    }
+    if (assigned?.length === 0) {
+      // Someone assigned the meeting meanwhile, so their client is the one to deliver to.
+      const { data: current } = await admin
+        .from("zoom_recordings")
+        .select("client_id")
+        .eq("tenant_id", recording.tenant_id)
+        .eq("id", recording.id)
+        .maybeSingle();
+      return { ...match, clientId: current?.client_id ?? null };
     }
   }
 

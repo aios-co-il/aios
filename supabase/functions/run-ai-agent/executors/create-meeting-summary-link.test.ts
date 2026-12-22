@@ -17,7 +17,8 @@ Deno.test(
           client_id: "c1",
           summary_md: "## סיכום",
         },
-        { share_token: "tok" },
+        null,
+        { share_token: "tok", is_active: true, include_transcript: false },
       ],
       200,
       direct,
@@ -33,11 +34,35 @@ Deno.test(
     assertStringIncludes(String(result.draft), "דנטיק | קמפיין");
     const recording = new URL(f.calls[0].url).searchParams;
     assertEquals(recording.get("tenant_id"), "eq.t1");
-    assertEquals(f.calls[1].body, {
+    assertEquals(
+      new URL(f.calls[1].url).searchParams.get("tenant_id"),
+      "eq.t1",
+    );
+    assertEquals(f.calls[2].body, {
       tenant_id: "t1",
       recording_id: recordingId,
-      is_active: true,
     });
+    assertEquals(f.calls.length, 3);
+  },
+);
+
+Deno.test(
+  "create_meeting_summary_link leaves a link that was turned off alone",
+  async () => {
+    const f = executorClient(
+      [
+        { id: recordingId, summary_md: "## סיכום" },
+        { share_token: "old", is_active: false, include_transcript: true },
+      ],
+      200,
+      direct,
+    );
+    const result = await executeCreateMeetingSummaryLink(
+      { recording_id: recordingId },
+      f.context,
+    );
+    assertEquals(result.success, false);
+    assertEquals(JSON.stringify(result).includes("old"), false);
     assertEquals(f.calls.length, 2);
   },
 );

@@ -43,11 +43,14 @@ export async function dispatchMeetingSummaryToClaude(
   args: ClaudeSummaryArgs,
   env: Record<string, string | undefined> = Deno.env.toObject(),
 ): Promise<SummaryDispatch> {
-  const route = await loadSummaryRoute(sb, args.tenantId);
-  if (!route || !continuesSessions(env)) {
+  if (!continuesSessions(env)) {
     return { ok: false, reason: "not_configured" };
   }
   try {
+    const route = await loadSummaryRoute(sb, args.tenantId);
+    if (!route) {
+      return { ok: false, reason: "not_configured" };
+    }
     const conversationId = await summaryConversation(sb, route);
     if (!args.manual && (await hasOpenSummaryRequest(sb, args))) {
       console.log(
@@ -111,7 +114,7 @@ export async function dispatchMeetingSummaryToClaude(
   }
 }
 
-/** The org's active summary route, or null when it has none. */
+/** The org's active summary route, or null when it has none. A failed lookup is not "none", so it throws. */
 async function loadSummaryRoute(
   sb: DbClient,
   tenantId: string,
@@ -124,11 +127,7 @@ async function loadSummaryRoute(
     .eq("active", true)
     .maybeSingle();
   if (error) {
-    console.error(
-      "[meeting-summary] summary route lookup failed:",
-      error.message,
-    );
-    return null;
+    throw new Error(`summary route lookup: ${error.message}`);
   }
   return data;
 }

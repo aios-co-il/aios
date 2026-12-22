@@ -19,6 +19,28 @@ create unique index if not exists tasks_meeting_summary_task_key
   on public.tasks (tenant_id, meeting_summary_task_id)
   where meeting_summary_task_id is not null;
 
+-- Only the functions below tie a board task to a meeting task. A signed-in user's write keeps the
+-- old link (none on insert), so nobody can close another meeting's task through a forged link.
+create or replace function public.guard_task_meeting_summary_link()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if current_user in ('authenticated', 'anon') then
+    new.meeting_summary_task_id := case when TG_OP = 'UPDATE' then old.meeting_summary_task_id end;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.guard_task_meeting_summary_link() from public, anon, authenticated;
+
+drop trigger if exists trg_guard_task_meeting_summary_link on public.tasks;
+create trigger trg_guard_task_meeting_summary_link
+  before insert or update of meeting_summary_task_id on public.tasks
+  for each row execute function public.guard_task_meeting_summary_link();
+
 -- The tenant's active team member whose email or full name is the summary's owner label; null
 -- when none, or more than one, matches.
 create or replace function public.meeting_summary_task_campaigner(p_tenant_id uuid, p_owner text)
@@ -102,6 +124,14 @@ begin
 
     -- An empty list means the tasks could not be read, so nothing is dropped then.
     if TG_OP = 'UPDATE' and v_titles is not null then
+      -- Locked first, so a checklist item, collaborator or update being added is seen below.
+      perform 1
+         from public.tasks b
+         join public.meeting_summary_tasks t
+           on t.tenant_id = b.tenant_id and t.id = b.meeting_summary_task_id
+        where t.tenant_id = new.tenant_id and t.recording_id = new.id
+          for update of b;
+
       delete from public.tasks b
        using public.meeting_summary_tasks t
        where t.tenant_id = new.tenant_id and t.recording_id = new.id
@@ -194,6 +224,16 @@ begin
   if TG_OP = 'INSERT' then
     perform public.add_meeting_summary_task_to_board(new);
     return null;
+  end if;
+
+  -- A user's own edit of a meeting task moves only the done mark: the board's rules decide who may
+  -- change the rest of a board task. A re-summary or a new client reaches here through the recording.
+  if auth.uid() is not null and pg_trigger_depth() = 1 then
+    new.title := old.title;
+    new.client_id := old.client_id;
+    new.owner := old.owner;
+    new.due_date := old.due_date;
+    new.due_text := old.due_text;
   end if;
 
   update public.tasks b

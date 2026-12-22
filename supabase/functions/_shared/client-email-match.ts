@@ -3,7 +3,7 @@
 export interface ClientEmailRow {
   id: string;
   name: string;
-  email: string | null;
+  email?: string | null;
 }
 
 function normalizeEmail(value: string): string {

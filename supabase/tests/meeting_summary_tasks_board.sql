@@ -5,7 +5,7 @@ CREATE TEMP TABLE board_results (test text, passed boolean) ON COMMIT DROP;
 DO $test$
 DECLARE
   tenant uuid; other_tenant uuid; agency uuid; other_agency uuid; client uuid; member uuid;
-  rec uuid; late uuid; task public.tasks;
+  rec uuid; late uuid; person uuid; touched int; task public.tasks;
 BEGIN
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK board', 'qa-board-' || gen_random_uuid()) RETURNING id INTO tenant;
@@ -81,6 +81,26 @@ BEGIN
   UPDATE public.meeting_summary_tasks SET owner = 'לא מוכר' WHERE recording_id = rec AND title = 'חדשה';
   INSERT INTO board_results SELECT 'an assignee chosen on the board stays', campaigner_id = member
     FROM public.tasks WHERE tenant_id = tenant AND title = 'חדשה';
+
+  -- A signed-in user cannot tie a board task to a meeting task, nor rewrite the board from one.
+  INSERT INTO auth.users (id, email) VALUES (gen_random_uuid(), 'qa-board@qa.test') RETURNING id INTO person;
+  INSERT INTO public.tenant_users (tenant_id, user_id) VALUES (tenant, person);
+  INSERT INTO public.user_roles (tenant_id, user_id, role) VALUES (tenant, person, 'owner') ON CONFLICT DO NOTHING;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', person, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.tasks SET meeting_summary_task_id = NULL WHERE id = task.id;
+  GET DIAGNOSTICS touched = ROW_COUNT;
+  INSERT INTO public.tasks (tenant_id, agency_id, title, meeting_summary_task_id)
+    VALUES (tenant, agency, 'מזויפת', task.meeting_summary_task_id);
+  UPDATE public.meeting_summary_tasks SET title = 'שם אחר', done_at = NULL WHERE id = task.meeting_summary_task_id;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  INSERT INTO board_results VALUES
+    ('a user keeps the link and cannot forge one', touched = 1
+      AND (SELECT meeting_summary_task_id IS NOT NULL FROM public.tasks WHERE id = task.id)
+      AND (SELECT meeting_summary_task_id IS NULL FROM public.tasks WHERE tenant_id = tenant AND title = 'מזויפת')),
+    ('a user''s edit of a meeting task moves only the done mark',
+      (SELECT title = 'הצעה' AND status = 'open' FROM public.tasks WHERE id = task.id));
 
   -- No agency at first: the task waits, and reaches the board with the client.
   INSERT INTO public.zoom_recordings (tenant_id, meeting_id, summary_tasks)

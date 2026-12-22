@@ -12,7 +12,7 @@ const MAX_MEETINGS = 10;
 
 /**
  * The public link of a meeting's summary, with a WhatsApp draft around it. With recording_id it
- * turns the meeting's link on, as the app's "copy link" does; without one it lists the latest
+ * returns the meeting's link, creating it when there is none; one that was turned off stays off. Without one it lists the latest
  * summarized meetings to choose from. Nothing is sent: the caller shows the draft and sends it
  * after a yes. The link never opens the transcript unless a person chose that in the app.
  */
@@ -65,20 +65,19 @@ async function listSummarizedMeetings(
   if (error) {
     throw error;
   }
-  const byMeeting = new Map(
-    data.toReversed().map((row) => [row.meeting_id || row.id, row]),
-  );
+  const seen = new Set<string>();
+  const meetings = data.filter((row) => {
+    const key = row.meeting_id || row.id;
+    return !seen.has(key) && seen.add(key);
+  });
   return {
     success: true,
-    meetings: [...byMeeting.values()]
-      .toReversed()
-      .slice(0, MAX_MEETINGS)
-      .map((row) => ({
-        recording_id: row.id,
-        topic: row.meeting_topic,
-        start_time: row.start_time,
-        client_id: row.client_id,
-      })),
+    meetings: meetings.slice(0, MAX_MEETINGS).map((row) => ({
+      recording_id: row.id,
+      topic: row.meeting_topic,
+      start_time: row.start_time,
+      client_id: row.client_id,
+    })),
     message: "בוחרים פגישה וקוראים שוב עם recording_id שלה.",
   };
 }
@@ -101,17 +100,14 @@ async function openLink(
     return { success: false, error: "לא נמצאה פגישה עם סיכום בארגון הזה" };
   }
 
-  // The token and the transcript choice are not in the payload, so an existing link keeps both.
-  const { data: share, error: shareError } = await supabase
-    .from("meeting_summary_shares")
-    .upsert(
-      { tenant_id: tenantId, recording_id: recordingId, is_active: true },
-      { onConflict: "tenant_id,recording_id" },
-    )
-    .select("share_token")
-    .single();
-  if (shareError) {
-    throw shareError;
+  const share = await shareOf(recordingId, { supabase, tenantId });
+  if (!share.is_active) {
+    // Turning it on again would reopen the page for everyone who has the old link.
+    return {
+      success: false,
+      error:
+        "הקישור לפגישה הזו כובה. אפשר להדליק אותו מחדש רק מכפתור השיתוף במערכת",
+    };
   }
 
   const link = reportShareUrl("summary", share.share_token);
@@ -124,6 +120,7 @@ async function openLink(
     success: true,
     link,
     client_id: recording.client_id,
+    includes_transcript: share.include_transcript,
     draft: [
       `*סיכום פגישה: ${recording.meeting_topic || "פגישה"}*`,
       ...(date ? [`📅 ${date}`] : []),
@@ -132,4 +129,33 @@ async function openLink(
     ].join("\n"),
     message: "שום דבר לא נשלח. מראים את הטיוטה, ושולחים רק אחרי כן.",
   };
+}
+
+/** The meeting's share row: the existing one as it is, else a new one without the transcript. */
+async function shareOf(
+  recordingId: string,
+  { supabase, tenantId }: Pick<ToolExecutionContext, "supabase" | "tenantId">,
+) {
+  const columns = "share_token, is_active, include_transcript";
+  const { data: existing, error } = await supabase
+    .from("meeting_summary_shares")
+    .select(columns)
+    .eq("tenant_id", tenantId)
+    .eq("recording_id", recordingId)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  if (existing) {
+    return existing;
+  }
+  const { data: created, error: createError } = await supabase
+    .from("meeting_summary_shares")
+    .insert({ tenant_id: tenantId, recording_id: recordingId })
+    .select(columns)
+    .single();
+  if (createError) {
+    throw createError;
+  }
+  return created;
 }
