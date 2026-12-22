@@ -1,10 +1,11 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import { dmRow, il, row, staffRow, thread } from "../../tests/chat-fixtures.ts";
 import {
   complaintSummary,
   isLowConfidence,
   quoteOf,
   requestSummary,
+  SUMMARY_MAX,
 } from "./summary.ts";
 
 const LINK = "https://app.test/t/acme/chat/c1";
@@ -44,6 +45,14 @@ Deno.test("requestSummary", async (t) => {
       );
     },
   );
+
+  await t.step("a long quote is cut before the links, never the links", () => {
+    const wait = teamGroup(`אפשר ${"לעדכן את המבצע ".repeat(40)}?`);
+    const wa = { kind: "url" as const, url: "https://wa.me/972524010108" };
+    const line = requestSummary(wait, 5, LINK, wa);
+    assert(line.length <= SUMMARY_MAX, String(line.length));
+    assert(line.endsWith(` – בוואטסאפ: ${wa.url} (במערכת: ${LINK})`), line);
+  });
 });
 
 Deno.test("complaintSummary", async (t) => {

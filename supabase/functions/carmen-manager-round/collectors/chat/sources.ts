@@ -15,6 +15,7 @@ import {
   type UnlinkedGroupRow,
 } from "./activity.ts";
 import { type CallsRead, loadCompletedCalls } from "./calls.ts";
+import { type DirectoryQuery, loadChatDirectory } from "./directory.ts";
 import { CALL_MS, type ClassifyPorts } from "./classify.ts";
 import { type MonitoredLines, monitoredLines } from "./connections.ts";
 import type { LiveChatFinding } from "./gate.ts";
@@ -22,6 +23,7 @@ import { loadClosedChatKeys, loadLiveChatFindings } from "./live.ts";
 import { CHAT_LLM_SOURCE } from "./llm-meter.ts";
 import { createReviewCache } from "./review-cache.ts";
 import { loadStaffKeys } from "./roster.ts";
+import type { ChatDirectory } from "./wa-link.ts";
 
 export type ChatSources = {
   lines(): Promise<MonitoredLines>;
@@ -38,6 +40,8 @@ export type ChatSources = {
   closed(since: Date): Promise<Set<string>>;
   /** `<app>/t/<slug>/chat/`, or null without APP_URL or a slug. */
   chatLinkBase(): Promise<string | null>;
+  /** Groups and client phones to link the chats in WhatsApp; empty when the read fails. */
+  directory(query: DirectoryQuery): Promise<ChatDirectory>;
   classify: ClassifyPorts;
 };
 
@@ -58,6 +62,7 @@ export function dbChatSources(
     live: () => loadLiveChatFindings(db, tenantId, collectorId),
     closed: (since) => loadClosedChatKeys(db, tenantId, collectorId, since),
     chatLinkBase: () => tenantAppLink(db, tenantId, appUrl, "chat/"),
+    directory: (query) => loadChatDirectory(db, query),
     classify: {
       cache: createReviewCache(db, tenantId),
       // The round budget only leaves CALL_MS for the call: a slow reply is
