@@ -13,6 +13,18 @@ describe("summaryPlaybackMarkdown", () => {
     expect(stripPlaybackFromSummary(raw)).toBe(body);
   });
 
+  it("drops list bullets that only held a playback link", () => {
+    const link = "https://aios.co.il/t/acme/recordings?recording=id";
+    const raw = "- נקודה\n  - תת";
+    const md = `- [▶ הקלטת הפגישה](${link})\n${raw}`;
+    expect(stripPlaybackFromSummary(md)).toBe(raw);
+  });
+
+  it("keeps a line that is only a dash", () => {
+    const raw = "```\na\n-\nb\n```";
+    expect(stripPlaybackFromSummary(raw)).toBe(raw);
+  });
+
   it("percent-encodes parentheses in playback URLs", () => {
     const md = withInAppPlaybackMarkdown("## סיכום", "rec(1)", "acme");
     expect(md).toContain("recording=rec%281%29");

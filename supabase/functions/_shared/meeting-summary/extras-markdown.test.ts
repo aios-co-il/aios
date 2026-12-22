@@ -20,6 +20,37 @@ Deno.test("parseTasksFromMarkdownTable reads owner and deadline cells", () => {
 });
 
 Deno.test(
+  "parseTasksFromMarkdownTable keeps titles with משימה or dashes",
+  () => {
+    const md = `## משימות לביצוע
+| משימה | אחראי | דדליין |
+| --- | --- | --- |
+| לעדכן משימה פתוחה | דנה | מחר |`;
+
+    const tasks = parseTasksFromMarkdownTable(md);
+    assertEquals(tasks.length, 1);
+    assertEquals(tasks[0].title, "לעדכן משימה פתוחה");
+  },
+);
+
+Deno.test(
+  "buildExtrasFromSummaryMarkdown strips headings when there is no executive summary",
+  () => {
+    const md = `## נושאים שנדונו
+• נקודה אחת
+
+## משימות לביצוע
+| משימה | אחראי | דדליין |
+| --- | --- | --- |
+| להתקשר | יוסי | לא צוין |`;
+
+    const extras = buildExtrasFromSummaryMarkdown(md);
+    assertEquals(extras?.short.includes("##"), false);
+    assertEquals(extras?.short.includes("נקודה אחת"), true);
+  },
+);
+
+Deno.test(
   "buildExtrasFromSummaryMarkdown uses the executive summary for short",
   () => {
     const md = `## תקציר מנהלים

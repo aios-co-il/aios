@@ -26,6 +26,13 @@ BEGIN
   INSERT INTO meeting_task_results SELECT 'a due date that is not ISO is dropped',
     due_date IS NULL FROM public.meeting_summary_tasks WHERE recording_id = rec AND title = 'לבדוק מלאי';
 
+  UPDATE public.zoom_recordings
+     SET summary_tasks = '[{"title":"לשלוח הצעה","owner":"שרה","due_date":"2026-12-25"}]'::jsonb
+   WHERE id = rec;
+  INSERT INTO meeting_task_results SELECT 're-summary refreshes owner and due on same title',
+    owner = 'שרה' AND due_date = '2026-12-25'::date
+    FROM public.meeting_summary_tasks WHERE recording_id = rec AND title = 'לשלוח הצעה';
+
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK meeting tasks other', 'qa-meeting-tasks-' || gen_random_uuid()) RETURNING id INTO other_tenant;
   refused := false;
