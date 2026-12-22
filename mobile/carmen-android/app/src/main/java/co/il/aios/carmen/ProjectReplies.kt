@@ -8,16 +8,21 @@ import java.time.Instant
 data class ProjectReply(val id: String, val content: String, val label: String?, val createdAt: String)
 
 /**
- * The project answers that reach a voice call's conversation while it runs (aios#1671). A
- * question routed to a Claude project gets only "I passed it on" from the brain; the answer
- * comes later, so the call polls `carmen_project_replies` and Carmen reads each one aloud.
- * Each answer is handed out once.
+ * The project answers that reach a conversation (aios#1671). A question routed to a Claude
+ * project gets only "I passed it on" from the brain; the answer comes later, so a running call
+ * polls `carmen_project_replies` and Carmen reads each one aloud, and the chat screen shows the
+ * ones of its conversations ([ProjectInbox]). Each answer is handed out once.
  */
-class ProjectReplies(private val account: AiosAccount, startedAt: Long) {
+class ProjectReplies(private val account: AiosAccount, after: String) {
     private val seen = mutableSetOf<String>()
 
-    /** Reads from a little before the call started, since the phone's clock may run ahead. */
-    private var after: String = Instant.ofEpochMilli(startedAt - CLOCK_SLACK_MS).toString()
+    /** The time of the last answer handed out: only later ones are read. */
+    @Volatile var after: String = after
+        private set
+
+    /** For a call: reads from a little before it started, since the phone's clock may run ahead. */
+    constructor(account: AiosAccount, startedAt: Long) :
+        this(account, Instant.ofEpochMilli(startedAt - CLOCK_SLACK_MS).toString())
 
     /** Blocking. The answers to [conversation] not handed out yet. Throws on a failed read. */
     @Synchronized

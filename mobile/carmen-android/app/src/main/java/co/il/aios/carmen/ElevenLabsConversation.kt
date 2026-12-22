@@ -398,7 +398,7 @@ class ElevenLabsConversation(
         tools.shutdownNow()
         brainQueue.shutdownNow()
         log.record(EventLog.Event.CONVERSATION_ENDED, reason)
-        thread(name = "carmen-memory") { memory.save(transcript, toolbox.brain.conversation) }
+        thread(name = "carmen-memory") { memory.save(transcript, toolbox.brain.conversation, projectWord, projectReplies) }
         listener.onEnded(reason)
     }
 
