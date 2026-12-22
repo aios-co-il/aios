@@ -1,3 +1,4 @@
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { resolveLineGatewayBase } from "../../_shared/wa-gateway/line-gateway-resolve.ts";
 import { replaceTemplateVariables } from "../template-variables.ts";
 import type { SingleSender } from "./single-sender.ts";
@@ -108,7 +109,7 @@ async function sendThroughGreenApi(
   const { sender, chatId, message, config } = send;
   const { idInstance, apiTokenInstance } = sender;
   const greenApiUrl = `https://api.green-api.com/waInstance${idInstance}/sendMessage/${apiTokenInstance}`;
-  const sendResponse = await fetch(greenApiUrl, {
+  const sendResponse = await fetchGreenApi(greenApiUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -130,7 +131,7 @@ async function sendThroughGreenApi(
       mediaUrl.split("/").pop()?.split("?")[0] ||
       "file";
     const fileApiUrl = `https://api.green-api.com/waInstance${idInstance}/sendFileByUrl/${apiTokenInstance}`;
-    const fileResponse = await fetch(fileApiUrl, {
+    const fileResponse = await fetchGreenApi(fileApiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

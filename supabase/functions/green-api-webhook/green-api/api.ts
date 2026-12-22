@@ -2,6 +2,7 @@
 // Each returns null (or empty fields) on any failure: the webhook stores the
 // message without the detail rather than fail.
 
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import type { GreenMessageData } from "./payload.ts";
 
 /**
@@ -19,7 +20,7 @@ function callGreenApi(
   method: string,
   body: Record<string, string>,
 ): Promise<Response> {
-  return fetch(
+  return fetchGreenApi(
     `https://api.green-api.com/waInstance${instanceId}/${method}/${apiToken}`,
     {
       method: "POST",

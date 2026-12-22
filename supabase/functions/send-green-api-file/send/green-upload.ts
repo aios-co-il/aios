@@ -1,4 +1,5 @@
 // The upload to Green API's sendFileByUpload, bounded by the upstream timeout.
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import {
   GREEN_API_UPSTREAM_TIMEOUT_MS,
   withTimeout,
@@ -49,11 +50,11 @@ async function postBounded(
   const signal = timeoutSignal();
   try {
     if (signal) {
-      return await fetch(endpoint, { method: "POST", body, signal });
+      return await fetchGreenApi(endpoint, { method: "POST", body, signal });
     }
     // Without AbortSignal.timeout the race still bounds the wait.
     return await withTimeout(
-      fetch(endpoint, { method: "POST", body }),
+      fetchGreenApi(endpoint, { method: "POST", body }),
       GREEN_API_UPSTREAM_TIMEOUT_MS,
       "green_api_upstream",
     );
