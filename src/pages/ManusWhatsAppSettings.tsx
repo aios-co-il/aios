@@ -44,16 +44,15 @@ import {
 } from "lucide-react";
 import { ShareIntegrationTenantsDialog } from "@/components/forms/ShareIntegrationTenantsDialog";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
+// prettier-ignore
 import { getClientIntegrationSelect, manusWebhookSecretToSave } from "@/lib/manusWebhookSecret";
-import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import {
   mergeManusSettings,
   readManusWaSettings,
 } from "@/lib/manusIntegrationSettings";
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || "";
-
-type Integration = Tables<"tenant_integrations">;
 
 export type ManusWhatsAppSettingsProps = {
   /** Render inside a host screen (e.g. Carmen's side panel): no page chrome, no navigation. */
@@ -63,6 +62,8 @@ export type ManusWhatsAppSettingsProps = {
 export default function ManusWhatsAppSettings({
   embedded = false,
 }: ManusWhatsAppSettingsProps = {}) {
+  type Integration = (typeof integrations)[number];
+
   const { tenantId } = useCurrentTenant();
   const { userId } = useCurrentUser();
   const { buildPath } = useTenantPath();
