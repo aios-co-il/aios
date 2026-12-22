@@ -10,8 +10,8 @@ export type BrainProvider =
   | "codex"
   | "parliament"
   | "model";
-export type ConversationChannelStatus =
-  "idle" | "streaming" | "waiting_external" | "debating" | "error";
+import type { ConversationChannelStatus } from "./conversationChannelStatus";
+export type { ConversationChannelStatus } from "./conversationChannelStatus";
 
 export type BrainRoute = {
   id: string;

@@ -1,5 +1,5 @@
 import type { SupabaseRest } from "../supabaseRest.ts";
-import type { RunCommand } from "./cli.ts";
+import type { RunCommand, SendToCloudSession } from "./cli.ts";
 
 /**
  * How long before the sign-in's last possible end the owner is warned. A claude.ai sign-in
@@ -33,6 +33,15 @@ export function isAlertHour(now: number): boolean {
 /** The auth methods `claude -p --cloud` can send with. */
 const CLOUD_AUTH = "claude.ai";
 
+/** Under this much time left, a renewal the project has not done goes to the owner. */
+const URGENT_MS = DAY_MS;
+
+/**
+ * What needs attention in the worker's Claude sign-in. An urgent problem stops deliveries now
+ * or within a day, so it goes to the owner; any other is the project's to fix.
+ */
+export type AuthProblem = { message: string; urgent: boolean };
+
 /** Why the worker's Claude sign-in needs attention, or null while it is fine. */
 export function authProblem({
   status,
@@ -42,19 +51,29 @@ export function authProblem({
   status: AuthStatus | null;
   now: number;
   warnDays?: number;
-}): string | null {
+}): AuthProblem | null {
   if (!status?.loggedIn) {
-    return "העובד לא מחובר ל-Claude, וההודעות מוואטסאפ לפרויקטים לא נמסרות.";
+    return {
+      message:
+        "העובד לא מחובר ל-Claude, וההודעות מוואטסאפ לפרויקטים לא נמסרות.",
+      urgent: true,
+    };
   }
   if (status.authMethod !== CLOUD_AUTH) {
-    return `העובד מחובר ב-${status.authMethod ?? "שיטה לא ידועה"}, ואיתה אי אפשר לשלוח לטרדים בענן. צריך להתחבר מחדש עם claude auth login.`;
+    return {
+      message: `העובד מחובר ב-${status.authMethod ?? "שיטה לא ידועה"}, ואיתה אי אפשר לשלוח לטרדים בענן. צריך להתחבר מחדש עם claude auth login.`,
+      urgent: true,
+    };
   }
   const end = Date.parse(status.loginExpiresAt ?? "");
   if (!Number.isFinite(end) || end - now > warnDays * DAY_MS) {
     return null;
   }
   const date = new Date(end).toISOString().slice(0, 10);
-  return `החיבור של העובד ל-Claude נגמר עד ${date}. צריך להתחבר מחדש עם claude auth login בקונטיינר.`;
+  return {
+    message: `החיבור של העובד ל-Claude נגמר עד ${date}. צריך להתחבר מחדש עם claude auth login בקונטיינר.`,
+    urgent: end - now <= URGENT_MS,
+  };
 }
 
 /** Reads `claude auth status --json`; null when the CLI did not answer with JSON. */
@@ -70,23 +89,26 @@ export async function readAuthStatus(
 }
 
 /**
- * Checks the sign-in and logs the result; when it needs attention during the alert hour, it
- * also sends the owner one WhatsApp through claude_notify_david. Run hourly, so a problem
- * repeats once a day until it is fixed.
+ * Checks the sign-in and logs the result. When it needs attention during the alert hour, a
+ * problem that is not urgent goes to the project that renews the sign-in (notifyProject); an
+ * urgent one, or one the project could not be told about, goes to the owner as one WhatsApp
+ * through claude_notify_david. Run hourly, so a problem repeats once a day until it is fixed.
  */
 export async function checkAuth({
   db,
   run,
   target,
+  notifyProject,
   now = Date.now,
   log = () => {},
 }: {
   db: Pick<SupabaseRest, "rpc">;
   run: RunCommand;
   target: string;
+  notifyProject?: (message: string) => Promise<void>;
   now?: () => number;
   log?: (line: string) => void;
-}): Promise<string | null> {
+}): Promise<AuthProblem | null> {
   const problem = authProblem({
     status: await readAuthStatus(run),
     now: now(),
@@ -95,12 +117,54 @@ export async function checkAuth({
     log("auth ok");
     return null;
   }
-  log(`auth needs attention: ${problem}`);
+  log(`auth needs attention: ${problem.message}`);
   if (!isAlertHour(now())) {
     return problem;
   }
-  await db.rpc("claude_notify_david", {
-    p_message: `התראה מעובד ה-Claude (${target}):\n${problem}`,
-  });
+  const text = `התראה מעובד ה-Claude (${target}):\n${problem.message}`;
+  if (!problem.urgent && notifyProject) {
+    try {
+      await notifyProject(text);
+      log("auth alert sent to the project");
+      return problem;
+    } catch (error) {
+      log(
+        `auth alert to the project failed, alerting the owner: ${String(error)}`,
+      );
+    }
+  }
+  await db.rpc("claude_notify_david", { p_message: text });
   return problem;
+}
+
+/**
+ * Hands an alert to the session a Carmen project route points at, through the worker's own
+ * `--cloud` send, which still works while the sign-in is only near its end. Rejects when the
+ * route has no session or the send fails, so the caller alerts the owner instead.
+ */
+export async function notifyRouteSession({
+  db,
+  routeId,
+  message,
+  send,
+}: {
+  db: Pick<SupabaseRest, "select">;
+  routeId: string;
+  message: string;
+  send: SendToCloudSession;
+}): Promise<void> {
+  const rows = await db.select(
+    "carmen_project_routes",
+    `select=cloud_session_id&id=eq.${encodeURIComponent(routeId)}&limit=1`,
+  );
+  const sessionId = Array.isArray(rows)
+    ? (rows[0] as { cloud_session_id?: unknown } | undefined)?.cloud_session_id
+    : undefined;
+  if (typeof sessionId !== "string" || !sessionId) {
+    throw new Error("the route has no session");
+  }
+  await send({
+    sessionId,
+    prompt: `${message}\n\nחדשו את החיבור לפי הנוהל (claude auth login בקונטיינר, אישור קבוע של דוד), ובדקו שליחה אמיתית. דוד יקבל התראה רק אם יישארו פחות מ-24 שעות.`,
+  });
 }

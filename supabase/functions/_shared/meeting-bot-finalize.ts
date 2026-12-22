@@ -208,7 +208,7 @@ export async function finalizeMeetingBotSession(
       .update(row)
       .eq("id", recordingId)
       .select(
-        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, start_time, duration, host_email, transcription, calendar_event_id",
+        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, topic_set_manually, start_time, duration, host_email, transcription, calendar_event_id",
       )
       .single();
     if (error) {
@@ -223,7 +223,7 @@ export async function finalizeMeetingBotSession(
       .from("zoom_recordings")
       .insert(row)
       .select(
-        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, start_time, duration, host_email, transcription, calendar_event_id",
+        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, topic_set_manually, start_time, duration, host_email, transcription, calendar_event_id",
       )
       .single();
     if (error) {

@@ -202,6 +202,7 @@
   "cancel_calendar_invite": "executeCancelCalendarInvite",
   "join_meeting_for_client": "executeJoinMeetingForClient",
   "get_meeting_bot_status": "executeGetMeetingBotStatus",
+  "create_meeting_summary_link": "executeCreateMeetingSummaryLink",
   "get_openai_billing_status": "executeGetOpenaiBillingStatus",
   "lookup_staff_whatsapp": "executeLookupStaffWhatsapp",
   "send_whatsapp_to_staff": "executeSendMessageToCampaigner",

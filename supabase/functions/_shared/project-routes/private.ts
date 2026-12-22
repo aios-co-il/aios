@@ -28,7 +28,7 @@ import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
-import { isVoiceTranscriptionFailure } from "../wa-voice-resolve.ts";
+import { staysWithCarmen } from "./private-stays-with-carmen.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -105,9 +105,7 @@ export async function routePrivateToProject(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
-  // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
-  const failedVoice = isVoiceTranscriptionFailure(message.messageText);
-  if ((message.outgoing && !toItself) || failedVoice) {
+  if ((message.outgoing && !toItself) || staysWithCarmen(message.messageText)) {
     return { handled: false };
   }
   const routes = await routesListing(sb, message.tenantId, message.senderPhone);
@@ -159,6 +157,7 @@ export async function routePrivateToProject(
     voiceNote: isVoiceNoteText(message.messageText),
     files: await sharePicture(sb, message.tenantId, message.picture),
     park: !trigger.byDefault,
+    watch: { integrationId: message.integrationId },
   });
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };

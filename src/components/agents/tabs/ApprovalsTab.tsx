@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ShieldAlert } from "lucide-react";
 import { ApprovalCard } from "./approvals/ApprovalCard";
+import { OutboundApprovalCard } from "./approvals/OutboundApprovalCard";
 import { useAgentApprovals } from "./approvals/useAgentApprovals";
 
 export function ApprovalsTab({ agent }: { agent: { id: string } }) {
@@ -19,6 +20,8 @@ export function ApprovalsTab({ agent }: { agent: { id: string } }) {
           פעולות שדורשות אישור אנושי לפני ביצוע
         </p>
       </div>
+
+      <OutboundApprovalCard />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>

@@ -1,4 +1,5 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import type { Json } from "../../_shared/database.types.ts";
 import { resolveManagerSettings } from "../../_shared/manager-round/settings.ts";
 import { withConsoleErrors } from "../../_shared/testing/console-errors.ts";
 import { RoundBudget } from "../budget.ts";
@@ -41,12 +42,14 @@ const candidate = (
 function run(
   w: World,
   due: Array<DueCollector>,
-  fields: { dryRun?: boolean; budgetMs?: number } = {},
+  fields: { dryRun?: boolean; budgetMs?: number; rules?: Json } = {},
 ) {
   return runCollectors(deps(w), {
     tenantId: TENANT,
     roundId: "r1",
-    settings: resolveManagerSettings(null),
+    settings: resolveManagerSettings(
+      fields.rules ?? { manager: { mode: "observe" } },
+    ),
     now: w.now,
     budget: RoundBudget.create(fields.budgetMs ?? 60_000, 10),
     state: w.state,
@@ -146,6 +149,35 @@ Deno.test("runCollectors", async (t) => {
       assertStringIncludes(logged, '"fingerprint":"far"');
       assertStringIncludes(logged, '"fingerprint":"long"');
       assertEquals(logged.includes('"fingerprint":"old"'), false);
+    },
+  );
+
+  await t.step(
+    "a collector whose kinds are all off is not run and keeps its slot",
+    async () => {
+      const w = world();
+      let collected = 0;
+      const contact = collector(() => {
+        collected += 1;
+        return Promise.resolve({
+          candidates: [candidate("a")],
+          watermark: null,
+          coverage: { complete: true, clientIds: null },
+        });
+      });
+      const { reports } = await run(w, [{ collector: contact, slot }], {
+        rules: {
+          manager: {
+            mode: "david_only",
+            kinds: { no_contact: { enabled: false } },
+          },
+        },
+      });
+      assertEquals(
+        [reports[0].status, reports[0].reason],
+        ["skipped", "kinds_off"],
+      );
+      assertEquals([collected, w.findings.length, w.slots.length], [0, 0, 0]);
     },
   );
 

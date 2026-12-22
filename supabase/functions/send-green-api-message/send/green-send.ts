@@ -1,4 +1,5 @@
 // send-green-api-message: the Green API sendMessage call.
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import type { GreenLine } from "../line/choose-line.ts";
 
 export type GreenResult = { idMessage?: string; [key: string]: unknown };
@@ -15,7 +16,7 @@ export async function sendGreenMessage(
   if (quotedMessageId) {
     payload.quotedMessageId = quotedMessageId;
   }
-  const response = await fetch(url, {
+  const response = await fetchGreenApi(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

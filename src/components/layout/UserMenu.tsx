@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
 import { useAccessibleMenuModules } from "@/hooks/useAccessibleMenuModules";
+import { clearAuthSessions } from "@/lib/authSessionStorage";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { Switch } from "@/components/ui/switch";
 import { useAppColorMode } from "@/theme/appColorMode";
@@ -19,7 +19,6 @@ import {
 /** Header menu: the system settings (the menu's admin tab), dark mode and logout. */
 export function UserMenu() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { buildPath } = useTenantPath();
   const { groups } = useAccessibleMenuModules();
   const settings = groups.find((group) => group.id === "admin")?.modules ?? [];
@@ -35,25 +34,14 @@ export function UserMenu() {
     onError: async () => {
       try {
         await supabase.auth.signOut({ scope: "local" });
-      } catch (_) {
-        // Continue to token cleanup and navigation even if local sign-out fails.
-      }
-      try {
-        Object.keys(localStorage).forEach((k) => {
-          if (/^sb-.*-auth-token$/.test(k)) {
-            localStorage.removeItem(k);
-          }
-        });
-      } catch (_) {
-        // Storage may be unavailable; onSettled still completes logout.
+      } catch {
+        // Continue to session cleanup and navigation even if local sign-out fails.
       }
     },
     onSettled: () => {
-      navigate("/auth", { replace: true });
-      toast({
-        title: "התנתקת בהצלחה",
-        description: "להתראות!",
-      });
+      clearAuthSessions();
+      // A full page load: on aios.co.il `/` is the marketing site, outside this app's router.
+      window.location.assign("/");
     },
   });
 

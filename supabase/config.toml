@@ -63,6 +63,12 @@ GOOGLE_CLIENT_ID = "env(GOOGLE_CLIENT_ID)"
 GOOGLE_CLIENT_SECRET = "env(GOOGLE_CLIENT_SECRET)"
 
 
+# Meeting videos run past 50 MB (an hour of Teams is several hundred MB), and a
+# deploy applies this file's Storage settings, so the limit lives here: without
+# it each deploy put the 50 MB default back over the dashboard value (aios#2494).
+[storage]
+file_size_limit = "5GiB"
+
 # Production overrides. Every branch, including `develop`, uses the base config above;
 # Production keeps its live Auth values (read from the live project on 2026-10-22); its secrets come from .env.production.
 [remotes.production]
@@ -104,6 +110,9 @@ otp_length = 8
 skip_nonce_check = false
 redirect_uri = "https://nzuaubfalileuihehlso.supabase.co/auth/v1/callback"
 
+
+[remotes.production.storage]
+file_size_limit = "5GiB"
 
 # Persistent branch: its config is only applied when a [remotes] block names its project ID.
 [remotes.develop]
@@ -284,6 +293,11 @@ verify_jwt = false
 # Called from pg_cron with the service-role key (aios#1769); the handler checks it.
 [functions.meeting-summary-sweep]
 entrypoint = "./functions/meeting-summary-sweep/entry.ts"
+verify_jwt = true
+
+# Called from pg_cron with the service-role key; the handler checks it.
+[functions.project-reply-watchdog]
+entrypoint = "./functions/project-reply-watchdog/entry.ts"
 verify_jwt = true
 
 # Called from pg_cron with the service-role key; the handler checks it.
