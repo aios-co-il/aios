@@ -22230,6 +22230,7 @@ export type Database = {
         }
         Returns: Json
       }
+      wa_gateway_auto_attach: { Args: { p_instance_id: string }; Returns: Json }
       wa_gateway_client_belongs_to_tenant: {
         Args: { client_id: string; tenant_id: string }
         Returns: boolean
@@ -22254,6 +22255,14 @@ export type Database = {
         Args: { _auth_user_id: string; _tenant_id: string }
         Returns: boolean
       }
+      wa_gateway_line_endpoints: {
+        Args: never
+        Returns: {
+          gateway_url: string
+          webhook_url: string
+        }[]
+      }
+      wa_gateway_needs_line: { Args: { p_number: unknown }; Returns: boolean }
       wa_gateway_roll_back_line: {
         Args: { p_integration_id: string }
         Returns: Json
