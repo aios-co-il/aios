@@ -53,9 +53,11 @@ export type ClaimMatch = {
 
 /**
  * An unfinished claim older than this belongs to a delivery that died mid-way
- * (timeout, redeploy), so Green API's retry may take it over.
+ * (timeout, redeploy), so Green API's retry may take it over. Longer than the
+ * 150 s after which the platform answers 504, and shorter than the 3.5 minutes
+ * after which Green API was seen to retry such a call.
  */
-export const MESSAGE_CLAIM_LEASE_MS = 5 * 60_000;
+export const MESSAGE_CLAIM_LEASE_MS = 3 * 60_000;
 
 /** True when a claim was never completed and its lease has run out. */
 export function isClaimLeaseExpired(

@@ -4,6 +4,12 @@
 
 import type { GreenMessageData } from "./payload.ts";
 
+/**
+ * How long one Green API call may take, body included. The message is stored
+ * only after these calls, so a stalled one must not hold it.
+ */
+const GREEN_API_TIMEOUT_MS = 5_000;
+
 export type GreenGroupData = { name: string | null; inviteLink: string | null };
 
 /** POSTs `body` to one Green API method of the line. */
@@ -19,6 +25,7 @@ function callGreenApi(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(GREEN_API_TIMEOUT_MS),
     },
   );
 }
