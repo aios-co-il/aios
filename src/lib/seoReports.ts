@@ -18,3 +18,5 @@ export const SEO_REPORT_DATA_SOURCES = [
 export function isSeoReportSource(dataSource: unknown): boolean {
   return dataSource === "ahrefs_reports" || dataSource === "seo_unified";
 }
+
+export { getClientIntegrationSelect } from "./tenantIntegrationsClient";

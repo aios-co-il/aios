@@ -4,12 +4,12 @@ import { useRef, useState, type ReactNode } from "react";
 import { CarmenChatBar, CarmenChatBarHandle } from "./CarmenChatBar";
 import { BrainRouteSelector } from "./BrainRouteSelector";
 import { CarmenSkinSwitcher } from "./CarmenSkinSwitcher";
-import { useDraggableCard } from "./useDraggableCard";
 import { useBrainChannel } from "./useBrainChannel";
 import { useSystemFixContext } from "@/hooks/useSystemFixContext";
 import type { CarmenFaceState } from "./carmenFaceState";
 import { CommandCenterSidecarHeader } from "./CommandCenterSidecarHeader";
-import { CarmenSessionVideoCard } from "./CarmenSessionVideoCard";
+import { CarmenSessionPortrait } from "./CarmenSessionPortrait";
+import { CommandCenterExpandButton } from "./CommandCenterExpandButton";
 import { useSidecarSessionDefaults } from "./useSidecarSessionDefaults";
 import { useCarmenChoicesRealtime } from "./choices/useCarmenChoicesRealtime";
 import { useExtensionPanel } from "./useExtensionPanel";
@@ -49,10 +49,6 @@ export function CommandCenterSidecar({
   const chatRef = useRef<CarmenChatBarHandle>(null);
   const [faceState, setFaceState] = useState<CarmenFaceState>("idle");
   const audioLevelRef = useRef(0);
-  const videoCard = useDraggableCard("aios:carmen-video-pos", {
-    x: 24,
-    y: 88,
-  });
   useSidecarSessionDefaults(session);
   useCarmenChoicesRealtime(tenantId);
 
@@ -69,20 +65,17 @@ export function CommandCenterSidecar({
         onToggleHistory={() => chatRef.current?.toggleHistory()}
         onClose={onClose}
         actions={headerActions}
+        expand={
+          session && !page ? (
+            <CommandCenterExpandButton name={identity.name} onOpen={onClose} />
+          ) : undefined
+        }
         subtitle={page ? "מסך מלא" : undefined}
       />
 
-      {session && (
-        <CarmenSessionVideoCard
-          videoCard={videoCard}
-          faceState={faceState}
-          onClose={onClose}
-          showExpand={!page}
-        />
-      )}
       {brain.noBrainAccess && (
         <p className="m-3 rounded-lg border border-[var(--cc-line)] p-3 text-center text-sm text-[var(--cc-text-dim)]">
-          אין לך הרשאה לאף מוח של כרמן. אפשר לבקש גישה ממנהל המערכת.
+          אין לך הרשאה לאף מוח של {identity.name}. אפשר לבקש גישה ממנהל המערכת.
         </p>
       )}
       <div
@@ -99,6 +92,11 @@ export function CommandCenterSidecar({
           wide={page}
           contextMetadata={extension.tabContext ?? contextMetadata}
           browserPanel={extension.panel}
+          emptyChatPortrait={
+            session ? (
+              <CarmenSessionPortrait faceState={faceState} />
+            ) : undefined
+          }
           composerAccessory={
             session || workshopProjectId ? (
               <div className="flex w-full flex-col gap-2">

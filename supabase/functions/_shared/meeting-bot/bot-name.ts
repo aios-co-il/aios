@@ -48,6 +48,9 @@ export function sanitizeMeetingBotAssistantName(assistantName: string): string {
     .trim();
 }
 
+/** The name the default topic carried while "לילו" was the default for every org. */
+const LEGACY_LILO_NAME = "לילו";
+
 /** Sanitized assistant label for bot name and default meeting topic; falls back to Carmen. */
 export function meetingBotAssistantLabel(assistantName: string): string {
   const clean = sanitizeMeetingBotAssistantName(assistantName);
@@ -68,9 +71,11 @@ export function isAutoMeetingBotTopic(
   platform: MeetingPlatform,
   assistantName: string,
 ): boolean {
-  return [meetingBotAssistantLabel(assistantName), DEFAULT_ASSISTANT_NAME].some(
-    (name) => topic === defaultBotTopic(platform, name),
-  );
+  return [
+    meetingBotAssistantLabel(assistantName),
+    DEFAULT_ASSISTANT_NAME,
+    LEGACY_LILO_NAME,
+  ].some((name) => topic === defaultBotTopic(platform, name));
 }
 
 /** The participant name the bot joins with, e.g. "מיני מי · מתמלל ומסכם". */

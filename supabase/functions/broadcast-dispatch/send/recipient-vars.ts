@@ -11,16 +11,26 @@ import type { Broadcast, Recipient } from "../types.ts";
  * Merge fields come from the recipient's vars snapshot; older rows (before
  * vars existed) fall back to name / phone / email columns.
  */
-export function recipientVars(r: Recipient): TemplateVars {
+export function recipientVars(
+  r: Pick<
+    Recipient,
+    "contact_name" | "email" | "phone" | "entity_type" | "vars"
+  >,
+): TemplateVars {
   const base = buildTemplateVars({
     contact_name: r.contact_name,
     email: r.email,
     phone: r.entity_type === "wa_group" ? null : r.phone,
   });
-  // The snapshot holds strings; the column is typed as any JSON.
+  // Legacy JSON values must be text before the HTML renderer escapes them.
   const vars =
     r.vars && typeof r.vars === "object" && !Array.isArray(r.vars)
-      ? (r.vars as TemplateVars)
+      ? Object.fromEntries(
+          Object.entries(r.vars).map(([key, value]) => [
+            key,
+            value == null ? "" : String(value),
+          ]),
+        )
       : {};
   return { ...base, ...vars };
 }

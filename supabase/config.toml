@@ -197,6 +197,10 @@ verify_jwt = false
 entrypoint = "./functions/carmen-brain-connections/entry.ts"
 verify_jwt = false
 
+[functions.carmen-persona-image]
+entrypoint = "./functions/carmen-persona-image/entry.ts"
+verify_jwt = true
+
 [functions.carmen-project-grok-settings]
 entrypoint = "./functions/carmen-project-grok-settings/entry.ts"
 verify_jwt = false
@@ -392,6 +396,11 @@ verify_jwt = false
 
 [functions.landing-lead-intake]
 entrypoint = "./functions/landing-lead-intake/entry.ts"
+verify_jwt = false
+
+# Lilo's public chat on the marketing site: open to visitors, limited per conversation, IP and day.
+[functions.site-chat]
+entrypoint = "./functions/site-chat/entry.ts"
 verify_jwt = false
 
 # The landing settings panel connects a site's custom domain to Vercel (a user JWT).

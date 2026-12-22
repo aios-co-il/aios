@@ -15,6 +15,7 @@ import {
 } from "./carmenPersonas";
 import { PersonaLookPicker } from "./PersonaLookPicker";
 import { PersonaEditorActions } from "./PersonaEditorActions";
+import { PersonaPictureMaker } from "./PersonaPictureMaker";
 
 interface PersonaEditorProps {
   /** The character to edit, or null to create one. */
@@ -45,6 +46,8 @@ export function PersonaEditor({
   const [draft, setDraft] = useState<PersonaDraft>(() => initialDraft(persona));
   const [callWords, setCallWords] = useState(draft.callWords.join(", "));
   const [forOrg, setForOrg] = useState(false);
+  // The picture as the editor opened, so only a picture the user changed is saved.
+  const [openedPicture] = useState(draft.imagePath);
   // An edit of the org's character or a built-in becomes the user's own version.
   // A member's edit of a built-in becomes their own version; a shared creation is edited in place.
   const savesOwnVersion = Boolean(persona?.builtinKey) && !isOwn;
@@ -65,7 +68,12 @@ export function PersonaEditor({
         event.preventDefault();
         if (canSave) {
           onSave(
-            { ...draft, callWords: parseCallWords(callWords) },
+            {
+              ...draft,
+              callWords: parseCallWords(callWords),
+              imagePath:
+                draft.imagePath === openedPicture ? undefined : draft.imagePath,
+            },
             canManageOrg && forOrg,
           );
         }
@@ -102,7 +110,16 @@ export function PersonaEditor({
         look={draft.look}
         onChange={(look) => update({ look })}
       />
-      {draft.look === "character" && characterEditor}
+      {draft.look === "character" &&
+        (persona?.builtinKey ? (
+          characterEditor
+        ) : (
+          <PersonaPictureMaker
+            persona={persona}
+            imagePath={draft.imagePath ?? null}
+            onChange={(imagePath) => update({ imagePath })}
+          />
+        ))}
       <PersonaToneFields
         mood={draft.mood}
         writingStyle={draft.writingStyle}

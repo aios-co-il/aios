@@ -101,7 +101,7 @@ describe("ManualTriggerDialog characterization", () => {
     }
     const digest = createHash("sha256").update(hashes.join(",")).digest("hex");
     expect(digest).toBe(
-      "bb35846ee334c3ebec2b6fd499ebfd6bebe367ce695bf8bc390d6c7b868f32d5",
+      "232a88b180320c868fd5255ec7b467dd1db549a254286188504064cfb7e95482",
     );
   }, 120_000);
 });

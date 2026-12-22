@@ -1,4 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
+import {
+  readSkinUploads,
+  type SkinUploadOwner,
+} from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
 
 export {
   invalidateSignedProfileImageCache,
@@ -20,20 +24,12 @@ export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 export type SkinAvatarMap = Record<string, { avatarPath?: string }>;
 
-export function readSkinAvatars(metadata: unknown): SkinAvatarMap {
-  const vi = (metadata as Record<string, unknown> | null)?.visual_identity;
-  const skins = (vi as Record<string, unknown> | null | undefined)?.skins;
-  if (!skins || typeof skins !== "object") {
-    return {};
-  }
-  const out: SkinAvatarMap = {};
-  for (const [slug, v] of Object.entries(skins as Record<string, unknown>)) {
-    const p = (v as Record<string, unknown> | null)?.avatarPath;
-    if (typeof p === "string") {
-      out[slug] = { avatarPath: p };
-    }
-  }
-  return out;
+/** The uploaded skin images of one character (Carmen unless a Mini Me pack is named). */
+export function readSkinAvatars(
+  metadata: unknown,
+  owner: SkinUploadOwner = "carmen",
+): SkinAvatarMap {
+  return readSkinUploads(metadata, owner);
 }
 
 export function validateAvatarFile(file: File): string | null {

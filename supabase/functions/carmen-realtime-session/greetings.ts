@@ -1,3 +1,4 @@
+import { DEFAULT_ASSISTANT_NAME } from "../_shared/carmen/assistant-name.ts";
 import type { MiniMeGender } from "../_shared/carmen/minime-gender.ts";
 import type { PersonaSpeaker } from "../_shared/carmen/persona-speaker.ts";
 
@@ -27,12 +28,16 @@ const LISTENING: Record<MiniMeGender, string> = {
 
 /**
  * Every opening line the character may say once a live voice call connects:
- * the neutral ones, the listening line in its gender, and for a character
- * other than Carmen one line that names it.
+ * the neutral ones, the listening line in its gender, and one line that names
+ * the active assistant or picked character.
  */
-export function connectedGreetings(greeter: Greeter): Array<string> {
+export function connectedGreetings(
+  greeter: Greeter,
+  assistantName: string = DEFAULT_ASSISTANT_NAME,
+): Array<string> {
   if (!greeter) {
-    return [...NEUTRAL_GREETINGS, LISTENING.female];
+    const named = `${assistantName} כאן. מה צריך?`;
+    return [...NEUTRAL_GREETINGS, LISTENING.female, named];
   }
   const named = `${greeter.persona.displayName} כאן. מה צריך?`;
   return [...NEUTRAL_GREETINGS, LISTENING[greeter.gender], named];
@@ -45,8 +50,9 @@ export function connectedGreetings(greeter: Greeter): Array<string> {
 export function pickGreeting(
   greeter: Greeter = null,
   random: () => number = Math.random,
+  assistantName: string = DEFAULT_ASSISTANT_NAME,
 ): string {
-  const lines = connectedGreetings(greeter);
+  const lines = connectedGreetings(greeter, assistantName);
   const index = Math.floor(random() * lines.length);
   return lines[Math.min(index, lines.length - 1)];
 }

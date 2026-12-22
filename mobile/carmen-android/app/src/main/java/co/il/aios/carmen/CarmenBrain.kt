@@ -16,14 +16,14 @@ data class OrgConversation(val tenantId: String, val id: String) {
  * Command Center's live voice makes for its `ask_carmen` tool, so tenant scoping and
  * per-user permissions are enforced server-side.
  */
-class CarmenBrain(private val account: AiosAccount) {
+class CarmenBrain(private val account: AiosAccount, conversation: OrgConversation? = null) {
 
     /**
      * The server conversation this session's questions went to, once the first answer arrives,
      * with the organization it is in: after the app moves to another organization it is never
-     * sent again ([OrgConversation.idIn]).
+     * sent again ([OrgConversation.idIn]). A chat kept on the phone starts from its earlier one.
      */
-    @Volatile var conversation: OrgConversation? = null
+    @Volatile var conversation: OrgConversation? = conversation
         private set
 
     /** The question being answered now, so the chat's stop button can stop it. */

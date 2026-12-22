@@ -108,6 +108,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
           voice: body.voice ?? request.reply_whatsapp?.voice_note === true,
           content: body.content,
           tenantId: request.tenant_id,
+          speechVoice: request.voice,
         },
         deps.speak,
         store,

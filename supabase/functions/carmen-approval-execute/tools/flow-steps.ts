@@ -1,3 +1,5 @@
+import { z } from "npm:zod@3.25.76";
+import { textOr } from "./input-text.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { pickCarmenAgent } from "../../_shared/carmen/carmen-agent.ts";
 
@@ -35,7 +37,20 @@ interface FlowStepsSpec {
 }
 
 /** An automation_flow_steps row. */
-type FlowStepRow = Record<string, unknown>;
+interface FlowStepRow {
+  id: string;
+  automation_id: unknown;
+  tenant_id: string;
+  step_type: string;
+  action_type: string | null;
+  configuration: unknown;
+  position_x: number;
+  position_y: number;
+  sort_order: number;
+  parent_step_id: string | null;
+  condition_branch: null;
+  label: string;
+}
 
 /** automation_flow_steps rows: the trigger, then up to 20 steps chained one under the other. */
 export function buildFlowStepRows(spec: FlowStepsSpec): Array<FlowStepRow> {
@@ -89,9 +104,38 @@ export function buildFlowStepRows(spec: FlowStepsSpec): Array<FlowStepRow> {
       sort_order: sort,
       parent_step_id: parent,
       condition_branch: null,
-      label: s.label || type,
+      label: textOr(s.label, type),
     });
     parent = id;
   }
   return stepRows;
 }
+
+/** Validate retained approved entries without inventing replacement actions. */
+export function flowStepSpecs(
+  steps: Array<unknown>,
+): Array<FlowStepInput> | null {
+  const parsed = flowStepsSchema.safeParse(steps.slice(0, 20));
+  if (!parsed.success) {
+    console.warn(
+      "[carmen-approval-execute] invalid approved flow steps",
+      parsed.error.issues.map((issue) => issue.path.join(".")),
+    );
+    return null;
+  }
+
+  return parsed.data;
+}
+
+const flowStepsSchema = z.array(
+  z
+    .object({
+      type: z.unknown().optional(),
+      config: z.unknown().optional(),
+      skin: z.unknown().optional(),
+      instruction: z.unknown().optional(),
+      action_type: z.unknown().optional(),
+      label: z.unknown().optional(),
+    })
+    .passthrough(),
+);

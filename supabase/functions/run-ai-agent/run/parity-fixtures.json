@@ -80,6 +80,11 @@
         "body": null
       },
       {
+        "url": "https://example.supabase.co/rest/v1/agent_knowledge_items?select=title%2Ccontent%2Ckind%2Curl&tenant_id=eq.t1&agent_id=eq.agent&order=updated_at.desc&limit=50",
+        "method": "GET",
+        "body": null
+      },
+      {
         "url": "https://example.supabase.co/rest/v1/ai_skills?select=slug%2Csystem_prompt%2Coutput_template%2Callowed_tools%2Ctriggers%2Ctrigger_phrases%2Cgoal%2Cconstraints%2Chandoff_slugs%2Csteps%2Cversion%2Cscope%2Ctenant_id&is_active=eq.true&or=%28scope.eq.global%2Cand%28scope.eq.tenant%2Ctenant_id.eq.t1%29%29",
         "method": "GET",
         "body": null
@@ -213,6 +218,11 @@
       },
       {
         "url": "https://example.supabase.co/rest/v1/carmen_memory_pointers?select=title%2Csummary%2Ccategory%2Csubcategory%2Cimportance%2Cref_date&tenant_id=in.%28t1%29&valid_until=is.null&order=importance.desc%2Cref_date.desc&limit=80",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://example.supabase.co/rest/v1/agent_knowledge_items?select=title%2Ccontent%2Ckind%2Curl&tenant_id=eq.t1&agent_id=eq.agent&order=updated_at.desc&limit=50",
         "method": "GET",
         "body": null
       },

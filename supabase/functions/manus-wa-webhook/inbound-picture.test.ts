@@ -112,3 +112,34 @@ Deno.test("manusPicture: a Manus picture message", async (t) => {
     },
   );
 });
+
+Deno.test("manusPicture: our gateway's inline picture", async (t) => {
+  const inline = (bytes: Uint8Array) => ({
+    hasMedia: true,
+    mediaType: "image",
+    media: {
+      kind: "image",
+      mimetype: "image/png",
+      base64: btoa(String.fromCharCode(...bytes)),
+    },
+  });
+
+  await t.step("is read from its own bytes, with no download", async () => {
+    const { fetcher, calls } = recordingFetch();
+    const picture = manusPicture(inline(PNG), {}, "line-key", fetcher);
+    assertEquals(await picture?.read(), {
+      ok: true,
+      bytes: PNG,
+      mime: "image/png",
+    });
+    assertEquals(calls, []);
+  });
+
+  await t.step("bytes that are not a picture are refused", async () => {
+    const picture = manusPicture(inline(new Uint8Array([1, 2, 3])), {}, null);
+    assertEquals(await picture?.read(), {
+      ok: false,
+      refusal: "not_a_picture",
+    });
+  });
+});

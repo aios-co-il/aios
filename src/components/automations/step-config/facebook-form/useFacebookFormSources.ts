@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import type { FacebookForm, FacebookPage } from "../../facebookFormTypes";
 
 /** The tenant's active Facebook Lead Ads connections, read while the picker is open. */
@@ -15,7 +16,7 @@ export function useFacebookIntegrations(
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("id, integration_type, settings, api_key, is_active")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", tenantId)
         .eq("integration_type", "facebook_lead_ads")
         .eq("is_active", true);
@@ -32,25 +33,25 @@ export function useFacebookIntegrations(
 export function useFacebookPages(
   tenantId: string | undefined,
   integrationId: string,
-  accessToken: string | null,
+  _accessToken: string | null,
   open: boolean,
 ) {
   return useQuery({
-    queryKey: ["fb-pages-for-flow", integrationId, accessToken],
+    queryKey: ["fb-pages-for-flow", integrationId],
     queryFn: async () => {
-      if (!accessToken || !tenantId) {
+      if (!integrationId || !tenantId) {
         return [];
       }
       const { data, error } = await supabase.functions.invoke(
         "get-facebook-forms",
-        { body: { tenant_id: tenantId, access_token: accessToken } },
+        { body: { tenant_id: tenantId, integration_id: integrationId } },
       );
       if (error || data?.error) {
         return [];
       }
       return (data?.pages as Array<FacebookPage>) || [];
     },
-    enabled: !!accessToken && !!tenantId && open,
+    enabled: !!integrationId && !!tenantId && open,
   });
 }
 
@@ -58,14 +59,14 @@ export function useFacebookPages(
 export function useFacebookForms(
   tenantId: string | undefined,
   pageId: string,
-  accessToken: string | null,
+  integrationId: string,
   pageToken: string | null,
   open: boolean,
 ) {
   return useQuery({
-    queryKey: ["fb-forms-for-flow", pageId, accessToken, pageToken],
+    queryKey: ["fb-forms-for-flow", pageId, integrationId, pageToken],
     queryFn: async () => {
-      if (!accessToken || !pageId || !tenantId) {
+      if (!integrationId || !pageId || !tenantId) {
         return [];
       }
       const { data, error } = await supabase.functions.invoke(
@@ -74,7 +75,7 @@ export function useFacebookForms(
           body: {
             tenant_id: tenantId,
             page_id: pageId,
-            access_token: accessToken,
+            integration_id: integrationId,
             page_access_token: pageToken,
           },
         },
@@ -84,6 +85,6 @@ export function useFacebookForms(
       }
       return (data?.forms as Array<FacebookForm>) || [];
     },
-    enabled: !!accessToken && !!pageId && !!tenantId && open,
+    enabled: !!integrationId && !!pageId && !!tenantId && open,
   });
 }

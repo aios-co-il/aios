@@ -42,6 +42,7 @@ export async function buildClientSnapshot(
     lastClientCallAt,
     now.getTime(),
   );
+  const stoppedCount = ctx.stoppedByClient.get(client.id) || 0;
   const classifications = classifyClientGoals({
     client,
     records,
@@ -57,7 +58,7 @@ export async function buildClientSnapshot(
     activeTables,
     configuredForClient,
     goalMode,
-    stoppedCount: ctx.stoppedByClient.get(client.id) || 0,
+    stoppedCount,
     now,
     windows,
   });
@@ -66,6 +67,7 @@ export async function buildClientSnapshot(
     ...classifications,
     campaignBreakdown,
     leadRecordCount: scored.leadRecords.length,
+    stoppedCount,
   };
   const statuses = clientStatusOf(statusInput);
   // A failed read must not turn the client's row into no_data: it is

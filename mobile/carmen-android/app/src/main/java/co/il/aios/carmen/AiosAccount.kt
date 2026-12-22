@@ -30,6 +30,9 @@ class AiosAccount(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** The chat screen's conversations kept on this phone. */
+    val chats = ChatArchive(app)
+
     val isConfigured: Boolean get() = BuildConfig.SUPABASE_URL.isNotEmpty() && BuildConfig.SUPABASE_KEY.isNotEmpty()
     val email: String? get() = prefs.getString(KEY_EMAIL, null)
     val isSignedIn: Boolean get() = prefs.getString(KEY_REFRESH, null) != null
@@ -225,11 +228,27 @@ class AiosAccount(context: Context) {
         return owner
     }
 
+    /** Blocking. The user's tasks in the app's organization for [filter] ([TaskList]). Throws on failure. */
+    fun tasks(filter: TaskFilter, today: java.time.LocalDate): List<AppTask> =
+        TaskList.parse(JSONArray(rpc("carmen_app_list_tasks", TaskList.listBody(session().tenantId, filter, today))))
+
+    /** Blocking. Marks a task of the app's organization done or open again; throws when it was not changed. */
+    fun setTaskDone(taskId: String, done: Boolean) {
+        rpc("carmen_app_set_task_status", TaskList.statusBody(session().tenantId, taskId, done))
+    }
+
+    /** Blocking. The user's own Claude projects in the app's organization ([ProjectRoutes]). Throws on a failed read. */
+    fun projectRoutes(): List<ProjectRoute> {
+        val session = session()
+        return ProjectRoutes.parse(restGet(ProjectRoutes.query(session.tenantId, session.userId)))
+    }
+
     /** Forgets the account and what was cached for it. */
     fun signOut() {
         prefs.edit { clear() }
         VoicePreference.forget(app)
         CarmenLook.forget(app)
+        chats.clear()
     }
 
     /**
@@ -408,6 +427,8 @@ class AiosAccount(context: Context) {
     }
 
     companion object {
+        private const val TAG = "AiosAccount"
+
         /**
          * Whether a failed refresh means the refresh token itself is bad, so the saved account
          * must go: Supabase Auth answers an invalid or revoked refresh token with 400 or 401.

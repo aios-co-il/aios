@@ -9,6 +9,7 @@ import { guardedToolClient } from "./tenant-guard-scope.ts";
 import { loadTenantGuardScope } from "./tenant-guard-scope.ts";
 import { loadClientScope } from "./client-scope.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { orgApprovalAnswer } from "../org-approval/gate.ts";
 import { SUPABASE_URL } from "../runtime.ts";
 import { SUPABASE_SERVICE_ROLE_KEY } from "../runtime.ts";
 
@@ -95,6 +96,12 @@ export async function executeTool({
     SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY,
   };
+
+  const waiting = await orgApprovalAnswer(args, toolContext);
+
+  if (waiting) {
+    return waiting;
+  }
 
   return executeWithContext(args, toolContext, executeTool);
 }

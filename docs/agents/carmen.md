@@ -96,6 +96,7 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 
 ## Agents
 
+- Automation status filtering follows `_shared/automation-status/filters.ts` (AIO-87).
 - `ai_agents` has a swappable `mood` column: `fun|focused|tired|angry|random|NULL` (tone-only; never overrides hard rules). Edited in the agent Profile tab; read by `run-ai-agent`.
 - `ai_agents.voice` holds Carmen's TTS voice (default `shimmer`); set in Profile → VoiceCard.
 - `profiles.gender` (`male`|`female`|NULL, set by the user in אזור אישי) decides how Carmen addresses the caller in Hebrew; NULL means the plural, never the feminine (`_shared/carmen/user-address.ts`). User-facing tool text (`say_to_user`, buttons' questions) uses the plural.
@@ -231,6 +232,7 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - A chat "כן" runs only a pending row the same user requested in the same conversation (`context.conversation_key`) within 30 minutes. Otherwise Carmen lists the candidates with 4-digit codes (6 digits when two listed rows share 4), and "כן <קוד>" picks one; "לא <קוד>" lets the requester or an approver reject. Picker and tests: `run-ai-agent/approvals/`; role gate and claim: `_shared/carmen/approvals/`.
 - The approver is the caller Carmen resolved. For a user JWT that is always the JWT user: `run-ai-agent` strips the service-only fields (`SERVICE_ONLY_RUN_FIELDS` in `run-ai-agent/caller-trust.ts`) and the `whatsapp` surface from non-service requests, so only WhatsApp webhooks and automations, which call with the service key, can act for a phone.
 - Money, external_send, config and destructive rows need `owner`, `agency_owner` or `super_admin`. `carmen-approval-execute` checks the approver's tenant and role, refuses expired rows and claims a row once (`executing`, then `executed` or `failed`).
+- **Send only with approval (per org):** with `tenant_agent_approval_settings.outbound_requires_approval` on, `send_message` to a lead or client, `send_whatsapp_via_gateway` and `update_lead_status` queue an `agent_direct_tool` row instead of running (`run-ai-agent/org-approval/`, called by `executeTool`, so every agent and surface of the org is covered). No row means on; orgs that existed when the switch was added have it off. Owners change it in the agent's אישורים tab. Direct callers (surface `agent_direct`, Lilo included) and staff messages are not covered. A status change is confirmed by whoever asked or an approver; a tool added to the switch goes in `org-approval/actions.ts` and needs a risk class.
 - The approvals screen calls `carmen-approval-execute` directly; `resume-agent-run` handles only `run-ai-agent-v2` run steps. Browser roles can read the queue but not write it.
 - `run-ai-agent-v2` (`run-access.ts`) and the functions that start its runs, `replay-agent-run`, `run-agent-eval` and `run-agent-supervisor` (`_shared/agent-runs/run-request.ts`): a signed-in user runs as themselves, in a tenant they belong to and with that tenant's agent (`runTenantDenied`, the rule `run-ai-agent` applies); only a service caller resumes a run, and it names the run's tenant.
 
@@ -382,3 +384,5 @@ Carmen must support voice on **both** her surfaces — keep this true going forw
 - Workshop image invocation reuses the request client through `functions.invoke`, retaining the 170-second abort signal and a local-generation fallback only for HTTP 404.
 
 - Workshop local-image fallback accepts a nonempty string `image_url`; malformed image values use the existing image-error response. Tool rejection handling narrows message-bearing values before reading their message, including null rejections.
+
+- Manual automation run replies follow `src/components/automations/manual-trigger/triggerReply.ts`: report failed, skipped and quiet-hour-held runs in the dialog; malformed replies take the existing error path.

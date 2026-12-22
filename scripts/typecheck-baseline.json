@@ -81,13 +81,6 @@
       "count": 3
     },
     {
-      "file": "src/pages/CarmenInsights.tsx",
-      "code": 2345,
-      "message": "Argument of type 'string | null' is not assignable to parameter of type 'string'.\n  Type 'null' is not assignable to type 'string'.",
-      "source": "e.session_ref",
-      "count": 1
-    },
-    {
       "file": "src/pages/SalesDashboard.tsx",
       "code": 7006,
       "message": "Parameter 'p' implicitly has an 'any' type.",
@@ -107,13 +100,6 @@
       "message": "Parameter 'b' implicitly has an 'any' type.",
       "source": "b",
       "count": 1
-    },
-    {
-      "file": "src/pages/WordPressSettings.tsx",
-      "code": 2339,
-      "message": "Property 'id' does not exist on type 'SelectQueryError<\"Invalid Relationships cannot infer result type\"> | SelectQueryError<\"Invalid RelationName cannot infer result type\">'.\n  Property 'id' does not exist on type 'SelectQueryError<\"Invalid Relationships cannot infer result type\">'.",
-      "source": "id",
-      "count": 2
     }
   ]
 }

@@ -45,8 +45,8 @@ export function useSumitSettingsForm({
   async function handleSaveSettings() {
     try {
       await updateIntegration.mutateAsync({
-        api_key: apiKey || integration?.api_key,
-        company_id: companyId || integration?.company_id,
+        ...(apiKey ? { api_key: apiKey } : {}),
+        company_id: companyId || integration?.company_id || undefined,
       });
     } catch (error) {
       console.error("Error saving settings:", error);

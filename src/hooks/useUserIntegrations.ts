@@ -3,13 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
-  CLIENT_INTEGRATION_COLUMNS,
-  CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY,
-  getClientIntegrationSelect,
+  TENANT_INTEGRATION_PUBLIC_COLUMNS,
   toClientIntegration,
   type ClientIntegration,
 } from "@/lib/tenantIntegrationsClient";
 import { isReportTenantScopedIntegration } from "@/lib/reportIntegrationTypes";
+
+export { getClientIntegrationSelect } from "@/lib/tenantIntegrationsClient";
 
 /**
  * Fetches integrations the current user has access to:
@@ -53,14 +53,10 @@ export function useUserIntegrations(
       // Report OAuth connections are tenant-scoped (see reportIntegrationTypes).
       const isTenantScoped = isReportTenantScopedIntegration(integrationType);
 
-      const selectColumns = getClientIntegrationSelect(integrationType);
-      // PostgREST's type parser requires one projection literal per select call.
-      const selectIntegrations = () => {
-        const query = supabase.from("tenant_integrations");
-        return selectColumns === CLIENT_INTEGRATION_COLUMNS
-          ? query.select(CLIENT_INTEGRATION_COLUMNS)
-          : query.select(CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY);
-      };
+      const selectIntegrations = () =>
+        supabase
+          .from("tenant_integrations")
+          .select(TENANT_INTEGRATION_PUBLIC_COLUMNS);
 
       // 1. Fetch user's own integrations (or all tenant integrations for tenant-scoped types)
       let ownQuery = selectIntegrations()

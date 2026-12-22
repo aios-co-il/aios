@@ -6,6 +6,7 @@ import {
 } from "./persona-runtime.ts";
 import { loadMiniMeGender } from "./load-minime-gender.ts";
 import type { MiniMeGender } from "./minime-gender.ts";
+import { alwaysFeminine } from "./persona-traits.ts";
 
 type Db = Pick<DbClient, "from">;
 
@@ -34,7 +35,8 @@ export async function loadPersonaSpeaker(
  * A character with the gender it speaks in. A Mini Me look follows the Mini
  * Me set of the user it speaks for (`loadMiniMeGender`; male with no user,
  * as on the organization's main WhatsApp line); every other look is a
- * picture of Carmen and stays feminine. The profile is read only for the Mini Me.
+ * picture of Carmen and stays feminine, and so does לילו (`alwaysFeminine`).
+ * The profile is read only for the Mini Me.
  */
 export async function withGender(
   db: Db,
@@ -45,7 +47,7 @@ export async function withGender(
     return null;
   }
   const gender =
-    keyed.persona.look === "minime"
+    keyed.persona.look === "minime" && !alwaysFeminine(keyed.key)
       ? await loadMiniMeGender(db, userId)
       : "female";
   return { ...keyed, gender };

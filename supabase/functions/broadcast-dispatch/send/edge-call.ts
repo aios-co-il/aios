@@ -1,3 +1,4 @@
+import { providerMessageId } from "./providerMessageId.ts";
 // Calls another edge function as the service role, and reads its answer as
 // a send outcome.
 import type { SendOutcome } from "../types.ts";
@@ -27,7 +28,7 @@ export async function invokeEdgeFn(
 /** The message id under `idKey` on success, else the answer (300 chars). */
 export function outcome(answer: EdgeAnswer, idKey = "messageId"): SendOutcome {
   return answer.ok
-    ? { ok: true, messageId: answer.json?.[idKey] as string | undefined }
+    ? { ok: true, messageId: providerMessageId(answer.json, idKey) }
     : { ok: false, error: JSON.stringify(answer.json).slice(0, 300) };
 }
 

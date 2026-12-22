@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { scrubSupabaseFunctionHosts } from "@/test/scrubSupabaseHosts";
 import { stubRadixPointer } from "@/test/stubRadixPointer";
 import {
   fakeFetch,
@@ -31,6 +32,16 @@ vi.mock("sonner", () => ({
 vi.mock("@/lib/copyToClipboard", () => ({
   copyToClipboard: async (...a: Array<unknown>) => rec("copy", a),
 }));
+
+/** Stable host in characterization logs (env differs in CI). */
+function scrubLog(log: typeof mk.log) {
+  return Object.fromEntries(
+    Object.entries(log).map(([key, lines]) => [
+      key,
+      lines.map(scrubSupabaseFunctionHosts),
+    ]),
+  ) as typeof mk.log;
+}
 
 /** Lets queries, mutations and the 5-second refresh settle. */
 async function flush() {
@@ -122,15 +133,17 @@ describe("MakeScenarioSettings characterization", () => {
       pages.push(document.body.innerHTML);
     }
     const html = pages.map((p) =>
-      p
-        .replace(/(:r[0-9a-z]+:|«r[0-9a-z]+»)/g, "ID")
-        .replace(/radix-[^"\s]+/g, "radix"),
+      scrubSupabaseFunctionHosts(
+        p
+          .replace(/(:r[0-9a-z]+:|«r[0-9a-z]+»)/g, "ID")
+          .replace(/radix-[^"\s]+/g, "radix"),
+      ),
     );
     const digest = createHash("sha256")
       .update(JSON.stringify(html))
       .digest("hex")
       .slice(0, 16);
     cleanup();
-    expect({ digest, log: mk.log }).toMatchSnapshot();
+    expect({ digest, log: scrubLog(mk.log) }).toMatchSnapshot();
   });
 });
