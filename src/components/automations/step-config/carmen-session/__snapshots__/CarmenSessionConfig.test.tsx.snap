@@ -22,7 +22,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on integration
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "8266ccb1b98c27459ab9502f32e4520b39d92ab7d2d9a025bdb41a9dc938b78a",
+  "hash": "e72c327f79dec3e8a849ad14d55fd1330a52681c26d55673b9007f279fe143df",
 }
 `;
 
@@ -48,7 +48,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on tenant_inte
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "8266ccb1b98c27459ab9502f32e4520b39d92ab7d2d9a025bdb41a9dc938b78a",
+  "hash": "e72c327f79dec3e8a849ad14d55fd1330a52681c26d55673b9007f279fe143df",
 }
 `;
 
@@ -76,7 +76,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on tenants 1`]
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "8266ccb1b98c27459ab9502f32e4520b39d92ab7d2d9a025bdb41a9dc938b78a",
+  "hash": "e72c327f79dec3e8a849ad14d55fd1330a52681c26d55673b9007f279fe143df",
 }
 `;
 
@@ -103,7 +103,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on whatsapp_gr
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "3d3f26357315f70b937e87057fde4912e940946f9368615d4a6a4502723b8522",
+  "hash": "f047c4b349c0561a1ae0f895b1d3664df951b9e59f359942df238b37750f61fb",
 }
 `;
 
@@ -120,7 +120,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > no tenant 1`] = `
     "carmen_allowed_group_ids=["1@g.us","g-2"]",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "7fc3f51b58cbc81f70c751540a0bdabf0f483e41fda62d18785a5af6df293765",
+  "hash": "4b295e51a16cc3284d32416aaa0849b2fde788d222db6dccc8a8b8471fbc2b55",
 }
 `;
 
@@ -142,7 +142,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 0 1`
     "carmen_open_member_groups=true",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "255b745c442c42af2dab581b7994f53cb8f8f0e0b954643dc84281d84d807687",
+  "hash": "cd6842c3a2882fb4423c23898f3422734830c7783e409313fe06c754e9796428",
 }
 `;
 
@@ -164,7 +164,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 1 1`
     "carmen_open_member_groups=true",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "983a1af6bfc2e77b09c9655e97897ab1031cde9a006a6382de815c4a64c33d67",
+  "hash": "101bbf4838e3b2183b7290d82fa2b1b8c857400a9b0e07168e87b665b2b9f901",
 }
 `;
 
@@ -186,7 +186,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 2 1`
     "carmen_allowed_group_ids=["1@g.us","g-2"]",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "7fc3f51b58cbc81f70c751540a0bdabf0f483e41fda62d18785a5af6df293765",
+  "hash": "4b295e51a16cc3284d32416aaa0849b2fde788d222db6dccc8a8b8471fbc2b55",
 }
 `;
 
@@ -208,7 +208,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 3 1`
     "carmen_allowed_group_ids=[]",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "1c7a7e11387c467926cf89122ad16ec0cd19f6781218498fb01404e6a6763ed8",
+  "hash": "44a8e1b2670a40e40175beb5f08231a5fd01a485801fd5f67944ed2d5b741f5e",
 }
 `;
 
@@ -229,7 +229,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 4 1`
     "session_timeout_minutes=0",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "2845f83aba851f53a65202f8518e67e09cf83a7c310da63a558acb61592cc2d3",
+  "hash": "7e63518aad28610bf0fe8e54358ecaf213aafcaa0772e16fcbc653cf5a74a3c3",
 }
 `;
 
@@ -254,7 +254,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 5 1`
     "carmen_open_member_groups=true",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "909b4b2db44a5f8ffedb0751a0a3de160e194cbf4a652b51860861ec5ba81ce4",
+  "hash": "853449828ccf19069ec1c36bf5eb35b2f49b99888facae0519ca6059852027ec",
 }
 `;
 
@@ -279,7 +279,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 6 1`
     "carmen_open_member_groups=true",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "58cd046c8157600268a6c562a0c635847b8848036ffb76229fa7ffc3e3ff8dc1",
+  "hash": "71ec465d246d4e7d850572119225c5967a55dead599e5977c8e4faab5bd7f5b5",
 }
 `;
 
@@ -300,7 +300,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 7 1`
     "session_timeout_minutes=0",
     "carmen_open_member_groups=false",
   ],
-  "hash": "618f277ae7d2aab81c8dff78702dcf194e92ac1e3030da1e128a4ca8ddb064a1",
+  "hash": "ac34c5325931c4471c36e949e3df5231eff7ec6ab9ec2e67efaa28b2e61c0438",
 }
 `;
 
@@ -322,7 +322,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 8 1`
     "carmen_open_member_groups=true",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "482abf8f5f6824b1c7fc80cc09647ebe64f035296bbdda5a6d985ae5252803d7",
+  "hash": "09b4e1874789dd670833210e18f3316bbc8eef8fe3a97d75bd37636f89c5fa97",
 }
 `;
 
@@ -344,7 +344,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 9 1`
     "carmen_open_member_groups=true",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "2b088721696a11d53ba298e268ac8eea872ab68bc33925c9ecbcfb2e295a93db",
+  "hash": "4a5766b7be4066f0c240e5788c8e3a1ee5eb24d54702ab35c34161f853a47604",
 }
 `;
 
@@ -370,7 +370,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 0 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "b6e3e8413df0f2c8e3e73b799a8f04608808f1ed31881e851c970dc41506f75c",
+  "hash": "9d14ed76302376c807075e5e051c74e388deb806168259132badc27d21357937",
 }
 `;
 
@@ -396,7 +396,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 1 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "fef8e0ea3029583cc48be1c12574a47a2ff6165956b8cd1e3ac59c40ac50271f",
+  "hash": "f4e4e129d0825a395e3db9ce2511f9b465aaf03a0e6dd133c6556762e4af888b",
 }
 `;
 
@@ -423,7 +423,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 2 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "d58553106931fb03acc8f2c0bca6540233d7b68f02f0344733ae3cb734a7ab20",
+  "hash": "b4ac3046bc14c2038be4ca9cbb617614c2df29e8f8af1b3f0e310ce7bc6d4a03",
 }
 `;
 
@@ -450,7 +450,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 3 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "c8d69f18ca3b18b98384250d76b721f743d8ecfe8bc8de698e53bf6430fea530",
+  "hash": "32cbe29adf484c380f86c3adcbe2de1273e8b6fa1a24f69e18eefa24a16d72a5",
 }
 `;
 
@@ -477,7 +477,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 4 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "763d24549a87fe7ffe762d3cc54fa0036bcf59d2afa2ae26a60d3c1dcc6dc3d6",
+  "hash": "0512f7df7d42f81b59598fee67b9183223645aea0ab90cff0994723449521692",
 }
 `;
 
@@ -506,7 +506,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 5 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "89ce5aa6640bc58da00e9b10e1bd89d658699931cf7b8bc6e50b48ed0d842879",
+  "hash": "90451e4ca5a3dc3af4cbab3af4ac0b395414e159e81590a3bcc0606f7dc3b956",
 }
 `;
 
@@ -535,7 +535,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 6 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "4a3312d3b45e0f5c15d02ccaa64a0cd98fd9224b520124affd1b4893bbd812d9",
+  "hash": "616491c2d2c54933cc658e96a2160b551d81a4f6a2e2ae3e858bdbcb78a1963b",
 }
 `;
 
@@ -560,7 +560,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 7 1`
     "carmen_integration_id="s-1"",
     "agent_id="a-1"",
   ],
-  "hash": "58c95b01926c10dd268e6d0dfcd8a1bfd655c34c37ec5d4749c746289918de17",
+  "hash": "e63dc9b78e35e7256d00afe02e808472703c673ae06d98287c5b93c014d46fb4",
 }
 `;
 
@@ -586,7 +586,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 8 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "22e62d6b6b75b46a2c876fb074d9f38372ef7ef686711b4e635f507f609d6987",
+  "hash": "235f555aceee8d4866dde50180c61b1cd29afade8797988adba60580a00c81b9",
 }
 `;
 
@@ -611,7 +611,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 9 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-1"",
   ],
-  "hash": "7cee69653b524f6e47fba97b8cd443ac33e004a8fc7289a53a4b2ba90543349d",
+  "hash": "951e1f9d1b0483867f169014a3740dc46208fad3ddc2ddbe98aeeb5593b1559c",
 }
 `;
 
@@ -638,7 +638,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 0 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "56fa58f4929d65ba2febbd94b9204b1fb7560dac2ddd2bad9ef979b60a27c745",
+  "hash": "a81465d713d16e26c8f33dbb3110747a30938510e0921126dc4ac0ffe03bff88",
 }
 `;
 
@@ -664,7 +664,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 1 1`
     "carmen_integration_id="s-1"",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "fb002c225f3620be516ff22d5718b242c1f6540d578e16ad60dac03ae7baaa08",
+  "hash": "208d45a38daf8a6c65e61fbf5d6a543b9dbfc8459128bad8ffcb6d554b698f91",
 }
 `;
 
@@ -694,7 +694,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 2 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "0bd7954277f9163e3639f8bbf3071a327aef5b14c0581222c221a9d9deb79fb8",
+  "hash": "bcca81020485686d7f73ab1aaa34ae851e611e847182738fdfcf293697a65de5",
 }
 `;
 
@@ -724,7 +724,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 3 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "ba26dcb4e4d207e6afb812a4764c2518a35fdae632ad2481bc3b1f34df7b5c94",
+  "hash": "1b53529bc4eb7fec95a71b37f62e138784188aa2c57b6fb33404ff9fe7635b2c",
 }
 `;
 
@@ -754,7 +754,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 4 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "4bbb93eb24e22405818a99d25caa91a472b2ae06ae4ccac5ea64b96f1952029d",
+  "hash": "80396a0da474943455ffe81968ceb893df6f0a91474822ef0375c8ec653311cc",
 }
 `;
 
@@ -784,7 +784,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 5 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "5b03d904b1107f6bd4ec29fa06beeb19b77da951a0a2a9dd39e0db93324371b6",
+  "hash": "a13109af093ec22fa1595efff0ac447f4f56f445ca3469ee955b29a5d857457d",
 }
 `;
 
@@ -814,7 +814,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 6 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "1eea777fb53b5616e4b7cf65a55af767a134ad19e32403b9c2b2b71f15f608f1",
+  "hash": "3faebf3f034172a290716f08d1ff14d3f101832c37024fad2baadff9104ce693",
 }
 `;
 
@@ -839,7 +839,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 7 1`
     "carmen_integration_id="s-1"",
     "agent_id="a-2"",
   ],
-  "hash": "04c1d091007df05826033118be1855588b9d862f34607484d3e1dd7af50f38c7",
+  "hash": "953d22d629d125933eda8c2dacb7342285c34fa237d253164899d21e6771455d",
 }
 `;
 
@@ -866,7 +866,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 8 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "56fa58f4929d65ba2febbd94b9204b1fb7560dac2ddd2bad9ef979b60a27c745",
+  "hash": "a81465d713d16e26c8f33dbb3110747a30938510e0921126dc4ac0ffe03bff88",
 }
 `;
 
@@ -891,7 +891,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 9 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "80bcbd52fcd1ba21072ac5389b6813bc5e476a982db7a352c49a25335804480d",
+  "hash": "021dba6cd1ee89ffa4f61b8775fe734b17777d5dba8ce3b09c4879e84f5c4e82",
 }
 `;
 
@@ -916,7 +916,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 0 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "fbaca12766053f3399ce3a0d077e07d65893683fae5fb35f3e41a88655ed4268",
+  "hash": "783e7c37b68023adc3f96e7afc971fe2dbaea0236fc4299da423794e88c00125",
 }
 `;
 
@@ -940,7 +940,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 1 1`
     "carmen_integration_id="i-green"",
     "carmen_scope_mode="private_only"",
   ],
-  "hash": "0773fd6fa2c172a32b4ec28506b12cb5a9740129bc1eafb0123ab78089e19d53",
+  "hash": "646f5fbd8751ad88d2847ee0f5a9613e6bcaa382803ee52fdfe4c1052237856c",
 }
 `;
 
@@ -968,7 +968,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 2 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "e116a74b2c89461d01e0dc733442adf3e7f78a3827e1c009b137cd75bc4ecf4d",
+  "hash": "9149df7e5295f42080384ae8502e997803b6f333e862f0e6b181ba61fdc60681",
 }
 `;
 
@@ -996,7 +996,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 3 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "97f12383fe2f3959f41d450caead42293347674e092baec9e0c42ceb17d4c6e0",
+  "hash": "f35d551bb9d39fdf1d774b65b1c400fd694c9c9e2de545d20da20e634457304c",
 }
 `;
 
@@ -1024,7 +1024,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 4 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "20df1a7c603f89b9785106a4f9aa0f7d1bb38c16e47742cfc082586f389e3eaa",
+  "hash": "4e8bd97ffc4988df00c60dab0383e403e07c406b7cc2edcbec659c3d0267d459",
 }
 `;
 
@@ -1052,7 +1052,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 5 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "f57e379afbfe464adaab1ac08ef2345f53b9b33b0d2b97cf98bbf64d40b83a0f",
+  "hash": "33bd58f12831d58a0b1722411ef726a254dde6cfdfcbcf3b428407d3ab0c2a02",
 }
 `;
 
@@ -1080,7 +1080,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 6 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "4bb42cd8b48547ccfbd75eb79a1aec961a277246b8dcfed33bb138c81a875510",
+  "hash": "94ef95c0b056a10948e4bb77fb8d08b2f259cc0eb7b3f5f5827bfb286b45a302",
 }
 `;
 
@@ -1103,7 +1103,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 7 1`
     "carmen_integration_id="i-green"",
     "agent_id="a-2"",
   ],
-  "hash": "ac9a8334b2078bb503322e028afb062e1b6317d25ea8b0ab016ddfdd1e32d2f5",
+  "hash": "241b94f77869f0c64ae27b7567c300f794fe78975d65fe1732831a919bb377d4",
 }
 `;
 
@@ -1128,7 +1128,7 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 8 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "fbaca12766053f3399ce3a0d077e07d65893683fae5fb35f3e41a88655ed4268",
+  "hash": "783e7c37b68023adc3f96e7afc971fe2dbaea0236fc4299da423794e88c00125",
 }
 `;
 
@@ -1152,6 +1152,6 @@ exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 9 1`
     "carmen_scope_mode="private_only"",
     "agent_id="a-2"",
   ],
-  "hash": "a52fa07a01441ac9542c02013284d52d81ed968556c6cd25f86db78591f02929",
+  "hash": "c19e637d093c68231e40d5c55ef79142940ef06b7da2017f550788e290ad12a3",
 }
 `;
