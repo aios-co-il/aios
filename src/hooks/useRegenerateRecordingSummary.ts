@@ -17,6 +17,9 @@ interface UseRegenerateRecordingSummaryOptions {
   onRegenerated?: (summaryMd: string) => void;
 }
 
+/** The new summary, or who is writing it when it comes back later. */
+type RegenerateResult = { summaryMd?: string; sentTo?: "claude" | "cursor" };
+
 /**
  * Re-runs `summarize-recording` over the stored transcript so an old, thin
  * summary is replaced by one produced with the current summary method.
@@ -29,7 +32,7 @@ export function useRegenerateRecordingSummary({
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<RegenerateResult> => {
       const { data: rows, error: rowsError } = await supabase
         .from("zoom_recordings")
         .select(
@@ -86,7 +89,7 @@ export function useRegenerateRecordingSummary({
         throw new Error(data.error);
       }
       if (data?.pending && data.channel !== "model") {
-        return null;
+        return { sentTo: data.channel === "claude" ? "claude" : "cursor" };
       }
       // The model writes long summaries in the background (AIO-581); wait for
       // the row instead of the HTTP reply.
@@ -106,13 +109,17 @@ export function useRegenerateRecordingSummary({
         );
       }
 
-      return saved.summary;
+      return { summaryMd: saved.summary };
     },
-    onSuccess: (summaryMd) => {
+    onSuccess: ({ sentTo, summaryMd }) => {
       queryClient.invalidateQueries({ queryKey: ["recordings"] });
       queryClient.invalidateQueries({ queryKey: ["client-recordings"] });
       if (!summaryMd) {
-        toast.success("הסיכום נשלח לקרסר ישיר. הוא יישמר על ההקלטה כשיחזור.");
+        toast.success(
+          sentTo === "claude"
+            ? "הסיכום נשלח לפרויקט הסיכומים. הוא יישמר על ההקלטה כשיהיה מוכן."
+            : "הסיכום נשלח לקרסר ישיר. הוא יישמר על ההקלטה כשיחזור.",
+        );
         return;
       }
       onRegenerated?.(summaryMd);

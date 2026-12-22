@@ -2,13 +2,13 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { sweepCallerAllowed } from "./caller.ts";
 import { createSummarySweepHandler } from "./handler.ts";
-import { writeOverdueSummary } from "./fallback.ts";
+import { markUnanswered } from "./unanswered.ts";
 
 Deno.serve(
   createSummarySweepHandler({
     isServiceCaller: (req) => sweepCallerAllowed(req),
     createSupabase: serviceClient,
-    writeSummary: writeOverdueSummary,
+    markUnanswered,
     waitUntil: (work) => EdgeRuntime.waitUntil(work),
   }),
 );

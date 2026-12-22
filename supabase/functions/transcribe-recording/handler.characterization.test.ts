@@ -10,7 +10,7 @@ import { recordWorld } from "./handler-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "a4b9746998cc43d905a9c4750f1593f4a67e328652dba92370b78552c254db23";
+  "75da613f9ffc9c15e8d5d3caeffc884c33fd92879d6a4f6dc3d3cfa83848f9df";
 
 type Handler = (req: Request) => Promise<Response>;
 

@@ -19,7 +19,7 @@ const SEEDS = 3000;
 const CLOCK = Date.UTC(2026, 11, 12, 10, 30);
 // Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "94285ea07d94018694ff3c896e860a29ce785c467ab887ff974596e81e8bbd5a";
+  "d05bd37aea51b7476ef1a1577a7eb158dca6aed1a90a1fd567049b3714d9fe00";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

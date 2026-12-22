@@ -12,6 +12,7 @@ import { RecordingThumbnail } from "./card/RecordingThumbnail";
 import { RenameRecordingDialog } from "./card/RenameRecordingDialog";
 import { SuggestionBar } from "./card/SuggestionBar";
 import { SummaryActions } from "./card/SummaryActions";
+import { lastSummaryFailed } from "./card/recordingFacts";
 import type { RecordingCardProps } from "./card/types";
 import { usePlayRecording } from "./card/usePlayRecording";
 import { useRenameRecording } from "./card/useRenameRecording";
@@ -82,6 +83,11 @@ export function RecordingCard(props: RecordingCardProps) {
             />
             <SummaryActions {...props} />
           </div>
+          {lastSummaryFailed(rec) && (
+            <p className="text-xs text-destructive">
+              הסיכום האחרון שביקשת לא התקבל. אפשר לבקש אותו שוב.
+            </p>
+          )}
         </div>
       </Card>
 
