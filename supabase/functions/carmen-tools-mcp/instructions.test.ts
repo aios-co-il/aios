@@ -34,3 +34,9 @@ Deno.test("the instructions keep Lilo's client sends out of the queue", () => {
   assertStringIncludes(SERVER_INSTRUCTIONS, "client_card_send_not_direct");
   assertStringIncludes(SERVER_INSTRUCTIONS, "contact_type group");
 });
+
+Deno.test("the instructions name the meeting summary link tool", async () => {
+  const { meetingSummaryLinkTools } =
+    await import("../run-ai-agent/tool-schemas/meeting-summary-link.ts");
+  assertStringIncludes(SERVER_INSTRUCTIONS, meetingSummaryLinkTools[0].name);
+});

@@ -2,6 +2,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchCarmenAccessRow } from "./carmenAccessApi";
 import { allowedRoutes } from "@/lib/carmenBrainAccess";
+import { chatRoutes } from "../../../supabase/functions/_shared/carmen/main-chat.ts";
 import {
   FALLBACK_BRAIN_ROUTES,
   type BrainRoute,
@@ -113,7 +114,7 @@ async function previewBrainRoutes(
   const all = data?.length
     ? (data as Array<BrainRoute>)
     : FALLBACK_BRAIN_ROUTES;
-  return { list: allowedRoutes(all, row), restricted: !!row };
+  return { list: chatRoutes(allowedRoutes(all, row)), restricted: !!row };
 }
 
 /** Advisory channel health; null when unavailable. Throws on network/auth. */

@@ -7,7 +7,8 @@ import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { askLilo } from "./llm.ts";
-import { checkTurn, hashIp, visitorIp, type ChatTurn } from "./request.ts";
+import { type ChatTurn, checkTurn, hashIp, visitorIp } from "./request.ts";
+import { offerOnboarding } from "./onboarding.ts";
 import { saveLeadOnce } from "./save-lead.ts";
 import { claimTurn, loadMessages, saveReply, siteTenantId } from "./store.ts";
 
@@ -88,11 +89,12 @@ async function handleTurn(request: Request, turn: ChatTurn): Promise<Response> {
     tenantId,
   );
   await saveReply(db, tenantId, sessionId, answer.reply);
-  const leadSaved = await saveLeadOnce(db, tenantId, sessionId, turn, answer);
+  const leadId = await saveLeadOnce(db, tenantId, sessionId, turn, answer);
   return reply({
     reply: answer.reply,
     session_id: sessionId,
-    lead_saved: leadSaved,
+    lead_saved: leadId !== null,
+    ...(leadId ? await offerOnboarding(db, tenantId, leadId) : {}),
   });
 }
 

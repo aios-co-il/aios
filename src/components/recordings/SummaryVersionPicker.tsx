@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ensureSummaryShareLink } from "./summaryShareLink";
 
-export type SummaryVersion = "short" | "full";
+export type SummaryVersion = "short" | "full" | "link";
 
 interface SummaryVersionPickerProps {
   version: SummaryVersion;
@@ -20,7 +20,7 @@ interface SummaryVersionPickerProps {
   recordingId: string;
 }
 
-/** Short or full summary, whether to add the share link (and the transcript in it), and a copy-link button. */
+/** Short summary, full summary or the link alone, whether to add the share link (and the transcript in it), and a copy-link button. */
 export function SummaryVersionPicker({
   version,
   onVersionChange,
@@ -58,11 +58,16 @@ export function SummaryVersionPicker({
           <RadioGroupItem value="full" />
           <span>מלא</span>
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <RadioGroupItem value="link" />
+          <span>רק קישור</span>
+        </label>
       </RadioGroup>
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-2 text-sm">
           <Checkbox
-            checked={includeLink}
+            checked={includeLink || version === "link"}
+            disabled={version === "link"}
             onCheckedChange={(checked) => onIncludeLinkChange(checked === true)}
           />
           <span>צרף קישור לסיכום המלא ולמשימות</span>

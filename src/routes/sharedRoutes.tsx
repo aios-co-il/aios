@@ -6,10 +6,12 @@ const SharedTable = lazy(() => import("@/pages/SharedTable"));
 const SharedSeoMonthly = lazy(() => import("@/pages/SharedSeoMonthly"));
 const SharedMeetingSummary = lazy(() => import("@/pages/SharedMeetingSummary"));
 const OAuthConsent = lazy(() => import("@/pages/OAuthConsent/OAuthConsent"));
+const OnboardingChat = lazy(() => import("@/pages/onboarding/OnboardingChat"));
 
 /**
  * Public share links: anyone holding the link opens the page without signing in. The OAuth
- * consent page is public too and sends a signed-out visitor to sign in itself.
+ * consent page is public too and sends a signed-out visitor to sign in itself. The onboarding
+ * chat link lets a client's owner answer Lilo's questions.
  */
 export function sharedRoutes() {
   return (
@@ -28,6 +30,7 @@ export function sharedRoutes() {
         element={<SharedMeetingSummary />}
       />
       <Route path="/oauth/consent" element={<OAuthConsent />} />
+      <Route path="/onboarding/:token" element={<OnboardingChat />} />
     </>
   );
 }

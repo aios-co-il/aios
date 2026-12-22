@@ -82,16 +82,20 @@ import { ProjectFocusBanner } from "./ProjectVoice";
 import { projectInFocus, projectOf } from "@/lib/projectChat";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
-import { ThinkingGalaxy } from "./ThinkingGalaxy";
+import { WaitingRow } from "./WaitingRow";
 import type { BrainChannel } from "./useBrainChannel";
 import {
   AGENT_SPRITES,
-  conversationsForRoute,
-  filterMessagesForRoute,
   lastConversationStorageKeyForSeat,
   seatKeyFromRoute,
+  seatMessages,
 } from "@/lib/agentSeats";
-import { hudStage, routeForRestoredChat } from "@/lib/agentChannelRouting";
+import { conversationsForRoute } from "@/lib/seatConversations";
+import {
+  DEFAULT_BRAIN_SLUG,
+  hudStage,
+  routeForRestoredChat,
+} from "@/lib/agentChannelRouting";
 import {
   composerLockedForChat,
   lastConversationStorageKey,
@@ -512,7 +516,7 @@ export const CarmenChatBar = forwardRef<
     setConversationId(id);
     onConversationIdChange?.(id);
     if (tenantId) {
-      const seat = seatSlug || brain.selected.slug || "cursor";
+      const seat = seatSlug || brain.selected.slug || DEFAULT_BRAIN_SLUG;
       localStorage.setItem(lastConversationStorageKey(tenantId), id);
       localStorage.setItem(
         lastConversationStorageKeyForSeat(tenantId, seat),
@@ -864,7 +868,7 @@ export const CarmenChatBar = forwardRef<
 
       let boundId = activeId;
       try {
-        const history = filterMessagesForRoute(messages, sendRoute)
+        const history = seatMessages(messages, brain)
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({ role: m.role, content: m.content ?? "" }));
         const route = sendRoute;
@@ -1102,7 +1106,7 @@ export const CarmenChatBar = forwardRef<
       ]);
       let runBrain: string | undefined;
       try {
-        const history = filterMessagesForRoute(messages, brain.selected)
+        const history = seatMessages(messages, brain)
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({ role: m.role, content: m.content ?? "" }))
           .slice(-24);
@@ -1874,7 +1878,7 @@ export const CarmenChatBar = forwardRef<
     ) {
       return;
     }
-    const seat = brain.selected.slug || "cursor";
+    const seat = brain.selected.slug || DEFAULT_BRAIN_SLUG;
     const resumeId = resumeRef.current?.conversationId;
     const last =
       localStorage.getItem(lastConversationStorageKeyForSeat(tenantId, seat)) ||
@@ -2087,7 +2091,7 @@ export const CarmenChatBar = forwardRef<
     [sendText, startVoice, historyVisible],
   );
 
-  const visibleMessages = filterMessagesForRoute(messages, brain.selected);
+  const visibleMessages = seatMessages(messages, brain);
   const streamSeatKey = seatKeyFromRoute(brain.selected);
   const isShared = brain.selected.route_type === "parliament";
   const activeTopic = pastConversations?.find((c) => c.id === conversationId);
@@ -2188,19 +2192,15 @@ export const CarmenChatBar = forwardRef<
                 thisChatBusy ? undefined : (answer) => void sendText(answer)
               }
             />
-            {thisChatBusy && !streamingText && (
-              <div className="flex items-center justify-center gap-2 py-2">
-                <ThinkingGalaxy />
-                {browserSteps.waiting && (
-                  <span
-                    className="text-xs text-[var(--cc-text-dim)]"
-                    aria-live="polite"
-                  >
-                    עובדת בדפדפן שלך…
-                  </span>
-                )}
-              </div>
-            )}
+            <WaitingRow
+              tenantId={tenantId}
+              messages={visibleMessages}
+              busy={thisChatBusy}
+              sending={isStreaming}
+              answering={!!streamingText}
+              toMainAgent={brain.sendPath === "internal_stream"}
+              browserStep={browserSteps.waiting}
+            />
           </div>
         </div>
       </div>

@@ -10,7 +10,7 @@ import type { SummaryVersion } from "../SummaryVersionPicker";
 import type { ShareableRecording } from "./shareableRecording";
 import { shareByEmail, shareOnWhatsApp } from "./shareChannels";
 import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
-import { summaryHeader, withShareLink } from "./summaryMessage";
+import { summaryHeader, summaryBody } from "./summaryMessage";
 
 /** Everything the dialog's form holds at the moment of sending. */
 export type SummarySendForm = {
@@ -54,13 +54,15 @@ export function useSendSummary(onOpenChange: (open: boolean) => void) {
         ? form.summaryShort
         : recording.summary_md;
     const chosen = stripPlaybackFromSummary(raw ?? "");
-    const link = form.includeLink
-      ? await ensureSummaryShareLink(
-          tenantId,
-          recording.id,
-          form.includeTranscript,
-        )
-      : null;
+    const linkOnly = form.version === "link";
+    const link =
+      form.includeLink || linkOnly
+        ? await ensureSummaryShareLink(
+            tenantId,
+            recording.id,
+            form.includeTranscript,
+          )
+        : null;
     const share = {
       tenantId,
       recordingId: recording.id,
@@ -69,8 +71,8 @@ export function useSendSummary(onOpenChange: (open: boolean) => void) {
       meetingDate: form.meetingDate,
       header: summaryHeader(form.meetingName, form.meetingDate),
       messageText: form.messageText,
-      summaryText: withShareLink(chosen as string, link),
-      docxUrl: form.attachDocx ? recording.summary_file_url : null,
+      summaryText: summaryBody(form.version, chosen as string, link),
+      docxUrl: form.attachDocx && !linkOnly ? recording.summary_file_url : null,
     };
     if (form.sendWhatsApp) {
       const to = { groupId: form.groupId, phone: form.phone, pick: form.pick };
@@ -129,7 +131,7 @@ export function useSendSummary(onOpenChange: (open: boolean) => void) {
           meeting_date: form.meetingDate || null,
           recording_id: recording.id,
           summary_version: form.version,
-          share_link: form.includeLink,
+          share_link: form.includeLink || form.version === "link",
         },
       });
       setIsSending(false);
