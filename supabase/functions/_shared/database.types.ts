@@ -20144,6 +20144,10 @@ export type Database = {
           project_label: string
         }[]
       }
+      carmen_project_route_add_group: {
+        Args: { p_group_chat_id: string; p_route_id: string }
+        Returns: boolean
+      }
       carmen_project_route_grok_secret_delete: {
         Args: { p_route_id: string }
         Returns: undefined
