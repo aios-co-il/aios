@@ -1,7 +1,6 @@
 // Zod readers for the agent_tasks.result jsonb checkpoint (written by
 // run-agent-task, spawnSubagent and run-ai-agent's task creation).
 import { z } from "npm:zod@3.25.76";
-import { toolPayloadSchema } from "./tool-payload.ts";
 
 const optionalText = z
   .string()
@@ -11,10 +10,12 @@ const historyMessageSchema = z.object({
   role: z.enum(["user", "assistant", "system", "tool"]),
   content: z.string(),
 });
+// Tools register their own argument/result contracts at runtime. Recovery only
+// needs the tool name; leave opaque payloads for each tool to interpret.
 const checkpointToolSchema = z.object({
   tool: z.string(),
-  args: toolPayloadSchema.optional(),
-  result: toolPayloadSchema.optional(),
+  args: z.unknown(),
+  result: z.unknown(),
 });
 const notifyFieldsSchema = z.object({
   surface: z.string().optional(),

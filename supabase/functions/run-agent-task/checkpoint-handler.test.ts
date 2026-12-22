@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals } from "jsr:@std/assert@1";
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
 import {
@@ -7,59 +8,65 @@ import {
 
 /** Call the real task endpoint with a stored checkpoint and an isolated executor. */
 async function runCheckpointTask(checkpoint: unknown) {
-  const origin = "https://checkpoint.test";
-  const http = fakeSupabaseHttp({
-    supabaseUrl: origin,
-    tables: {
-      agent_tasks: [
-        {
-          id: "task",
-          tenant_id: "tenant",
-          agent_id: "agent",
-          title: "work",
-          status: "pending",
-          result: checkpoint,
-        },
-      ],
-      ai_agents: [{ id: "agent", tenant_id: "tenant", active: true }],
-    },
-  });
-  const histories: Array<unknown> = [];
-  /** Fake executor transport for this handler call. */
-  async function fetcher(
-    input: string | URL | Request,
-    init?: RequestInit,
-  ): Promise<Response> {
-    const request = new Request(input, init);
-    if (new URL(request.url).pathname === "/functions/v1/run-ai-agent") {
-      histories.push((await request.json()).conversation_history);
-      return Response.json({ output: 42, tools_used: "bad", tool_log: [] });
-    }
-    return http.fetch(request);
-  }
-  const response = await withRuntime(
-    {
-      env: {
-        SUPABASE_URL: origin,
-        SUPABASE_SERVICE_ROLE_KEY: "service",
-        SUPABASE_ANON_KEY: "anon",
+  // Dispose SDK refresh timers after each isolated handler invocation.
+  const time = new FakeTime("2026-12-11T10:00:00Z");
+  try {
+    const origin = "https://checkpoint.test";
+    const http = fakeSupabaseHttp({
+      supabaseUrl: origin,
+      tables: {
+        agent_tasks: [
+          {
+            id: "task",
+            tenant_id: "tenant",
+            agent_id: "agent",
+            title: "work",
+            status: "pending",
+            result: checkpoint,
+          },
+        ],
+        ai_agents: [{ id: "agent", tenant_id: "tenant", active: true }],
       },
-      fetch: fetcher,
-    },
-    async () => {
-      const handler = await servedHandler(
-        new URL("./index.ts", import.meta.url),
-      );
-      return handler(
-        new Request(`${origin}/functions/v1/run-agent-task`, {
-          method: "POST",
-          headers: { Authorization: "Bearer service" },
-          body: JSON.stringify({ task_id: "task" }),
-        }),
-      );
-    },
-  );
-  return { response, histories, calls: http.calls };
+    });
+    const histories: Array<unknown> = [];
+    /** Fake executor transport for this handler call. */
+    async function fetcher(
+      input: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> {
+      const request = new Request(input, init);
+      if (new URL(request.url).pathname === "/functions/v1/run-ai-agent") {
+        histories.push((await request.json()).conversation_history);
+        return Response.json({ output: 42, tools_used: "bad", tool_log: [] });
+      }
+      return http.fetch(request);
+    }
+    const response = await withRuntime(
+      {
+        env: {
+          SUPABASE_URL: origin,
+          SUPABASE_SERVICE_ROLE_KEY: "service",
+          SUPABASE_ANON_KEY: "anon",
+        },
+        fetch: fetcher,
+      },
+      async () => {
+        const handler = await servedHandler(
+          new URL("./index.ts", import.meta.url),
+        );
+        return handler(
+          new Request(`${origin}/functions/v1/run-agent-task`, {
+            method: "POST",
+            headers: { Authorization: "Bearer service" },
+            body: JSON.stringify({ task_id: "task" }),
+          }),
+        );
+      },
+    );
+    return { response, histories, calls: http.calls };
+  } finally {
+    time.restore();
+  }
 }
 
 Deno.test(

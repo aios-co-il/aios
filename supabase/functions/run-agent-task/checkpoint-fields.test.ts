@@ -1,5 +1,5 @@
-import { assertEquals } from "jsr:@std/assert@1";
-import { readTaskCheckpoint } from "./checkpoint-fields.ts";
+import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
+import { readAgentExecution, readTaskCheckpoint } from "./checkpoint-fields.ts";
 
 Deno.test("checkpoint reads validate named fields independently", () => {
   const result = readTaskCheckpoint({
@@ -29,4 +29,23 @@ Deno.test("checkpoint keeps valid notification routing fields", () => {
     is_group: true,
   };
   assertEquals(readTaskCheckpoint({ notify }).notify, notify);
+});
+
+Deno.test("checkpoint and executor retain opaque tool payloads", () => {
+  const args = { nested: [{ arbitrary: [1, null, true] }] };
+  const result = { provider: { output: ["done", { count: 2 }] } };
+  const tool = { tool: "runtime_tool", args, result };
+
+  const checkpoint = readTaskCheckpoint({ tool_log: [tool] });
+  const execution = readAgentExecution({
+    output: "done",
+    tools_used: ["runtime_tool"],
+    tool_log: [tool],
+  });
+
+  for (const entry of [checkpoint.tool_log[0], execution.tool_log[0]]) {
+    assertEquals(entry.tool, "runtime_tool");
+    assertStrictEquals(entry.args, args);
+    assertStrictEquals(entry.result, result);
+  }
 });
