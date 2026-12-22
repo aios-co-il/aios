@@ -196,6 +196,10 @@ Deno.test({
           (gateway[0].body as { webhookUrl: string }).webhookUrl,
           "https://api.aios.co.il/functions/v1/manus-wa-webhook",
         );
+        assertStrictEquals(
+          (gateway[0].body as { tenantId: string }).tenantId,
+          TENANT,
+        );
       },
     );
   },

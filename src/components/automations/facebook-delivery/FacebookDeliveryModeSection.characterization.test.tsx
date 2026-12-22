@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { log, resetWorld, world } from "./deliveryWorld.test-fixture";
 import { scenario, type Step } from "./deliveryScenarios.test-fixture";
+import { scrubSupabaseFunctionHosts } from "@/test/scrubSupabaseHosts";
 import { FacebookDeliveryModeSection } from "../FacebookDeliveryModeSection";
 
 const SEEDS = 400;
@@ -39,6 +40,14 @@ function apply(s: Step, rerender: () => void): void {
   }
 }
 
+function snapHtml(html: string): string {
+  return scrubSupabaseFunctionHosts(html);
+}
+
+function snapLog(): string {
+  return scrubSupabaseFunctionHosts(JSON.stringify(log));
+}
+
 async function play(seed: number): Promise<string> {
   resetWorld();
   const sc = scenario(seed);
@@ -46,7 +55,7 @@ async function play(seed: number): Promise<string> {
   world.replies = [...sc.replies];
   const view = render(<FacebookDeliveryModeSection {...sc.props} />);
   await tick();
-  const rows: Array<unknown> = [[document.body.innerHTML, JSON.stringify(log)]];
+  const rows: Array<unknown> = [[snapHtml(document.body.innerHTML), snapLog()]];
   for (const s of sc.steps) {
     act(() =>
       apply(s, () =>
@@ -60,9 +69,9 @@ async function play(seed: number): Promise<string> {
         ),
       ),
     );
-    rows.push(["sync", document.body.innerHTML]);
+    rows.push(["sync", snapHtml(document.body.innerHTML)]);
     await tick();
-    rows.push([s.kind, document.body.innerHTML, JSON.stringify(log)]);
+    rows.push([s.kind, snapHtml(document.body.innerHTML), snapLog()]);
   }
   view.unmount();
   return createHash("sha256").update(JSON.stringify(rows)).digest("hex");
@@ -78,7 +87,7 @@ describe("FacebookDeliveryModeSection characterization", () => {
     }
     const digest = createHash("sha256").update(hashes.join(",")).digest("hex");
     expect(digest).toBe(
-      "933e89a0e9cdfdca453f4e73701be2cfcdc6fb348dee98a7650e2417b36d9cbc",
+      "c35fa898f692043330a3c24f62b33dc766b122e716b0b20b16d8bfdee48aa3ac",
     );
   }, 180_000);
 });

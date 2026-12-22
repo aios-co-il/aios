@@ -107,13 +107,6 @@
       "message": "Parameter 'b' implicitly has an 'any' type.",
       "source": "b",
       "count": 1
-    },
-    {
-      "file": "src/pages/WordPressSettings.tsx",
-      "code": 2339,
-      "message": "Property 'id' does not exist on type 'SelectQueryError<\"Invalid Relationships cannot infer result type\"> | SelectQueryError<\"Invalid RelationName cannot infer result type\">'.\n  Property 'id' does not exist on type 'SelectQueryError<\"Invalid Relationships cannot infer result type\">'.",
-      "source": "id",
-      "count": 2
     }
   ]
 }

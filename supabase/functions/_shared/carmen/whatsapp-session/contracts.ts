@@ -57,6 +57,11 @@ export interface CarmenContext {
   /** Optional transport voice sender — when set and the inbound was voice,
    * Carmen's replies are mirrored as voice notes (text is always sent too). */
   sendVoice?: (chatId: string, text: string) => Promise<boolean>;
+  /**
+   * Called once Carmen has taken the message and is about to answer it, so the line can put
+   * 👀 on it. Never called for a message she leaves alone. May be called more than once.
+   */
+  onAnswering?: () => void;
 }
 
 export type CarmenHandleResult =

@@ -30,6 +30,8 @@ export type InboundMessage = {
 
 /** A message and its Carmen verdict, as the webhook holds it whether or not it can react. */
 export type InboundHandle = InboundMessage & {
+  /** Puts 👀 on the message once Carmen answers it; a second call does nothing. */
+  seenByCarmen(): void;
   /** Replaces 👀 with Carmen's verdict and returns her outcome (settleCarmenTurn). */
   settleCarmenTurn(turn: CarmenTurn): Promise<string | null>;
 };
@@ -42,6 +44,11 @@ export function inboundHandle(
   const handle: InboundHandle = {
     quotedBody,
     react: react ?? (() => Promise.resolve(false)),
+    seenByCarmen: () => {
+      if (!handle.seen) {
+        markSeen(handle);
+      }
+    },
     settleCarmenTurn: (turn) => settleCarmenTurn(handle, turn),
   };
   return handle;

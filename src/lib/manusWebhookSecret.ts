@@ -10,3 +10,5 @@
 export function manusWebhookSecretToSave(formValue: string): string {
   return formValue.trim();
 }
+
+export { getClientIntegrationSelect } from "./tenantIntegrationsClient";

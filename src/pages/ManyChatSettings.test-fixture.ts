@@ -5,8 +5,10 @@ import type {
 
 export const savedRow = {
   id: "row-1",
+  tenant_id: "tenant-1",
+  integration_type: "manychat",
   is_active: true,
-  api_key: "key-1",
+  api_token_last_4: "y-1",
   settings: {
     meeting_trigger_name: "booked",
     meeting_custom_fields: { meeting_date: "101", contact_name: "104" },

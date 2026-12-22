@@ -14,6 +14,7 @@ export function pulseTableLines(
     critical: "🔴 קריטי",
     // no_data = no campaign report table connected. Stale sync is warning, not no_data.
     no_data: "🟡 אין טבלת קמפיין מחוברת",
+    inactive: "⚪ אין קמפיין פעיל",
   };
 
   /** Retains the pulse table's fmtNumber rendering. */

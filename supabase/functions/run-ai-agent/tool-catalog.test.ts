@@ -26,7 +26,8 @@ Deno.test(
     // the three report-schedule tools followed the messaging tools, and when
     // preview_report_picture followed them, and when list_tasks and search_tasks
     // added the task_status enum to status (aios#1584), and when update_client
-    // gained start_date and end_date with null-clearing descriptions.
+    // gained start_date and end_date with null-clearing descriptions, and when the pulse
+    // tools named a client with no running campaign inactive.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -37,7 +38,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "0c586b14bec9efdc43f109dd8692cfb47fee58b1930fa4322aef203c6b9e8c2e",
+      "41a43bff1b613459445ca0757430bf371ca4a69e5cc8040610b77936b429c705",
     );
   },
 );

@@ -152,11 +152,9 @@ Deno.serve(async (req) => {
       const webhookUrl = publicFunctionUrl("manus-wa-webhook");
 
       // 1. Create instance in Gateway via Admin API (WORKER_SECRET authenticated)
-      const newInstance = await gatewayAdmin("/api/admin/instances", "POST", {
-        name: displayName,
-        webhookUrl,
-        webhookSecret,
-      });
+      // The gateway files the instance under tenantId (tenant-scoped gateway).
+      // prettier-ignore
+      const newInstance = await gatewayAdmin("/api/admin/instances", "POST", { name: displayName, tenantId, webhookUrl, webhookSecret });
 
       // 2. Save to tenant_integrations
       const { data: integ, error: insertErr } = await supabase
@@ -222,7 +220,7 @@ Deno.serve(async (req) => {
       const tokenRow = await gatewayAdmin(
         `/api/admin/instances/${resolvedInstanceId}/qr-token`,
         "POST",
-        { ttlHours: 2 },
+        { ttlHours: 2, tenantId: integration?.tenant_id ?? tenantId },
       );
 
       const qrUrl = `${GATEWAY_BASE}/qr/${tokenRow.token}`;
@@ -258,7 +256,7 @@ Deno.serve(async (req) => {
             resolvedApiKey ?? "",
           )
         : await gatewayAdmin(
-            `/api/admin/instances/${resolvedInstanceId}/status`,
+            `/api/admin/instances/${resolvedInstanceId}/status?tenantId=${encodeURIComponent(integration?.tenant_id ?? tenantId ?? "")}`,
             "GET",
           );
 

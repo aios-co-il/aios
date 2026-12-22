@@ -39,13 +39,17 @@ const PACK_ASSETS: Record<
   [LILO_MINIME_PACK]: {
     assetRoot: "/brand/minime-packs/lilo",
     roleFiles: {
-      marketing_manager: "marketing_manager.jpg",
-      campaigner: "campaigner.jpg",
-      web_builder: "web_builder.jpg",
-      automator: "automator.jpg",
-      creative_direct: "creative_direct.jpg",
-      cfo: "cfo.jpg",
-      copywriter: "copywriter.jpg",
+      marketing_manager: "marketing_manager.webp",
+      copywriter: "copywriter.webp",
+      video_director: "video_director.webp",
+      creative_direct: "creative_direct.webp",
+      video_editor: "video_editor.webp",
+      web_builder: "web_builder.webp",
+      automator: "automator.webp",
+      cfo: "cfo.webp",
+      campaigner: "campaigner.webp",
+      seo: "seo.webp",
+      analyst: "analyst.webp",
       meeting_bot: "meeting_bot.jpg",
     },
     memberRole: {
@@ -61,6 +65,43 @@ export function parseOrgMinimePack(settingValue: unknown): MinimePackId {
   }
   const pack = (settingValue as { pack?: unknown }).pack;
   return pack === LILO_MINIME_PACK ? LILO_MINIME_PACK : CLASSIC_MINIME_PACK;
+}
+
+/** True for the לילו name, in Hebrew or English. */
+export function isLiloName(name: string | null | undefined): boolean {
+  const trimmed = name?.trim().toLowerCase();
+  return trimmed === "לילו" || trimmed === "lilo";
+}
+
+/**
+ * The org's pack: the one the owner picked in Settings → Branding, else לילו
+ * when the org's assistant is named לילו, else classic.
+ */
+export function orgMinimePack(
+  settingValue: unknown,
+  orgAssistantName: string | null | undefined,
+): MinimePackId {
+  const pack = (settingValue as { pack?: unknown } | null | undefined)?.pack;
+  if (pack === LILO_MINIME_PACK || pack === CLASSIC_MINIME_PACK) {
+    return pack;
+  }
+  return isLiloName(orgAssistantName) ? LILO_MINIME_PACK : CLASSIC_MINIME_PACK;
+}
+
+/**
+ * The pack a picked built-in character draws with, or null to keep the org's
+ * pack: לילו draws as the לילו pack, and Carmen and the Mini Me keep their
+ * own built-in art, so each character looks the same in every org.
+ */
+export function personaMinimePack(
+  builtinKey: string | null | undefined,
+): MinimePackId | null {
+  if (builtinKey === "lilo") {
+    return LILO_MINIME_PACK;
+  }
+  return builtinKey === "carmen" || builtinKey === "minime"
+    ? CLASSIC_MINIME_PACK
+    : null;
 }
 
 /** Role slug used to look up a pack file (members may map to another role). */
@@ -95,6 +136,11 @@ export function minimePackPortraitUrl(
   }
   const file = assets.roleFiles[roleSlug];
   return file ? `${assets.assetRoot}/${file}` : null;
+}
+
+/** The pack's main character (the marketing manager art), or null for classic. */
+export function minimePackMainUrl(packId: MinimePackId): string | null {
+  return minimePackPortraitUrl(packId, "marketing_manager");
 }
 
 /** Zoom / meeting bot tile when the org uses a pack (PR #2312 may read this path). */

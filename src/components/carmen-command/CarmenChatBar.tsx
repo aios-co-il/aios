@@ -45,6 +45,7 @@ import {
   workshopRequestParts,
 } from "@/lib/workshopBridge";
 import { answerableIndex } from "@/lib/quickReplies";
+import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import type { CarmenFaceState } from "./carmenFaceState";
 import {
@@ -69,6 +70,8 @@ import {
 } from "./elevenLabsVoice";
 import { useSavePronunciation } from "./useSavePronunciation";
 import { replyShownThisTurn } from "./chatDedupe";
+import { chatComposerPlaceholder } from "./chatComposerPlaceholder";
+import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
 import { ProjectFocusBanner } from "./ProjectVoice";
 import { projectInFocus, projectOf } from "@/lib/projectChat";
@@ -104,6 +107,7 @@ import type {
 } from "@/lib/agentChannelRouting";
 import {
   CarmenInputMode,
+  extractSentence,
   onRealtimeUnavailable,
   shouldLogRealtimeTranscript,
   shouldResumeLegacyListen,
@@ -153,9 +157,6 @@ import {
 } from "@/lib/commandCenterAttachments";
 import type { TurnPictureAttachment } from "../../../supabase/functions/run-ai-agent/attachments/contract.ts";
 
-/** Shown while a browser step waits for the extension's panel (AIO-656). */
-const BROWSER_STEP_LABEL = "עובדת בדפדפן שלך…";
-
 interface ChatMessage extends ListedMessage {
   input_mode?: CarmenInputMode;
   delivery_mode?: "text" | "realtime";
@@ -192,6 +193,8 @@ interface CarmenChatBarProps {
   sidecarPlaceholder?: string;
   /** Extra controls shown inside the composer, above the input row. */
   composerAccessory?: ReactNode;
+  /** The assistant's picture, shown in the middle of an empty chat. */
+  emptyChatPortrait?: ReactNode;
   /** Open on a new conversation instead of restoring the last one; past chats stay in history. */
   startFresh?: boolean;
   /** Full-width page: the voice controls sit beside the input even in sidecar mode. */
@@ -221,6 +224,7 @@ export const CarmenChatBar = forwardRef<
     browserPanel = null,
     sidecarPlaceholder,
     composerAccessory,
+    emptyChatPortrait,
     startFresh = false,
     wide = false,
   },
@@ -289,6 +293,7 @@ export const CarmenChatBar = forwardRef<
   // OpenAI Realtime session — the only Command Center voice path
   const realtimeRef = useRef<RealtimeHandle | null>(null);
   const { toast } = useToast();
+  const { name: assistantName } = useCarmenIdentity();
   const { userId } = useCurrentUser();
   const queryClient = useQueryClient();
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -494,25 +499,6 @@ export const CarmenChatBar = forwardRef<
     [pumpTts],
   );
 
-  /** Cut the next speakable sentence off the front of the buffer, if one is complete. */
-  const extractSentence = (
-    buf: string,
-    minLen: number,
-  ): [string, string] | null => {
-    if (buf.length < minLen) {
-      return null;
-    }
-    const re = /[.!?…]["']?(?=\s|$)|\n/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(buf))) {
-      const end = m.index + m[0].length;
-      if (end >= minLen) {
-        return [buf.slice(0, end), buf.slice(end)];
-      }
-    }
-    return null;
-  };
-
   const rememberConv = (id: string | null | undefined, seatSlug?: string) => {
     if (!id) {
       return;
@@ -609,7 +595,7 @@ export const CarmenChatBar = forwardRef<
         throw new Error(
           res.status === 429
             ? "חריגה ממגבלת הקצב — נסי שוב עוד רגע"
-            : "שגיאה בתקשורת עם כרמן",
+            : `שגיאה בתקשורת עם ${assistantName}`,
         );
       }
 
@@ -740,7 +726,7 @@ export const CarmenChatBar = forwardRef<
         ? STEP_UNAVAILABLE_TEXT
         : answer ||
           (streamError
-            ? `⚠️ כרמן לא הצליחה לענות: ${streamError}`
+            ? `⚠️ ${assistantName} לא הצליחה לענות: ${streamError}`
             : gotDone
               ? ""
               : "⚠️ החיבור נותק באמצע — נסי שוב.");
@@ -792,7 +778,7 @@ export const CarmenChatBar = forwardRef<
         conversationId: boundId,
       };
     },
-    [tenantId, enqueueSpeech, brain, queryClient],
+    [assistantName, tenantId, enqueueSpeech, brain, queryClient],
   );
 
   const sendText = useCallback(
@@ -1418,7 +1404,7 @@ export const CarmenChatBar = forwardRef<
     inputModeRef.current = "realtime_voice";
     const realtimeOk = await beginRealtime();
     if (!realtimeOk && convModeRef.current) {
-      const fail = onRealtimeUnavailable();
+      const fail = onRealtimeUnavailable(assistantName);
       toast({
         title: fail.title,
         description: fail.description,
@@ -1427,7 +1413,14 @@ export const CarmenChatBar = forwardRef<
       endConversation();
       onFaceState("idle");
     }
-  }, [beginRealtime, endConversation, onFaceState, stopSpeech, toast]);
+  }, [
+    assistantName,
+    beginRealtime,
+    endConversation,
+    onFaceState,
+    stopSpeech,
+    toast,
+  ]);
 
   const stopTranscribeRecording = useCallback(() => {
     if (transcribeRecorderRef.current?.state === "recording") {
@@ -2011,7 +2004,7 @@ export const CarmenChatBar = forwardRef<
 
   const selectVoice = useCallback(
     async (voice: CarmenVoice | null) => {
-      saveVoice(voice);
+      const spoken = saveVoice(voice);
       if (!convModeRef.current || !realtimeRef.current) {
         return;
       }
@@ -2020,9 +2013,9 @@ export const CarmenChatBar = forwardRef<
       realtimeRef.current = null;
       setIsRealtime(false);
       onFaceState("idle");
-      const restarted = await beginRealtime(voice);
+      const restarted = await beginRealtime(spoken);
       if (!restarted && convModeRef.current) {
-        const fail = onRealtimeUnavailable();
+        const fail = onRealtimeUnavailable(assistantName);
         toast({
           title: fail.title,
           description: fail.description,
@@ -2032,7 +2025,14 @@ export const CarmenChatBar = forwardRef<
         onFaceState("idle");
       }
     },
-    [beginRealtime, endConversation, onFaceState, saveVoice, toast],
+    [
+      assistantName,
+      beginRealtime,
+      endConversation,
+      onFaceState,
+      saveVoice,
+      toast,
+    ],
   );
 
   const previewVoice = useCallback(async () => {
@@ -2042,7 +2042,9 @@ export const CarmenChatBar = forwardRef<
     setIsPreviewingVoice(true);
     stopSpeech();
     try {
-      const blob = await fetchTts("היי, אני כרמן. זה הקול שבחרת עבורי.");
+      const blob = await fetchTts(
+        `היי, אני ${assistantName}. זה הקול שבחרת עבורי.`,
+      );
       if (blob) {
         const gen = ttsGenRef.current;
         await playBlob(blob, gen);
@@ -2050,7 +2052,7 @@ export const CarmenChatBar = forwardRef<
     } finally {
       setIsPreviewingVoice(false);
     }
-  }, [fetchTts, isPreviewingVoice, playBlob, stopSpeech]);
+  }, [assistantName, fetchTts, isPreviewingVoice, playBlob, stopSpeech]);
 
   // Release the mic and stop audio when the page unmounts
   useEffect(() => () => endConversation(), [endConversation]);
@@ -2102,10 +2104,7 @@ export const CarmenChatBar = forwardRef<
   );
 
   const visibleMessages = filterMessagesForRoute(messages, brain.selected);
-  const lastAnswerIndex = answerableIndex(visibleMessages);
   const streamSeatKey = seatKeyFromRoute(brain.selected);
-  const streamSprite =
-    AGENT_SPRITES[streamSeatKey === "shared" ? "carmen" : streamSeatKey];
   const isShared = brain.selected.route_type === "parliament";
   const activeTopic = pastConversations?.find((c) => c.id === conversationId);
   const thisChatBusy = composerLockedForChat({
@@ -2118,8 +2117,6 @@ export const CarmenChatBar = forwardRef<
         ? "streaming"
         : brain.status),
   });
-  const canSend = !!input.trim() || attachments.length > 0;
-
   /** The stop button: Carmen stops at her next step and says what she already did. */
   function stopRun() {
     const stopped = run.stop();
@@ -2153,20 +2150,14 @@ export const CarmenChatBar = forwardRef<
   // The side column is narrow: there the microphone mode and voice live in the "+" menu.
   const narrowColumn = isSidecar && !wide;
   const inlineVoiceSelects = narrowColumn ? "hidden" : "hidden sm:flex";
-  const optionsMenuVisibility = narrowColumn ? "" : "sm:hidden";
-  const composerPlaceholder = isSidecar
-    ? (sidecarPlaceholder ?? "תיאור תיקון / בקשה למסך הנוכחי…")
-    : isTranscribing
-      ? "ממללת…"
-      : isTranscribeRecording
-        ? "מקליטה לתמלול…"
-        : isConvMode
-          ? isRealtime
-            ? "שיחה חיה"
-            : "פותחת…"
-          : isShared
-            ? "הודעה למרחב המשותף…"
-            : "הודעה…";
+  const composerPlaceholder = chatComposerPlaceholder({
+    sidecarPlaceholder: isSidecar ? (sidecarPlaceholder ?? null) : undefined,
+    isTranscribing,
+    isTranscribeRecording,
+    liveVoice: isConvMode ? (isRealtime ? "live" : "opening") : null,
+    isShared,
+    assistantName,
+  });
 
   return (
     <div className="cc-panel cc-talkbar flex h-full min-h-0 flex-col overflow-hidden">
@@ -2193,20 +2184,22 @@ export const CarmenChatBar = forwardRef<
             className="cc-chat-scroll cc-scroll min-h-0 flex-1 space-y-3 p-3"
           >
             {visibleMessages.length === 0 && !streamingText && (
-              <p className="py-8 text-center text-sm text-[var(--cc-text-dim)]">
-                {isSidecar
-                  ? "אני כאן איתך. אפשר לכתוב לי או לשלוח הודעה קולית, ולהמשיך לעבוד במערכת."
-                  : isShared
-                    ? "מרחב משותף (קולבוריישן) — כולם שומעים, ורואים גם תקשורת בין האייג׳נטים. נפתח רק כאן."
-                    : "שיחה ישירה — רק אתה והאייג׳נט שנבחר. בלי הודעות מכרמן או ממושבים אחרים."}
-              </p>
+              <ChatEmptyState
+                kind={isSidecar ? "sidecar" : isShared ? "shared" : "direct"}
+                assistantName={assistantName}
+                portrait={emptyChatPortrait}
+              />
             )}
             <ChatMessageList
               messages={visibleMessages}
               answerRef={answerRef}
-              lastAnswerIndex={lastAnswerIndex}
+              lastAnswerIndex={answerableIndex(visibleMessages)}
               streamingText={streamingText}
-              streamSprite={streamSprite}
+              streamSprite={
+                AGENT_SPRITES[
+                  streamSeatKey === "shared" ? "carmen" : streamSeatKey
+                ]
+              }
               onQuickReply={
                 thisChatBusy ? undefined : (answer) => void sendText(answer)
               }
@@ -2219,7 +2212,7 @@ export const CarmenChatBar = forwardRef<
                     className="text-xs text-[var(--cc-text-dim)]"
                     aria-live="polite"
                   >
-                    {BROWSER_STEP_LABEL}
+                    עובדת בדפדפן שלך…
                   </span>
                 )}
               </div>
@@ -2290,7 +2283,7 @@ export const CarmenChatBar = forwardRef<
               type="button"
               title="עוד אפשרויות"
               disabled={composerBusy && !isSidecar}
-              className={`order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--cc-line)] text-[var(--cc-text-dim)] transition-colors hover:border-[var(--cc-line-strong)] hover:text-[var(--cc-accent)] disabled:opacity-40 ${optionsMenuVisibility}`}
+              className={`order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--cc-line)] text-[var(--cc-text-dim)] transition-colors hover:border-[var(--cc-line-strong)] hover:text-[var(--cc-accent)] disabled:opacity-40 ${narrowColumn ? "" : "sm:hidden"}`}
             >
               <Plus className="h-5 w-5" />
             </button>
@@ -2343,7 +2336,7 @@ export const CarmenChatBar = forwardRef<
                   ))}
                 </select>
                 <label className="mt-3 block text-[10px] font-medium text-[var(--cc-text-dim)]">
-                  קול כרמן
+                  קול {assistantName}
                 </label>
                 <div className="mt-1 flex items-center gap-2">
                   <Headphones className="h-4 w-4 shrink-0 text-[var(--cc-accent)]" />
@@ -2353,7 +2346,7 @@ export const CarmenChatBar = forwardRef<
                     title="קול"
                     className="h-10 min-w-0 flex-1 rounded-md border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-2 text-sm text-[var(--cc-text)] outline-none"
                   >
-                    <CarmenVoiceOptions />
+                    <CarmenVoiceOptions assistantName={assistantName} />
                   </select>
                   <button
                     type="button"
@@ -2421,7 +2414,7 @@ export const CarmenChatBar = forwardRef<
             title="קול"
             className="max-w-[130px] bg-transparent text-xs text-[var(--cc-text)] outline-none"
           >
-            <CarmenVoiceOptions />
+            <CarmenVoiceOptions assistantName={assistantName} />
           </select>
           <button
             onClick={previewVoice}
@@ -2485,7 +2478,7 @@ export const CarmenChatBar = forwardRef<
             </button>
             <button
               onClick={toggleOutputMute}
-              title={isOutputMuted ? "השמע" : "השתק כרמן"}
+              title={isOutputMuted ? "השמע" : `השתק ${assistantName}`}
               className={`order-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all sm:order-none ${
                 isOutputMuted
                   ? "border-[var(--cc-warn)] bg-[rgba(251,191,36,0.15)] text-[var(--cc-warn)]"
@@ -2520,7 +2513,7 @@ export const CarmenChatBar = forwardRef<
         />
         <SendOrStopButton
           busy={thisChatBusy}
-          canSend={canSend}
+          canSend={!!input.trim() || attachments.length > 0}
           disabled={composerBusy && !thisChatBusy}
           stopping={run.stopping}
           queued={run.queue.length}
@@ -2531,5 +2524,3 @@ export const CarmenChatBar = forwardRef<
     </div>
   );
 });
-
-/** The picked or saved value as a voice, or null for Carmen's default voice. */

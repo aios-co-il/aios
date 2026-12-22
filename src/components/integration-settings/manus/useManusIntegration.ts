@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTenant } from "@/contexts/TenantContext";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 
 /** The `settings` JSON of the tenant's manus row. */
 export interface ManusSettingsValue {
@@ -39,7 +40,7 @@ export function useManusIntegration() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manus")
         .maybeSingle();

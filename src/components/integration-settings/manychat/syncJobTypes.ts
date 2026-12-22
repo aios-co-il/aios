@@ -1,33 +1,21 @@
-/** One lead's outcome in a ManyChat sync job. */
-export interface SyncResult {
-  leadId: string;
-  leadName?: string;
-  success: boolean;
-  error?: string;
-  subscriberId?: string;
-  skipped?: boolean;
-}
+import { z } from "zod";
+import {
+  parseSyncProgress,
+  SYNC_JOB_STATUSES,
+  type SyncProgress,
+} from "./syncProgress";
+export type { SyncProgress, SyncResult } from "./syncProgress";
 
-/** The `progress` JSON of a `sync_jobs` row. */
-export interface SyncProgress {
-  processed: number;
-  failed: number;
-  remaining: number;
-  conflicts: number;
-  total: number;
-  results: Array<SyncResult>;
-}
-
-/** A `manychat_sync` row of `sync_jobs`. */
-export interface SyncJob {
-  id: string;
-  status: "pending" | "running" | "completed" | "stopped" | "failed";
-  progress: SyncProgress;
-  error_message?: string;
-  created_at: string;
-  started_at?: string;
-  completed_at?: string;
-}
+const syncJob = z.object({
+  id: z.string(),
+  status: z.enum(SYNC_JOB_STATUSES),
+  created_at: z.string(),
+  error_message: z.string().nullish(),
+  started_at: z.string().nullish(),
+  completed_at: z.string().nullish(),
+  progress: z.unknown().transform(parseSyncProgress),
+});
+export type SyncJob = z.infer<typeof syncJob>;
 
 /** The tag a sync adds when none is chosen ("new lead"). */
 export const DEFAULT_TAG_ID = "79380109";
@@ -44,10 +32,12 @@ export function emptyProgress(): SyncProgress {
   };
 }
 
-/** A sync_jobs row with its progress filled in. */
-export function toSyncJob(row: { progress?: unknown }): SyncJob {
-  return {
-    ...row,
-    progress: (row.progress as SyncProgress | null) || emptyProgress(),
-  } as SyncJob;
+/** Read database and realtime rows at the same sync-job boundary. */
+export function toSyncJob(row: unknown): SyncJob | null {
+  const parsed = syncJob.safeParse(row);
+  if (!parsed.success) {
+    console.warn("[manychat-sync] ignored invalid job row", parsed.error);
+    return null;
+  }
+  return parsed.data;
 }

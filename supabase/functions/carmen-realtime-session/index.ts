@@ -24,6 +24,7 @@ import {
   sessionInstructions,
 } from "./session-context.ts";
 import { personaReply } from "./persona-reply.ts";
+import { resolveOpenAIKey } from "./openai-key.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,37 +44,6 @@ const TURN_DETECTION = {
   create_response: true,
   interrupt_response: true,
 };
-
-// Mirrors resolveOpenAIKey in _shared/ai.ts (kept local so this function stays
-// single-file deployable): env var first, then the active llm integration row.
-async function resolveOpenAIKey(): Promise<string | null> {
-  const envKey = Deno.env.get("OPENAI_API_KEY");
-  if (envKey) {
-    return envKey;
-  }
-  try {
-    const url =
-      `${Deno.env.get("SUPABASE_URL")}/rest/v1/tenant_integrations` +
-      `?integration_type=eq.llm&is_active=eq.true&select=settings`;
-    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const r = await fetch(url, {
-      headers: { apikey: service, Authorization: `Bearer ${service}` },
-    });
-    if (!r.ok) {
-      return null;
-    }
-    const rows = await r.json();
-    for (const row of Array.isArray(rows) ? rows : []) {
-      const k = row?.settings?.openai_api_key;
-      if (typeof k === "string" && k.trim()) {
-        return k.trim();
-      }
-    }
-  } catch {
-    /* fall through */
-  }
-  return null;
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -144,7 +114,8 @@ Deno.serve(async (req) => {
     const key = userKey ?? (await resolveOpenAIKey());
     if (!key) {
       return json(500, {
-        error: "No OpenAI key available (env or llm integration)",
+        error:
+          "No OpenAI key available (OPENAI_API_KEY secret is not set, and the system org's key is missing or could not be read)",
       });
     }
 

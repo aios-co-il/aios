@@ -24,9 +24,11 @@ import {
 } from "./carmenChoiceWrites";
 import { useChoiceScope } from "./useChoiceScope";
 
-/** Called when the pick reached the row. */
 interface SaveOptions {
+  /** Called when the pick reached the row. */
   onSuccess?: () => void;
+  /** The org the pick belongs to, when it started before the org on screen. */
+  tenantId?: string | null;
 }
 
 /**
@@ -77,8 +79,14 @@ export function useCarmenChoices(tenantId: string | null) {
     [mutate, scope],
   );
   const saveVoice = useCallback(
-    (voice: string | null, options?: SaveOptions) =>
-      mutate({ scope, patch: { voice } }, options),
+    (voice: string | null, { tenantId, ...options }: SaveOptions = {}) =>
+      mutate(
+        {
+          scope: tenantId === undefined ? scope : { ...scope, tenantId },
+          patch: { voice },
+        },
+        options,
+      ),
     [mutate, scope],
   );
 

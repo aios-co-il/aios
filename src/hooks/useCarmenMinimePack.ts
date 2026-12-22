@@ -8,12 +8,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./use-toast";
 import { useOptionalTenant } from "@/contexts/TenantContext";
 import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
+import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import {
-  CLASSIC_MINIME_PACK,
   ORG_MINIME_PACK_SETTING_KEY,
   type MinimePackId,
-  parseOrgMinimePack,
+  orgMinimePack,
+  personaMinimePack,
 } from "../../supabase/functions/_shared/carmen/minime-packs";
+import { orgAssistantName } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
+import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
 
 const PACK_QUERY_STALE_MS = 5 * 60 * 1000;
 
@@ -22,14 +25,17 @@ export function carmenMinimePackQueryKey(tenantId: string | null | undefined) {
 }
 
 /**
- * The organization's global Mini Me character pack. Unset means the classic
- * built-in WebP renders; choosing לילו does not change persona or main character.
+ * The Mini Me character pack the signed-in user sees: the one their picked
+ * character draws with (`personaMinimePack`), else the organization's. The
+ * organization's pack (`orgPackId`, `setPackId`) is unset until an owner
+ * picks one: לילו when the org's assistant is named לילו, else classic.
  */
 export function useCarmenMinimePack() {
   const tenantContext = useOptionalTenant();
   const tenantId = tenantContext?.currentTenantId;
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const agentQuery = useCarmenAgentQuery(tenantId);
   const query = useQuery({
     queryKey: carmenMinimePackQueryKey(tenantId),
     staleTime: PACK_QUERY_STALE_MS,
@@ -41,10 +47,9 @@ export function useCarmenMinimePack() {
     mutationFn: (save: PackSave) =>
       saveCarmenMinimePack(save.tenantId, save.packId),
     onSuccess: (_data, save) => {
-      queryClient.setQueryData(
-        carmenMinimePackQueryKey(save.tenantId),
-        save.packId,
-      );
+      queryClient.setQueryData(carmenMinimePackQueryKey(save.tenantId), {
+        pack: save.packId,
+      });
       void queryClient.invalidateQueries({
         queryKey: carmenMinimePackQueryKey(save.tenantId),
       });
@@ -62,9 +67,14 @@ export function useCarmenMinimePack() {
     },
   });
 
-  const packId = query.data ?? CLASSIC_MINIME_PACK;
+  const persona = useActivePersona();
+  const orgPackId = orgMinimePack(
+    query.data,
+    agentQuery.data ? orgAssistantName(agentQuery.data) : null,
+  );
   return {
-    packId,
+    packId: personaMinimePack(persona?.builtinKey) ?? orgPackId,
+    orgPackId,
     setPackId: (next: MinimePackId) =>
       mutation.mutate({ tenantId, packId: next }),
     saving: mutation.isPending,
@@ -76,7 +86,8 @@ interface PackSave {
   packId: MinimePackId;
 }
 
-async function fetchPack(tenantId: string): Promise<MinimePackId> {
+/** The stored setting value, or null when the owner never picked a pack. */
+async function fetchPack(tenantId: string): Promise<unknown> {
   const { data, error } = await supabase
     .from("tenant_settings")
     .select("setting_value")
@@ -86,7 +97,7 @@ async function fetchPack(tenantId: string): Promise<MinimePackId> {
   if (error) {
     throw error;
   }
-  return parseOrgMinimePack(data?.setting_value);
+  return data?.setting_value ?? null;
 }
 
 /** Persists the org Mini Me pack; owners upsert classic instead of deleting (no DELETE RLS). */

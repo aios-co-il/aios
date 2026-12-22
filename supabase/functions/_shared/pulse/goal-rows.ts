@@ -150,4 +150,6 @@ export type PulseCampaignBreakdownRow = {
   campaign_name?: string | null;
   client_name?: string | null;
   status_reason?: string | null;
+  /** paused / removed / ended: the campaign does not run. */
+  delivery_status?: string | null;
 };

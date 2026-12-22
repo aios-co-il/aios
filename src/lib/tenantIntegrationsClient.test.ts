@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import {
+  FORBIDDEN_TENANT_INTEGRATION_CLIENT_COLUMNS,
+  TENANT_INTEGRATION_PUBLIC_COLUMNS,
   getClientIntegrationSelect,
   integrationHasCredential,
   isGoogleIntegrationConnected,
@@ -7,13 +12,40 @@ import {
   toClientIntegration,
 } from "./tenantIntegrationsClient.ts";
 
-test("getClientIntegrationSelect omits api_key for Google types", () => {
-  expect(
-    !getClientIntegrationSelect("google_ads").includes("api_key"),
-  ).toBeTruthy();
-  expect(
-    getClientIntegrationSelect("facebook_lead_ads").includes("api_key"),
-  ).toBeTruthy();
+/** Column names in 20261217235000 GRANT SELECT on tenant_integrations. */
+function grantedTenantIntegrationSelectColumns(): Set<string> {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const sql = readFileSync(
+    resolve(
+      root,
+      "supabase/migrations/20261217235000_agencies_clients_rls_qa_followup.sql",
+    ),
+    "utf8",
+  );
+  const match = sql.match(
+    /GRANT SELECT \(\s*([\s\S]*?)\s*\) ON public\.tenant_integrations TO anon, authenticated/,
+  );
+  if (!match) {
+    throw new Error("tenant_integrations GRANT SELECT block not found");
+  }
+  return new Set(
+    match[1]
+      .split(",")
+      .map((c) => c.trim())
+      .filter(Boolean),
+  );
+}
+
+test("TENANT_INTEGRATION_PUBLIC_COLUMNS equals migration GRANT SELECT columns", () => {
+  const granted = grantedTenantIntegrationSelectColumns();
+  const exported = new Set(TENANT_INTEGRATION_PUBLIC_COLUMNS.split(","));
+  expect([...exported].sort()).toEqual([...granted].sort());
+  expect(getClientIntegrationSelect("google_ads")).toBe(
+    TENANT_INTEGRATION_PUBLIC_COLUMNS,
+  );
+  for (const col of FORBIDDEN_TENANT_INTEGRATION_CLIENT_COLUMNS) {
+    expect(exported.has(col)).toBe(false);
+  }
 });
 
 test("sanitizeIntegrationSettings strips OAuth secrets for Google", () => {
@@ -32,11 +64,14 @@ test("sanitizeIntegrationSettings strips OAuth secrets for Google", () => {
   expect(sanitized?.access_token).toBe(undefined);
 });
 
-test("sanitizeIntegrationSettings leaves non-Google settings intact", () => {
-  const settings = { page_name: "My Page", api_token: "make-token" };
-  expect(sanitizeIntegrationSettings(settings, "make_api")).toStrictEqual(
-    settings,
+test("sanitizeIntegrationSettings strips api_key from non-Google settings for the browser", () => {
+  const sanitized = sanitizeIntegrationSettings(
+    { page_name: "My Page", api_token: "make-token", api_key: "secret" },
+    "make_api",
   );
+  expect(sanitized?.page_name).toBe("My Page");
+  expect(sanitized?.api_key).toBe(undefined);
+  expect(sanitized?.api_token).toBe(undefined);
 });
 
 test("toClientIntegration removes api_key for Google and keeps has_credential", () => {
@@ -62,7 +97,7 @@ test("toClientIntegration removes api_key for Google and keeps has_credential", 
   );
 });
 
-test("toClientIntegration keeps api_key for Facebook integrations", () => {
+test("toClientIntegration never exposes api_key for Facebook integrations", () => {
   const client = toClientIntegration({
     id: "fb-1",
     tenant_id: "tenant-1",
@@ -73,19 +108,20 @@ test("toClientIntegration keeps api_key for Facebook integrations", () => {
   });
 
   expect(client.has_credential).toBe(true);
-  expect((client as { api_key?: string }).api_key).toBe("EAAB-page-token");
+  expect((client as { api_key?: string }).api_key).toBe(undefined);
 });
 
-test("integrationHasCredential is false when Google row has no tokens or email", () => {
+test("integrationHasCredential uses api_token_last_4 when api_key is not selected", () => {
   expect(
     integrationHasCredential({
       id: "x",
       tenant_id: "t",
-      integration_type: "google_ads",
+      integration_type: "green_api",
       is_active: true,
-      settings: {},
+      api_token_last_4: "9x2f",
+      settings: { instance_id: "123" },
     }),
-  ).toBe(false);
+  ).toBe(true);
 });
 
 test("isGoogleIntegrationConnected requires active + credential", () => {

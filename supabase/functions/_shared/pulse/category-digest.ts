@@ -6,9 +6,13 @@ export type PulseStatusCounts = {
   warning: number;
   critical: number;
   no_data: number;
+  /** Every campaign paused: its own bucket, not part of attention. */
+  inactive: number;
   /** warning + no_data — matches morning WA digest "לתשומת לב" bucket. */
   attention: number;
 };
+
+const OFF_DELIVERY = new Set(["paused", "removed", "ended"]);
 
 export const PULSE_CATEGORY_LABELS: Array<[string, string]> = [
   ["leads", "לידים"],
@@ -52,13 +56,19 @@ export function buildPulseCategoryDigestLines(
       (campaign) =>
         campaign.status === "warning" || campaign.status === "no_data",
     ).length;
-    const healthy = inGoal.filter(
-      (campaign) => campaign.status === "healthy",
+    // A paused campaign is stored as healthy; count it as off, not as 🟢.
+    const off = inGoal.filter(
+      (campaign) =>
+        campaign.status === "healthy" &&
+        OFF_DELIVERY.has(campaign.delivery_status ?? ""),
     ).length;
+    const healthy =
+      inGoal.filter((campaign) => campaign.status === "healthy").length - off;
     const countLabel =
       inGoal.length === 1 ? "קמפיין אחד" : `${inGoal.length} קמפיינים`;
+    const offPart = off > 0 ? ` · ⚪ ${off}` : "";
     lines.push(
-      `${label}: 🔴 ${critical} · 🟡 ${attention} · 🟢 ${healthy} (${countLabel})`,
+      `${label}: 🔴 ${critical} · 🟡 ${attention} · 🟢 ${healthy}${offPart} (${countLabel})`,
     );
   }
 
@@ -116,6 +126,7 @@ export function countPulseStatuses(
     warning,
     critical: count("critical"),
     no_data,
+    inactive: count("inactive"),
     attention: warning + no_data,
   };
 }
