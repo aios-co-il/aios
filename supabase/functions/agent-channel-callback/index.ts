@@ -59,14 +59,17 @@ Deno.serve(async (req) => {
 
   const sb = serviceClient();
   let session: Awaited<ReturnType<typeof loadSession>> = null;
+
   try {
     session = sessionId ? await loadSession(sb, sessionId) : null;
   } catch (error) {
     console.error("[agent-channel-callback] session read failed", error);
     return json(503, { error: "Unable to load callback session" });
   }
+
   const origin = resolveCallbackOrigin(body.origin, session?.provider);
   const tenantId = String(body.tenant_id || session?.tenant_id || "").trim();
+
   if (!tenantId || !sessionId) {
     return json(401, { error: "session_id and tenant_id are required" });
   }
@@ -103,12 +106,14 @@ Deno.serve(async (req) => {
   } catch (e) {
     const message = getErrorMessage(e);
     console.error("[agent-channel-callback]", message);
+
     if (e instanceof SessionLookupError) {
       return json(503, { error: "Unable to load callback session" });
     }
 
     const status =
       e instanceof ChannelReplyValidationError ? e.httpStatus : 400;
+
     return json(status, { error: message });
   }
 });

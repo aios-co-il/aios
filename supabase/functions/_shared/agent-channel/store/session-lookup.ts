@@ -22,6 +22,7 @@ export async function loadSession(
     .select("*")
     .eq("id", sessionId)
     .maybeSingle();
+
   if (error) {
     console.error("[agent-channel] session lookup failed", error);
     throw new SessionLookupError();

@@ -11,6 +11,7 @@ Deno.test(
   async () => {
     // Dispose SDK refresh intervals while keeping resource sanitizers enabled.
     const time = new FakeTime("2026-12-11T10:00:00Z");
+
     try {
       let calls = 0;
 
@@ -29,6 +30,7 @@ Deno.test(
           const handler = await servedHandler(
             new URL("./index.ts", import.meta.url),
           );
+
           for (const event_type of [null, "", 0, false, "custom"]) {
             const response = await handler(
               new Request("https://callback-test.invalid", {
@@ -62,6 +64,7 @@ Deno.test(
   async () => {
     // Dispose SDK refresh intervals while keeping resource sanitizers enabled.
     const time = new FakeTime("2026-12-11T10:00:00Z");
+
     try {
       const calls: Array<string> = [];
 
@@ -75,6 +78,7 @@ Deno.test(
           fetch: (input, init) => {
             const url = new URL(new Request(input, init).url);
             calls.push(url.pathname);
+
             return Promise.resolve(
               Response.json(
                 { code: "XX000", message: "private database failure" },
@@ -119,6 +123,7 @@ Deno.test(
   async () => {
     // Dispose SDK refresh intervals while keeping resource sanitizers enabled.
     const time = new FakeTime("2026-12-11T10:00:00Z");
+
     try {
       let reads = 0;
 
@@ -131,6 +136,7 @@ Deno.test(
           },
           fetch: (input, init) => {
             const url = new URL(new Request(input, init).url);
+
             assertEquals(url.pathname, "/rest/v1/agent_channel_sessions");
             reads++;
             return Promise.resolve(

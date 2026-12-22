@@ -134,6 +134,7 @@ export async function collectOpenChatIds(
 
   try {
     const sessions = await loadOpenChatRows(sb, args.tenantId, args.provider);
+
     for (const row of sessions) {
       ids.push(...uniqueCloudAgentIds(String(row.external_session_id || "")));
     }

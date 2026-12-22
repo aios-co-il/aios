@@ -69,6 +69,7 @@ Deno.test("ingestChannelReply keeps its behaviour", async () => {
     }
     assertEquals(results.length, RUNS);
     const digest = await sha256(results.join("\n"));
+
     assertEquals(digest, EXPECTED);
   } finally {
     restoreEnv();

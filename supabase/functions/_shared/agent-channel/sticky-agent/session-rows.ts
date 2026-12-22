@@ -20,6 +20,7 @@ export async function loadOpenChatRows(
     .not("external_session_id", "is", null)
     .order("last_activity_at", { ascending: false })
     .limit(5);
+
   if (error) {
     throw error;
   }

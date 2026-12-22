@@ -17,6 +17,7 @@ export function openChatClient(
           const request = new Request(input, init);
           const table = new URL(request.url).pathname.split("/").at(-1) || "";
           calls.push(table);
+
           if (error) {
             return Promise.resolve(Response.json(error, { status: 400 }));
           }
