@@ -6325,6 +6325,70 @@ export type Database = {
           },
         ]
       }
+      client_group_events: {
+        Row: {
+          card_entry_id: string | null
+          client_id: string
+          created_at: string
+          happened_at: string
+          id: string
+          kind: string
+          source_ref: string
+          status: string
+          summary: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          card_entry_id?: string | null
+          client_id: string
+          created_at?: string
+          happened_at: string
+          id?: string
+          kind: string
+          source_ref: string
+          status?: string
+          summary: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          card_entry_id?: string | null
+          client_id?: string
+          created_at?: string
+          happened_at?: string
+          id?: string
+          kind?: string
+          source_ref?: string
+          status?: string
+          summary?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_group_events_card_entry_id_fkey"
+            columns: ["card_entry_id"]
+            isOneToOne: false
+            referencedRelation: "client_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_group_events_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_group_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_onboarding: {
         Row: {
           agency_id: string
@@ -20578,6 +20642,15 @@ export type Database = {
         Args: { p_content: string }
         Returns: boolean
       }
+      close_client_group_events: {
+        Args: {
+          p_card_entry?: string
+          p_event_ids: string[]
+          p_status: string
+          p_tenant: string
+        }
+        Returns: number
+      }
       complete_job: {
         Args: { p_error?: string; p_job_id: string; p_success: boolean }
         Returns: undefined
@@ -21673,6 +21746,20 @@ export type Database = {
           attributed_user_id: string
           attribution: string
           entry_id: string
+          inserted: boolean
+        }[]
+      }
+      record_client_group_event: {
+        Args: {
+          p_client: string
+          p_happened_at: string
+          p_kind: string
+          p_source_ref: string
+          p_summary: string
+          p_tenant: string
+        }
+        Returns: {
+          event_id: string
           inserted: boolean
         }[]
       }
