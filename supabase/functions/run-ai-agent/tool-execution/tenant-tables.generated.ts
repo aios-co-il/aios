@@ -10,6 +10,7 @@ export const TENANT_TABLES: Record<
   agent_action_log: { agencyId: false, clientId: false },
   agent_approval_queue: { agencyId: false, clientId: false },
   agent_brain_routes: { agencyId: false, clientId: false },
+  agent_bridge_messages: { agencyId: false, clientId: false },
   agent_channel_sessions: { agencyId: false, clientId: false },
   agent_credentials: { agencyId: false, clientId: false },
   agent_eval_runs: { agencyId: false, clientId: false },
