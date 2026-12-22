@@ -27,6 +27,15 @@ function leadFields(
   );
 }
 
+/** The trigger-automation body that starts lead_created automations. */
+export type LeadCreatedRequest = {
+  trigger_type: "lead_created";
+  tenant_id: string;
+  data: Record<string, unknown>;
+  _execution_depth: number;
+  _execution_chain: Array<string>;
+};
+
 /**
  * The trigger-automation request that starts the tenant's lead_created
  * automations for a lead the step just inserted, one level deeper in the same
@@ -36,7 +45,7 @@ export function leadCreatedRequest(
   created: CreatedLead | null | undefined,
   stepData: Record<string, unknown>,
   context: LeadCreatedContext,
-) {
+): LeadCreatedRequest | null {
   const leadId = created?.lead_id;
   if (typeof leadId !== "string" || !leadId || created?.duplicate === true) {
     return null;
