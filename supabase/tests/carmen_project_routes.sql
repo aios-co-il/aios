@@ -141,6 +141,22 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 
+  -- The owner brings a group: it is added once, and one the org already lists is not.
+  IF has_function_privilege('authenticated', 'public.carmen_project_route_add_group(uuid, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'carmen_project_route_add_group must be service_role only';
+  END IF;
+  IF NOT public.carmen_project_route_add_group(v_route, '120363000000000002@g.us') THEN
+    RAISE EXCEPTION 'a new group must join the route';
+  END IF;
+  IF public.carmen_project_route_add_group(v_route, '120363000000000002@g.us')
+     OR public.carmen_project_route_add_group(v_route, '120363000000000001@g.us') THEN
+    RAISE EXCEPTION 'a group the org already lists must not be added again';
+  END IF;
+  IF (SELECT allowed_groups FROM public.carmen_project_routes WHERE id = v_route)
+     <> ARRAY['120363000000000001@g.us', '120363000000000002@g.us'] THEN
+    RAISE EXCEPTION 'the route must list each group once';
+  END IF;
+
   -- The worker's queue takes project messages.
   INSERT INTO public.ai_conversations (tenant_id, user_id, title, messages)
   VALUES (v_tenant, v_admin, 'QA', '[]'::jsonb) RETURNING id INTO v_conversation;

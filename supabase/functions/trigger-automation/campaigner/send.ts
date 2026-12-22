@@ -1,3 +1,4 @@
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { sendManusText } from "../../_shared/wa-gateway/send-text.ts";
 import type { CampaignerSender } from "./sender.ts";
 
@@ -28,7 +29,7 @@ export async function sendCampaignerMessage(
     }
   } else {
     const greenApiUrl = `https://api.green-api.com/waInstance${idInstance}/sendMessage/${apiTokenInstance}`;
-    const sendResponse = await fetch(greenApiUrl, {
+    const sendResponse = await fetchGreenApi(greenApiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chatId, message }),

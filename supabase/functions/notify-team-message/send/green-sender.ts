@@ -1,5 +1,6 @@
 // Sends one notice text to many chats on a Green API line, counting the
 // sends that worked and keeping each failure as "<label>: <reason>".
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { messageOf } from "../respond.ts";
 import type { GreenLine } from "./green-line.ts";
 
@@ -16,7 +17,7 @@ export function greenSender(line: GreenLine, text: string): GreenSender {
   return {
     async send(chatId, label) {
       try {
-        const response = await fetch(
+        const response = await fetchGreenApi(
           `https://api.green-api.com/waInstance${line.instanceId}/sendMessage/${line.apiToken}`,
           {
             method: "POST",

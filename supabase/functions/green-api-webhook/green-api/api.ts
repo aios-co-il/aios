@@ -2,7 +2,14 @@
 // Each returns null (or empty fields) on any failure: the webhook stores the
 // message without the detail rather than fail.
 
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import type { GreenMessageData } from "./payload.ts";
+
+/**
+ * How long one Green API call may take, body included. The message is stored
+ * only after these calls, so a stalled one must not hold it.
+ */
+const GREEN_API_TIMEOUT_MS = 5_000;
 
 export type GreenGroupData = { name: string | null; inviteLink: string | null };
 
@@ -13,12 +20,13 @@ function callGreenApi(
   method: string,
   body: Record<string, string>,
 ): Promise<Response> {
-  return fetch(
+  return fetchGreenApi(
     `https://api.green-api.com/waInstance${instanceId}/${method}/${apiToken}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(GREEN_API_TIMEOUT_MS),
     },
   );
 }

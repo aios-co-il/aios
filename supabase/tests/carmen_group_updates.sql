@@ -224,6 +224,14 @@ BEGIN
   FROM public.get_client_group_digest_messages(v_reader, ARRAY[v_line], now() - interval '1 day', 'qa_group') AS r
   WHERE r.group_id = v_shared;
   IF v_rows <> 1 THEN RAISE EXCEPTION 'shared group: a stale owner run must not hide it'; END IF;
+  -- An owner tenant that turned group updates off still keeps its client's group.
+  INSERT INTO public.tenant_heartbeat_settings (tenant_id, pulse_alert_rules)
+  VALUES (v_owner, '{"manager": {"mode": "observe", "kinds": {"card_stale_group": {"enabled": false}}}}')
+  ON CONFLICT (tenant_id) DO UPDATE SET pulse_alert_rules = EXCLUDED.pulse_alert_rules;
+  SELECT count(*) INTO v_rows
+  FROM public.get_client_group_digest_messages(v_reader, ARRAY[v_line], now() - interval '1 day', 'qa_group') AS r
+  WHERE r.group_id = v_shared;
+  IF v_rows <> 0 THEN RAISE EXCEPTION 'shared group: an owner that turned group updates off keeps it'; END IF;
 
   -- The owner tenant never sees the reader's own client.
   IF EXISTS (SELECT 1 FROM public.get_client_group_digest_messages(v_owner, ARRAY[v_owner_line, v_line], now() - interval '1 day', 'qa_group') AS r
