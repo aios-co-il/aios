@@ -36,8 +36,8 @@ export const APPROVAL_ERROR_MESSAGES_HE: Readonly<Record<string, string>> =
 
 /** The Hebrew message for an approval error code, or null for anything else. */
 export function approvalMessageHe(code: unknown): string | null {
-  return typeof code === "string" &&
-    Object.hasOwn(APPROVAL_ERROR_MESSAGES_HE, code)
-    ? APPROVAL_ERROR_MESSAGES_HE[code]
-    : null;
+  // Object.entries, not a lookup: a code such as "constructor" is not a message. The app's
+  // TypeScript lib has no Object.hasOwn.
+  const known = Object.entries(APPROVAL_ERROR_MESSAGES_HE);
+  return known.find(([key]) => key === code)?.[1] ?? null;
 }
