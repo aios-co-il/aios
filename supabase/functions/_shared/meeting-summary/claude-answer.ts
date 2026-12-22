@@ -14,21 +14,48 @@ export type ClaudeSummaryAnswer = {
   extras: SummaryExtras | null;
 };
 
-/** Reads one answer; a missing or broken extras block leaves extras null. */
+/** Reads one answer; uses the last extras marker block with valid JSON. */
 export function splitClaudeSummaryAnswer(answer: string): ClaudeSummaryAnswer {
-  const at = answer.lastIndexOf(EXTRAS_MARKER);
-  if (at < 0) {
-    return { summary: answer.trim(), extras: null };
+  const trimmed = answer.trim();
+  let searchEnd = answer.length;
+
+  while (searchEnd > 0) {
+    const at = answer.lastIndexOf(EXTRAS_MARKER, searchEnd - 1);
+    if (at < 0) {
+      break;
+    }
+    const summary = answer.slice(0, at).trim();
+    const json = extrasJsonSlice(answer, at);
+    try {
+      const extras = parseSummaryExtras(JSON.parse(json));
+      if (!summary) {
+        searchEnd = at;
+        continue;
+      }
+      return { summary, extras };
+    } catch {
+      if (looksLikeExtrasPayload(json)) {
+        const before = answer.slice(0, at).trim();
+        if (before) {
+          return { summary: before, extras: null };
+        }
+      }
+      searchEnd = at;
+    }
   }
-  const summary = answer.slice(0, at).trim();
-  const json = answer
-    .slice(at + EXTRAS_MARKER.length)
+
+  return { summary: trimmed, extras: null };
+}
+
+function looksLikeExtrasPayload(raw: string): boolean {
+  const trimmed = raw.trim();
+  return trimmed.startsWith("{") || trimmed.startsWith("```");
+}
+
+function extrasJsonSlice(answer: string, markerAt: number): string {
+  return answer
+    .slice(markerAt + EXTRAS_MARKER.length)
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
-  try {
-    return { summary, extras: parseSummaryExtras(JSON.parse(json)) };
-  } catch {
-    return { summary, extras: null };
-  }
 }

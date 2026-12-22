@@ -1,8 +1,8 @@
 /**
  * meeting-summary-sweep (aios#1769) runs every 10 minutes from pg_cron with the service-role
  * key Vault holds. It takes the oldest meeting-summary request the summary thread left unanswered for 30
- * minutes, claims it by setting fallback_at, and writes that summary with the platform model in
- * the background. One request per run keeps each run inside the function's time limit.
+ * minutes, claims it by setting fallback_at, and marks its recording as still waiting. It never
+ * writes the summary itself: the thread's late answer is saved whenever it arrives.
  *
  * Body: none → { claimed: request id | null }
  */
@@ -13,12 +13,12 @@ export type SummarySweepDeps = {
   /** True when the request comes from the service role (the cron). */
   isServiceCaller: (req: Request) => boolean;
   createSupabase: () => DbClient;
-  /** Writes and saves the summary of a claimed request. */
-  writeSummary: (sb: DbClient, request: OverdueRequest) => Promise<void>;
+  /** Marks a claimed request's recording as unanswered. */
+  markUnanswered: (sb: DbClient, request: OverdueRequest) => Promise<void>;
   waitUntil: (work: Promise<unknown>) => void;
 };
 
-/** The handler, with the secret, client and summary writer injected. */
+/** The handler, with the secret, client and marking injected. */
 export function createSummarySweepHandler(deps: SummarySweepDeps) {
   return async function handle(req: Request): Promise<Response> {
     if (!deps.isServiceCaller(req)) {
@@ -28,24 +28,27 @@ export function createSummarySweepHandler(deps: SummarySweepDeps) {
     const sb = deps.createSupabase();
     const request = await claimOverdueRequest(sb);
     if (request) {
-      deps.waitUntil(writeInBackground(deps, sb, request));
+      deps.waitUntil(markInBackground(deps, sb, request));
     }
     return Response.json({ claimed: request?.id ?? null });
   };
 }
 
-/** Writes the summary; a failure is logged, and the request stays claimed so it is not retried forever. */
-async function writeInBackground(
+/** Marks the recording; a failure is logged, and the request stays claimed so it is not retried forever. */
+async function markInBackground(
   deps: SummarySweepDeps,
   sb: DbClient,
   request: OverdueRequest,
 ): Promise<void> {
   try {
-    await deps.writeSummary(sb, request);
-    console.log("[meeting-summary-sweep] fallback summary saved", request.id);
+    await deps.markUnanswered(sb, request);
+    console.log(
+      "[meeting-summary-sweep] summary thread has not answered",
+      request.id,
+    );
   } catch (error) {
     console.error(
-      "[meeting-summary-sweep] fallback summary failed",
+      "[meeting-summary-sweep] marking the recording failed",
       request.id,
       error instanceof Error ? error.message : String(error),
     );

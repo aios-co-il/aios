@@ -23,7 +23,7 @@ async function unmatchedRecordings(admin: any, opts: MatchPassOptions) {
   return await admin
     .from("zoom_recordings")
     .select(
-      "id, tenant_id, meeting_id, source, meeting_topic, start_time, duration, host_email, client_id, calendar_event_id",
+      "id, tenant_id, meeting_id, source, meeting_topic, topic_set_manually, start_time, duration, host_email, client_id, calendar_event_id, summary_scope",
     )
     .eq("tenant_id", opts.tenantId)
     .is("calendar_event_id", null)

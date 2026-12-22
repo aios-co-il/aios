@@ -22,7 +22,10 @@ export async function loadCalendarMatchContext(
 ): Promise<CalendarMatchContext> {
   try {
     const [{ data: clients }, tokens] = await Promise.all([
-      admin.from("clients").select("id, name").eq("tenant_id", opts.tenantId),
+      admin
+        .from("clients")
+        .select("id, name, email")
+        .eq("tenant_id", opts.tenantId),
       calendarTokenCandidates(admin, opts),
     ]);
 

@@ -44,3 +44,33 @@ Deno.test("a summary sent to Cursor returns its pending response", async () => {
   assert(res);
   assertEquals((await res.json()).channel, "cursor");
 });
+
+Deno.test(
+  "a summary sent to the org's thread says Claude writes it",
+  async () => {
+    const res = cursorSummaryResponse(
+      {
+        ok: true,
+        conversation_id: "conv",
+        session_id: "session_a",
+        external_url: null,
+        writer: "claude",
+      },
+      CORS,
+    );
+    assert(res);
+    assertEquals((await res.json()).channel, "claude");
+  },
+);
+
+Deno.test(
+  "a thread that did not take the summary never falls to the model",
+  async () => {
+    const res = cursorSummaryResponse(
+      { ok: false, reason: "thread_failed", detail: "worker down" },
+      CORS,
+    );
+    assert(res);
+    assertEquals(typeof (await res.json()).error, "string");
+  },
+);
