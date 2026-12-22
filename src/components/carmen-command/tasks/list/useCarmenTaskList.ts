@@ -5,7 +5,7 @@ import type { CarmenTaskRow } from "@/lib/carmenTaskRows";
 import { carmenTasksKey } from "../../useCarmenTasks";
 import { toggleCarmenTask } from "./toggleCarmenTask";
 
-const db = supabase as any;
+import { requireTenantId } from "@/lib/requireTenantId";
 
 /** The list's writes: pause/resume a task and the tenant's parallel-task limit. */
 export function useCarmenTaskList(tenantId: string | null) {
@@ -41,20 +41,20 @@ export function useCarmenTaskList(tenantId: string | null) {
 
 /** How many tasks may run at once (3 when unset). */
 async function loadMaxParallel(tenantId: string | null) {
-  const { data } = await db
+  const { data } = await supabase
     .from("tenant_heartbeat_settings")
     .select("max_concurrent_tasks")
-    .eq("tenant_id", tenantId)
+    .eq("tenant_id", requireTenantId(tenantId))
     .maybeSingle();
   return Number(data?.max_concurrent_tasks) || 3;
 }
 
 /** Save the parallel-task limit on the tenant's heartbeat settings. */
 async function saveMaxParallel(tenantId: string | null, n: number) {
-  const { error } = await db
+  const { error } = await supabase
     .from("tenant_heartbeat_settings")
     .upsert(
-      { tenant_id: tenantId, max_concurrent_tasks: n },
+      { tenant_id: requireTenantId(tenantId), max_concurrent_tasks: n },
       { onConflict: "tenant_id" },
     );
   if (error) {

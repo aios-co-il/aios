@@ -1,6 +1,12 @@
 import { DEFAULT_TASK_TIMEZONE } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
 import { MODES, type When } from "./agentTaskFields";
 
+import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { StoredAgentTask } from "./storedAgentTask";
+
+export type AgentTaskPayload = TablesUpdate<"agent_tasks"> &
+  Pick<TablesInsert<"agent_tasks">, "title" | "agent_id">;
+
 /** The editor's fields as the save reads them. */
 export type AgentTaskForm = {
   title: string;
@@ -15,7 +21,7 @@ export type AgentTaskForm = {
 };
 
 /** The stored `agent_tasks` row being edited (null for a new task). */
-export type StoredAgentTask = Record<string, any> | null | undefined;
+export type StoredAgentTaskInput = Partial<StoredAgentTask> | null | undefined;
 
 /**
  * Checks the form, throwing the message the editor shows for the first
@@ -56,14 +62,14 @@ export function buildAgentTaskPayload({
   nextRun,
 }: {
   form: AgentTaskForm;
-  task: StoredAgentTask;
+  task: StoredAgentTaskInput;
   isNew: boolean;
   cron: string | null;
   nextRun: string | null;
-}): Record<string, unknown> {
+}): AgentTaskPayload {
   const { title, prompt, when, at, agentId, customEngine, engine, mode } = form;
   const { enabled } = form;
-  const payload: Record<string, unknown> = {
+  const payload: AgentTaskPayload = {
     title: title.trim(),
     description: prompt.trim() || null,
     agent_id: agentId,
