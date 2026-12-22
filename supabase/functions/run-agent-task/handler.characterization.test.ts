@@ -1,5 +1,5 @@
 // Run all 287 task scenarios through the served handler with fixed clock and
-// UUIDs, recording responses, outbound calls and logs. AIO-104 intentionally
+// UUIDs, recording responses, outbound calls and logs. Recovery intentionally
 // normalizes malformed checkpoint/tool entries and logs defaults; response
 // bodies, routing and all other request fields retain their previous behavior.
 // deno-lint-ignore-file no-explicit-any
