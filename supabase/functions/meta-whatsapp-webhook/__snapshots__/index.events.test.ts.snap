@@ -854,6 +854,12 @@ snapshot[`meta-whatsapp-webhook messages 6`] = `
       body: null,
       method: "GET",
       prefer: null,
+      url: "http://db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.22222222-2222-4222-8222-222222222222&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session&order=created_at.asc",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
       url: "http://db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.22222222-2222-4222-8222-222222222222&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
     },
     {

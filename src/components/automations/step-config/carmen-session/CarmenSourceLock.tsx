@@ -1,5 +1,6 @@
 import { CarmenConnectionSelect } from "./CarmenConnectionSelect";
 import { CarmenGroupScope } from "./CarmenGroupScope";
+import { CarmenLeadScope } from "./CarmenLeadScope";
 import { CarmenPhoneScope } from "./CarmenPhoneScope";
 import {
   CarmenOpenGroupsToggle,
@@ -18,7 +19,7 @@ interface CarmenSourceLockProps extends CarmenFieldProps {
   onGroupSearchChange: (search: string) => void;
 }
 
-/** Locks the session to one source: groups, phones, private chats, connection. */
+/** Locks the session to one source: groups, phones, leads, private chats, connection. */
 export function CarmenSourceLock({
   groups,
   connections,
@@ -45,7 +46,7 @@ export function CarmenSourceLock({
         scopeMode={scopeMode}
         onConfigChange={onConfigChange}
       />
-      {scopeMode !== "specific_group" && (
+      {!["specific_group", "tenant_leads"].includes(scopeMode) && (
         <CarmenOpenGroupsToggle {...fieldProps} />
       )}
       {scopeMode === "specific_group" && (
@@ -57,6 +58,9 @@ export function CarmenSourceLock({
         />
       )}
       {scopeMode === "specific_phone" && <CarmenPhoneScope {...fieldProps} />}
+      {scopeMode === "tenant_leads" && (
+        <CarmenLeadScope {...fieldProps} connections={connections} />
+      )}
       {scopeMode === "private_only" && (
         <div className="bg-blue-500/10 border border-blue-500/30 rounded p-2">
           <p className="text-xs text-blue-600 text-right">

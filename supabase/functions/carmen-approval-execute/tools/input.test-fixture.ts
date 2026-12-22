@@ -12,8 +12,9 @@ export async function withApproval<T>(
     run: ApprovalRun,
     db: ReturnType<typeof fakeSupabaseHttp>,
   ) => Promise<T>,
+  at = new Date(),
 ): Promise<T> {
-  using time = new FakeTime();
+  using time = new FakeTime(at);
   void time;
 
   const db = fakeSupabaseHttp({

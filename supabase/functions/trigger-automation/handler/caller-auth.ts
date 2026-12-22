@@ -14,6 +14,8 @@ export type CallerCheck =
       response: null;
       runCaller: AutomationRunCaller | null;
       resumeAfterStepId: string | null;
+      /** The request came from the service role: another edge function, a webhook intake or a cron. */
+      isServiceCaller: boolean;
     };
 
 /**
@@ -55,6 +57,7 @@ export async function checkDirectRunCaller(
     response: null,
     runCaller: automationRunCaller(requestBody, decision.caller),
     resumeAfterStepId: resumeDelayStepId(requestBody, decision.caller),
+    isServiceCaller: decision.caller.kind === "service",
   };
 }
 
@@ -84,5 +87,6 @@ export async function checkTriggerCaller(
     response: null,
     runCaller: automationRunCaller(requestBody, decision.caller),
     resumeAfterStepId: null,
+    isServiceCaller: decision.caller.kind === "service",
   };
 }

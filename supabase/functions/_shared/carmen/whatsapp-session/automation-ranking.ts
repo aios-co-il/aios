@@ -1,4 +1,7 @@
-import type { CarmenAutomationConfig } from "../../carmen-config.ts";
+import {
+  TENANT_LEADS_SCOPE,
+  type CarmenAutomationConfig,
+} from "../../carmen-config.ts";
 import {
   keywordInPrefix,
   resolveTriggerKeywords,
@@ -50,7 +53,8 @@ export function rankCarmenTriggerSteps(
  * dropped, BUT a `specific_phone` automation is allowed to fire on any inbound
  * channel when the sender appears in its `carmen_allowed_phones` list — this
  * lets allowed phones trigger Carmen via Green API even when the automation is
- * pinned to a Manus integration.
+ * pinned to a Manus integration. A sales agent's automation (tenant_leads) is
+ * always dropped: only the lead agent answers it, never Carmen with her tools.
  */
 function candidateSteps(
   flowSteps: Array<CarmenTriggerStep>,
@@ -63,6 +67,9 @@ function candidateSteps(
   const unpinned: Array<CarmenTriggerStep> = [];
   const foreignPhoneAllowed: Array<CarmenTriggerStep> = [];
   for (const s of flowSteps) {
+    if (s.configuration?.carmen_scope_mode === TENANT_LEADS_SCOPE) {
+      continue;
+    }
     const pinned = s.configuration?.carmen_integration_id;
     if (!pinned) {
       unpinned.push(s);
