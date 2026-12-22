@@ -11,7 +11,7 @@ const REJECT_WORD_RE =
   /(?:לא|(?<![\p{L}\p{N}])(?:אל|דחה|דחי|בטל|בטלי|ביטול|לבטל|עצור|אסור|stop|no)(?![\p{L}\p{N}]))/iu;
 // The approval word starts a word: "תאשר" inside "אל תאשר" is not "אשר".
 const SPOKEN_CODE_RE = new RegExp(
-  `(?<![\\p{L}\\p{N}])${APPROVE_WORD}[\\s,:\\-–]*(?:ל|את|קוד)?[\\s\\-–]*#?(\\d{4}|\\d{6})(?!\\d)`,
+  `(?<![\\p{L}\\p{N}])${APPROVE_WORD}[\\s,:\\-–]*(?:ל|את|קוד)?[\\s\\-–]*#?(\\d{4}|\\d{6})(?!\\p{Nd})`,
   "gu",
 );
 
@@ -60,9 +60,11 @@ export function spokenApprovalCode(text: unknown): string | null {
     return null;
   }
   const said = [...spoken.matchAll(SPOKEN_CODE_RE)].map((match) => match[1]);
-  const numbers = spoken.match(/\d+/gu) ?? [];
+  // Any script's digits count, so "0518٣" is one five-digit number, not 0518.
+  const numbers = spoken.match(/\p{Nd}+/gu) ?? [];
   if (said.length === 0 || said.length !== numbers.length) {
     return null;
   }
-  return said.every((code) => code === said[0]) ? said[0] : null;
+  const code = said[0];
+  return [...said, ...numbers].every((n) => n === code) ? code : null;
 }

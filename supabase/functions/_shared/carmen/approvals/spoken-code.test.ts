@@ -33,6 +33,10 @@ Deno.test("spokenApprovalCode refuses anything but one approved code", () => {
   assertStrictEquals(spokenApprovalCode("🎤 stop כן 0518"), null);
   assertStrictEquals(spokenApprovalCode("🎤 כן ל-0518, תשלח 3 הודעות"), null);
   assertStrictEquals(spokenApprovalCode("🎤 כן 12345"), null);
+  // A non-ASCII digit next to the code makes it a longer number.
+  assertStrictEquals(spokenApprovalCode("🎤 כן ל-0518٣"), null);
+  assertStrictEquals(approvedCode("🎤 כן ל-0518٣"), null);
+  assertStrictEquals(spokenApprovalCode("🎤 כן ל-٣0518"), null);
   assertStrictEquals(
     spokenApprovalCode(`🎤 כן 0518 ${"מילה ".repeat(40)}`),
     null,
