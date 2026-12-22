@@ -63,6 +63,7 @@ export async function createMarketingWorkItem(
   const { count: stageCount } = await supabase
     .from("marketing_pipeline_stages")
     .select("id", { count: "exact", head: true })
+    .eq("tenant_id", tenantId)
     .eq("pipeline_id", pipeline.id);
   if ((stageCount ?? 0) === 0) {
     const defaultStages = [
@@ -118,6 +119,7 @@ export async function createMarketingWorkItem(
   const { data: stages } = await supabase
     .from("marketing_pipeline_stages")
     .select("id, stage_type")
+    .eq("tenant_id", tenantId)
     .eq("pipeline_id", pipeline.id);
   const stageId =
     stages?.find(
