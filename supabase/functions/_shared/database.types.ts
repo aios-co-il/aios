@@ -21945,6 +21945,26 @@ export type Database = {
         Args: { p_lead_id: string }
         Returns: undefined
       }
+      bridge_poll: {
+        Args: {
+          p_inbox: string
+          p_limit?: number
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      bridge_send: {
+        Args: {
+          p_body: string
+          p_recipient: string
+          p_reply_to?: string
+          p_sender: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       team_memory_read: {
         Args: {
           p_key?: string
