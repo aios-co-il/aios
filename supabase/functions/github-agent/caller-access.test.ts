@@ -46,6 +46,21 @@ Deno.test("an internal call carries no user and is allowed", async () => {
   assertEquals(await status(NONE, "approve_action", null), 200);
 });
 
+Deno.test("service-role admin actions are logged at info", async () => {
+  const orig = console.log;
+  const lines: Array<string> = [];
+  console.log = (...a: Array<unknown>) => lines.push(String(a[0]));
+  try {
+    assertEquals(await status(NONE, "approve_action", null), 200);
+    assertEquals(
+      lines.some((l) => l.includes("service-role")),
+      true,
+    );
+  } finally {
+    console.log = orig;
+  }
+});
+
 Deno.test("a user outside the tenant is refused every action", async () => {
   for (const a of ["chat_support", "check_permissions", "approve_action"]) {
     assertEquals(await status(NONE, a), 403);

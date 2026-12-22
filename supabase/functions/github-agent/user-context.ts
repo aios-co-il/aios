@@ -37,7 +37,7 @@ export async function getUserContext(
     member
       ? supabase
           .from("profiles")
-          .select("display_name, email")
+          .select("full_name, email")
           .eq("id", userId)
           .single()
       : NO_PROFILE,
@@ -46,7 +46,7 @@ export async function getUserContext(
   return {
     user_id: userId,
     tenant_id: tenantId,
-    display_name: profileResult.data?.display_name || "Unknown",
+    display_name: profileResult.data?.full_name || "Unknown",
     email: profileResult.data?.email || "",
     roles: (rolesResult.data || []).map((r: any) => r.role),
     permissions: (permissionsResult.data || []).reduce((acc: any, p: any) => {
