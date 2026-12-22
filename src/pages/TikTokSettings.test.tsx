@@ -5,6 +5,7 @@ import {
   resetRecordedBackend,
   type RecordedBackend,
 } from "@/components/integration-settings/recordedSupabase.test-fixture";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import TikTokSettings from "./TikTokSettings";
 
 const backend = vi.hoisted((): RecordedBackend => ({
@@ -74,7 +75,7 @@ describe("TikTokSettings", () => {
     );
     expect(functionCalls()).toEqual(["POST /functions/v1/tiktok-connect"]);
     expect(backend.requests[0].path).toBe(
-      "/rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.tiktok",
+      `/rest/v1/tenant_integrations?select=${TENANT_INTEGRATION_PUBLIC_COLUMNS}&tenant_id=eq.tenant-1&integration_type=eq.tiktok`,
     );
   });
 

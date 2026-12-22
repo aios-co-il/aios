@@ -1,3 +1,5 @@
+import { loadNamedLine } from "./named-line.ts";
+
 /** The line a single-recipient step sends from; `integration` is null for external credentials. */
 export type SingleSender = {
   idInstance: string;
@@ -8,12 +10,14 @@ export type SingleSender = {
 
 /**
  * External Green API credentials when the step gives them, else the line it
- * names when active, else the tenant's first active Green API line.
+ * names when active (the automation's tenant's own or shared with it), else
+ * the run tenant's first active Green API line.
  */
 export async function resolveSingleSender(
   supabase: any,
   config: any,
   tenantId: string,
+  automationTenantId: string | null,
 ): Promise<SingleSender> {
   const { green_api_mode, external_instance_id, external_api_token } = config;
   const integration_id =
@@ -34,13 +38,12 @@ export async function resolveSingleSender(
   let integration: any = null;
   let providerType: "green_api" | "manus_wa" = "green_api";
   if (integration_id) {
-    const { data: specificIntegration, error } = await supabase
-      .from("tenant_integrations")
-      .select("id, api_key, settings, user_id, integration_type, instance_id")
-      .eq("id", integration_id)
-      .eq("is_active", true)
-      .maybeSingle();
-    if (!error && specificIntegration) {
+    const specificIntegration = await loadNamedLine(
+      supabase,
+      integration_id,
+      automationTenantId,
+    );
+    if (specificIntegration) {
       integration = specificIntegration;
       if (specificIntegration.integration_type === "manus_wa") {
         providerType = "manus_wa";

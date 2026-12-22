@@ -211,10 +211,10 @@ export function useProvisionClientChannels() {
   const qc = useQueryClient();
   const [provisioning, setProvisioning] = useState(false);
 
-  const provision = async (
+  async function provision(
     clientId: string,
     options: ProvisionOptions = {},
-  ): Promise<ProvisionSummary> => {
+  ): Promise<ProvisionSummary> {
     setProvisioning(true);
     const summary: ProvisionSummary = {
       created: [],
@@ -438,7 +438,7 @@ export function useProvisionClientChannels() {
     } finally {
       setProvisioning(false);
     }
-  };
+  }
 
   return { provision, provisioning };
 }

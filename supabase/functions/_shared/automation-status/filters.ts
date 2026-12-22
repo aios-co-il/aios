@@ -2,8 +2,10 @@
 // match them against a status-change event.
 import { isAutomationStatusKind, encodeStatusSelection } from "./selection.ts";
 
+export type StatusValue = string | number;
+
 export type StatusFilter = {
-  value: string;
+  value: StatusValue;
   kind?: string | null;
 };
 
@@ -21,9 +23,9 @@ export function readStatusFilters(
     | {
         filter_statuses?: unknown;
         new_statuses?: unknown;
-        filter_status?: string | null;
+        filter_status?: StatusValue | null;
         filter_status_kind?: string | null;
-        new_status?: string | null;
+        new_status?: StatusValue | null;
         status_kind?: string | null;
       }
     | null
@@ -35,7 +37,8 @@ export function readStatusFilters(
       .filter(isStatusFilter)
       .filter((filter) => filter.value && filter.value !== "any");
   }
-  const single = source?.filter_status || source?.new_status;
+  const single =
+    statusText(source?.filter_status) || statusText(source?.new_status);
   if (single && single !== "any") {
     return [
       {
@@ -49,19 +52,21 @@ export function readStatusFilters(
 
 /** A saved filter matches the event key, and the kind when both sides recorded one. */
 export function statusFilterMatches(
-  filterStatus: string | null | undefined,
+  filterStatus: StatusValue | null | undefined,
   filterKind: string | null | undefined,
   data: {
-    status?: string | null;
-    new_status?: string | null;
+    status?: StatusValue | null;
+    new_status?: StatusValue | null;
     status_kind?: string | null;
   },
 ): boolean {
-  if (!filterStatus || filterStatus === "any") {
+  const normalizedFilter = statusText(filterStatus);
+  if (!normalizedFilter || normalizedFilter === "any") {
     return true;
   }
-  const dataStatus = data.new_status || data.status || "";
-  if (dataStatus !== filterStatus) {
+  const dataStatus =
+    statusText(data.new_status) || statusText(data.status) || "";
+  if (dataStatus !== normalizedFilter) {
     return false;
   }
   if (filterKind && data.status_kind && filterKind !== data.status_kind) {
@@ -74,8 +79,8 @@ export function statusFilterMatches(
 export function statusFiltersMatch(
   filters: Array<StatusFilter> | null | undefined,
   data: {
-    status?: string | null;
-    new_status?: string | null;
+    status?: StatusValue | null;
+    new_status?: StatusValue | null;
     status_kind?: string | null;
   },
 ): boolean {
@@ -96,9 +101,9 @@ export function encodeStoredTriggerFilters(
     | {
         filter_statuses?: unknown;
         new_statuses?: unknown;
-        filter_status?: string | null;
+        filter_status?: StatusValue | null;
         filter_status_kind?: string | null;
-        new_status?: string | null;
+        new_status?: StatusValue | null;
         status_kind?: string | null;
       }
     | null
@@ -106,7 +111,18 @@ export function encodeStoredTriggerFilters(
 ): Array<string> {
   return readStatusFilters(source).map((filter) =>
     isAutomationStatusKind(filter.kind)
-      ? encodeStatusSelection(filter.kind, filter.value)
-      : filter.value,
+      ? encodeStatusSelection(filter.kind, String(filter.value))
+      : String(filter.value),
   );
+}
+
+/** Legacy numeric ids, including zero, have the same identity as their stored text form. */
+function statusText(value: StatusValue | null | undefined): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "string" && typeof value !== "number") {
+    throw new Error("Invalid scalar automation status");
+  }
+  return String(value);
 }

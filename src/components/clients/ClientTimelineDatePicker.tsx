@@ -29,9 +29,9 @@ export function ClientTimelineDatePicker({
   onUpdate,
   placeholder = "בחר תאריך",
 }: ClientTimelineDatePickerProps) {
-  const handleClear = () => {
+  function handleClear() {
     void onUpdate(clientId, field, null);
-  };
+  }
 
   return (
     <Popover>

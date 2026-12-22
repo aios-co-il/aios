@@ -150,8 +150,6 @@ export function useUserRole() {
 
   const hasRole = (role: Enums<"app_role">) =>
     roles?.some((userRole) => userRole === role) || false;
-  const isTenantOwner =
-    tenantMembership === "owner" || tenantMembership === "agency_owner";
   const isSeoTaggedCampaigner = (campaignerRoleTags || []).includes("SEO");
 
   return {
@@ -164,10 +162,11 @@ export function useUserRole() {
     isSalesPerson: hasRole("sales_person"),
     isSuperAdmin: hasRole("super_admin"),
     isSeo: hasRole("seo") || isSeoTaggedCampaigner,
-    isLoading: rolesPending || membershipPending,
+    isLoading:
+      !!(tenantId && effectiveUserId) && (rolesPending || membershipPending),
     isFetching: rolesFetching,
     isError: rolesError,
-    isReady: roles !== undefined,
+    isReady: !tenantId || roles !== undefined,
     userId: effectiveUserId,
     authenticatedUserId: session?.user?.id,
     userEmail: session?.user?.email,

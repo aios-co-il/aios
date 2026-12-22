@@ -33,7 +33,7 @@ export function BrainSection({
       qc.invalidateQueries({ queryKey: ["ai-agents", tenantId] });
       toast.success("המוח עודכן");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e.message),
   });
 
   return (

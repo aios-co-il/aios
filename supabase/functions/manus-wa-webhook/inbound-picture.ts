@@ -1,14 +1,19 @@
 /**
  * The picture of a Manus WhatsApp message (AIO-683), not downloaded yet: Carmen's turn reads
  * it only once the message is going to her brain, only from the Manus gateway, with the
- * receiving line's own API key. Voice notes keep their own path (`fetchMedia`).
+ * receiving line's own API key. Our gateway sends the bytes inline, so those are read as they
+ * are. Voice notes keep their own path (`fetchMedia`).
  */
 import {
   type Fetcher,
   fetchInboundPicture,
+  type PictureFetchResult,
 } from "../_shared/carmen/whatsapp-picture/fetch.ts";
 import type { InboundPicture } from "../_shared/carmen/whatsapp-picture/turn.ts";
 import { pickAudioUrlFromContainers } from "../_shared/wa-voice-resolve.ts";
+import { MAX_PICTURE_BYTES } from "../run-ai-agent/attachments/contract.ts";
+import { sniffImageMime } from "../_shared/image-data-url.ts";
+import { inlineMedia } from "./inline-media.ts";
 
 /** The parts of a Manus payload this module reads; the gateway's shape varies. */
 type ManusPictureFields = {
@@ -39,6 +44,11 @@ export function manusPicture(
   if (!isPicture(payload, msgContainer)) {
     return null;
   }
+  // Our gateway sends the picture's bytes with the message: nothing to download.
+  const inline = inlineMedia(payload);
+  if (inline) {
+    return { read: () => Promise.resolve(inlinePicture(inline.bytes)) };
+  }
   // The same field names voice notes use (`url`, `mediaUrl`, `downloadUrl`, …).
   const url = pickAudioUrlFromContainers([
     msgContainer.imageMessage,
@@ -59,6 +69,17 @@ export function manusPicture(
           )
         : Promise.resolve({ ok: false, refusal: "download_failed" }),
   };
+}
+
+/** The picture in the bytes our gateway sent, checked like a downloaded one. */
+function inlinePicture(bytes: Uint8Array): PictureFetchResult {
+  if (bytes.length > MAX_PICTURE_BYTES) {
+    return { ok: false, refusal: "too_large" };
+  }
+  const mime = sniffImageMime(bytes);
+  return mime
+    ? { ok: true, bytes, mime }
+    : { ok: false, refusal: "not_a_picture" };
 }
 
 /** Whether the payload says it is a picture: an `imageMessage`, an image type or an image MIME. */

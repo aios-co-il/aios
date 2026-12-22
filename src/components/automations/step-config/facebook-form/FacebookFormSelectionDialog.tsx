@@ -52,12 +52,10 @@ export function FacebookFormSelectionDialog({
 
   const { data: integrations, isLoading: loadingIntegrations } =
     useFacebookIntegrations(tenantId, open);
-  const accessToken =
-    integrations?.find((i) => i.id === integrationId)?.api_key || null;
   const { data: pages, isLoading: loadingPages } = useFacebookPages(
     tenantId,
     integrationId,
-    accessToken,
+    null,
     open,
   );
   const selectedPage = pages?.find((p) => p.id === pageId);
@@ -65,7 +63,7 @@ export function FacebookFormSelectionDialog({
   const { data: forms, isLoading: loadingForms } = useFacebookForms(
     tenantId,
     pageId,
-    accessToken,
+    integrationId,
     pageToken,
     open,
   );

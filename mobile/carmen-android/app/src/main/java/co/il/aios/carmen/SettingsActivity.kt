@@ -21,8 +21,8 @@ import androidx.core.net.toUri
 import kotlin.concurrent.thread
 
 /**
- * Settings and test screen: AIOS sign-in, the app's organization, listening on/off, Carmen's voice, setup shortcuts,
- * counters and log export.
+ * The settings tab: listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
+ * Command Center, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -53,6 +53,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         keepClearOfSystemBars()
+        bindTabs(AppTab.SETTINGS)
+        backToChat()
         Notifications.createChannels(this)
         log = EventLog(this)
         statusText = findViewById(R.id.status_text)
@@ -64,6 +66,9 @@ class SettingsActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.full_screen_button).setOnClickListener { openFullScreenSetting() }
         findViewById<Button>(R.id.export_button).setOnClickListener { exportLog() }
+        findViewById<Button>(R.id.command_center_button).setOnClickListener {
+            startActivity(Intent(this, CommandCenterActivity::class.java))
+        }
         accountSection = AccountSection(this, onSignedOut = ::renderAccountChoices)
         voicePreference = VoicePreference(this)
         // Another organization has its own stored voice: show it once read.
@@ -83,8 +88,9 @@ class SettingsActivity : AppCompatActivity() {
         organizationPicker.render()
         // The voice may have been picked on the web meanwhile: show the cached one now, and
         // the row's once it is read.
+        renderVoiceLabels()
         renderVoice()
-        OrganizationPicker.refreshFor(this, AiosAccount(this), onLookChanged = {}, onVoiceChanged = ::renderVoice)
+        OrganizationPicker.refreshFor(this, AiosAccount(this), onLookChanged = ::renderVoiceLabels, onVoiceChanged = ::renderVoice)
         handler.post(refresh)
     }
 
@@ -144,7 +150,7 @@ class SettingsActivity : AppCompatActivity() {
      */
     private fun showVoiceDialog(choices: List<VoicePreference.Choice>) {
         val engines = VoiceEngines.of(choices)
-        val labels = listOf(getString(R.string.voice_default_option)) +
+        val labels = listOf(CarmenLook.voice(this).line(getString(R.string.voice_default_option))) +
             engines.map { getString(if (it == LiveConversation.ELEVENLABS) R.string.voice_engine_elevenlabs else R.string.voice_engine_openai) }
         val selected = voicePreference.selected
         val current = if (selected == null) 0 else engines.indexOf(selected.provider) + 1
@@ -161,7 +167,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun showEngineVoices(voices: List<VoicePreference.Choice>) {
         val current = voices.indexOfFirst { it.id == voicePreference.selected?.id }
         AlertDialog.Builder(this)
-            .setTitle(R.string.voice_title)
+            .setTitle(CarmenLook.voice(this).line(getString(R.string.voice_title)))
             .setSingleChoiceItems(voices.map { it.label }.toTypedArray(), current) { dialog, which ->
                 saveVoice(voices[which])
                 dialog.dismiss()
@@ -177,9 +183,11 @@ class SettingsActivity : AppCompatActivity() {
                 if (isFinishing) return@runOnUiThread
                 saved.onSuccess {
                     renderVoice()
-                    val message =
+                    val voice = CarmenLook.voice(this)
+                    val message = voice.line(
                         if (choice == null) getString(R.string.voice_saved_default)
-                        else getString(R.string.voice_saved, choice.label)
+                        else getString(R.string.voice_saved, choice.label),
+                    )
                     Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 }.onFailure {
                     Log.w(TAG, "Storing the voice pick failed", it)
@@ -195,28 +203,42 @@ class SettingsActivity : AppCompatActivity() {
         renderVoice()
     }
 
+    private fun renderVoiceLabels() {
+        val voice = CarmenLook.voice(this)
+        findViewById<TextView>(R.id.settings_title).text = voice.line(getString(R.string.title))
+        findViewById<TextView>(R.id.organization_note).text = voice.line(getString(R.string.organization_note))
+        findViewById<TextView>(R.id.voice_title).text = voice.line(getString(R.string.voice_title))
+        renderVoice()
+    }
+
     private fun renderVoice() {
         val label = voicePreference.selected?.label?.takeIf { it.isNotEmpty() }
-        voiceButton.text = if (label == null) getString(R.string.voice_default) else getString(R.string.voice_current, label)
+        voiceButton.text = if (label == null) {
+            CarmenLook.voice(this).line(getString(R.string.voice_default))
+        } else {
+            getString(R.string.voice_current, label)
+        }
     }
 
     private fun exportLog() {
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.export_subject))
+            .putExtra(Intent.EXTRA_SUBJECT, CarmenLook.voice(this).line(getString(R.string.export_subject)))
             .putExtra(Intent.EXTRA_TEXT, log.export())
         startActivity(Intent.createChooser(send, getString(R.string.export_log)))
     }
 
     private fun render() {
         val status = WakeWordService.status
-        statusText.text = getString(
-            when (status) {
-                WakeWordService.Status.STOPPED -> R.string.status_stopped
-                WakeWordService.Status.STARTING -> R.string.status_starting
-                WakeWordService.Status.ARMED -> R.string.status_armed
-                WakeWordService.Status.ACTIVE -> R.string.status_active
-            },
+        statusText.text = CarmenLook.voice(this).line(
+            getString(
+                when (status) {
+                    WakeWordService.Status.STOPPED -> R.string.status_stopped
+                    WakeWordService.Status.STARTING -> R.string.status_starting
+                    WakeWordService.Status.ARMED -> R.string.status_armed
+                    WakeWordService.Status.ACTIVE -> R.string.status_active
+                },
+            ),
         )
         toggleButton.setText(
             if (status == WakeWordService.Status.STOPPED) R.string.start_listening else R.string.stop_listening,

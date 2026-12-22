@@ -1,3 +1,4 @@
+import { readExecutionResult } from "../tabs/approvals/executionResult";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TabsContent } from "@/components/ui/tabs";
@@ -26,7 +27,7 @@ export function GithubApprovalsTab({
           </CardContent>
         </Card>
       ) : (
-        approvals.map((approval: any) => (
+        approvals.map((approval) => (
           <Card
             key={approval.id}
             className={
@@ -78,9 +79,11 @@ export function GithubApprovalsTab({
                   </div>
                 )}
                 {approval.status === "executed" &&
-                  approval.execution_result?.pr_url && (
+                  readExecutionResult(approval.execution_result).pr_url && (
                     <a
-                      href={approval.execution_result.pr_url}
+                      href={
+                        readExecutionResult(approval.execution_result).pr_url
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                     >

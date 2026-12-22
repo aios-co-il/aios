@@ -15,15 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Phone,
-  Settings,
-  Save,
-  Loader2,
-  ArrowRight,
-  RefreshCw,
-  Copy,
-} from "lucide-react";
+import { Phone, Settings, Save, Loader2, ArrowRight, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -39,14 +31,14 @@ export default function MaskyooSettings() {
     queryKey: ["maskyoo-settings", tenantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("maskyoo_settings" as any)
+        .from("maskyoo_settings")
         .select("*")
         .eq("tenant_id", tenantId!)
         .maybeSingle();
       if (error) {
         throw error;
       }
-      return data as any;
+      return data;
     },
     enabled: !!tenantId,
   });
@@ -74,7 +66,7 @@ export default function MaskyooSettings() {
       if (!tenantId) {
         throw new Error("Missing tenant");
       }
-      const { error } = await supabase.from("maskyoo_settings" as any).upsert(
+      const { error } = await supabase.from("maskyoo_settings").upsert(
         {
           tenant_id: tenantId,
           base_url: baseUrl.trim(),
@@ -96,8 +88,7 @@ export default function MaskyooSettings() {
         queryKey: ["maskyoo-settings", tenantId],
       });
     },
-    onError: (e: any) =>
-      toast.error("שגיאה בשמירה", { description: e.message }),
+    onError: (e) => toast.error("שגיאה בשמירה", { description: e.message }),
   });
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;

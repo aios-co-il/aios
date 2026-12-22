@@ -1,7 +1,6 @@
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { CarmenAvatar } from "@/components/carmen/CarmenAvatar";
 import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
-import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
 import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import { useCommandCenterAccess } from "@/components/carmen-command/access";
@@ -42,6 +41,7 @@ export function CarmenSessionButton() {
           image={identity.image}
           name={identity.name}
           custom={identity.custom}
+          signedStorage={identity.portraitSignedStorage}
         />
       ) : style === "orbs" ? (
         <CarmenOrbBuddy
@@ -50,9 +50,12 @@ export function CarmenSessionButton() {
           className="orb-deep w-12 md:w-14"
         />
       ) : (
-        <MiniMe
+        <CarmenAvatar
           skin={identity.activeSkin}
-          label={identity.name}
+          image={identity.image}
+          name={identity.name}
+          custom={identity.custom}
+          signedStorage={identity.portraitSignedStorage}
           className="w-11 md:w-12"
         />
       )}

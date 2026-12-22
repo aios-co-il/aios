@@ -1,3 +1,5 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import { loadDuplicateAdSource } from "./duplicate-ad-source.ts";
 import {
   findPendingAdDuplicate,
@@ -8,11 +10,12 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { normalizeAdCopyVariants } from "../../_shared/fb-ad-duplicate.ts";
 
-/** Preserves the existing duplicate_facebook_ad_variants executor and side-effect order. */
 export async function executeDuplicateFacebookAdVariants(
   args: DuplicateFacebookAdVariantsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = duplicateFacebookAdVariantsInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -23,8 +26,8 @@ export async function executeDuplicateFacebookAdVariants(
     callerScope,
   } = context;
 
-  await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
-  if (!args.source_ad_id) {
+  await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
+  if (!input.source_ad_id) {
     return { error: "source_ad_id_required" };
   }
   let variants: Array<NormalizedAdVariant>;
@@ -40,8 +43,8 @@ export async function executeDuplicateFacebookAdVariants(
   }
   const { source } = sourceResult;
   const toolInput = {
-    client_id: args.client_id,
-    source_ad_id: args.source_ad_id,
+    client_id: input.client_id,
+    source_ad_id: input.source_ad_id,
     count: variants.length,
     variants,
     daily_budget:
@@ -53,7 +56,7 @@ export async function executeDuplicateFacebookAdVariants(
     toolInput.daily_budget != null
       ? ` + תקציב ₪${toolInput.daily_budget}/יום ברמת ${toolInput.budget_level}`
       : "";
-  const title = `שכפול מודעה FB ×${variants.length}: ${source.ad_name || args.source_ad_id}${budgetNote}`;
+  const title = `שכפול מודעה FB ×${variants.length}: ${source.ad_name || input.source_ad_id}${budgetNote}`;
   const variant_previews = variants.map((v, i: number) => ({
     i: i + 1,
     name: v.name || `${source.ad_name || "Ad"} · v${i + 1}`,
@@ -64,7 +67,7 @@ export async function executeDuplicateFacebookAdVariants(
   const reused = await findPendingAdDuplicate(
     supabase,
     tenantId,
-    args.source_ad_id,
+    input.source_ad_id,
   );
   if (reused) {
     return {
@@ -98,7 +101,7 @@ export async function executeDuplicateFacebookAdVariants(
       context: {
         caller_role: callerRole,
         caller_phone: callerPhone,
-        client_id: args.client_id,
+        client_id: input.client_id,
         source,
         variant_previews,
       },
@@ -130,3 +133,10 @@ export async function executeDuplicateFacebookAdVariants(
       'הציגי לדיוויד: מקור (שם מודעה + adset) + תקציר 4 הוריאציות + תקציב אם יש. בקשי אישור: "לאשר? (כן/לא)". רק אחרי כן — execute_pending_approval. אין מוטציה ב-Meta לפני אישור. אסור לטעון שבוצע בלי success מ-execute_pending_approval.',
   };
 }
+
+const duplicateFacebookAdVariantsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: z.string(),
+    source_ad_id: z.string(),
+  }),
+);

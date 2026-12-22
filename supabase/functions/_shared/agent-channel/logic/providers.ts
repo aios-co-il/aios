@@ -10,6 +10,7 @@ import type {
 } from "../types.ts";
 
 export const CLOUD_DIRECT_PROVIDERS: Array<CloudDirectProvider> = [
+  "codex",
   "cursor",
   "grok",
 ];
@@ -17,7 +18,7 @@ export const CLOUD_DIRECT_PROVIDERS: Array<CloudDirectProvider> = [
 export function isCloudDirect(
   provider: string,
 ): provider is CloudDirectProvider {
-  return provider === "cursor" || provider === "grok";
+  return provider === "cursor" || provider === "grok" || provider === "codex";
 }
 
 export function isWorkspaceProvider(

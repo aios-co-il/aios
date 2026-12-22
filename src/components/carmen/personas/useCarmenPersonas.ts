@@ -14,18 +14,22 @@ import {
   mergePersonas,
 } from "./carmenPersonas";
 import {
+  customNameQueryKey,
   deletePersona,
   loadChoice,
   loadPersonas,
   saveChoice,
   savePersona,
 } from "./personaQueries";
+import { skinsArriving } from "./personaPictures";
 
-/**
- * The characters the signed-in user can pick in the current org, the one they
- * picked, and the writes that change them.
- */
-export function useCarmenPersonas() {
+/** The characters the user can pick in the org, their pick, and the writes. */
+export function useCarmenPersonas({
+  onChosen,
+}: {
+  /** Runs once a pick is stored, even if the picker closed meanwhile. */
+  onChosen?: (key: string, tenantId: string | null) => void;
+} = {}) {
   const { tenantId } = useCurrentTenant();
   const { userId } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -33,6 +37,8 @@ export function useCarmenPersonas() {
   const list = useQuery({
     queryKey: personasKey(tenantId, userId),
     staleTime: 30 * 60 * 1000,
+    refetchInterval: (query) =>
+      skinsArriving(query.state.data ?? []) ? 15_000 : false,
     queryFn:
       tenantId && userId ? () => loadPersonas(tenantId, userId) : skipToken,
   });
@@ -51,8 +57,13 @@ export function useCarmenPersonas() {
     onSuccess: async (_data, { scope, key }) => {
       const choiceKey = choiceQueryKey(scope.tenantId, scope.userId);
       // A first read still in flight must not overwrite the new pick.
+      const nameKey = customNameQueryKey(scope.tenantId, scope.userId);
       await queryClient.cancelQueries({ queryKey: choiceKey, exact: true });
+      await queryClient.cancelQueries({ queryKey: nameKey, exact: true });
       queryClient.setQueryData(choiceKey, key);
+      // The pick cleared the personal name (`saveChoice`).
+      queryClient.setQueryData(nameKey, null);
+      onChosen?.(key, scope.tenantId);
     },
     onError: reportError("בחירת הדמות נכשלה"),
   });

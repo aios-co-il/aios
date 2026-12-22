@@ -7,8 +7,8 @@
 import type { Tables } from "../database.types.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import {
-  DEFAULT_ASSISTANT_NAME,
   orgAssistantName,
+  orgDefaultAssistantName,
   personalAssistantName,
 } from "./assistant-name.ts";
 import {
@@ -44,7 +44,7 @@ export async function loadCarmenAgent(
   return activeOnly ? pickActiveCarmenAgent(data) : pickCarmenAgent(data);
 }
 
-/** The org's name for its assistant; "כרמן" when it has no Carmen agent or the read fails. */
+/** The org's name for its assistant; the org's default when it has no Carmen agent or the read fails. */
 export async function loadOrgAssistantName(
   db: Db,
   tenantId: string,
@@ -52,10 +52,11 @@ export async function loadOrgAssistantName(
   try {
     return orgAssistantName(
       await loadCarmenAgent(db, tenantId, { activeOnly: false }),
+      tenantId,
     );
   } catch (err) {
     console.error("[assistant-name] org name load failed", tenantId, err);
-    return DEFAULT_ASSISTANT_NAME;
+    return orgDefaultAssistantName(tenantId);
   }
 }
 

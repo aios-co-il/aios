@@ -1,85 +1,14 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 
-import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
 import {
-  servedHandler,
-  withRuntime,
-} from "../_shared/testing/served-handler.ts";
-import { ANON_KEY, jwt, SERVICE_KEY } from "./test-fixtures.ts";
-
-const SUPABASE_URL = "https://this-project.supabase.co";
-const GATEWAY = "https://gateway.test";
-const TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const MEMBER_ID = "33333333-3333-4333-8333-333333333333";
-const OUTSIDER_ID = "66666666-6666-4666-8666-666666666666";
-const MEMBER = jwt({ role: "authenticated", sub: MEMBER_ID });
-const OUTSIDER = jwt({ role: "authenticated", sub: OUTSIDER_ID });
-const ALLOWED_PHONE = "972501234567";
-
-/** Carmen's Manus line of TENANT. */
-const LINE = {
-  id: "manus-1",
-  tenant_id: TENANT,
-  api_key: "key-1",
-  settings: { instance_id: "inst-1" },
-};
-
-/** A line of TENANT moved off Manus to the AIOS gateway. */
-const OWN_GATEWAY = "https://own-gateway.test";
-const GATEWAY_LINE = {
-  id: "gateway-1",
-  tenant_id: TENANT,
-  api_key: "key-2",
-  settings: { instance_id: "inst-2", gateway_url: OWN_GATEWAY },
-};
-
-type Call = { token: string; body: Record<string, unknown> };
-
-/** Runs these requests through the deployed handler on Staging; returns each status and body, and the gateway posts. */
-async function run(
-  calls: Array<Call>,
-  failing: Record<string, string> = {},
-  extraEnv: Record<string, string> = {},
-) {
-  const http = fakeSupabaseHttp({
-    supabaseUrl: SUPABASE_URL,
-    tables: {
-      tenant_integrations: [LINE, GATEWAY_LINE],
-      tenant_users: [{ tenant_id: TENANT, user_id: MEMBER_ID }],
-    },
-    users: { [MEMBER]: MEMBER_ID, [OUTSIDER]: OUTSIDER_ID },
-    rpc: { is_super_admin: () => false },
-    failing,
-    other: () => Response.json({ success: true }),
-  });
-  const env = {
-    SUPABASE_URL,
-    SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
-    MANUS_GATEWAY_URL: GATEWAY,
-    APP_ENV: "staging",
-    STAGING_SAFE_MODE: "true",
-    STAGING_ALLOWED_PHONE_NUMBERS: ALLOWED_PHONE,
-    WA_GATEWAY_ALLOWED_HOSTS: new URL(OWN_GATEWAY).hostname,
-    ...extraEnv,
-  };
-  const replies = await withRuntime({ env, fetch: http.fetch }, async () => {
-    const handle = await servedHandler(new URL("./index.ts", import.meta.url));
-    const out = [];
-    for (const { token, body } of calls) {
-      const res = await handle(
-        new Request(`${SUPABASE_URL}/functions/v1/manage-manus-wa`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(body),
-        }),
-      );
-      out.push({ status: res.status, body: await res.json() });
-    }
-    return out;
-  });
-  const gateway = http.calls.filter((c) => c.url.origin === GATEWAY);
-  return { replies, gateway, http };
-}
+  ALLOWED_PHONE,
+  MEMBER,
+  OUTSIDER,
+  OWN_GATEWAY,
+  run,
+  TENANT,
+} from "./index.test-fixture.ts";
+import { ANON_KEY, SERVICE_KEY } from "./test-fixtures.ts";
 
 /** A send_message body from Carmen's line. */
 const send = (phone = ALLOWED_PHONE) => ({
@@ -266,6 +195,10 @@ Deno.test({
         assertStrictEquals(
           (gateway[0].body as { webhookUrl: string }).webhookUrl,
           "https://api.aios.co.il/functions/v1/manus-wa-webhook",
+        );
+        assertStrictEquals(
+          (gateway[0].body as { tenantId: string }).tenantId,
+          TENANT,
         );
       },
     );

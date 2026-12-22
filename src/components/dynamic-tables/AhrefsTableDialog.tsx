@@ -21,10 +21,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/contexts/TenantContext";
-import {
-  useAgencyClients,
-  useTableDialogAgencies,
-} from "@/hooks/useAgencyClients";
+// prettier-ignore
+import { getClientIntegrationSelect, useAgencyClients, useTableDialogAgencies } from "@/hooks/useAgencyClients";
 import { Loader2, TrendingUp, ExternalLink, Link, Globe } from "lucide-react";
 
 interface AhrefsTableDialogProps {
@@ -66,7 +64,7 @@ export function AhrefsTableDialog({
 
           const { data } = await supabase
             .from("tenant_integrations")
-            .select("*")
+            .select(getClientIntegrationSelect())
             .eq("tenant_id", activeTenantId)
             .eq("integration_type", "ahrefs")
             .eq("user_id", user.id)
@@ -92,7 +90,7 @@ export function AhrefsTableDialog({
     ? (rawClients || []).filter((c) => assignedClientIds.includes(c.id))
     : rawClients;
 
-  const parseReportUrl = (url: string) => {
+  function parseReportUrl(url: string) {
     // Parse Ahrefs Site Explorer report URL to extract report type and target domain
     // Example: https://app.ahrefs.com/site-explorer/organic-keywords/v2/...?target=example.com
     try {
@@ -121,9 +119,9 @@ export function AhrefsTableDialog({
     } catch {
       return { target: "", reportType: "site_explorer" };
     }
-  };
+  }
 
-  const handleCreate = async () => {
+  async function handleCreate() {
     const isReportMode = mode === "report";
 
     if (!tableName.trim() || !integration) {
@@ -160,7 +158,7 @@ export function AhrefsTableDialog({
         return;
       }
 
-      const normalizeReportType = (t: string) => {
+      function normalizeReportType(t: string) {
         if (t === "organic_keywords") {
           return "organic_traffic";
         }
@@ -168,7 +166,7 @@ export function AhrefsTableDialog({
           return "site_explorer";
         }
         return t;
-      };
+      }
 
       const finalTarget = isReportMode ? parsedReport?.target : targetDomain;
       const finalReportType = isReportMode
@@ -226,9 +224,9 @@ export function AhrefsTableDialog({
     } finally {
       setIsCreating(false);
     }
-  };
+  }
 
-  const resetForm = () => {
+  function resetForm() {
     setMode("domain");
     setTableName("");
     setCategory("seo");
@@ -237,7 +235,7 @@ export function AhrefsTableDialog({
     setReportType("site_explorer");
     setSelectedAgency("");
     setSelectedClient("");
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -8,6 +8,7 @@ import {
   servedHandler,
   withRuntime,
 } from "../_shared/testing/served-handler.ts";
+import { leadPipelineStagesForTenant } from "../_shared/testing/lead-pipeline-stage-rows.ts";
 
 const SUPABASE_URL = "http://supabase.test";
 const TENANT = "11111111-1111-4111-8111-111111111111";
@@ -24,6 +25,7 @@ async function post(query: string, secret: string | null = "s3cret") {
         { id: "foreign", tenant_id: OTHER, status: "active" },
       ],
       agency_tenant_access: [],
+      lead_pipeline_stages: leadPipelineStagesForTenant(TENANT),
     },
   });
   const env = {

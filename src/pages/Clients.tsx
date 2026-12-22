@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -295,31 +295,6 @@ export default function Clients() {
     );
   };
 
-  // For super admins: fetch all tenant IDs they own so we can show cross-tenant clients
-  const { data: superAdminTenantIds } = useQuery({
-    queryKey: ["super-admin-tenant-ids", isSuperAdmin],
-    queryFn: async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user?.id) {
-        return [];
-      }
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("tenant_id")
-        .eq("user_id", session.user.id)
-        .eq("role", "owner")
-        .not("tenant_id", "is", null);
-      if (error) {
-        throw error;
-      }
-      return data?.map((r) => r.tenant_id).filter(Boolean) || [];
-    },
-    enabled: isSuperAdmin,
-    staleTime: 1000 * 60 * 10,
-  });
-
   const {
     data: clients,
     isLoading,
@@ -375,50 +350,11 @@ export default function Clients() {
     staleTime: 60_000, // heavy list (all clients + joins) — avoid refetching on every remount/refocus
   });
 
-  // 🔒 SECURITY GUARD: Filter clients by current tenant and accessible agencies
-  const secureFilteredClients = useMemo(() => {
-    if (!clients || !tenantId) {
-      return [];
-    }
-
-    // 🔒 Strict tenant isolation: current tenant OR shared agency only
-    return clients.filter((client) => {
-      const isTenantMatch = client.tenant_id === tenantId;
-      if (isTenantMatch) {
-        return true;
-      }
-      // Allow cross-tenant only if agency is explicitly shared with this tenant
-      const agencyIds = (agencies || []).map((a: any) => a.id);
-      if (client.agency_id && agencyIds.includes(client.agency_id)) {
-        return true;
-      }
-      return false;
-    });
-  }, [clients, tenantId, userAgencyIds, isOwner, isSuperAdmin]);
-
   // Never show "no clients" while the list is still on its way.
   const clientsResolving =
     !clients && isQueryResolving(isPending, isLoading, isFetching);
 
   const { data: campaigners } = useAssignableCampaigners({ activeOnly: true });
-
-  // Fetch client-team mapping for campaigner filter (for managers/owners)
-  const { data: clientTeam } = useQuery({
-    queryKey: ["client-team", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [] as Array<any>;
-      }
-      const { data, error } = await supabase
-        .from("client_team")
-        .select("client_id, campaigner_id");
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    enabled: !!tenantId,
-  });
 
   // Get client IDs for the campaigner
   const { data: campaignerClientIds } = useQuery({

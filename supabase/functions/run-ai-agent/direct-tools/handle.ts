@@ -16,7 +16,7 @@ import { directToolPool } from "../../_shared/carmen-direct-tools.mjs";
 import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
-import { runsAsCarmen } from "./peer-caller.ts";
+import { clientCardSendRefusal, runsAsCarmen } from "./peer-caller.ts";
 
 export type { DirectToolDependencies } from "./dependencies.ts";
 
@@ -133,13 +133,12 @@ export async function handleDirectTool(
     );
   }
 
-  // A send to a client card goes through send-green-api-message, whose guard
-  // needs the queue's proof; group and phone sends go out in David's name
-  // through claude-send-as as owner_send (David's 13.12 decision: he approves
-  // the text in the agent's chat, then the send goes out without the queue).
-  const queueForProof =
-    asCarmen && name === "send_message" && args.contact_type === "client";
-  if (needsApproval(name) || queueForProof) {
+  // Never queued for a peer: a client-card send is refused with the way to
+  // send it directly (peer-caller.ts, David's 13.12 decision).
+  if (asCarmen && name === "send_message" && args.contact_type === "client") {
+    return json({ result: clientCardSendRefusal() });
+  }
+  if (needsApproval(name)) {
     return queue();
   }
 

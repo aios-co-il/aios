@@ -14,9 +14,10 @@ import {
 } from "./characterization-network.test-fixture.ts";
 import { scenarios } from "./characterization.test-fixture.ts";
 
-// Measured under Deno 2 on develop's pre-split index.ts (the CI runtime).
+// Measured under Deno 2 (CI runtime). Re-pinned after wa-gateway line probe selects id
+// and records gateway_url refused rows (release-freeze WA host allowlist fix).
 const EXPECTED_DIGEST =
-  "1a6c7a45d227f9e3304b0b65b3e0163ba6fc03840b213a49ff091261050aaaff";
+  "296fa8fb3ed39f1af934029e57ef23be71ff3e98dae4cc0c9a2ee9356fc3deb5";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(

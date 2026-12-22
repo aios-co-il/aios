@@ -1,0 +1,69 @@
+/**
+ * The rows a PostgREST query string selects from an in-memory table, for fake-supabase-http.ts:
+ * its filters applied (an operator the fake does not model throws), then its limit.
+ */
+
+export type Row = Record<string, unknown>;
+
+const CONTROL_PARAMS = ["select", "order", "limit", "offset", "columns"];
+
+/** Rows matching every filter param, cut to `limit`; `order` is not applied. */
+export function selectRows(
+  rows: Array<Row>,
+  params: URLSearchParams,
+): Array<Row> {
+  const filters = [...params].filter(([key]) => !CONTROL_PARAMS.includes(key));
+  const out = rows.filter((row) =>
+    filters.every(([col, expr]) => matches(row[col], expr)),
+  );
+  const limit = Number(params.get("limit"));
+  return limit > 0 ? out.slice(0, limit) : out;
+}
+
+/** The PostgREST operators the fake models, by name. */
+const OPERATORS: Record<string, (value: unknown, arg: string) => boolean> = {
+  eq: (value, arg) => String(value) === arg,
+  neq: (value, arg) => String(value) !== arg,
+  is: (value, arg) => (arg === "null" ? value == null : String(value) === arg),
+  in: (value, arg) =>
+    arg
+      .replace(/^\(|\)$/g, "")
+      .split(",")
+      .includes(String(value)),
+  lt: (value, arg) => value != null && compare(value, arg) < 0,
+  lte: (value, arg) => value != null && compare(value, arg) <= 0,
+  gt: (value, arg) => value != null && compare(value, arg) > 0,
+  gte: (value, arg) => value != null && compare(value, arg) >= 0,
+  like: (value, arg) => value != null && likePattern(arg).test(String(value)),
+};
+
+/** A PostgREST like. pattern as a regex: % or * is any run, _ is one character. */
+function likePattern(arg: string): RegExp {
+  const escaped = arg.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${escaped.replace(/[%*]/g, ".*").replace(/_/g, ".")}$`);
+}
+
+/** Whether a value passes one PostgREST filter expression; an operator the fake does not model throws. */
+function matches(value: unknown, expr: string): boolean {
+  if (expr.startsWith("not.")) {
+    return !matches(value, expr.slice(4));
+  }
+  const dot = expr.indexOf(".");
+  const op = OPERATORS[expr.slice(0, dot)];
+  if (!op) {
+    throw new Error(`fake-supabase-http: unsupported filter "${expr}"`);
+  }
+  return op(value, expr.slice(dot + 1));
+}
+
+/** Orders a column value against a filter argument: as numbers when both are, else as text. */
+function compare(value: unknown, arg: string): number {
+  const x = String(value);
+  if (x !== "" && arg !== "" && !isNaN(Number(x)) && !isNaN(Number(arg))) {
+    return Number(x) - Number(arg);
+  }
+  if (x === arg) {
+    return 0;
+  }
+  return x < arg ? -1 : 1;
+}

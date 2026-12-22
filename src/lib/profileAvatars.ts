@@ -1,4 +1,18 @@
 import { supabase } from "@/integrations/supabase/client";
+import {
+  readSkinUploads,
+  type SkinUploadOwner,
+} from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
+
+export {
+  invalidateSignedProfileImageCache,
+  resetSignedProfileImageCacheForTests,
+  signProfileImage,
+  signedProfileImageQueryOptions,
+  SIGNED_PROFILE_IMAGE_STALE_MS,
+  SIGNED_PROFILE_URL_REFRESH_BUFFER_MS,
+  SIGNED_PROFILE_URL_TTL_SEC,
+} from "./profileAvatarSignedUrl";
 
 const BUCKET = "entity-attachments";
 const EXT: Record<string, string> = {
@@ -10,20 +24,12 @@ export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 export type SkinAvatarMap = Record<string, { avatarPath?: string }>;
 
-export function readSkinAvatars(metadata: unknown): SkinAvatarMap {
-  const vi = (metadata as Record<string, unknown> | null)?.visual_identity;
-  const skins = (vi as Record<string, unknown> | null | undefined)?.skins;
-  if (!skins || typeof skins !== "object") {
-    return {};
-  }
-  const out: SkinAvatarMap = {};
-  for (const [slug, v] of Object.entries(skins as Record<string, unknown>)) {
-    const p = (v as Record<string, unknown> | null)?.avatarPath;
-    if (typeof p === "string") {
-      out[slug] = { avatarPath: p };
-    }
-  }
-  return out;
+/** The uploaded skin images of one character (Carmen unless a Mini Me pack is named). */
+export function readSkinAvatars(
+  metadata: unknown,
+  owner: SkinUploadOwner = "carmen",
+): SkinAvatarMap {
+  return readSkinUploads(metadata, owner);
 }
 
 export function validateAvatarFile(file: File): string | null {
@@ -54,17 +60,4 @@ export async function uploadProfileImage(
     throw error;
   }
   return path;
-}
-
-export async function signProfileImage(
-  tenantId: string,
-  path: string | undefined | null,
-): Promise<string | undefined> {
-  if (!path || !path.startsWith(`${tenantId}/agent-avatars/`)) {
-    return undefined;
-  }
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, 3600);
-  return error ? undefined : data.signedUrl;
 }

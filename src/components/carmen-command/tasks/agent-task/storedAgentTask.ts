@@ -6,19 +6,19 @@ import {
 } from "@/lib/taskSchedulePresets";
 import { MODES, toLocalInput } from "./agentTaskFields";
 
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 
 /** What a run left in agent_tasks.result (shown as text). */
 type TaskRunResult = {
-  final_output?: unknown;
-  last_output?: unknown;
-  last_error?: unknown;
-  error?: unknown;
+  final_output?: Json;
+  last_output?: Json;
+  last_error?: Json;
+  error?: Json;
+  notify?: Json;
+  reminder_delivery?: Json;
 };
 
-export type StoredAgentTask = Omit<Tables<"agent_tasks">, "result"> & {
-  result: TaskRunResult | null;
-};
+export type StoredAgentTask = Tables<"agent_tasks">;
 
 /** Reads one stored agent task by id (RLS decides what the user sees). */
 export function useStoredAgentTask(taskId: string | null) {
@@ -34,7 +34,7 @@ export function useStoredAgentTask(taskId: string | null) {
       if (full.error) {
         throw full.error;
       }
-      return full.data as StoredAgentTask | null;
+      return full.data;
     },
   });
 }
@@ -69,4 +69,21 @@ export function taskMode(task: StoredAgentTask): string {
   return task.task_mode && MODES.some((m) => m.value === task.task_mode)
     ? task.task_mode
     : "none";
+}
+
+/** Narrow the stored JSON boundary before exposing the run fields this editor reads. */
+export function readTaskRunResult(
+  value: Json | undefined,
+): TaskRunResult | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  return {
+    final_output: value.final_output,
+    last_output: value.last_output,
+    last_error: value.last_error,
+    error: value.error,
+    notify: value.notify,
+    reminder_delivery: value.reminder_delivery,
+  };
 }

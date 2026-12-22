@@ -1,3 +1,4 @@
+import { testFacebookWebhook } from "./facebook-settings/testWebhook";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,6 @@ import {
   ListTree,
   Share2,
   Plus,
-  User as UserIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -52,12 +52,7 @@ import { ShareFacebookConnectionSection } from "@/components/forms/ShareFacebook
 import { SharedFacebookConnectionBanner } from "@/components/forms/SharedFacebookConnectionBanner";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
-
-interface FacebookPage {
-  id: string;
-  name: string;
-  access_token?: string;
-}
+import { readFacebookDisplaySettings } from "./facebook-settings/settings";
 
 export default function FacebookSettings() {
   const { tenant: currentTenant } = useCurrentTenant();
@@ -85,9 +80,9 @@ export default function FacebookSettings() {
   // Fetch ALL Lead Ads integrations visible to this user in this tenant
   // (own + permission-shared). Each user can have their own per-user FB
   // connection alongside any shared/mirror connection from the agency owner.
-  const { data: leadAdsList = [], isLoading: loadingLeadAds } =
-    useUserIntegrations(currentTenant?.id, "facebook_lead_ads");
-  const { data: capiList = [], isLoading: loadingCapi } = useUserIntegrations(
+  const leadAdsList =
+    useUserIntegrations(currentTenant?.id, "facebook_lead_ads").data ?? [];
+  const { data: capiList = [] } = useUserIntegrations(
     currentTenant?.id,
     "facebook_capi",
   );
@@ -100,20 +95,18 @@ export default function FacebookSettings() {
       }
       return;
     }
-    const stillExists = leadAdsList.some(
-      (i: any) => i.id === selectedLeadAdsId,
-    );
+    const stillExists = leadAdsList.some((i) => i.id === selectedLeadAdsId);
     if (!stillExists) {
-      const ownFirst = leadAdsList.find((i: any) => i._isOwn) || leadAdsList[0];
+      const ownFirst = leadAdsList.find((i) => i._isOwn) || leadAdsList[0];
       setSelectedLeadAdsId(ownFirst.id);
     }
   }, [leadAdsList, selectedLeadAdsId]);
 
-  const leadAdsIntegration: any =
-    leadAdsList.find((i: any) => i.id === selectedLeadAdsId) ||
+  const leadAdsIntegration =
+    leadAdsList.find((i) => i.id === selectedLeadAdsId) ||
     leadAdsList[0] ||
     null;
-  const capiIntegration: any = capiList[0] || null;
+  const capiIntegration = capiList[0] || null;
 
   // Fetch agencies for form mapping
   const { data: agencies } = useQuery({
@@ -178,7 +171,7 @@ export default function FacebookSettings() {
   // Initialize pixel ID from existing integration
   useEffect(() => {
     if (capiIntegration?.settings) {
-      const settings = capiIntegration.settings as any;
+      const settings = readFacebookDisplaySettings(capiIntegration.settings);
       setPixelId(settings.pixel_id || "");
       setTestEventCode(settings.test_event_code || "");
     }
@@ -354,28 +347,8 @@ export default function FacebookSettings() {
 
   // Test webhook mutation
   const testWebhookMutation = useMutation({
-    mutationFn: async () => {
-      const settings = leadAdsIntegration?.settings as any;
-      const pageId = settings?.page_id;
-      const formMappings = settings?.form_mappings || {};
-      const firstFormId = Object.keys(formMappings)[0];
-
-      const { data, error } = await supabase.functions.invoke(
-        "test-facebook-lead-webhook",
-        {
-          body: {
-            page_id: pageId,
-            form_id: firstFormId,
-            tenant_id: currentTenant?.id,
-          },
-        },
-      );
-
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
+    mutationFn: () =>
+      testFacebookWebhook(leadAdsIntegration?.settings, currentTenant?.id),
     onSuccess: (data) => {
       if (data?.success) {
         toast.success(`ליד טסט נוצר בהצלחה! ID: ${data.lead_id}`);
@@ -432,30 +405,24 @@ export default function FacebookSettings() {
 
   const copyWebhookUrl = (text: string) => void copyToClipboard(text);
 
-  const leadAdsSettings = leadAdsIntegration?.settings as any;
-  const pages = leadAdsSettings?.pages || [];
-  const selectedPageName = leadAdsSettings?.page_name;
+  const leadAdsSettings = readFacebookDisplaySettings(
+    leadAdsIntegration?.settings,
+  );
+  const capiSettings = readFacebookDisplaySettings(capiIntegration?.settings);
+  const pages = leadAdsSettings.pages;
+  const selectedPageName = leadAdsSettings.page_name;
 
   // Filter pages based on search query
-  const filteredPages = pages.filter((page: FacebookPage) =>
+  const filteredPages = pages.filter((page) =>
     page.name.toLowerCase().includes(pageSearchQuery.toLowerCase()),
   );
 
   // Check if this integration is shared from another
-  const isSharedConnection = !!(leadAdsIntegration as any)
-    ?.shared_from_integration_id;
+  const isSharedConnection = !!leadAdsIntegration?.shared_from_integration_id;
   const isOwnConnection = leadAdsIntegration?.is_active && !isSharedConnection;
 
-  // Check if token is valid (Facebook tokens start with "EAA" and are long)
-  const isValidFacebookToken = (token: string | null | undefined): boolean => {
-    if (!token) {
-      return false;
-    }
-    // Facebook access tokens start with "EAA" and are typically 150+ characters
-    return token.startsWith("EAA") && token.length > 100;
-  };
-
-  const hasValidToken = isValidFacebookToken(leadAdsIntegration?.api_key);
+  const hasValidToken =
+    leadAdsIntegration?.has_credential === true || isSharedConnection;
   const hasTokenButNoApiKey =
     leadAdsIntegration?.is_active && !hasValidToken && !isSharedConnection;
 
@@ -502,11 +469,11 @@ export default function FacebookSettings() {
                   <SelectValue placeholder="בחר חיבור" />
                 </SelectTrigger>
                 <SelectContent>
-                  {leadAdsList.map((i: any) => {
-                    const settings = i.settings as any;
+                  {leadAdsList.map((i) => {
+                    const settings = readFacebookDisplaySettings(i.settings);
                     const label =
-                      settings?.page_name ||
-                      settings?.fb_user_name ||
+                      settings.page_name ||
+                      settings.fb_user_name ||
                       `חיבור ${i.id.slice(0, 6)}`;
                     return (
                       <SelectItem key={i.id} value={i.id}>
@@ -525,11 +492,11 @@ export default function FacebookSettings() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    const settings = leadAdsIntegration.settings as any;
-                    setSharingIntegrationName(
-                      settings?.page_name || "Facebook",
+                    const settings = readFacebookDisplaySettings(
+                      leadAdsIntegration.settings,
                     );
-                    setSharingOwnerId(leadAdsIntegration.user_id);
+                    setSharingIntegrationName(settings.page_name || "Facebook");
+                    setSharingOwnerId(leadAdsIntegration.user_id ?? null);
                     setSharingIntegrationId(leadAdsIntegration.id);
                   }}
                 >
@@ -817,7 +784,7 @@ export default function FacebookSettings() {
 
                       <div className="flex gap-2 flex-row-reverse">
                         <Select
-                          value={selectedPage || leadAdsSettings?.page_id || ""}
+                          value={selectedPage || leadAdsSettings.page_id || ""}
                           onValueChange={setSelectedPage}
                         >
                           <SelectTrigger className="flex-1">
@@ -831,7 +798,7 @@ export default function FacebookSettings() {
                                 לא נמצאו עמודים התואמים לחיפוש
                               </div>
                             ) : (
-                              filteredPages.map((page: FacebookPage) => (
+                              filteredPages.map((page) => (
                                 <SelectItem key={page.id} value={page.id}>
                                   {page.name}
                                 </SelectItem>
@@ -990,8 +957,7 @@ export default function FacebookSettings() {
                 <IntegrationVisibilitySelector
                   integrationId={leadAdsIntegration.id}
                   integrationName={
-                    (leadAdsIntegration.settings as any)?.page_name ||
-                    "Facebook Lead Ads"
+                    leadAdsSettings.page_name || "Facebook Lead Ads"
                   }
                   ownerId={leadAdsIntegration.user_id || null}
                   tenantId={currentTenant.id}
@@ -1016,12 +982,12 @@ export default function FacebookSettings() {
             <FacebookFormMappingSection
               tenantId={currentTenant?.id || ""}
               integrationId={leadAdsIntegration?.id || null}
-              accessToken={leadAdsIntegration?.api_key || null}
+              accessToken={null}
               agencies={agencies || []}
               salesPeople={salesPeople || []}
               tags={tags || []}
               sharedFromIntegrationId={
-                (leadAdsIntegration as any)?.shared_from_integration_id
+                leadAdsIntegration?.shared_from_integration_id
               }
             />
           )}
@@ -1060,8 +1026,7 @@ export default function FacebookSettings() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center justify-between flex-row-reverse">
-                {capiIntegration?.is_active &&
-                (capiIntegration.settings as any)?.pixel_id ? (
+                {capiIntegration?.is_active && capiSettings.pixel_id ? (
                   <Badge
                     variant="default"
                     className="bg-green-500 flex items-center gap-1"
@@ -1089,11 +1054,7 @@ export default function FacebookSettings() {
                 <Label htmlFor="pixel-id">Pixel ID *</Label>
                 <Input
                   id="pixel-id"
-                  value={
-                    pixelId ||
-                    (capiIntegration?.settings as any)?.pixel_id ||
-                    ""
-                  }
+                  value={pixelId || capiSettings.pixel_id || ""}
                   onChange={(e) => setPixelId(e.target.value)}
                   placeholder="לדוגמה: 123456789012345"
                   dir="ltr"
@@ -1110,11 +1071,7 @@ export default function FacebookSettings() {
                 </Label>
                 <Input
                   id="test-event-code"
-                  value={
-                    testEventCode ||
-                    (capiIntegration?.settings as any)?.test_event_code ||
-                    ""
-                  }
+                  value={testEventCode || capiSettings.test_event_code || ""}
                   onChange={(e) => setTestEventCode(e.target.value)}
                   placeholder="לדוגמה: TEST12345"
                   dir="ltr"

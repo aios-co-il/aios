@@ -9,13 +9,13 @@ import {
 } from "./carmenPersonas";
 
 describe("mergePersonas", () => {
-  it("lists the three built-ins when the org stored nothing", () => {
+  it("lists the four built-ins when the org stored nothing", () => {
     const keys = mergePersonas([], "me").map((persona) => persona.key);
-    expect(keys).toEqual(["carmen", "minime", "aios"]);
+    expect(keys).toEqual(["carmen", "lilo", "minime", "aios"]);
   });
 
   it("applies the org's edit to a built-in and keeps its key", () => {
-    const [, minime] = mergePersonas(
+    const [, , minime] = mergePersonas(
       [
         row({
           builtin_key: "minime",
@@ -47,8 +47,8 @@ describe("mergePersonas", () => {
       ],
       "me",
     );
-    expect(personas).toHaveLength(4);
-    expect(personas[3]).toMatchObject({
+    expect(personas).toHaveLength(5);
+    expect(personas[4]).toMatchObject({
       key: "own-1",
       builtinKey: null,
       ownerUserId: "me",
@@ -58,13 +58,13 @@ describe("mergePersonas", () => {
 
   it("reads an unknown stored look as the orb", () => {
     const personas = mergePersonas([row({ id: "x", look: "hologram" })], "me");
-    expect(personas[3].look).toBe("orbs");
+    expect(personas[4].look).toBe("orbs");
   });
 });
 
 describe("mergePersonas with personal versions", () => {
   it("shows the user's own version of a built-in over the org's edit", () => {
-    const [, minime] = mergePersonas(
+    const [, , minime] = mergePersonas(
       [
         row({ id: "org", builtin_key: "minime", display_name: "של הארגון" }),
         row({
@@ -97,8 +97,8 @@ describe("mergePersonas with personal versions", () => {
       ],
       "me",
     );
-    expect(personas).toHaveLength(3);
-    expect(personas[2].displayName).toBe("AIOS");
+    expect(personas).toHaveLength(4);
+    expect(personas[3].displayName).toBe("AIOS");
   });
 });
 
@@ -107,11 +107,11 @@ describe("saveTarget", () => {
   const orgEdit = mergePersonas(
     [row({ id: "org", builtin_key: "minime" })],
     "me",
-  )[1];
+  )[2];
   const mine = mergePersonas(
     [row({ id: "mine", builtin_key: "minime", owner_user_id: "me" })],
     "me",
-  )[1];
+  )[2];
 
   it("updates the user's own row", () => {
     expect(saveTarget(mine, false, "me")).toEqual({
@@ -157,7 +157,7 @@ describe("saveTarget", () => {
         row({ id: "mine", builtin_key: "minime", owner_user_id: "me" }),
       ],
       "me",
-    )[1];
+    )[2];
     expect(saveTarget(both, true, "me")).toEqual({
       kind: "update",
       rowId: "org",
@@ -169,7 +169,7 @@ describe("saveTarget", () => {
   });
 
   it("edits a shared creation in place, never as a personal copy", () => {
-    const shared = mergePersonas([row({ id: "shared" })], "me")[3];
+    const shared = mergePersonas([row({ id: "shared" })], "me")[4];
     expect(saveTarget(shared, false, "me")).toEqual({
       kind: "update",
       rowId: "shared",
@@ -187,7 +187,7 @@ describe("saveTarget", () => {
 
 describe("canEditPersona", () => {
   it("lets a member edit built-ins and their own, and only owners the org's creations", () => {
-    const [carmen, , , shared, mine] = mergePersonas(
+    const [carmen, , , , shared, mine] = mergePersonas(
       [row({ id: "shared" }), row({ id: "own", owner_user_id: "me" })],
       "me",
     );
@@ -231,6 +231,8 @@ function row(fields: Partial<PersonaRow>): PersonaRow {
     personality: null,
     soul: null,
     writing_style: null,
+    image_path: null,
+    skin_paths: {},
     updated_by: null,
     created_at: "2026-11-12T00:00:00Z",
     updated_at: "2026-11-12T00:00:00Z",

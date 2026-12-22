@@ -42,7 +42,7 @@ export function ClientLinkedFiles({
     );
   }
 
-  const getIcon = (type: string) => {
+  function getIcon(type: string) {
     if (type === "image") {
       return <ImageIcon className="h-4 w-4 text-muted-foreground" />;
     }
@@ -50,7 +50,7 @@ export function ClientLinkedFiles({
       return <ExternalLink className="h-4 w-4 text-muted-foreground" />;
     }
     return <FileText className="h-4 w-4 text-muted-foreground" />;
-  };
+  }
 
   return (
     <div className="space-y-1.5">

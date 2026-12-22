@@ -166,26 +166,6 @@ export default function Dashboard() {
     };
   }, [tenantId, queryClient]);
 
-  const { data: agencies } = useQuery({
-    queryKey: ["agencies", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [];
-      }
-      const { data, error } = await supabase
-        .from("agencies")
-        .select("id, name")
-        .eq("tenant_id", tenantId)
-        .eq("status", "active")
-        .order("name");
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    enabled: !!tenantId,
-  });
-
   const { data: clients } = useQuery({
     queryKey: ["clients", tenantId, crossTenantAgencyIds],
     queryFn: async () => {

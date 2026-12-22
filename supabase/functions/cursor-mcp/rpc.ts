@@ -5,7 +5,8 @@ import {
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
 import { TOOLS } from "./tools/schemas.ts";
-import { resolveContext } from "./auth.ts";
+import { REPLY_ONLY_TOOLS, resolveContext } from "./auth.ts";
+import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { handleToolCall } from "./tools/handlers.ts";
 
 function rpcResult(id: unknown, result: unknown) {
@@ -41,7 +42,16 @@ export type RpcCtx = {
   tenantId: string | null;
   agentId: string | null;
   grokMode: boolean;
+  /** CURSOR_AGENT_REPLY_BEARER caller: sees and calls REPLY_ONLY_TOOLS only. */
+  replyOnly?: boolean;
 };
+
+/** The tools this caller may list and call. */
+function toolsFor(ctx: RpcCtx) {
+  return ctx.replyOnly
+    ? TOOLS.filter((t) => REPLY_ONLY_TOOLS.includes(t.name))
+    : TOOLS;
+}
 
 export async function handleRpcMessage(
   msg: McpRpcMessage,
@@ -74,11 +84,17 @@ export async function handleRpcMessage(
         return rpcResult(id, {});
       case "tools/list":
         return rpcResult(id, {
-          tools: ctx.grokMode ? compactToolsForGrok(TOOLS) : TOOLS,
+          tools: ctx.grokMode
+            ? compactToolsForGrok(toolsFor(ctx))
+            : toolsFor(ctx),
         });
       case "tools/call": {
         const name = params?.name as string;
         const args = (params?.arguments ?? {}) as Record<string, any>;
+        if (ctx.replyOnly && !REPLY_ONLY_TOOLS.includes(name)) {
+          console.warn("[cursor-mcp] reply-only bearer refused tool", name);
+          return rpcError(id, -32001, "This key may only answer a handoff");
+        }
         try {
           const callCtx =
             ctx.tenantId || ctx.agentId
@@ -86,9 +102,17 @@ export async function handleRpcMessage(
               : await resolveContext(bearer);
           const text = await handleToolCall(name, args, callCtx);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e: unknown) {
+          if (e instanceof ChannelReplyValidationError) {
+            return rpcError(id, -32000, e.message, e.httpStatus);
+          }
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [
+              {
+                type: "text",
+                text: `❌ ${String((e as Error)?.message ?? e)}`,
+              },
+            ],
             isError: true,
           });
         }

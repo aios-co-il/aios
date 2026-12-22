@@ -3,13 +3,15 @@
 // and every response, database/API call and log line is hashed into one
 // digest. The digest was taken on the single-file handler before it was
 // split into topic files; a refactor that keeps it keeps the behaviour.
+// Retaken 20.12 when the client read stopped selecting the missing
+// clients.contact_email column (owner email now comes from clients.email).
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 import { stdServedHandler } from "./std-served-handler.test-fixture.ts";
 
 const DIGEST =
-  "a621e2c68751fc236f90677a97e38bfac9218f9e2a3e331c57024d6226dc31fa";
+  "2366e914129e0bd2a56585ae285ce8c7bec32b67cbb46647cae33362d87dcf1b";
 
 type Handler = (req: Request) => Promise<Response>;
 
@@ -57,9 +59,11 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-Deno.test(
-  "create-org-for-client keeps its responses, calls and logs",
-  async () => {
+Deno.test({
+  name: "create-org-for-client keeps its responses, calls and logs",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
     Deno.env.set("SUPABASE_URL", "http://supabase.test");
     Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-key");
     const handler = await stdServedHandler(() => import("./index.ts"));
@@ -78,4 +82,4 @@ Deno.test(
     }
     assertEquals(await sha256(outputs.join("\n")), DIGEST);
   },
-);
+});

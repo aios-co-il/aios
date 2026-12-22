@@ -26,6 +26,10 @@ const SPEAK_TIMEOUT_MS = 30_000;
 export type Speaker = (
   text: string,
   signal: AbortSignal,
+  /** The route's voice id (carmen_project_routes.voice); null speaks the default. */
+  voice?: string | null,
+  /** The answer's org, whose pronunciations the spoken text uses. */
+  tenantId?: string,
 ) => Promise<Uint8Array | null>;
 
 /**
@@ -34,7 +38,12 @@ export type Speaker = (
  */
 export async function withSpokenAnswer(
   files: Array<ReplyFile>,
-  wanted: { voice: boolean; content: string; tenantId: string },
+  wanted: {
+    voice: boolean;
+    content: string;
+    tenantId: string;
+    speechVoice?: string | null;
+  },
   speak: Speaker | undefined,
   store: ProjectFileStore,
   logger: Pick<Console, "error">,
@@ -53,7 +62,8 @@ export async function withSpokenAnswer(
   try {
     const text = spokenText(wanted.content);
     const bytes = await withinDeadline(
-      (signal) => speak(text, signal),
+      (signal) =>
+        speak(text, signal, wanted.speechVoice ?? null, wanted.tenantId),
       timeoutMs,
     );
     if (!bytes) {

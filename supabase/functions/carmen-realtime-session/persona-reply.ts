@@ -12,7 +12,7 @@ import { resolveTenantId } from "./agent-profile.ts";
  * app chat answer with, so clients do not re-implement it.
  */
 export type EffectivePersonaReply = {
-  /** A built-in key ("carmen" | "minime" | "aios"), a `carmen_personas` id, or null for Carmen herself. */
+  /** A built-in key ("carmen" | "lilo" | "minime" | "aios"), a `carmen_personas` id, or null for Carmen herself. */
   key: string | null;
   /** The character's name, else the organization's name for Carmen (`orgAssistantName`). */
   display_name: string;

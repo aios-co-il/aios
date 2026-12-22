@@ -11,13 +11,14 @@ beforeEach(() => {
   mocks.rpc.mockReset();
 });
 
-const save = () =>
-  saveVideoStoryboard({
+function save() {
+  return saveVideoStoryboard({
     tenantId: "t-1",
     itemId: "p-1",
     frames: [],
     persistedStills: new Map(),
   });
+}
 
 test("a storyboard save refused while the film is produced says so", async () => {
   // save_video_storyboard's lock (20261026103258): object_in_use while the film is produced.

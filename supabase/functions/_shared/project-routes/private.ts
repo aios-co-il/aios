@@ -5,16 +5,18 @@
  * back to the same chat, and so does a reply that quotes a project's answer. The chat's next
  * messages follow the project until they name Carmen or 30 quiet minutes pass (focus.ts). A
  * listed phone's message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). Any other
- * message goes on to Claude Direct's words, then to Carmen.
+ * message goes on to the org's own Claude (claude-byo), Claude Direct's words, then Carmen.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
+import { routeOrgClaudeOrDirect } from "../claude-byo/whatsapp-route.ts";
 import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
+import { grokTakesOver } from "./grok-fallback.ts";
+import { engineCommand, sendToEngine } from "./engine.ts";
 import { chatTarget } from "./focus.ts";
 import { whatsAppChatKey } from "./focus-store.ts";
 import { isVoiceNoteText } from "./match.ts";
 import { phoneListed } from "./phones.ts";
-import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
+import { routesListing } from "./route.ts";
 import {
   handOffEmoji,
   type InboundMessage,
@@ -25,6 +27,8 @@ import {
 import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
+import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
+import { isVoiceTranscriptionFailure } from "../wa-voice-resolve.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -58,10 +62,13 @@ export async function routePrivateMessage(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   try {
+    if (await shouldSkipPrivateSelfEcho(sb, message)) {
+      return { handled: true, provider: "self_echo", ack: "" };
+    }
     const project = await routePrivateToProject(sb, message);
     const routed = project.handled
       ? project
-      : await routeWhatsAppDirect(message);
+      : await routeOrgClaudeOrDirect(sb, message);
     if (routed.handled && !project.handled) {
       await settleReaction(message.inbound, REACTION.done);
     }
@@ -98,26 +105,12 @@ export async function routePrivateToProject(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
-  if (message.outgoing && !toItself) {
+  // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
+  const failedVoice = isVoiceTranscriptionFailure(message.messageText);
+  if ((message.outgoing && !toItself) || failedVoice) {
     return { handled: false };
   }
-  const { data, error } = await sb
-    .from("carmen_project_routes")
-    .select(PROJECT_ROUTE_COLUMNS)
-    .eq("tenant_id", message.tenantId)
-    .eq("active", true)
-    // The meeting-summary route (aios#1769) never takes chat.
-    .eq("purpose", "chat")
-    .order("created_at");
-  if (error) {
-    console.error(
-      `[project-routes] private route lookup failed: ${error.message}`,
-    );
-    return { handled: false };
-  }
-  const routes = (data ?? []).filter((route) =>
-    phoneListed(message.senderPhone, route.allowed_phones),
-  );
+  const routes = await routesListing(sb, message.tenantId, message.senderPhone);
   if (routes.length === 0) {
     return { handled: false };
   }
@@ -125,6 +118,10 @@ export async function routePrivateToProject(
   const inbound = message.outgoing ? null : (message.inbound ?? null);
   if (inbound) {
     markSeen(inbound);
+  }
+  const command = await engineCommand(sb, message, routes, inbound);
+  if (command) {
+    return command;
   }
   const trigger = await chatTarget(sb, {
     tenantId: message.tenantId,
@@ -137,6 +134,10 @@ export async function routePrivateToProject(
   });
   if (!trigger) {
     return { handled: false };
+  }
+  const engine = await sendToEngine(sb, message, trigger, inbound);
+  if (engine) {
+    return engine;
   }
   const outcome = await handOffOutcome(sb, {
     route: trigger.route,
@@ -161,6 +162,16 @@ export async function routePrivateToProject(
   });
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };
+  }
+  const grok = await grokTakesOver(
+    { ...message, hasPicture: Boolean(message.picture) },
+    trigger.route,
+    trigger.content,
+    outcome,
+  );
+  if (grok) {
+    await settleReaction(inbound, REACTION.done);
+    return { handled: true, provider: "grok", ack: grok };
   }
   const reacted = await settleReaction(inbound, handOffEmoji(outcome.status));
   // ✅ on the message says it all; a failure is always told in words too.

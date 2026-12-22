@@ -14,6 +14,8 @@ import { launchCodexViaOpenAiApi } from "../codex-api.ts";
 import { sendEnv } from "../brain-env.ts";
 import { clip, MAX_TEXT } from "./clip.ts";
 import { fireCloudAgent } from "./cloud-fire.ts";
+import { grokSharedMemoryContext } from "./grok-memory.ts";
+import type { GrokWebhookDestination } from "../whatsapp-direct-types.ts";
 
 export async function launchCloudDirect(
   ctx: SendContext,
@@ -25,6 +27,7 @@ export async function launchCloudDirect(
     callbackIntent?: "default" | "meeting_summary";
     allowCreate?: boolean;
     autoCreatePR?: boolean;
+    grokDestination?: GrokWebhookDestination | null;
   },
 ): Promise<SendResult> {
   if (
@@ -37,9 +40,13 @@ export async function launchCloudDirect(
 
   // Each brain's keys come from one source: own, shared, or project (home).
   const env = await sendEnv(ctx);
-  const grokWebhookUrl = env.GROK_BOT_WEBHOOK_URL ?? "";
-  const grokWebhookKey = env.GROK_BOT_WEBHOOK_KEY ?? "";
-  const grokWebhook = grokUsesExistingWebhook(grokWebhookUrl, grokWebhookKey);
+  const customGrok = options?.grokDestination ?? null;
+  const grokWebhookUrl = customGrok?.url ?? env.GROK_BOT_WEBHOOK_URL ?? "";
+  const grokWebhookKey =
+    customGrok?.auth.secret ?? env.GROK_BOT_WEBHOOK_KEY ?? "";
+  const grokWebhookAuth = customGrok?.auth ?? null;
+  const grokWebhook =
+    grokUsesExistingWebhook(grokWebhookUrl, grokWebhookKey) || !!customGrok;
   const apiKey = cursorApiKey(env);
   if (!apiKey && !(provider === "grok" && grokWebhook)) {
     throw new Error(`${provider} is not configured (set CURSOR_API_KEY).`);
@@ -72,6 +79,10 @@ export async function launchCloudDirect(
     readOnly: !!parliament,
     callbackIntent: options?.callbackIntent,
   });
+  const grokMemory =
+    provider === "grok"
+      ? await grokSharedMemoryContext(sb, ctx.tenantId, ctx.userId)
+      : "";
   const prompt =
     clip(
       extraPrompt ||
@@ -81,8 +92,10 @@ export async function launchCloudDirect(
           history: ctx.history,
           attachments: ctx.attachments,
         }),
-      MAX_TEXT - callback.length,
-    ) + callback;
+      MAX_TEXT - callback.length - grokMemory.length,
+    ) +
+    grokMemory +
+    callback;
 
   const fired = await fireCloudAgent({
     ctx,
@@ -91,7 +104,12 @@ export async function launchCloudDirect(
     sb,
     apiKey,
     externalSessionId: session.external_session_id,
-    grok: { webhook: grokWebhook, url: grokWebhookUrl, key: grokWebhookKey },
+    grok: {
+      webhook: grokWebhook,
+      url: grokWebhookUrl,
+      key: grokWebhookKey,
+      auth: grokWebhookAuth,
+    },
     options,
   });
 

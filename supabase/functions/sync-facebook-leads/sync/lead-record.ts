@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { TablesInsert } from "../../_shared/database.types.ts";
+import { fetchFirstActiveLeadStageKey } from "../../_shared/lead-pipeline-stage.ts";
 import {
   applyFieldMappings,
   type FieldMappings,
@@ -44,16 +46,30 @@ function leadNotes(
 }
 
 /** The lead row for a pulled lead, with the form's field mappings and contact fallbacks applied. */
-export function leadRecordOf(input: {
-  tenantId: string;
-  formId: string;
-  leadgenId: string;
-  createdTime: string;
-  fieldData: Record<string, string>;
-  formMapping: FormMapping;
-  contact: LeadContact & { fieldMappings: FieldMappings };
-}): LeadRecord {
+export async function leadRecordOf(
+  supabase: SupabaseClient,
+  input: {
+    tenantId: string;
+    formId: string;
+    leadgenId: string;
+    createdTime: string;
+    fieldData: Record<string, string>;
+    formMapping: FormMapping;
+    contact: LeadContact & { fieldMappings: FieldMappings };
+  },
+): Promise<LeadRecord> {
   const { fieldData, formMapping, contact } = input;
+  const initialStage = await fetchFirstActiveLeadStageKey(
+    supabase,
+    input.tenantId,
+  );
+  if (!initialStage.ok) {
+    throw new Error(
+      initialStage.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured for tenant",
+    );
+  }
   const salesPersonIds = salesPersonIdsOf(formMapping);
   const leadRecord: LeadRecord = {
     company_name:
@@ -62,7 +78,7 @@ export function leadRecordOf(input: {
       fieldData.first_name ||
       "Facebook Lead",
     source: "paid_ads",
-    status: "new",
+    status: initialStage.stageKey,
     tenant_id: input.tenantId,
     agency_id: formMapping.agency_id || null,
     // The first sales person stays on the lead for backwards compatibility.

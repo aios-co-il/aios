@@ -11,17 +11,31 @@ creates a real Cloud Agent via
 
 ## Tools
 
-| Tool                        | What it does                                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `get_cursor_direct_session` | Read-only: return the fixed Cursor Direct bc-… id (from `CURSOR_DIRECT_AGENT_ID` / DB). No new agent. |
-| `reply_to_cursor_session`   | Post into the fixed or explicit live Cursor chat. No new Background Agent. `session_id` optional.     |
-| `list_cursor_task_sessions` | Read-only: active/recent bc-… sessions mapped to tasks                                                |
-| `get_cursor_task_session`   | Read-only: lookup session for a `public.tasks` id                                                     |
-| `request_dev_task`          | Code/feature/bugfix. Opens a named agent (`AIOS · <title>`) and tracks bc-…                           |
-| `ask_cursor`                | Research/planning (tracked when a new bc-… is created). Not for connection tests.                     |
+| Tool                        | What it does                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `get_cursor_direct_session` | Read-only: return the fixed Cursor Direct bc-… id (from `CURSOR_DIRECT_AGENT_ID` / DB). No new agent.       |
+| `reply_to_cursor_session`   | Post into the fixed or explicit live Cursor chat. No new Background Agent. `session_id` optional.           |
+| `list_cursor_task_sessions` | Read-only: active/recent bc-… sessions mapped to tasks                                                      |
+| `get_cursor_task_session`   | Read-only: lookup session for a `public.tasks` id                                                           |
+| `request_dev_task`          | Code/feature/bugfix. Opens a named agent (`AIOS · <title>`) and tracks bc-…                                 |
+| `ask_cursor`                | Research/planning (tracked when a new bc-… is created). Not for connection tests.                           |
+| `reply_to_claude_thread`    | Deliver one prefixed, idempotent answer into the Claude project `reply_session` for a `cursor_handoffs` id. |
 
 Both are **asynchronous**: the call returns `https://cursor.com/agents/<bcId>`
 immediately.
+
+### Cursor agents answering a hand-off
+
+Cloud Agents reach this server through the `AIOS-Reply` entry in the repo
+`.mcp.json`, with `Authorization: Bearer ${CURSOR_AGENT_REPLY_BEARER}` (a Cursor
+Cloud Environment secret, equal to the Supabase secret of the same name). That
+key lists and calls `reply_to_claude_thread` only; every other tool is refused.
+Its tenant is `CURSOR_DEFAULT_TENANT_ID`, and the answer reaches a hand-off of
+that tenant only.
+A hand-off of any other tenant is refused, so agents of other tenants cannot
+answer through this key. Every agent that runs code in the Cursor environment can
+read the key: rotate it (new random value in both places) whenever an agent run
+looks wrong or a Cursor environment member leaves.
 
 ### Sticky agent (conversation memory)
 
@@ -49,17 +63,18 @@ Optional secrets: `CURSOR_STICKY_AGENT_ID` (force a specific `bc-…`),
 
 ### 2. Supabase secrets (project `zvoijyneresvkadpprel`)
 
-| Secret                     | Required         | Value                                                                                                                              |
-| -------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `CURSOR_API_KEY`           | ✅               | Cursor API key                                                                                                                     |
-| `CURSOR_MCP_BEARER`        | ✅               | Carmen only — Agent Editor → MCP Connections → Cursor                                                                              |
-| `GROK_CURSOR_MCP_BEARER`   | ✅ (Grok direct) | Grok Bot → Cursor direct channel only — **separate from Carmen**                                                                   |
-| `CURSOR_CLOUD_ENV_NAME`    | recommended      | named cloud environment (same VM setup as David)                                                                                   |
-| `CURSOR_STARTING_REF`      | optional         | default `develop`; ignored by Cursor when `CURSOR_CLOUD_ENV_NAME` is set (set the environment base branch in the Cursor dashboard) |
-| `CURSOR_DIRECT_AGENT_ID`   | recommended      | Fixed Cursor Direct chat bc-… (connection tests / Carmen Direct replies)                                                           |
-| `CURSOR_MODEL_ID`          | optional         | default `composer-2.5` (fast). Set explicitly to override; omitting used to fall back to account default (often Grok).             |
-| `CURSOR_AUTO_CREATE_PR`    | optional         | default `true`                                                                                                                     |
-| `CURSOR_DEFAULT_TENANT_ID` | optional         | fallback tenant for teach-back skins                                                                                               |
+| Secret                      | Required         | Value                                                                                                                              |
+| --------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `CURSOR_API_KEY`            | ✅               | Cursor API key                                                                                                                     |
+| `CURSOR_MCP_BEARER`         | ✅               | Carmen only — Agent Editor → MCP Connections → Cursor                                                                              |
+| `GROK_CURSOR_MCP_BEARER`    | ✅ (Grok direct) | Grok Bot → Cursor direct channel only — **separate from Carmen**                                                                   |
+| `CURSOR_CLOUD_ENV_NAME`     | recommended      | named cloud environment (same VM setup as David)                                                                                   |
+| `CURSOR_STARTING_REF`       | optional         | default `develop`; ignored by Cursor when `CURSOR_CLOUD_ENV_NAME` is set (set the environment base branch in the Cursor dashboard) |
+| `CURSOR_DIRECT_AGENT_ID`    | recommended      | Fixed Cursor Direct chat bc-… (connection tests / Carmen Direct replies)                                                           |
+| `CURSOR_MODEL_ID`           | optional         | default `composer-2.5` (fast). Set explicitly to override; omitting used to fall back to account default (often Grok).             |
+| `CURSOR_AUTO_CREATE_PR`     | optional         | default `true`                                                                                                                     |
+| `CURSOR_DEFAULT_TENANT_ID`  | optional         | fallback tenant for teach-back skins                                                                                               |
+| `CURSOR_AGENT_REPLY_BEARER` | for hand-offs    | key Cursor Cloud Agents use for `reply_to_claude_thread` only (also a Cursor Cloud Environment secret)                             |
 
 ```bash
 supabase secrets set \

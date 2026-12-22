@@ -7,12 +7,14 @@ import type { Plugin } from "vite";
 import { describe, expect, it } from "vitest";
 import { MINI_ME_GENDERS } from "../supabase/functions/_shared/carmen/minime-gender.ts";
 import {
+  LILO_MEETING_BOT_TILE,
   MEETING_BOT_PICTURE_SIZE,
   meetingBotPicturePath,
 } from "../supabase/functions/_shared/meeting-bot/bot-picture.ts";
 import { RECALL_JPEG_B64_MAX_LENGTH } from "../supabase/functions/_shared/recall.ts";
 import viteConfig from "../vite.config.ts";
 import {
+  liloMeetingBotRenderFile,
   meetingBotPicture,
   meetingBotRenderFile,
   renderMeetingBotPicture,
@@ -114,11 +116,15 @@ describe("meetingBotPicture", () => {
     }
   });
 
-  it("derives a picture Recall accepts from each render", async () => {
-    for (const gender of MINI_ME_GENDERS) {
-      const picture = await renderMeetingBotPicture(
+  it("derives a picture Recall accepts from each render and לילו's", async () => {
+    const renders = [
+      ...MINI_ME_GENDERS.map((gender) =>
         meetingBotRenderFile(process.cwd(), gender),
-      );
+      ),
+      liloMeetingBotRenderFile(process.cwd()),
+    ];
+    for (const renderFile of renders) {
+      const picture = await renderMeetingBotPicture(renderFile);
       const { format, width, height } = await sharp(picture).metadata();
 
       expect({ format, width, height }).toEqual({
@@ -131,12 +137,13 @@ describe("meetingBotPicture", () => {
     }
   });
 
-  it("serves each set's picture at the address the edge function reads", async () => {
+  it("serves each set's picture and לילו's at the address the edge function reads", async () => {
     const emitted = await emittedPictures();
 
-    expect(emitted.map((asset) => `/${asset.fileName}`)).toEqual(
-      MINI_ME_GENDERS.map(meetingBotPicturePath),
-    );
+    expect(emitted.map((asset) => `/${asset.fileName}`)).toEqual([
+      ...MINI_ME_GENDERS.map(meetingBotPicturePath),
+      meetingBotPicturePath(LILO_MEETING_BOT_TILE),
+    ]);
     expect(emitted.every((asset) => asset.source.length > 0)).toBe(true);
   });
 

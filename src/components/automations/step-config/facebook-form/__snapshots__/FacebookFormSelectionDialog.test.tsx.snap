@@ -3,7 +3,7 @@
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 0, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "close",
@@ -15,7 +15,7 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 0, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "close",
@@ -27,7 +27,7 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 0, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "close",
@@ -39,7 +39,7 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 0, pages 3, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "close",
@@ -51,8 +51,8 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 1, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
   ],
   "events": [
     "close",
@@ -64,9 +64,9 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 1, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","access_token":"tok-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-3","pageName":"חנות","formId":"f-2","formName":"Promo","formFields":[]}",
@@ -79,9 +79,9 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 1, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","access_token":"tok-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-3","pageName":"חנות","formId":"f-1","formName":"טופס הרשמה","formFields":[{"key":"city","label":"עיר"}]}",
@@ -94,8 +94,8 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 1, pages 3, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
   ],
   "events": [
     "close",
@@ -107,7 +107,8 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 2, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
   ],
   "events": [
     "close",
@@ -119,31 +120,38 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 2, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-2","page_access_token":null}}",
   ],
   "events": [
+    "save {"integrationId":"fb-2","pageId":"p-3","pageName":"חנות","formId":"f-2","formName":"Promo","formFields":[]}",
     "close",
   ],
-  "hash": "2b96476c02d2f666209aedceab3a7b9183c79568563a5ea073d51a10aa1d8552",
+  "hash": "0bb08c6282e64223a380932205935c5b4227925e42a7c00cd0c2c1c75a5a27ba",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 2, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-2","page_access_token":null}}",
   ],
   "events": [
+    "save {"integrationId":"fb-2","pageId":"p-3","pageName":"חנות","formId":"f-1","formName":"טופס הרשמה","formFields":[{"key":"city","label":"עיר"}]}",
     "close",
   ],
-  "hash": "2b96476c02d2f666209aedceab3a7b9183c79568563a5ea073d51a10aa1d8552",
+  "hash": "8d20d091275283f9d05e6394d3d0867a9aa4f24fa77e81a4fe383caed9e54224",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, integrations 2, pages 3, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
   ],
   "events": [
     "close",
@@ -155,7 +163,9 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 0, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 0, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-2","pageName":"p-2","formId":"f-1","formName":"f-1","formFields":[]}",
@@ -168,33 +178,41 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 0, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
-    "save {"integrationId":"fb-1","pageId":"p-2","pageName":"p-2","formId":"f-1","formName":"f-1","formFields":[]}",
     "close",
   ],
-  "hash": "7957a74aaaabecfd3f645c6e1fbea8302baf6c3d9cde4a6837e22472d542a6ff",
+  "hash": "48f346d392f3a1e551b66ffae71614af9743ae56f31b98a65ab81e92b69c8e7a",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 0, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
-    "save {"integrationId":"fb-1","pageId":"p-2","pageName":"p-2","formId":"f-1","formName":"f-1","formFields":[]}",
     "close",
   ],
-  "hash": "7957a74aaaabecfd3f645c6e1fbea8302baf6c3d9cde4a6837e22472d542a6ff",
+  "hash": "063706a8d5f334d4ecc1d84a9f822eec5ad10e5ff8ec88ee43aed77f294a9729",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 0, pages 3, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-2","pageName":"p-2","formId":"f-1","formName":"f-1","formFields":[]}",
@@ -207,9 +225,9 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 1, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-2","pageName":"p-2","formId":"f-1","formName":"f-1","formFields":[]}",
@@ -222,11 +240,11 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 1, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":"pt-2"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-3","pageName":"חנות","formId":"f-2","formName":"Promo","formFields":[]}",
@@ -239,11 +257,11 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 1, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":"pt-2"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-3","pageName":"חנות","formId":"f-1","formName":"טופס הרשמה","formFields":[{"key":"city","label":"עיר"}]}",
@@ -256,9 +274,9 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 1, pages 3, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-2","pageName":"p-2","formId":"f-1","formName":"f-1","formFields":[]}",
@@ -271,9 +289,10 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 2, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
   ],
   "events": [
     "close",
@@ -285,39 +304,46 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 2, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-2","page_access_token":null}}",
   ],
   "events": [
+    "save {"integrationId":"fb-2","pageId":"p-3","pageName":"חנות","formId":"f-2","formName":"Promo","formFields":[]}",
     "close",
   ],
-  "hash": "054e5b0514cbfcf44c84e4b893067de9bd4f4cf5b66f05a0f7402a97791208de",
+  "hash": "a719082eb89bfa41788a730a3e0f0595bcf59403042cecaf3a5fe5bd643f3bcd",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 2, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":"pt-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-2","page_access_token":null}}",
   ],
   "events": [
+    "save {"integrationId":"fb-2","pageId":"p-3","pageName":"חנות","formId":"f-1","formName":"טופס הרשמה","formFields":[{"key":"city","label":"עיר"}]}",
     "close",
   ],
-  "hash": "7c823ea630e3ef84d69fab1edfe462e631fa5dbf4ce51f4d0809405a191b32c0",
+  "hash": "741e0798b69e8c5ad76e9d8f5f9ed9c7f780df5da732f1f61e054f7e2a793086",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, integrations 2, pages 3, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-2","integration_id":"fb-1","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
   ],
   "events": [
     "close",
@@ -329,7 +355,9 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 1, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 0, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
   ],
   "events": [
     "close",
@@ -341,24 +369,30 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 0, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"gone","page_access_token":null}}",
   ],
   "events": [
     "close",
   ],
-  "hash": "435f53804a655610c952454b0631f87201d305b9bf2c0f9e446ac29fb0a9e78e",
+  "hash": "e44113314569e706003ff1f2836a54c4f6ae14dccac8e7d1584d91b62f67926f",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 0, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"gone","page_access_token":null}}",
   ],
   "events": [
     "close",
   ],
-  "hash": "435f53804a655610c952454b0631f87201d305b9bf2c0f9e446ac29fb0a9e78e",
+  "hash": "d70885c39c6ba92407f5fa6922c2253105d14b6fcad80617013ef5fee1c61d70",
 }
 `;
 
@@ -375,8 +409,10 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 1, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
   ],
   "events": [
     "close",
@@ -388,30 +424,34 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 1, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-3","pageName":"חנות","formId":"f-2","formName":"Promo","formFields":[]}",
     "close",
   ],
-  "hash": "802851d453b85db1dd9807694af86fc237bc23e2d4bfee44aa37d0390f9597a5",
+  "hash": "197def7c7c7843d18f8165c2f3eda4025dd52f5e1249875e01a29330bd7d38a4",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 1, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","access_token":"tok-1"}}",
-    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","access_token":"tok-1","page_access_token":null}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-1"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-1","page_access_token":null}}",
   ],
   "events": [
     "save {"integrationId":"fb-1","pageId":"p-3","pageName":"חנות","formId":"f-1","formName":"טופס הרשמה","formFields":[{"key":"city","label":"עיר"}]}",
     "close",
   ],
-  "hash": "785eec3dddd183c95ff0023cc578c8641f07f01458f4d483be1d40d72ca3e48c",
+  "hash": "d1129954de526e17f36190b6194ec73d1b7a9ceb5593a229ecfef367ecd993aa",
 }
 `;
 
@@ -428,7 +468,10 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 2, pages 0, forms 0 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
   ],
   "events": [
     "close",
@@ -440,24 +483,34 @@ exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, in
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 2, pages 1, forms 2 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-2","page_access_token":null}}",
   ],
   "events": [
+    "save {"integrationId":"fb-2","pageId":"p-3","pageName":"חנות","formId":"f-2","formName":"Promo","formFields":[]}",
     "close",
   ],
-  "hash": "7f99ff490bac3d95cd0bf8e3854c658123b767f616e847e9e21dccfc943835b4",
+  "hash": "50d5b90b16f144fe8e43813b41cefc088918ea1a7e5f9a938570065bcfd0ba8d",
 }
 `;
 
 exports[`FacebookFormSelectionDialog (moved from StepConfigPanel) > config 2, integrations 2, pages 2, forms 1 1`] = `
 {
   "calls": [
-    "tenant_integrations select(["id, integration_type, settings, api_key, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"gone"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-9","integration_id":"gone","page_access_token":null}}",
+    "tenant_integrations select(["id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","facebook_lead_ads"]).eq(["is_active",true])",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","integration_id":"fb-2"}}",
+    "invoke get-facebook-forms {"body":{"tenant_id":"tenant-1","page_id":"p-3","integration_id":"fb-2","page_access_token":null}}",
   ],
   "events": [
+    "save {"integrationId":"fb-2","pageId":"p-3","pageName":"חנות","formId":"f-1","formName":"טופס הרשמה","formFields":[{"key":"city","label":"עיר"}]}",
     "close",
   ],
-  "hash": "7f99ff490bac3d95cd0bf8e3854c658123b767f616e847e9e21dccfc943835b4",
+  "hash": "12f2209499d630375ad3681a4f4d9ae37591d4b09e144183f7e7b9b3c8b08394",
 }
 `;
 

@@ -1,84 +1,18 @@
+import {
+  buildDefaultStages,
+  type MarketingTrack,
+} from "./ensure-pipeline/defaultStages";
+export type { MarketingTrack } from "./ensure-pipeline/defaultStages";
+import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 
-export type MarketingTrack = "campaigns" | "seo_geo" | "social_organic";
+import { isApprovalMode } from "@/types/marketingPipeline";
 
 export const TRACK_LABELS: Record<MarketingTrack, string> = {
   campaigns: "קמפיינים",
   seo_geo: "SEO / GEO",
   social_organic: "סושיאל אורגני",
 };
-
-interface DefaultStage {
-  stage_type:
-    | "strategy"
-    | "copy"
-    | "creative"
-    | "target_paid"
-    | "target_seo"
-    | "target_organic"
-    | "measurement";
-  name: string;
-  position_x: number;
-  position_y: number;
-  sort_order: number;
-}
-
-function buildDefaultStages(track: MarketingTrack): Array<DefaultStage> {
-  const targetByTrack: Record<MarketingTrack, DefaultStage> = {
-    campaigns: {
-      stage_type: "target_paid",
-      name: "קמפיין ממומן",
-      position_x: 280,
-      position_y: 200,
-      sort_order: 3,
-    },
-    seo_geo: {
-      stage_type: "target_seo",
-      name: "SEO / GEO",
-      position_x: 280,
-      position_y: 200,
-      sort_order: 3,
-    },
-    social_organic: {
-      stage_type: "target_organic",
-      name: "סושיאל אורגני",
-      position_x: 280,
-      position_y: 200,
-      sort_order: 3,
-    },
-  };
-  return [
-    {
-      stage_type: "strategy",
-      name: "בריף",
-      position_x: 1120,
-      position_y: 200,
-      sort_order: 0,
-    },
-    {
-      stage_type: "copy",
-      name: "כתיבת תוכן",
-      position_x: 840,
-      position_y: 200,
-      sort_order: 1,
-    },
-    {
-      stage_type: "creative",
-      name: "קריאייטיב",
-      position_x: 560,
-      position_y: 200,
-      sort_order: 2,
-    },
-    targetByTrack[track],
-    {
-      stage_type: "measurement",
-      name: "מדידה",
-      position_x: 0,
-      position_y: 200,
-      sort_order: 4,
-    },
-  ];
-}
 
 /**
  * A client's pipeline of one track. A client can have duplicates, so this takes the oldest one,
@@ -126,8 +60,8 @@ export async function ensurePipelineForClient({
         .eq("tenant_id", tenantId)
         .eq("track", track);
 
-      const tplByStageType: Record<string, any> = {};
-      (templates ?? []).forEach((t: any) => {
+      const tplByStageType: Record<string, StageTemplate> = {};
+      (templates ?? []).forEach((t) => {
         tplByStageType[t.stage_type] = t;
       });
 
@@ -140,7 +74,9 @@ export async function ensurePipelineForClient({
             ...s,
             name: tpl?.name ?? s.name,
             agent_id: tpl?.default_agent_id ?? null,
-            approval_mode: tpl?.default_approval_mode ?? "manual",
+            approval_mode: isApprovalMode(tpl?.default_approval_mode)
+              ? tpl.default_approval_mode
+              : "manual",
             configuration: {
               instructions: tpl?.default_instructions ?? "",
               tools: tpl?.default_tools ?? [],
@@ -177,8 +113,8 @@ export async function ensurePipelineForClient({
     .eq("tenant_id", tenantId)
     .eq("track", track);
 
-  const tplByStageType: Record<string, any> = {};
-  (templates ?? []).forEach((t: any) => {
+  const tplByStageType: Record<string, StageTemplate> = {};
+  (templates ?? []).forEach((t) => {
     tplByStageType[t.stage_type] = t;
   });
 
@@ -191,7 +127,9 @@ export async function ensurePipelineForClient({
         ...s,
         name: tpl?.name ?? s.name,
         agent_id: tpl?.default_agent_id ?? null,
-        approval_mode: tpl?.default_approval_mode ?? "manual",
+        approval_mode: isApprovalMode(tpl?.default_approval_mode)
+          ? tpl.default_approval_mode
+          : "manual",
         configuration: {
           instructions: tpl?.default_instructions ?? "",
           tools: tpl?.default_tools ?? [],
@@ -203,3 +141,5 @@ export async function ensurePipelineForClient({
 
   return created;
 }
+
+export type StageTemplate = Tables<"marketing_stage_templates">;

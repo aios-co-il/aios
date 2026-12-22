@@ -32,9 +32,19 @@ vi.mock("@/hooks/use-toast", async () => {
     }),
   };
 });
-vi.mock("@/hooks/useCarmenIdentity", async () => {
+vi.mock("@/components/carmen-profile/CarmenPortrait", () => ({
+  CarmenPortrait: () => null,
+}));
+vi.mock("@/hooks/useMeetingBotIdentity", async () => {
   const w = await import("./join-meeting-bot/joinWorld.test-fixture");
-  return { useCarmenIdentity: () => ({ name: w.world.assistantName }) };
+  return {
+    useMeetingBotIdentity: () => ({
+      assistantName: w.world.assistantName,
+      botName: `${w.world.assistantName} · מתמלל ומסכם`,
+      portrait: "/brand/carmen/carmen-character-hq.webp",
+      portraitCustom: false,
+    }),
+  };
 });
 vi.mock("@/components/ui/select", async () => {
   const s = await import("./join-meeting-bot/joinStubs.test-fixture");
@@ -60,7 +70,7 @@ vi.mock("@/components/ui/dialog", async () => {
 const RUNS = Number(process.env.JOIN_RUNS ?? 600);
 const STEPS = 18;
 const DIGEST =
-  "4de6911f5e16fddc16672573d01e9145ac1250df724f9f8884be35e3104ec41d";
+  "f8ca60a8d71ef15c659bbff91802fb1eeda6993a82ae3d87d3ec4e7381e872a8";
 
 type R = () => number;
 type Props = ReturnType<typeof seededProps>;

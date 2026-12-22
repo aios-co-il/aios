@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -40,11 +39,8 @@ import SummarizeRecordingDialog from "@/components/SummarizeRecordingDialog";
 import { SummaryViewerDialog } from "@/components/recordings/SummaryViewerDialog";
 import { TranscriptViewerDialog } from "@/components/recordings/TranscriptViewerDialog";
 import { ShareSummaryDialog } from "@/components/recordings/ShareSummaryDialog";
-import {
-  RecordingCard,
-  type FeedRecording,
-  type FolderOption,
-} from "@/components/recordings/RecordingCard";
+// prettier-ignore
+import { RecordingCard, RecordingPlaybackDeepLinkPlayer, type FeedRecording, type FolderOption } from "@/components/recordings/RecordingCard";
 import { JoinMeetingBotDialog } from "@/components/recordings/JoinMeetingBotDialog";
 import { ClientSelector } from "@/components/marketing/ClientSelector";
 import { useAssignableClients } from "@/hooks/useAssignableClients";
@@ -55,7 +51,7 @@ import { fetchRecordingsFeed } from "@/lib/recordingsFeedQuery";
 import { fetchRecordingFolders } from "@/lib/recordingsFeed";
 import { recordingsPollInterval } from "@/lib/recordingsPollInterval";
 import { MANUAL_RECORDING_TOPIC } from "../../supabase/functions/_shared/manual-recording-topic.ts";
-import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
+import { useMeetingBotIdentity } from "@/hooks/useMeetingBotIdentity";
 
 type SidebarSelection =
   | { kind: "all" }
@@ -65,7 +61,7 @@ type SidebarSelection =
 
 export default function Recordings() {
   const { currentTenantId } = useTenant();
-  const { name: assistantName } = useCarmenIdentity();
+  const { assistantName } = useMeetingBotIdentity();
   const { agencies: accessibleAgencies } = useAgency();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -90,7 +86,6 @@ export default function Recordings() {
     null,
   );
   const [shareRec, setShareRec] = useState<FeedRecording | null>(null);
-
   const [newFolderName, setNewFolderName] = useState("");
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
@@ -540,7 +535,6 @@ export default function Recordings() {
 
   const groupIds = (rec: FeedRecording) =>
     (rec._group || [rec]).map((r) => r.id);
-
   const campaignerNamesFor = (rec: FeedRecording) =>
     (rec.campaigner_ids || [])
       .map(
@@ -548,8 +542,7 @@ export default function Recordings() {
       )
       .filter(Boolean) as Array<string>;
 
-  // Accepting a suggestion assigns the client and re-runs the pipeline —
-  // transcription already exists, so it continues straight to summary + brief.
+  // Accepting a suggestion re-runs the pipeline (transcription already exists).
   const acceptSuggestion = async (rec: FeedRecording) => {
     if (!rec.suggested_client_id) {
       return;
@@ -1021,6 +1014,7 @@ export default function Recordings() {
           tenantId={currentTenantId}
         />
       )}
+      <RecordingPlaybackDeepLinkPlayer recordings={recordings as any} />
     </div>
   );
 }

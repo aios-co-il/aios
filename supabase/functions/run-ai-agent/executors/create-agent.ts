@@ -44,7 +44,7 @@ export async function executeCreateAgent(
 const createAgentInputSchema = toolInputObjectSchema.pipe(
   z.object({
     name: z.string({ required_error: "name is required" }),
-    talent: z.string().optional(),
+    talent: z.string(),
     personality: z.string().optional(),
     soul: z.string().optional(),
     engine: z.string().optional(),

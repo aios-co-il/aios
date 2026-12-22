@@ -6,6 +6,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { cn } from "@/lib/utils";
 import { OPTIONS, selectWithArrows } from "./style-picker/styleOptions";
 import { StylePreview } from "./style-picker/StylePreview";
+import { CarmenMinimePackPicker } from "./CarmenMinimePackPicker";
 
 const HEADING_ID = "carmen-style-heading";
 
@@ -14,7 +15,7 @@ const HEADING_ID = "carmen-style-heading";
  * owners and super admins may save it (`tenant_settings` row-level security).
  */
 export function CarmenStylePicker() {
-  const { orgStyle: style, setStyle, saving } = useCarmenAvatarStyle();
+  const { orgStyle, setStyle, saving } = useCarmenAvatarStyle();
   const { isOwner, isSuperAdmin } = useUserRole();
   const canEdit = isOwner || isSuperAdmin;
 
@@ -33,12 +34,12 @@ export function CarmenStylePicker() {
         role="radiogroup"
         aria-labelledby={HEADING_ID}
         onKeyDown={(event) =>
-          canEdit && !saving && selectWithArrows(event, style, setStyle)
+          canEdit && !saving && selectWithArrows(event, orgStyle, setStyle)
         }
         className="grid gap-4 md:grid-cols-3"
       >
         {OPTIONS.map((option) => {
-          const selected = option.style === style;
+          const selected = option.style === orgStyle;
           return (
             <button
               key={option.style}
@@ -76,7 +77,12 @@ export function CarmenStylePicker() {
           );
         })}
       </div>
-      {style === "minime" && <MiniMeGenderPicker />}
+      {orgStyle === "minime" && (
+        <>
+          <CarmenMinimePackPicker />
+          <MiniMeGenderPicker />
+        </>
+      )}
     </section>
   );
 }

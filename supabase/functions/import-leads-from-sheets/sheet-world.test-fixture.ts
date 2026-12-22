@@ -4,6 +4,7 @@
  * statuses and leads, and which writes fail, behind one fake fetch.
  */
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
+import { leadPipelineStagesForTenant } from "../_shared/testing/lead-pipeline-stage-rows.ts";
 import {
   cell,
   EMAILS,
@@ -91,6 +92,14 @@ export function world(seed: number) {
         { tenant_id: TENANT, status_key: "new", label: "חדש" },
         { tenant_id: TENANT, status_key: "won", label: "Closed " },
         { tenant_id: OTHER, status_key: "lost", label: "בטיפול" },
+      ],
+      lead_pipeline_stages: [
+        ...leadPipelineStagesForTenant(TENANT, "new"),
+        ...leadPipelineStagesForTenant(TENANT, "won").map((row) => ({
+          ...row,
+          sort_order: 1,
+        })),
+        ...leadPipelineStagesForTenant(OTHER, "lost"),
       ],
       leads: leadRows,
     },

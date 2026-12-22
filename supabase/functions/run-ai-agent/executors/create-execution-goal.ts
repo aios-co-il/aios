@@ -41,11 +41,16 @@ export async function executeCreateExecutionGoal(
 
   const { name, supabase, tenantId, actorUserId } = context;
 
-  const title = String(args.title || "").trim();
+  const title = input.title.trim();
   if (!title) {
     throw new Error("title required");
   }
   const autonomous = name === "create_autonomous_goal" || !!args.autonomous;
+  const milestones =
+    !autonomous && Array.isArray(args.milestones)
+      ? z.array(goalMilestoneInputSchema).parse(args.milestones)
+      : [];
+  const successCriteria = successCriterionArgs(args.success_criteria);
   const duplicates = await findDuplicateGoals(supabase, tenantId, title);
   const { goal, criteria } = await createUnifiedGoal(supabase, {
     tenantId,
@@ -62,22 +67,19 @@ export async function executeCreateExecutionGoal(
     constraints: input.constraints,
     scope: input.scope,
     riskLevel: input.risk_level,
-    successCriteria: successCriterionArgs(args.success_criteria),
+    successCriteria,
   });
-  if (!autonomous && Array.isArray(args.milestones)) {
-    for (const [i, entry] of args.milestones.entries()) {
-      const m = goalMilestoneInputSchema.parse(entry);
-      if (m.title) {
-        await addGoalMilestone(supabase, {
-          tenantId,
-          goalId: goal.id,
-          title: String(m.title),
-          description: m.description,
-          dueDate: m.due_date,
-          sortOrder: i,
-          actorUserId,
-        });
-      }
+  for (const [i, milestone] of milestones.entries()) {
+    if (milestone.title) {
+      await addGoalMilestone(supabase, {
+        tenantId,
+        goalId: goal.id,
+        title: milestone.title,
+        description: milestone.description,
+        dueDate: milestone.due_date,
+        sortOrder: i,
+        actorUserId,
+      });
     }
   }
   return { goal, criteria, possible_duplicates: duplicates.slice(0, 5) };
@@ -85,21 +87,22 @@ export async function executeCreateExecutionGoal(
 
 const createExecutionGoalInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    title: z.string(),
     description: z.string().optional(),
     due_date: z.string().optional(),
     priority: z.string().optional(),
     completion_criteria: z.string().optional(),
     next_action: z.string().optional(),
     objective: z.string().optional(),
-    constraints: z.record(jsonPayloadSchema).optional().catch(undefined),
-    scope: z.record(jsonPayloadSchema).optional().catch(undefined),
+    constraints: z.record(jsonPayloadSchema).optional(),
+    scope: z.record(jsonPayloadSchema).optional(),
     risk_level: z.string().optional(),
   }),
 );
 
 const goalMilestoneInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    title: z.unknown().optional(),
+    title: z.string(),
     description: z.string().optional(),
     due_date: z.string().optional(),
   }),
@@ -110,7 +113,10 @@ const successCriterionArgSchema = z
   .object({
     key: z.string().optional(),
     description: z.string(),
-    required: z.boolean().optional(),
+    required: z
+      .boolean()
+      .nullish()
+      .transform((value) => value ?? true),
     verification_type: z.string().optional(),
     evidence_required: z.string().optional(),
   })
@@ -118,14 +124,11 @@ const successCriterionArgSchema = z
 
 type SuccessCriterionArg = z.infer<typeof successCriterionArgSchema>;
 
-const argListSchema = z.array(z.unknown()).optional().catch(undefined);
+const successCriteriaSchema = z.array(successCriterionArgSchema).optional();
 
-/** Valid criteria of an LLM-supplied list; a missing or non-array value stays undefined. */
+/** Validate the full list before creating a goal or any completion checks. */
 export function successCriterionArgs(
   value: unknown,
 ): Array<SuccessCriterionArg> | undefined {
-  return argListSchema.parse(value)?.flatMap((entry) => {
-    const criterion = successCriterionArgSchema.safeParse(entry);
-    return criterion.success ? [criterion.data] : [];
-  });
+  return successCriteriaSchema.parse(value);
 }
