@@ -1,7 +1,7 @@
 // Characterization of agent-channel-send: the served handler over 4,000
 // seeded requests and stored worlds, recording each response and every
 // outbound request (as a sorted set, timestamps masked). The digest was
-// taken before the split. AIO-102 now refuses 50 incomplete stored receipts;
+// taken before the split. Replay now refuses 50 incomplete stored receipts;
 // all other seeded responses and every outbound request are unchanged.
 import { assertEquals } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
