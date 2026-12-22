@@ -142,7 +142,7 @@ export function ShareSummaryDialog({
           )}
 
           <MessageAndSend
-            hasDocx={!!recording.summary_file_url}
+            hasDocx={!!recording.summary_file_url && version !== "link"}
             attachDocx={attachDocx}
             onAttachDocxChange={setAttachDocx}
             messageText={messageText}

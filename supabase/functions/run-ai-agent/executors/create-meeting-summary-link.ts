@@ -1,0 +1,135 @@
+import type { ToolExecutionContext } from "../tool-context.ts";
+import { asUuidOrNull } from "../../_shared/uuid.ts";
+import { reportShareUrl } from "../../_shared/report-share-url.ts";
+
+type SummaryLinkArgs = {
+  recording_id?: string;
+  client_id?: string;
+  search?: string;
+};
+
+const MAX_MEETINGS = 10;
+
+/**
+ * The public link of a meeting's summary, with a WhatsApp draft around it. With recording_id it
+ * turns the meeting's link on, as the app's "copy link" does; without one it lists the latest
+ * summarized meetings to choose from. Nothing is sent: the caller shows the draft and sends it
+ * after a yes. The link never opens the transcript unless a person chose that in the app.
+ */
+export async function executeCreateMeetingSummaryLink(
+  args: SummaryLinkArgs,
+  context: ToolExecutionContext,
+) {
+  // Only the MCP tools reach it, so a member's chat never opens a link to a meeting outside
+  // their clients.
+  if (context.surface !== "agent_direct") {
+    return {
+      success: false,
+      error: "קישור לסיכום פגישה אפשרי רק מכלי ה-MCP או מכפתור השיתוף במערכת",
+    };
+  }
+  if (!args.recording_id) {
+    return await listSummarizedMeetings(args, context);
+  }
+  const recordingId = asUuidOrNull(args.recording_id);
+  if (!recordingId) {
+    return { success: false, error: "recording_id לא תקין" };
+  }
+  return await openLink(recordingId, context);
+}
+
+/** The tenant's latest meetings that have a summary, one row per meeting. */
+async function listSummarizedMeetings(
+  args: SummaryLinkArgs,
+  { supabase, tenantId }: ToolExecutionContext,
+) {
+  const clientId = args.client_id ? asUuidOrNull(args.client_id) : null;
+  if (args.client_id && !clientId) {
+    return { success: false, error: "client_id לא תקין" };
+  }
+  let query = supabase
+    .from("zoom_recordings")
+    .select("id, meeting_id, meeting_topic, start_time, client_id")
+    .eq("tenant_id", tenantId)
+    .not("summary_md", "is", null);
+  if (clientId) {
+    query = query.eq("client_id", clientId);
+  }
+  if (args.search?.trim()) {
+    query = query.ilike("meeting_topic", `%${args.search.trim()}%`);
+  }
+  // A Zoom meeting has a row per file, so more rows are read than shown.
+  const { data, error } = await query
+    .order("start_time", { ascending: false, nullsFirst: false })
+    .limit(MAX_MEETINGS * 4);
+  if (error) {
+    throw error;
+  }
+  const byMeeting = new Map(
+    data.toReversed().map((row) => [row.meeting_id || row.id, row]),
+  );
+  return {
+    success: true,
+    meetings: [...byMeeting.values()]
+      .toReversed()
+      .slice(0, MAX_MEETINGS)
+      .map((row) => ({
+        recording_id: row.id,
+        topic: row.meeting_topic,
+        start_time: row.start_time,
+        client_id: row.client_id,
+      })),
+    message: "בוחרים פגישה וקוראים שוב עם recording_id שלה.",
+  };
+}
+
+/** Turns the meeting's share link on and wraps it in a draft. */
+async function openLink(
+  recordingId: string,
+  { supabase, tenantId }: ToolExecutionContext,
+) {
+  const { data: recording, error } = await supabase
+    .from("zoom_recordings")
+    .select("id, meeting_topic, start_time, client_id, summary_md")
+    .eq("tenant_id", tenantId)
+    .eq("id", recordingId)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  if (!recording?.summary_md) {
+    return { success: false, error: "לא נמצאה פגישה עם סיכום בארגון הזה" };
+  }
+
+  // The token and the transcript choice are not in the payload, so an existing link keeps both.
+  const { data: share, error: shareError } = await supabase
+    .from("meeting_summary_shares")
+    .upsert(
+      { tenant_id: tenantId, recording_id: recordingId, is_active: true },
+      { onConflict: "tenant_id,recording_id" },
+    )
+    .select("share_token")
+    .single();
+  if (shareError) {
+    throw shareError;
+  }
+
+  const link = reportShareUrl("summary", share.share_token);
+  const date = recording.start_time
+    ? new Date(recording.start_time).toLocaleDateString("he-IL", {
+        timeZone: "Asia/Jerusalem",
+      })
+    : "";
+  return {
+    success: true,
+    link,
+    client_id: recording.client_id,
+    draft: [
+      `*סיכום פגישה: ${recording.meeting_topic || "פגישה"}*`,
+      ...(date ? [`📅 ${date}`] : []),
+      "",
+      `🔗 לסיכום ולמשימות: ${link}`,
+    ].join("\n"),
+    message: "שום דבר לא נשלח. מראים את הטיוטה, ושולחים רק אחרי כן.",
+  };
+}

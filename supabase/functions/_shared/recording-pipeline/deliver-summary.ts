@@ -4,6 +4,10 @@ import {
 } from "../meeting-summary.ts";
 import { generateMeetingSummary } from "../meeting-summary/generate.ts";
 import { dispatchMeetingSummary } from "../meeting-summary/dispatch.ts";
+import {
+  markSummaryFailed,
+  SUMMARY_THREAD_FAILED,
+} from "../meeting-summary/summary-failure.ts";
 import { tenantSummaryKey } from "../meeting-summary-openrouter.ts";
 import { logRecordingPipeline } from "../meeting-pipeline-log.ts";
 import type { RecordingRow } from "./types.ts";
@@ -57,6 +61,20 @@ export async function deliverRecordingSummary(
     console.log(
       "[recording-pipeline] summary handed off (Claude or Cursor)",
       dispatched.external_url,
+    );
+    return;
+  }
+  if (dispatched.reason === "thread_failed") {
+    logRecordingPipeline(
+      recording,
+      "summary_dispatch",
+      dispatched.reason,
+      "error",
+    );
+    await markSummaryFailed(
+      admin,
+      { tenantId: recording.tenant_id, recordingId },
+      SUMMARY_THREAD_FAILED,
     );
     return;
   }

@@ -1,5 +1,6 @@
 // AIOS's OpenAI key: the OPENAI_API_KEY edge-function secret, else the `llm` integration of
 // AIOS's own system org alone. Another org's integration key is never borrowed.
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
@@ -21,9 +22,8 @@ let _systemOrgKey: { key: string | null; at: number } | undefined;
  * key, else null (logged once per process). Never another org's key.
  */
 export async function resolveOpenAIKey(): Promise<string | null> {
-  const secret = Deno.env.get("OPENAI_API_KEY")?.trim();
-  if (secret) {
-    return secret;
+  if (OPENAI_API_KEY?.trim()) {
+    return OPENAI_API_KEY.trim();
   }
   const systemKey = await systemOrgKey();
   if (!systemKey) {

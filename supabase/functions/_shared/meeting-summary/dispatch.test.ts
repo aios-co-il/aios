@@ -135,3 +135,35 @@ Deno.test(
     assertEquals(result.ok, true);
   },
 );
+
+Deno.test(
+  "a thread that did not take the summary never falls to Cursor or a model",
+  async () => {
+    let cursorCalls = 0;
+    const transcript = "short transcript";
+    const sb = fakeSupabase({
+      zoom_recordings: [
+        {
+          tenant_id: BASE_ARGS.tenantId,
+          id: BASE_ARGS.recordingId,
+          transcription: transcript,
+        },
+      ],
+    }) as unknown as DbClient;
+
+    const result = await dispatchMeetingSummary(
+      sb,
+      { ...BASE_ARGS, transcript },
+      {
+        dispatchClaude: async () => ({ ok: false, reason: "thread_failed" }),
+        dispatchCursor: async () => {
+          cursorCalls++;
+          return { ok: false, reason: "error" };
+        },
+      },
+    );
+
+    assertEquals(result, { ok: false, reason: "thread_failed" });
+    assertEquals(cursorCalls, 0);
+  },
+);

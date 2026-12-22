@@ -1,6 +1,6 @@
 /**
  * Where a meeting summary is written outside this function (aios#1769): the org's Claude
- * summary thread first, then Cursor Direct. not_configured from both means the caller writes
+ * summary thread, else Cursor Direct. not_configured from both means the caller writes
  * the summary with the platform model itself.
  */
 import type { DbClient } from "../supabase-clients.ts";
@@ -25,7 +25,10 @@ export type MeetingSummaryDispatchHooks = {
   dispatchCursor?: typeof dispatchMeetingSummaryToCursor;
 };
 
-/** Hands the summary to Claude, else to Cursor; failures fall through to the next one. */
+/**
+ * Hands the summary to the org's Claude thread, or to Cursor when the org has none. A thread
+ * that did not take it ends here: its org's summaries are never written by a paid model.
+ */
 export async function dispatchMeetingSummary(
   sb: DbClient,
   args: SummaryDispatchArgs,
@@ -47,11 +50,12 @@ export async function dispatchMeetingSummary(
   if (claude.ok) {
     return claude;
   }
-  if (claude.reason !== "not_configured") {
+  if (claude.reason === "thread_failed") {
     console.error(
-      "[meeting-summary] Claude summary was not sent; trying Cursor:",
-      claude.detail ?? claude.reason,
+      "[meeting-summary] the summary thread did not take the summary:",
+      claude.detail ?? "",
     );
+    return claude;
   }
   if (shouldSkipCursorDispatch(args.transcript)) {
     const threshold = meetingSummarySkipCursorThreshold();

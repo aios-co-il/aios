@@ -50,3 +50,17 @@ Deno.test(
     assertEquals(result, { ok: false, reason: "not_configured" });
   },
 );
+
+Deno.test("a route whose hand-off fails is thread_failed", async () => {
+  const sb = fakeSupabase(
+    { carmen_project_routes: [SUMMARY_ROUTE] },
+    { failing: { ai_conversations: "down" } },
+  ) as unknown as DbClient;
+
+  const result = await dispatchMeetingSummaryToClaude(sb, ARGS, {
+    CLAUDE_SESSION_WORKER: "1",
+  });
+
+  assertEquals(result.ok, false);
+  assertEquals(!result.ok && result.reason, "thread_failed");
+});
