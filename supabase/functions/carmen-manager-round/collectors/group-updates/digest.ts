@@ -33,7 +33,8 @@ export const CONTACT_TENSES = ["past", "planned", "question"] as const;
 
 export type ContactTense = (typeof CONTACT_TENSES)[number];
 
-export type DigestItem = { type: DigestItemType; text: string };
+/** An item, with the transcript line (#n) of its message when the model named one. */
+export type DigestItem = { type: DigestItemType; text: string; line?: number };
 
 export type Digest = {
   material: boolean;
@@ -84,7 +85,13 @@ function parseItem(raw: Json): DigestItem | null {
   const type = DIGEST_ITEM_TYPES.find((known) => known === item?.type);
   const text =
     typeof item?.text === "string" ? clamp(item.text, MAX_ITEM_CHARS) : "";
-  return type && text ? { type, text } : null;
+  if (!type || !text) {
+    return null;
+  }
+  const line = item?.line;
+  return typeof line === "number" && Number.isInteger(line)
+    ? { type, text, line }
+    : { type, text };
 }
 
 /** The model's answer as a JSON object, or null. */

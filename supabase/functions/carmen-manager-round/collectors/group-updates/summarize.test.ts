@@ -127,6 +127,34 @@ Deno.test("digestWindows", async (t) => {
     assertEquals(digests[0].digest.material, true);
   });
 
+  await t.step("a report is compared at its own time", async () => {
+    // The campaigner wrote the week, sent it, and the talk went on for days.
+    const talkedOn = window([
+      { text: "סיכום השבוע: 26 פניות", at: "2026-10-26T09:00:00Z" },
+      { text: "תודה, נראה טוב", at: "2026-10-31T10:00:00Z" },
+    ]);
+    // Named by its line, else (none, or one not shown) by the last message.
+    const cases: Array<[number | undefined, boolean]> = [
+      [1, false],
+      [undefined, true],
+      [9, true],
+    ];
+    for (const [line, expected] of cases) {
+      const weekly = JSON.stringify({
+        material: true,
+        update_text: "עדכון שבועי: 26 פניות",
+        items: [{ type: "weekly_update", text: "26 פניות", line }],
+      });
+      const { digests } = await digestWindows(
+        [talkedOn],
+        [weeklyEntry("2026-10-25T09:00:00Z")],
+        ports(weekly).ports,
+        run(),
+      );
+      assertEquals(digests[0].digest.material, expected, String(line));
+    }
+  });
+
   await t.step(
     "no digest in a preview, with no API call left, or on an unusable answer",
     async () => {

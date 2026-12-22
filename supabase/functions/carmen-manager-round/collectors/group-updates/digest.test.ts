@@ -17,7 +17,8 @@ Deno.test("parseDigest", async (t) => {
       material: true,
       update_text: "  אישר תקציב ₪5,000\nלנובמבר ",
       items: [
-        { type: "client_decision", text: "תקציב ₪5,000" },
+        { type: "client_decision", text: "תקציב ₪5,000", line: 2 },
+        { type: "work_done", text: "עלה באנר", line: "3" },
         { type: "gossip", text: "x" },
         { type: "request", text: "" },
       ],
@@ -25,7 +26,10 @@ Deno.test("parseDigest", async (t) => {
     assertEquals(parseDigest(raw), {
       material: true,
       update_text: "אישר תקציב ₪5,000 לנובמבר",
-      items: [{ type: "client_decision", text: "תקציב ₪5,000" }],
+      items: [
+        { type: "client_decision", text: "תקציב ₪5,000", line: 2 },
+        { type: "work_done", text: "עלה באנר" },
+      ],
     });
   });
 

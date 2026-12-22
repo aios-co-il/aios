@@ -3,7 +3,7 @@
  * "צוות" or "לא מזוהה", phone numbers in message text are masked, and the
  * prompt is bounded (the newest messages win), so a call stays around 2-3K
  * tokens. Each line carries its message's place in the window (#n), which
- * the model's contact claim names (contact.ts).
+ * the model's items and contact claim name (shownMessage).
  */
 import { APP_TIME_ZONE } from "../../../_shared/calendarTimeZone.ts";
 import { CONTACT_UPDATE_TYPES } from "../../../_shared/client-card/sources.ts";
@@ -62,7 +62,7 @@ export function digestPrompt(
     "אחרת contact הוא null.",
     "",
     "החזירי JSON בלבד במבנה:",
-    `{"material": true/false, "update_text": "שורה אחת בעברית עד 300 תווים", "items": [{"type": "${DIGEST_ITEM_TYPES.join("|")}", "text": "עד 200 תווים"}], "contact": null או {"line": מספר, "kind": "${CONTACT_UPDATE_TYPES.join("|")}", "tense": "${CONTACT_TENSES.join("|")}", "text": "תיאור קצר של השיחה או הפגישה, עד 200 תווים"}}`,
+    `{"material": true/false, "update_text": "שורה אחת בעברית עד 300 תווים", "items": [{"type": "${DIGEST_ITEM_TYPES.join("|")}", "text": "עד 200 תווים", "line": מספר השורה (#) של ההודעה}], "contact": null או {"line": מספר, "kind": "${CONTACT_UPDATE_TYPES.join("|")}", "tense": "${CONTACT_TENSES.join("|")}", "text": "תיאור קצר של השיחה או הפגישה, עד 200 תווים"}}`,
   ].join("\n");
 }
 
@@ -94,6 +94,17 @@ export function transcriptLines(messages: Array<WindowMessage>): {
     from = i;
   }
   return { lines, from };
+}
+
+/** The message a model's line number (#n) names, if the prompt showed it. */
+export function shownMessage(
+  window: GroupWindow,
+  line: number,
+): WindowMessage | undefined {
+  const index = line - 1;
+  return index >= transcriptLines(window.messages).from
+    ? window.messages[index]
+    : undefined;
 }
 
 /** Day.month hour:minute in Israel time. */

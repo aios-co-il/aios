@@ -15,7 +15,7 @@ const digest: Digest = {
 
 /** Today's entries, with no weekly update of a person. */
 function card(today: Array<CardEntry>) {
-  return { today, hasWeeklyUpdate: false };
+  return { today, weeklyUpdateKnown: () => false };
 }
 
 Deno.test("dropKnownItems", async (t) => {
@@ -71,7 +71,7 @@ Deno.test("dropKnownItems", async (t) => {
     assertEquals(dropKnownItems(weekly, card([])).dropped, 0);
     const { digest: kept } = dropKnownItems(weekly, {
       today: [],
-      hasWeeklyUpdate: true,
+      weeklyUpdateKnown: () => true,
     });
     assertEquals(kept.update_text, "ביקש באנר חדש עד יום שלישי");
   });

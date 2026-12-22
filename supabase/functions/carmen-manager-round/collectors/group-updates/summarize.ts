@@ -24,8 +24,13 @@ import {
   withContact,
 } from "./contact.ts";
 import { dropKnownItems } from "./dedupe.ts";
-import { type Digest, parseDigest, parseJson } from "./digest.ts";
-import { digestPrompt } from "./prompt.ts";
+import {
+  type Digest,
+  type DigestItem,
+  parseDigest,
+  parseJson,
+} from "./digest.ts";
+import { digestPrompt, shownMessage } from "./prompt.ts";
 import type { GroupWindow } from "./windows.ts";
 
 export type SummarizePorts = {
@@ -86,15 +91,21 @@ async function digestOne(
   const contact = pastContact(window, answer.claim);
   const { digest, dropped } = dropKnownItems(answer.digest, {
     today,
-    // From the last message: a window can span days, and an entry from the
-    // week before its report must not hide it.
-    hasWeeklyUpdate: weeklyUpdateSince(
-      entries,
-      window.clientId,
-      window.last.at,
-    ),
+    weeklyUpdateKnown: (item) =>
+      weeklyUpdateSince(entries, window.clientId, sentAt(window, item)),
   });
   return { window, digest: withContact(digest, contact), dropped, contact };
+}
+
+/**
+ * When the item's message was sent: a window can span days, so a report is
+ * compared with the card at its own time. Without a usable line, the last
+ * message's: that may draft a known report again, but never hides a new one.
+ */
+function sentAt(window: GroupWindow, item: DigestItem): string {
+  const message =
+    item.line === undefined ? undefined : shownMessage(window, item.line);
+  return message?.at ?? window.last.at;
 }
 
 /** Room for one more call in the run cap and the round budget. */

@@ -8,7 +8,12 @@
  */
 import type { CardEntry } from "./card-entries.ts";
 import { clamp } from "./clamp.ts";
-import { cardEvents, type Digest, MAX_UPDATE_CHARS } from "./digest.ts";
+import {
+  cardEvents,
+  type Digest,
+  type DigestItem,
+  MAX_UPDATE_CHARS,
+} from "./digest.ts";
 
 /** Share of an item's words an entry must hold for the item to be known. */
 const KNOWN_OVERLAP = 0.6;
@@ -16,12 +21,16 @@ const KNOWN_OVERLAP = 0.6;
 /** The digest without the known items, and how many were dropped. */
 export function dropKnownItems(
   digest: Digest,
-  card: { today: Array<CardEntry>; hasWeeklyUpdate: boolean },
+  card: {
+    today: Array<CardEntry>;
+    /** Whether a person already wrote the week of this weekly update. */
+    weeklyUpdateKnown: (item: DigestItem) => boolean;
+  },
 ): { digest: Digest; dropped: number } {
   const known = card.today.map((entry) => words(entry.content));
   const items = digest.items.filter(
     (item) =>
-      !(card.hasWeeklyUpdate && item.type === "weekly_update") &&
+      !(item.type === "weekly_update" && card.weeklyUpdateKnown(item)) &&
       !known.some((entry) => isCovered(words(item.text), entry)),
   );
   const dropped = digest.items.length - items.length;

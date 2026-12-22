@@ -22,7 +22,7 @@ import {
   type Digest,
   MAX_ITEM_CHARS,
 } from "./digest.ts";
-import { maskPhones, transcriptLines } from "./prompt.ts";
+import { maskPhones, shownMessage } from "./prompt.ts";
 import type { GroupWindow, Speaker, WindowMessage } from "./windows.ts";
 
 /** The model's answer: the transcript line (#n), the kind, its tense and a short description. */
@@ -100,9 +100,7 @@ export function pastContact(
   window: GroupWindow,
   claim: ContactClaim | null,
 ): PastContact | null {
-  const index = claim ? claim.line - 1 : -1;
-  const shown = index >= transcriptLines(window.messages).from;
-  const message = shown ? window.messages[index] : undefined;
+  const message = claim ? shownMessage(window, claim.line) : undefined;
   if (!claim || claim.tense !== "past" || !message) {
     return null;
   }
