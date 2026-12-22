@@ -1,12 +1,10 @@
 import type { DbClient } from "../../supabase-clients.ts";
 import { z } from "npm:zod@3.25.76";
 
-/** Keep the legacy empty-list and per-row fallback at the stored session boundary. */
 export function readSessionRows(value: unknown) {
   return sessionRows.parse(value);
 }
 
-/** Keep query failures distinct from an empty set of recent sessions. */
 export async function loadOpenChatRows(
   sb: DbClient,
   tenantId: string,
