@@ -14,6 +14,17 @@ const QUESTION = /[?؟？]/;
 const REQUEST_WORDS =
   /אפשר|תוכל|צריך|צריכ|בבקשה|נא ל|תשלח|שלחו|לשלוח|תעלה|תעלו|להעלות|תעדכנ|לעדכן|מתי|תחזור|תחזרי|תחזרו|לחזור אלי|תבדק|תבדוק|לבדוק|תוסיפ|להוסיף|לשנות|תשנה|תשנו|להוריד|תוריד|לעצור|תעצור|מחכה|מחכים|דחוף/;
 
+/** Request words that are only an infinitive ("to send"): whose act they name depends on the sentence. */
+const INFINITIVES =
+  /לשלוח|להעלות|לעדכן|לחזור אלי|לבדוק|להוסיף|לשנות|להוריד|לעצור/g;
+
+/**
+ * The client saying what they will do ("ננסה לשלוח לך"): the infinitives
+ * that follow are their own act, not a request to staff.
+ */
+const OWN_COMMITMENT =
+  /(?:^|[\s,.])(?:ננסה|נשתדל|אנסה|אשתדל|נדאג|אדאג|אני אשלח|אנחנו נשלח)(?=[\s,.!]|$)/;
+
 /** Thanks, acknowledgements and emoji: no answer is owed. */
 const ACK_WORDS = new Set([
   "תודה",
@@ -66,10 +77,16 @@ export function onlyThanks(texts: Array<string>): boolean {
 
 /** A question, or a request verb in a message that is not just thanks. */
 function isRequest(text: string): boolean {
-  return (
-    QUESTION.test(text) ||
-    (!isAcknowledgement(text) && REQUEST_WORDS.test(text))
-  );
+  if (QUESTION.test(text)) {
+    return true;
+  }
+  if (isAcknowledgement(text)) {
+    return false;
+  }
+  const asked = OWN_COMMITMENT.test(text)
+    ? text.replace(INFINITIVES, " ")
+    : text;
+  return REQUEST_WORDS.test(asked);
 }
 
 /** Only thanks, acknowledgements, punctuation or emoji. */

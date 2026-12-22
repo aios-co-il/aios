@@ -16,6 +16,7 @@ import type { Verdicts } from "./classify.ts";
 import { readCoversWait } from "./unreviewed.ts";
 import { onlyAcknowledgements, onlyThanks } from "./markers.ts";
 import { verdictClearsWait, verdictSaysRequest } from "./verdict.ts";
+import { noWhatsAppLink, type WhatsAppLink } from "./wa-link.ts";
 
 /** A link to the client's chat in AIOS, or null when there is none. */
 export type ChatLink = (clientId: string) => string | null;
@@ -56,6 +57,7 @@ export function withVerdicts(
 export function requestCandidates(
   reviews: Array<ThreadReview>,
   chatLink: ChatLink,
+  whatsapp: WhatsAppLink = noWhatsAppLink,
 ): Array<FindingCandidate> {
   return reviews.flatMap((review) => {
     if (clearsWait(review)) {
@@ -79,7 +81,12 @@ export function requestCandidates(
         client_id: thread.clientId,
         agency_id: null,
         source_event_at: (pending[0]?.at ?? new Date()).toISOString(),
-        summary_he: requestSummary(thread, review.waitingHours, link),
+        summary_he: requestSummary(
+          thread,
+          review.waitingHours,
+          link,
+          whatsapp(thread.key),
+        ),
         evidence: {
           thread: thread.kind,
           first_pending_at: pending[0]?.at.toISOString(),

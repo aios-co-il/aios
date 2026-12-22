@@ -8,6 +8,7 @@ import { clip } from "./clip.ts";
 import { israelDayAndClock } from "./israel-time.ts";
 import { onlyAcknowledgements, readMarkers } from "./markers.ts";
 import type { Thread, Turn } from "./threads.ts";
+import { openChatText, type WhatsAppTarget } from "./wa-link.ts";
 
 const QUOTE_MAX = 200;
 /** carmen_findings.summary_he holds at most this many characters. */
@@ -20,11 +21,12 @@ export function requestSummary(
   thread: Thread,
   waitingHours: number,
   link: string | null,
+  whatsapp: WhatsAppTarget | null = null,
 ): string {
   const since = thread.pending[0]?.at;
   const where = place(thread, thread.pending, "request", since);
   return clip(
-    `${thread.clientName}: הלקוח כתב ${where} ועדיין לא קיבל מענה (${hoursText(waitingHours)})${unsureText(thread.pending)}${linkText(link)}`,
+    `${thread.clientName}: הלקוח כתב ${where} ועדיין לא קיבל מענה (${hoursText(waitingHours)})${unsureText(thread.pending)}${openChatText(whatsapp, link)}`,
     SUMMARY_MAX,
   );
 }
@@ -34,6 +36,7 @@ export function complaintSummary(
   thread: Thread,
   turns: Array<Turn>,
   link: string | null,
+  whatsapp: WhatsAppTarget | null = null,
 ): string {
   const where = place(
     thread,
@@ -42,7 +45,7 @@ export function complaintSummary(
     markedTurn(turns, "complaint")?.at,
   );
   return clip(
-    `${thread.clientName}: נראה שהלקוח מתלונן ${where}${unsureText(turns)}${linkText(link)}`,
+    `${thread.clientName}: נראה שהלקוח מתלונן ${where}${unsureText(turns)}${openChatText(whatsapp, link)}`,
     SUMMARY_MAX,
   );
 }
@@ -108,9 +111,4 @@ function hoursText(hours: number): string {
 /** A note when the writer may be staff on a number the system cannot read. */
 function unsureText(turns: Array<Turn>): string {
   return isLowConfidence(turns) ? " (השולח לא זוהה בוודאות)" : "";
-}
-
-/** " – לצ׳אט: <link>", or nothing without a link. */
-function linkText(link: string | null): string {
-  return link ? ` – לצ׳אט: ${link}` : "";
 }

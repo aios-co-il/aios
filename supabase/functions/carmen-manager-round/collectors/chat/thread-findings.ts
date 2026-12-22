@@ -21,6 +21,7 @@ import { complaintCandidates } from "./complaints.ts";
 import { gateThreads } from "./gate.ts";
 import type { ChatSources } from "./sources.ts";
 import { buildThreads, type Thread } from "./threads.ts";
+import { whatsappLink } from "./wa-link.ts";
 
 export type ThreadFindings = {
   candidates: Array<FindingCandidate>;
@@ -42,12 +43,17 @@ export async function threadFindings(
   const requests = kinds.includes("unanswered_request");
   const complaints = kinds.includes("client_complaint");
   const { threads, complete } = await readThreads(src, query);
-  const [live, closed, linkBase] = await Promise.all([
+  const groupChats = threads.flatMap((t) =>
+    t.kind === "group" ? [t.key.slice("group:".length)] : [],
+  );
+  const [live, closed, linkBase, groups] = await Promise.all([
     src.live(),
     src.closed(query.since),
     src.chatLinkBase(),
+    src.groups(groupChats),
   ]);
   const chatLink: ChatLink = (id) => (linkBase ? `${linkBase}${id}` : null);
+  const whatsapp = whatsappLink(groups);
   const waits = gateThreads(threads, live, ctx.settings, ctx.now);
   const due = new Set(waits.map((wait) => wait.thread.key));
   // A wait whose request is open, or was closed, is not read again for a
@@ -70,13 +76,14 @@ export async function threadFindings(
   const { verdicts, llm } = classified;
   const found = [
     ...(requests
-      ? requestCandidates(withVerdicts(waits, verdicts), chatLink)
+      ? requestCandidates(withVerdicts(waits, verdicts), chatLink, whatsapp)
       : []),
     ...(complaints
       ? complaintCandidates(threads, verdicts, live, {
           since: query.since,
           clientIds: ctx.clientIds,
           chatLink,
+          whatsapp,
         })
       : []),
   ];
