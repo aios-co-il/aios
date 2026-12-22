@@ -32,9 +32,11 @@ export type LeadCard = {
 export function meetingKey(
   lead: Pick<LeadCard, "meeting_date" | "meeting_time" | "meeting_location">,
 ): string {
-  return [lead.meeting_date, lead.meeting_time, lead.meeting_location]
-    .map((part) => part ?? "")
-    .join(" | ");
+  return JSON.stringify([
+    lead.meeting_date,
+    lead.meeting_time,
+    lead.meeting_location,
+  ]);
 }
 
 /**

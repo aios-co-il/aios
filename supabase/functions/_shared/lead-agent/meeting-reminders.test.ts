@@ -1,4 +1,5 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { withConsoleErrors } from "../testing/console-errors.ts";
 import type { Row } from "../testing/fake-supabase-rows.ts";
 import { queueLeadMessage } from "./approval.ts";
 import { sendApprovedMessage } from "./approved-message.ts";
@@ -38,6 +39,33 @@ Deno.test(
     const { sends } = await run(org, TUESDAY, undefined, { beforeClaim });
     assertEquals(sends, []);
     assertEquals(org.leads[0].agent_meeting_reminder_for, null);
+  },
+);
+
+Deno.test(
+  "a draft that cannot be queued frees only its own reminder mark",
+  async () => {
+    for (const [meanwhile, left] of [
+      [null, null],
+      ["2026-12-30", "2026-12-30"],
+    ]) {
+      const org = meetingOrg();
+      org.tenant_agent_approval_settings = [];
+      let updates = 0;
+      const hooks = {
+        failing: ["agent_approval_queue"],
+        // The second UPDATE is the release; another run reminded of a new date just before it.
+        beforeClaim() {
+          if (++updates === 2 && meanwhile) {
+            org.leads[0].agent_meeting_reminder_for = meanwhile;
+          }
+        },
+      };
+      await withConsoleErrors(() =>
+        assertRejects(() => run(org, TUESDAY, undefined, hooks)),
+      );
+      assertEquals(org.leads[0].agent_meeting_reminder_for, left);
+    }
   },
 );
 

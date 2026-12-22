@@ -1,5 +1,5 @@
 // AIO-230: which edge function decides an approvals-screen row, and what the user sees.
-import { APPROVAL_ERROR_MESSAGES_HE } from "../../../../../supabase/functions/_shared/carmen/approvals/error-messages.ts";
+import { approvalMessageHe } from "../../../../../supabase/functions/_shared/carmen/approvals/error-messages.ts";
 
 export type ApprovalDecision = "approve" | "reject";
 
@@ -63,13 +63,13 @@ export function approvalOutcome(
     return { ok: false, message: approvalErrorMessage(errorFrom(b)) };
   }
 
+  // It ran, and may still have something to tell: a message the lead got and the chat lacks.
+  const warning = approvalMessageHe(text(b.result?.error));
   if (b.already_executed === true) {
-    return { ok: true, message: "הבקשה כבר בוצעה קודם" };
+    return { ok: true, message: warning ?? "הבקשה כבר בוצעה קודם" };
   }
 
   if (b.success === true) {
-    // It ran, and still has something to tell: a message the lead got and the chat lacks.
-    const warning = APPROVAL_ERROR_MESSAGES_HE[text(b.result?.error) ?? ""];
     return { ok: true, message: warning ?? "אושר ובוצע" };
   }
 
@@ -87,7 +87,7 @@ function approvalErrorMessage(code: string | null): string {
     return "הביצוע נכשל";
   }
 
-  return APPROVAL_ERROR_MESSAGES_HE[code] ?? `הביצוע נכשל: ${code}`;
+  return approvalMessageHe(code) ?? `הביצוע נכשל: ${code}`;
 }
 
 /** The first error text in the response, wherever the function put it. */

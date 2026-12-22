@@ -21,6 +21,7 @@ Deno.test("greetNewLead", async (t) => {
         db,
         { trigger_type: "lead_created", data },
         "org",
+        true,
         send,
       );
       assertEquals(greeted.splice(0), [{ tenantId: "org", leadId: LEAD }]);
@@ -36,18 +37,33 @@ Deno.test("greetNewLead", async (t) => {
         db,
         { trigger_type: "lead_updated", data },
         "org",
+        true,
         send,
       );
       await greetNewLead(
         db,
         { automationId: "a", trigger_type: event, data },
         "org",
+        true,
         send,
       );
-      await greetNewLead(db, { trigger_type: event, data: {} }, "org", send);
+      await greetNewLead(
+        db,
+        { trigger_type: event, data: {} },
+        "org",
+        true,
+        send,
+      );
       assertEquals(greeted, []);
     },
   );
+
+  await t.step("skips an event a signed-in user posted", async () => {
+    const data = { lead_id: LEAD };
+    const event = { trigger_type: "lead_created", data };
+    await greetNewLead(db, event, "org", false, send);
+    assertEquals(greeted, []);
+  });
 
   await t.step(
     "a failure is logged and does not stop the automations",
@@ -57,6 +73,7 @@ Deno.test("greetNewLead", async (t) => {
           db,
           { trigger_type: "lead_created", data: { id: LEAD } },
           "org",
+          true,
           () => Promise.reject(new Error("db down")),
         ),
       );

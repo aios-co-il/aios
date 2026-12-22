@@ -129,7 +129,10 @@ async function claimReminder(
   return data.length > 0;
 }
 
-/** Takes the mark back after the draft could not be queued, so a later run tries again. */
+/**
+ * Takes the mark back after the draft could not be queued, so a later run tries again. Only its own:
+ * a run that reminded of the meeting's new date meanwhile keeps its mark.
+ */
 async function releaseReminder(
   { db, tenantId }: OrgRun,
   lead: LeadCard,
@@ -138,7 +141,8 @@ async function releaseReminder(
     .from("leads")
     .update({ agent_meeting_reminder_for: lead.agent_meeting_reminder_for })
     .eq("id", lead.id)
-    .eq("tenant_id", tenantId);
+    .eq("tenant_id", tenantId)
+    .eq("agent_meeting_reminder_for", lead.meeting_date ?? "");
   if (error) {
     console.error("[lead-agent] reminder claim not released", {
       leadId: lead.id,

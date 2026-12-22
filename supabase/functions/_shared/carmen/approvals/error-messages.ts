@@ -33,3 +33,11 @@ export const APPROVAL_ERROR_MESSAGES_HE: Readonly<Record<string, string>> =
       "אוטומציה לא מאשרת ולא דוחה בקשות ממתינות.",
     approval_not_allowed_in_task: "משימה לא מאשרת ולא דוחה בקשות ממתינות.",
   });
+
+/** The Hebrew message for an approval error code, or null for anything else. */
+export function approvalMessageHe(code: unknown): string | null {
+  return typeof code === "string" &&
+    Object.hasOwn(APPROVAL_ERROR_MESSAGES_HE, code)
+    ? APPROVAL_ERROR_MESSAGES_HE[code]
+    : null;
+}

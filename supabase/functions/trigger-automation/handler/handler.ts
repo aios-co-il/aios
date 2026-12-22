@@ -83,7 +83,12 @@ async function triggerAutomations(req: Request): Promise<Response> {
         runAutomation(context, automation),
       ),
     ),
-    greetNewLead(supabase, requestBody, tenantId),
+    greetNewLead(
+      supabase,
+      requestBody,
+      tenantId,
+      caller?.isServiceCaller ?? false,
+    ),
   ]);
   await recordExecution(
     supabase,

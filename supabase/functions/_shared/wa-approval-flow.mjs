@@ -3,7 +3,7 @@
  * Detects explicit confirm/reject phrases and helps resolve the latest matching
  * pending approval without repeated "לאשר?" loops.
  */
-import { APPROVAL_ERROR_MESSAGES_HE } from "./carmen/approvals/error-messages.ts";
+import { approvalMessageHe } from "./carmen/approvals/error-messages.ts";
 
 export const META_APPROVAL_TOOLS = Object.freeze([
   "fb_duplicate_ad_variants",
@@ -225,7 +225,9 @@ export function formatApprovalExecutionReply(execResult, pendingRow) {
   );
   if (ok) {
     const already = execResult.already_executed ? " (כבר בוצע קודם)" : "";
-    return `בוצע: ${title}${already}.`;
+    // It ran, and may still have something to tell: a message the lead got and the chat lacks.
+    const warning = approvalMessageHe(execResult.result?.error);
+    return `בוצע: ${title}${already}.${warning ? ` ${warning}.` : ""}`;
   }
   const code =
     execResult?.error ||
@@ -235,9 +237,7 @@ export function formatApprovalExecutionReply(execResult, pendingRow) {
   const err =
     typeof code !== "string"
       ? String(code?.message || JSON.stringify(code))
-      : Object.hasOwn(APPROVAL_ERROR_MESSAGES_HE, code)
-        ? APPROVAL_ERROR_MESSAGES_HE[code]
-        : code;
+      : (approvalMessageHe(code) ?? code);
   // The executor failed after claiming the row: the action may have run.
   if (execResult?.outcome_unknown === true) {
     return `לא הצלחתי לוודא אם "${title}" בוצע: ${err}. ייתכן שהפעולה כן בוצעה — כדאי לבדוק לפני שמנסים שוב.`;

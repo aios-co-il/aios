@@ -140,6 +140,21 @@ Deno.test("answerLeadTurn stays silent", async (t) => {
     },
   );
 
+  await t.step(
+    "when a person took the chat over while the model thought",
+    async () => {
+      const org = salesOrg();
+      const { net } = await turn(org, {
+        onModel: () =>
+          org.chat_messages.push(
+            message("outbound", "כאן רון", 0, { send_kind: "chat" }),
+          ),
+      });
+      assertEquals([net.prompts.length, net.sends], [1, []]);
+      assertEquals(org.agent_approval_queue, []);
+    },
+  );
+
   await t.step("when a newer message is already there to answer", async () => {
     const org = salesOrg();
     org.chat_messages.push(message("inbound", "הלו?", 0));
