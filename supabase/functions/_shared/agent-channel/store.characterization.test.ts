@@ -1,7 +1,7 @@
 // Characterization of store.ts: every exported helper over 1,500 seeded
 // scenarios against a real supabase-js client, recording each result (or
 // error) and every outbound request as a sorted set with timestamps masked.
-// The digest includes AIO-102 retryable session lookup errors and diagnostics;
+// The digest includes retryable session lookup errors and diagnostics;
 // all other results and outbound requests remain pinned.
 import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals } from "jsr:@std/assert@1";
@@ -14,7 +14,7 @@ import { scenario } from "./store-scenarios.test-fixture.ts";
 import { runStore } from "./store-runs.test-fixture.ts";
 
 const RUNS = 1500;
-// AIO-102: five failed lookups now throw the safe error instead of returning null.
+// Five failed lookups now throw the safe error instead of returning null.
 const EXPECTED =
   "5901c856fe3c4746b526484970809c264ac7edb395397482f24432583fdd4d87";
 const START = Date.parse("2026-12-12T01:00:00.000Z");

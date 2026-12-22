@@ -1,7 +1,7 @@
 // Characterization of ingest.ts: ingestChannelReply over 2,000 seeded
 // callback payloads and stored worlds, recording each result (or error),
 // every outbound request (as a sorted set, timestamps masked) and the
-// warnings it logs. It includes the AIO-102 safe retryable lookup error
+// warnings it logs. It includes the safe retryable lookup error
 // and diagnostic; all other outcomes and outbound requests remain pinned.
 import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals } from "jsr:@std/assert@1";
@@ -13,7 +13,7 @@ import { scenario } from "./ingest-scenarios.test-fixture.ts";
 import type { CallbackPayload } from "./types.ts";
 
 const RUNS = 2000;
-// AIO-102: 29 failed lookups now report the retryable error instead of not-found.
+// The 29 failed lookups now report the retryable error instead of not-found.
 const EXPECTED =
   "03fd9b230418e738585dd6fa9d448af7b7ecc80514d0e4d0a9e1b4a5ee2de79d";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
