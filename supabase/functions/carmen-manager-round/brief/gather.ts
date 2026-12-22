@@ -6,6 +6,7 @@
 import { isFindingKind } from "../../_shared/manager-round/kinds.ts";
 import { isSendingMode, kindMode } from "../../_shared/manager-round/modes.ts";
 import type { ManagerSettings } from "../../_shared/manager-round/settings.ts";
+import { writingKinds } from "../card-drafts/autowrite.ts";
 import type { DeliveriesStore } from "../dispatch/store.ts";
 import type { FindingsStore } from "../findings/store.ts";
 import type { FindingRow } from "../findings/types.ts";
@@ -48,7 +49,11 @@ export async function gatherBrief(
     await deps.findings.listLive(run.tenantId, BRIEF_SCAN_LIMIT)
   ).filter((f) => f.status !== "acknowledged");
   const due = live.filter((finding) => needsDecision(finding, run));
-  const draftCount = due.filter(isCardDraft).length;
+  // With card_write on Carmen writes the drafts herself, so none waits for the reader.
+  const written = new Set<string>(writingKinds(run.settings));
+  const draftCount = due.filter(
+    (finding) => isCardDraft(finding) && !written.has(finding.kind),
+  ).length;
   const decisions = due
     .filter((finding) => !isCardDraft(finding))
     .sort(

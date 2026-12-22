@@ -7,7 +7,7 @@
  * event (digest.ts) and drafts one card line. Without a usable answer nothing
  * is drafted and the group is read again on the next run. A material digest
  * becomes a card_stale_group finding holding the draft; an approval
- * ("אשר <code>") or, in team mode with card_write on, Carmen writes it. An
+ * ("אשר <code>") or, with card_write on, Carmen writes it. An
  * immaterial one only advances the watermark. Groups only, from the monitored
  * lines (the tenant's Carmen line included, AIO-515); another tenant's copy is
  * never read, and a group shared across tenants is read by one of them.

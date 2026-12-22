@@ -127,18 +127,32 @@ Deno.test("writeCardDraft", async (t) => {
   );
 
   await t.step(
-    "Carmen alone never writes a draft holding a reported contact",
+    "Carmen alone names a reported call in the summary, never as contact",
     async () => {
       const { fake, entries, resolved } = ports();
-      await assertRejects(() =>
-        writeCardDraft(fake, {
-          tenantId: "t1",
-          finding,
-          draft: reported,
-          approvedBy: null,
-        }),
+      const written = await writeCardDraft(fake, {
+        tenantId: "t1",
+        finding,
+        draft: reported,
+        approvedBy: null,
+      });
+      assertEquals([written.contactEntryId, resolved.length], [null, 1]);
+      assertEquals(
+        entries.map((e) => [e.content, e.countsAsContact]),
+        [[`${draft.content}; דווח בקבוצה על שיחה עם הלקוח`, false]],
       );
-      assertEquals([entries.length, resolved.length], [0, 0]);
+      const named = {
+        ...reported,
+        content: "[כרמן · סיכום קבוצה] שיחה על תקציב",
+      };
+      const second = ports();
+      await writeCardDraft(second.fake, {
+        tenantId: "t1",
+        finding,
+        draft: named,
+        approvedBy: null,
+      });
+      assertEquals(second.entries[0].content, named.content);
     },
   );
 

@@ -1,6 +1,7 @@
 /**
  * Writes a finding's drafted entry on the client card, then the call or
- * meeting the draft reports (on a person's approval only), and closes the
+ * meeting the draft reports as client contact (on a person's approval only;
+ * Carmen's own write names it in the summary), and closes the
  * finding, in that order: each entry is idempotent on its source_ref, so a
  * retry after a failed write or close returns the same entries and closes it
  * then. Used by the manager round (Carmen writes, no actor) and by
@@ -47,7 +48,7 @@ export type CardDraftWritten = {
   /** false when the entry was already on the card. */
   inserted: boolean;
   attributedUserId: string;
-  /** The reported call or meeting's entry; null when the draft has none. */
+  /** The reported call or meeting's entry; null when there is none or Carmen wrote alone. */
   contactEntryId: string | null;
   /** false when the finding had already been closed. */
   resolved: boolean;
@@ -59,11 +60,6 @@ export async function writeCardDraft(
   write: CardDraftWrite,
 ): Promise<CardDraftWritten> {
   const { contact } = write.draft;
-  if (contact && !write.approvedBy) {
-    throw new Error(
-      "card draft: a reported call or meeting is written only on a person's approval",
-    );
-  }
   const entry = await ports.writeEntry(
     cardDraftEntry(
       write.tenantId,

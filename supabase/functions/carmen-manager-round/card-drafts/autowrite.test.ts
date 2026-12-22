@@ -9,10 +9,11 @@ import {
   TENANT,
   world,
 } from "../tests/fake-world.ts";
-import { writeTeamDrafts, writingKinds } from "./autowrite.ts";
+import { writeOwnDrafts, writingKinds } from "./autowrite.ts";
 import {
   draft,
   draftCollector,
+  evidence,
   NOTIFY,
   round,
   switchingToObserve,
@@ -34,7 +35,7 @@ const stale = (fields = {}) =>
     kind: "card_stale_group",
     client_id: "c1",
     source_event_at: "2026-10-31T10:00:00Z",
-    evidence: { card_draft: draft },
+    evidence,
     ...fields,
   });
 const floors = { card_stale_group: "2026-10-02T00:00:00Z" };
@@ -47,15 +48,16 @@ const run = (settings = team(true), dryRun = false) => ({
 });
 
 Deno.test("writingKinds", async (t) => {
-  await t.step("only team mode with card_write on writes the card", () => {
-    assertEquals(writingKinds(team(true)), ["card_stale_group"]);
+  await t.step("card_write writes the card in every mode but off", () => {
+    for (const mode of ["team", "david_only", "observe"]) {
+      assertEquals(writingKinds(team(true, mode)), ["card_stale_group"]);
+    }
     assertEquals(writingKinds(team(false)), []);
-    assertEquals(writingKinds(team(true, "david_only")), []);
-    assertEquals(writingKinds(team(true, "observe")), []);
+    assertEquals(writingKinds(team(true, "off")), []);
   });
 });
 
-Deno.test("writeTeamDrafts", async (t) => {
+Deno.test("writeOwnDrafts", async (t) => {
   await t.step(
     "writes each due draft once, closes its finding and cancels its messages",
     async () => {
@@ -64,7 +66,7 @@ Deno.test("writeTeamDrafts", async (t) => {
         findings: [f],
         deliveries: [delivery({ finding_id: f.id })],
       });
-      const report = await writeTeamDrafts(deps(w), run());
+      const report = await writeOwnDrafts(deps(w), run());
       assertEquals([report?.written, report?.failed], [1, 0]);
       assertEquals(
         w.cardEntries.map((e) => [e.source, e.sourceRef, e.countsAsContact]),
@@ -76,17 +78,16 @@ Deno.test("writeTeamDrafts", async (t) => {
   );
 
   await t.step(
-    "an event before notify_since or the collector's first run waits for a person",
+    "an event before the collector's first run, or a draft of older rules, is left alone",
     async () => {
       const w = world({
         findings: [
-          stale({ source_event_at: "2026-09-30T10:00:00Z" }),
           stale({ source_event_at: "2026-10-01T12:00:00Z" }),
+          stale({ evidence: { card_draft: draft } }),
         ],
       });
-      const report = await writeTeamDrafts(deps(w), run());
-      assertEquals(report?.written, 0);
-      assertEquals(w.cardEntries, []);
+      const report = await writeOwnDrafts(deps(w), run());
+      assertEquals([report?.written, w.cardEntries], [0, []]);
     },
   );
 
@@ -100,13 +101,13 @@ Deno.test("writeTeamDrafts", async (t) => {
           stale({ kind: "no_contact" }),
         ],
       });
-      assertEquals((await writeTeamDrafts(deps(w), run()))?.written, 0);
+      assertEquals((await writeOwnDrafts(deps(w), run()))?.written, 0);
     },
   );
 
-  await t.step("nothing to do outside team mode with card_write", async () => {
+  await t.step("nothing to do without card_write", async () => {
     const w = world({ findings: [stale()] });
-    assertEquals(await writeTeamDrafts(deps(w), run(team(false))), null);
+    assertEquals(await writeOwnDrafts(deps(w), run(team(false))), null);
     assertEquals(w.findings[0].status, "open");
   });
 
@@ -115,7 +116,7 @@ Deno.test("writeTeamDrafts", async (t) => {
     async () => {
       const w = world({ findings: [stale()] });
       const virtual = [{ ...stale(), id: "dry-run:0" }];
-      const report = await writeTeamDrafts(deps(w), {
+      const report = await writeOwnDrafts(deps(w), {
         ...run(team(true), true),
         virtual,
       });
@@ -129,7 +130,7 @@ Deno.test("writeTeamDrafts", async (t) => {
     "a refused write is counted and the finding stays open",
     async () => {
       const w = world({ findings: [stale()], failOn: "card" });
-      const report = await writeTeamDrafts(deps(w), run());
+      const report = await writeOwnDrafts(deps(w), run());
       assertEquals([report?.written, report?.failed], [0, 1]);
       assertEquals(report?.error, "card write refused");
       assertEquals(w.findings[0].status, "open");
@@ -143,12 +144,15 @@ Deno.test("writeTeamDrafts", async (t) => {
         findings: [
           stale(),
           stale({
-            evidence: { card_draft: { ...draft, source_ref: "g2:m1" } },
+            evidence: {
+              ...evidence,
+              card_draft: { ...draft, source_ref: "g2:m1" },
+            },
           }),
         ],
       });
       let checks = 0;
-      const report = await writeTeamDrafts(deps(w), {
+      const report = await writeOwnDrafts(deps(w), {
         ...run(),
         settingsChanged: () => Promise.resolve(++checks > 1),
       });
@@ -165,7 +169,7 @@ Deno.test("writeTeamDrafts", async (t) => {
     async () => {
       const w = world({ findings: [stale()] });
       const fakes = deps(w);
-      const report = await writeTeamDrafts(
+      const report = await writeOwnDrafts(
         {
           ...fakes,
           cardDrafts: {
@@ -224,10 +228,7 @@ Deno.test("Carmen's own card writes in the round", async (t) => {
       const report = await round(w, false);
       assertEquals(report.card_writes, null);
       assertEquals(w.cardEntries, []);
-      assertEquals(
-        w.deliveries.map((d) => d.recipient_key),
-        ["user:dana"],
-      );
+      assertEquals(w.deliveries[0].recipient_key, "user:dana");
     },
   );
 

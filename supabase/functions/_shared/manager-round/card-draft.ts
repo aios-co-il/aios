@@ -1,12 +1,12 @@
 /**
  * A client card entry a finding drafts (evidence.card_draft), shared by the
- * manager round, which drafts it and, in team mode with card_write on, writes
- * it, and Carmen's approve_card_draft tool, which writes it when a staff
- * member replies "אשר <code>" (AIO-254). The drafted entry itself never
- * counts as client contact: a group digest is information, not a
- * conversation with the client. A call or meeting the group reports is a
- * separate entry the draft may carry (card-contact.ts), written only on a
- * person's approval.
+ * manager round, which drafts it and, with card_write on, writes it, and
+ * Carmen's approve_card_draft tool, which writes it when a staff member
+ * replies "אשר <code>" (AIO-254). The drafted entry itself never counts as
+ * client contact: a group digest is information, not a conversation with the
+ * client. A call or meeting the group reports is a separate entry the draft
+ * may carry (card-contact.ts), written only on a person's approval; Carmen
+ * writing alone names it in the summary instead.
  */
 import type { ClientCardEntryInput } from "../client-card/entry-types.ts";
 import {
@@ -14,7 +14,11 @@ import {
   type ClientCardSource,
 } from "../client-card/sources.ts";
 import type { Json } from "../database.types.ts";
-import { type ContactDraft, contactDraftOf } from "./card-contact.ts";
+import {
+  type ContactDraft,
+  contactDraftOf,
+  contactKindLabel,
+} from "./card-contact.ts";
 import { jsonObject, trimmedText } from "../pulse/json.ts";
 
 /** The reply word, sent before the finding's code. */
@@ -90,7 +94,7 @@ export function cardDraftEntry(
   return {
     tenantId,
     clientId: finding.client_id,
-    content: draft.content,
+    content: approvedBy ? draft.content : ownContent(draft),
     updateType: draft.update_type,
     source: draft.source,
     sourceRef: draft.source_ref,
@@ -103,6 +107,17 @@ export function cardDraftEntry(
       approved_by: approvedBy,
     },
   };
+}
+
+/**
+ * The text Carmen writes on her own: with no contact entry beside it, a call
+ * or meeting the summary does not mention is named in it.
+ */
+function ownContent({ content, contact }: CardDraft): string {
+  const kind = contact ? contactKindLabel(contact.update_type) : null;
+  return !kind || content.includes(kind)
+    ? content
+    : `${content}; דווח בקבוצה על ${kind} עם הלקוח`;
 }
 
 /**

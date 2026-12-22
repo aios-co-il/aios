@@ -1,6 +1,6 @@
 /**
  * The steps of one tenant's round, in order: collect, Carmen's own card
- * writes (team mode with card_write), route, the morning brief, then the due
+ * writes (kinds with card_write), route, the morning brief, then the due
  * messages. A dry run reads and composes, and writes or sends nothing.
  */
 import { jerusalemYmd } from "../_shared/calendarTimeZone.ts";
@@ -10,7 +10,7 @@ import {
   resolveManagerSettings,
 } from "../_shared/manager-round/settings.ts";
 import { type BriefRun, briefed, sendBriefIfDue } from "./brief/send.ts";
-import { writeTeamDrafts } from "./card-drafts/autowrite.ts";
+import { writeOwnDrafts } from "./card-drafts/autowrite.ts";
 import { dueCollectors } from "./collectors/registry.ts";
 import { runCollectors } from "./collectors/run.ts";
 import type { RoundDeps } from "./deps.ts";
@@ -50,7 +50,7 @@ export async function runSteps(
   // settings stored now, read again when a change stopped the writes.
   const writing = await currentSettings(deps, tenantId);
   const virtual = dryRun ? virtualFindings(collected.candidates) : undefined;
-  const cardWrites = await writeTeamDrafts(deps, {
+  const cardWrites = await writeOwnDrafts(deps, {
     tenantId,
     settings: writing,
     floors,

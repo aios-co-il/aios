@@ -129,15 +129,15 @@ Deno.test(
           "2026-10-01T00:00:00Z",
         );
         await store.listLive(T, 300);
-        await store.listLive(T, 50, ["card_stale_group"], undefined, true);
-        const [scoped, all, writable] = calls.map((call) => call.query);
-        // Drafts waiting for a person are filtered in the query, not after it.
+        await store.listLive(T, 50, ["card_stale_group"], undefined, "2");
+        const [scoped, all, drafts] = calls.map((call) => call.query);
+        // Drafts of older rules are filtered in the query, not after it.
         assertEquals(
           [
-            writable.get("evidence->card_draft"),
-            writable.get("evidence->card_draft->contact"),
+            drafts.get("evidence->card_draft"),
+            drafts.get("evidence->>rules_version"),
           ],
-          ["not.is.null", "is.null"],
+          ["not.is.null", "eq.2"],
         );
         assertEquals(
           [

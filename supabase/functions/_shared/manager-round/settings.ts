@@ -27,7 +27,7 @@ export type KindSettings = {
   mode: ManagerMode | null;
   /** Database stamp: when this kind started sending; null while it does not. */
   notify_since: string | null;
-  /** Team mode may write the drafted client-card entry (read by the group update collector, AIO-254). */
+  /** Carmen writes the kind's drafted client-card entries herself, in every mode but off (autowrite.ts). */
   card_write: boolean;
 };
 

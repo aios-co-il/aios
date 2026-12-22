@@ -4,7 +4,8 @@
  * (evidence.card_draft.contact). It counts as client contact, and only a
  * person may vouch for contact (run-ai-agent/client-card-contact-policy.ts),
  * so it is written only when a staff member approves the draft
- * ("אשר <code>"), never by Carmen on her own. The approving person vouches;
+ * ("אשר <code>"); what Carmen writes on her own only mentions it in the
+ * summary (card-draft.ts). The approving person vouches;
  * the entry belongs to the staff member who wrote the message when the round
  * knows them, else to the author of the summary entry, which is the client's
  * campaigner (else the tenant owner) by record_client_card_entry's fallback.
@@ -109,11 +110,6 @@ export function contactDraftOf(raw: Json | undefined): ContactDraft | null {
         reported_at: at,
       }
     : null;
-}
-
-/** True when the draft holds a reported contact, so only a person may write it. */
-export function draftNeedsPerson(draft: { contact?: ContactDraft }): boolean {
-  return !!draft.contact;
 }
 
 /**

@@ -6,7 +6,6 @@ import {
   type ContactDraft,
   contactDraftOf,
   contactSourceRef,
-  draftNeedsPerson,
   isGroupContactRef,
 } from "./card-contact.ts";
 
@@ -100,13 +99,6 @@ Deno.test("contactDraftOf", async (t) => {
     assertEquals(contactDraftOf({ ...contact, reported_at: null }), null);
     assertEquals(contactDraftOf(undefined), null);
   });
-});
-
-Deno.test("draftNeedsPerson", () => {
-  assertEquals(
-    [draftNeedsPerson({ contact }), draftNeedsPerson({})],
-    [true, false],
-  );
 });
 
 Deno.test("isGroupContactRef", () => {

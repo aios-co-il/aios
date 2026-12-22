@@ -12,6 +12,7 @@ const LINK = "https://aios.test/t/acme/card-drafts";
 function gather(
   w: World,
   link: GatherDeps["cardDraftsLink"] = () => Promise.resolve(LINK),
+  kinds = {},
 ) {
   const links: Array<string> = [];
   const deps: GatherDeps = {
@@ -28,7 +29,7 @@ function gather(
   const content = gatherBrief(deps, {
     tenantId: TENANT,
     settings: resolveManagerSettings({
-      manager: { mode: "david_only", notify_since: SINCE },
+      manager: { mode: "david_only", notify_since: SINCE, kinds },
     }),
     now: w.now,
     floors: {},
@@ -80,6 +81,18 @@ Deno.test("gatherBrief", async (t) => {
 
     assertEquals((await content).pendingDrafts, { count: 0, link: null });
     assertEquals(links, []);
+  });
+
+  await t.step("with card_write on no draft waits for the reader", async () => {
+    const w = world();
+    w.findings.push(draft());
+
+    const { content } = gather(w, undefined, {
+      card_stale_group: { card_write: true, notify_since: SINCE },
+    });
+
+    const brief = await content;
+    assertEquals([brief.pendingDrafts.count, brief.decisions.length], [0, 0]);
   });
 
   await t.step(

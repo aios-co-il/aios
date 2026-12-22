@@ -1,7 +1,7 @@
 /** In-memory findings RPCs for the round's tests. */
-import { draftNeedsPerson } from "../../_shared/manager-round/card-contact.ts";
 import { cardDraftOf } from "../../_shared/manager-round/card-draft.ts";
 import type { Json } from "../../_shared/database.types.ts";
+import { jsonObject } from "../../_shared/pulse/json.ts";
 import { FINDING_LIVE_STATUSES } from "../../_shared/manager-round/kinds.ts";
 import type { FindingsStore } from "../findings/store.ts";
 import type { UpsertOutcome } from "../findings/types.ts";
@@ -93,7 +93,7 @@ export function fakeFindingsStore(w: World): FindingsStore {
                     Date.parse(f.next_action_at) <= now.getTime())),
             ),
           ),
-    listLive: (_tenant, limit, kinds, eventSince, carmenWritable) =>
+    listLive: (_tenant, limit, kinds, eventSince, draftRules) =>
       Promise.resolve(
         w.findings
           .filter(
@@ -102,7 +102,7 @@ export function fakeFindingsStore(w: World): FindingsStore {
               (!kinds || kinds.includes(f.kind)) &&
               (!eventSince ||
                 Date.parse(f.source_event_at) >= Date.parse(eventSince)) &&
-              (!carmenWritable || carmenMayWrite(f.evidence)),
+              (!draftRules || isDraftOf(f.evidence, draftRules)),
           )
           .slice(0, limit),
       ),
@@ -145,8 +145,9 @@ export function fakeFindingsStore(w: World): FindingsStore {
   };
 }
 
-/** What listLive's carmenWritable query keeps: a card draft without a reported contact. */
-function carmenMayWrite(evidence: Json): boolean {
-  const draft = cardDraftOf(evidence);
-  return !!draft && !draftNeedsPerson(draft);
+/** What listLive's draftRules query keeps: a card draft picked by those rules. */
+function isDraftOf(evidence: Json, rules: string): boolean {
+  return (
+    !!cardDraftOf(evidence) && jsonObject(evidence)?.rules_version === rules
+  );
 }

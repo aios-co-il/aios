@@ -1,5 +1,6 @@
 /** A team-mode world and round with a group digest draft, for autowrite.test.ts. */
 import { RoundBudget } from "../budget.ts";
+import { GROUP_UPDATES_VERSION } from "../collectors/group-updates/id.ts";
 import type { Collector } from "../collectors/types.ts";
 import { runTenant } from "../tenant-run.ts";
 import { deps } from "../tests/fakes.ts";
@@ -14,7 +15,13 @@ export const draft = {
   content: "[כרמן · סיכום קבוצה] אישר תקציב",
 };
 
-/** A call the group reported as held, which only a person's approval writes. */
+/** `draft` as evidence of a finding the current rules picked. */
+export const evidence = {
+  rules_version: GROUP_UPDATES_VERSION,
+  card_draft: draft,
+};
+
+/** A call the group reported as held; only a person's approval writes it as contact. */
 export const reportedCall = {
   update_type: "call",
   source_ref: "group_contact:g1:m2",
@@ -40,7 +47,7 @@ export const draftCollector: Collector = {
           agency_id: null,
           source_event_at: "2026-10-31T10:00:00Z",
           summary_he: "לקוח א: עדכון מקבוצת הוואטסאפ שעוד לא נרשם בכרטיס",
-          evidence: { card_draft: draft },
+          evidence,
           owner_user_id: null,
         },
       ],

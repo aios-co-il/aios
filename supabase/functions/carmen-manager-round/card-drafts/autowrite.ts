@@ -1,16 +1,15 @@
 /**
- * Carmen's own card writes: for each kind in team mode with
- * manager.kinds.<kind>.card_write on, the drafted entry of every live finding
- * is written to the client card and the finding is closed, before routing,
- * so nobody is asked to approve what is already on the card. Only events at
- * or after the kind's notify_since and its collector's first run qualify
- * (the same gate as sending); an older draft waits for a person, and so does
- * a draft holding a reported call or meeting, since only a person may vouch
- * for client contact (draftNeedsPerson). observe and david_only never write,
- * and a settings change during the writes stops the rest, as it stops sends.
- * A dry run only counts.
+ * Carmen's own card writes: for each kind with manager.kinds.<kind>.card_write
+ * on, in every mode but off, the drafted entry of every live finding is
+ * written to the client card and the finding is closed, before routing, so
+ * nobody is asked to approve what is already on the card. The switch is
+ * separate from sending: observe and david_only write too, and still send
+ * only what they sent. Only drafts of the current rules (rules_version) about
+ * events since the collector's first run qualify. A reported call or meeting
+ * is written as part of the summary and never as client contact, since only a
+ * person may vouch for contact (card-draft-write.ts). A settings change
+ * during the writes stops the rest, as it stops sends. A dry run only counts.
  */
-import { draftNeedsPerson } from "../../_shared/manager-round/card-contact.ts";
 import { cardDraftOf } from "../../_shared/manager-round/card-draft.ts";
 import {
   writeCardDraft,
@@ -21,14 +20,13 @@ import {
   type FindingKind,
   isFindingKind,
 } from "../../_shared/manager-round/kinds.ts";
-import {
-  kindMode,
-  kindNotifySince,
-} from "../../_shared/manager-round/modes.ts";
+import { kindMode } from "../../_shared/manager-round/modes.ts";
 import type { ManagerSettings } from "../../_shared/manager-round/settings.ts";
+import { jsonObject } from "../../_shared/pulse/json.ts";
+import { GROUP_UPDATES_VERSION } from "../collectors/group-updates/id.ts";
 import type { FindingsStore } from "../findings/store.ts";
 import type { FindingRow } from "../findings/types.ts";
-import { isDeliverable, type NotifyFloors } from "../router/route.ts";
+import type { NotifyFloors } from "../router/route.ts";
 
 export type CardWriteReport = {
   written: number;
@@ -63,7 +61,7 @@ export type AutowriteRun = {
 const SCAN_LIMIT = 50;
 
 /** Writes the due drafts; null when no kind writes the card. */
-export async function writeTeamDrafts(
+export async function writeOwnDrafts(
   deps: { findings: FindingsStore; cardDrafts: CardDraftWritePorts },
   run: AutowriteRun,
 ): Promise<CardWriteReport | null> {
@@ -75,8 +73,8 @@ export async function writeTeamDrafts(
     run.tenantId,
     SCAN_LIMIT,
     kinds,
-    earliestNotifySince(kinds, run.settings),
-    true,
+    undefined,
+    GROUP_UPDATES_VERSION,
   );
   const due = [...stored, ...(run.virtual ?? [])].filter((finding) =>
     isDue(finding, kinds, run),
@@ -87,34 +85,18 @@ export async function writeTeamDrafts(
   return writeAll(deps.cardDrafts, run, due);
 }
 
-/** Kinds in team mode with card_write on. */
+/** Kinds that run with card_write on. */
 export function writingKinds(settings: ManagerSettings): Array<FindingKind> {
   return FINDING_KINDS.filter(
     (kind) =>
-      kindMode(settings, kind) === "team" &&
+      kindMode(settings, kind) !== "off" &&
       settings.kinds[kind]?.card_write === true,
   );
 }
 
 /**
- * The earliest notify_since of the writing kinds. No older event is ever
- * written (isDeliverable), so the scan starts there and older drafts cannot
- * fill it.
- */
-function earliestNotifySince(
-  kinds: Array<FindingKind>,
-  settings: ManagerSettings,
-): string | undefined {
-  const times = kinds.flatMap((kind) => {
-    const since = kindNotifySince(settings, kind);
-    return since ? [Date.parse(since)] : [];
-  });
-  return times.length ? new Date(Math.min(...times)).toISOString() : undefined;
-}
-
-/**
- * A finding of a writing kind with a draft Carmen may write alone, a client
- * and an event Carmen may act on.
+ * A finding of a writing kind with a client, a draft of the current rules and
+ * an event since the collector's first run.
  */
 function isDue(
   finding: FindingRow,
@@ -122,14 +104,14 @@ function isDue(
   run: AutowriteRun,
 ): boolean {
   const kind = finding.kind;
-  const draft = cardDraftOf(finding.evidence);
+  if (!isFindingKind(kind) || !kinds.includes(kind) || !finding.client_id) {
+    return false;
+  }
+  const floor = run.floors[kind];
   return (
-    isFindingKind(kind) &&
-    kinds.includes(kind) &&
-    !!finding.client_id &&
-    !!draft &&
-    !draftNeedsPerson(draft) &&
-    isDeliverable(finding, kind, run.settings, run.floors)
+    !!cardDraftOf(finding.evidence) &&
+    jsonObject(finding.evidence)?.rules_version === GROUP_UPDATES_VERSION &&
+    (!floor || Date.parse(finding.source_event_at) >= Date.parse(floor))
   );
 }
 

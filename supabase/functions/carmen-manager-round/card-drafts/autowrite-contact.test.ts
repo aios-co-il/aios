@@ -4,8 +4,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { resolveManagerSettings } from "../../_shared/manager-round/settings.ts";
 import { deps } from "../tests/fakes.ts";
 import { finding, rules, TENANT, world } from "../tests/fake-world.ts";
-import { writeTeamDrafts } from "./autowrite.ts";
-import { draft, NOTIFY, reportedCall } from "./draft-fixtures.ts";
+import { writeOwnDrafts } from "./autowrite.ts";
+import { draft, evidence, NOTIFY, reportedCall } from "./draft-fixtures.ts";
 
 /** A team-mode run with card_write on. */
 const teamRun = {
@@ -24,50 +24,47 @@ const teamRun = {
   settingsChanged: () => Promise.resolve(false),
 };
 
-Deno.test("writeTeamDrafts and reported contacts", async (t) => {
+Deno.test("writeOwnDrafts and reported contacts", async (t) => {
   await t.step(
-    "a draft holding a reported call waits for a person's approval",
+    "a draft holding a reported call is written, without the contact",
     async () => {
-      const summaryOnly = finding({
+      const called = finding({
         kind: "card_stale_group",
         client_id: "c1",
         source_event_at: "2026-10-31T10:00:00Z",
-        evidence: { card_draft: draft },
+        evidence: {
+          ...evidence,
+          card_draft: { ...draft, contact: reportedCall },
+        },
       });
-      const called = {
-        ...summaryOnly,
-        id: "f-call",
-        evidence: { card_draft: { ...draft, contact: reportedCall } },
-      };
-      const w = world({ findings: [called, summaryOnly] });
-      const report = await writeTeamDrafts(deps(w), teamRun);
+      const w = world({ findings: [called] });
+      const report = await writeOwnDrafts(deps(w), teamRun);
       assertEquals([report?.written, report?.failed], [1, 0]);
-      assertEquals(report?.finding_ids, [summaryOnly.id]);
       assertEquals(
-        w.cardEntries.map((e) => e.source),
-        ["group_digest"],
+        w.cardEntries.map((e) => [e.source, e.countsAsContact]),
+        [["group_digest", false]],
       );
-      assertEquals(w.findings[0].status, "open");
+      assertEquals(w.findings[0].status, "resolved");
     },
   );
 
   await t.step(
-    "drafts waiting for a person never crowd out one Carmen may write",
+    "drafts of older rules never crowd out one Carmen may write",
     async () => {
       const writable = finding({
         id: "f-writable",
         kind: "card_stale_group",
         client_id: "c1",
         source_event_at: "2026-10-31T10:00:00Z",
-        evidence: { card_draft: draft },
+        evidence,
       });
-      const waiting = Array.from({ length: 60 }, (_, i) => ({
+      const older = Array.from({ length: 60 }, (_, i) => ({
         ...writable,
-        id: `f-call-${i}`,
-        evidence: { card_draft: { ...draft, contact: reportedCall } },
+        id: `f-old-${i}`,
+        evidence: { card_draft: draft },
       }));
-      const w = world({ findings: [...waiting, writable] });
-      const report = await writeTeamDrafts(deps(w), teamRun);
+      const w = world({ findings: [...older, writable] });
+      const report = await writeOwnDrafts(deps(w), teamRun);
       assertEquals(report?.finding_ids, ["f-writable"]);
     },
   );
