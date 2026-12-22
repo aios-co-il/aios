@@ -8,7 +8,7 @@ export type NewTenantInput = {
   ownerName: string | null | undefined;
   ownerEmail: string | null | undefined;
   sourceTenantId: string;
-  orgType: "root" | "organization" | "sub_organization";
+  orgType: "organization" | "sub_organization";
   template_id: string | undefined;
   userId: string;
   warnings: Array<string>;

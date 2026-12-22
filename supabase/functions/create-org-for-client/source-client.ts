@@ -5,7 +5,7 @@ export type SourceClient = {
   // deno-lint-ignore no-explicit-any
   client: any;
   sourceTenantId: string;
-  orgType: "root" | "organization" | "sub_organization";
+  orgType: "organization" | "sub_organization";
   warnings: Array<string>;
 };
 
@@ -88,34 +88,22 @@ export async function loadSourceClient(
     return json({ error: "Insufficient permissions" }, 403);
   }
 
-  const { data: sourceTenant } = await admin
+  const { data: sourceTenant, error: tenantErr } = await admin
     .from("tenants")
-    .select("org_type, parent_tenant_id")
+    .select("org_type")
     .eq("id", sourceTenantId)
     .maybeSingle();
-
-  let orgType: "root" | "organization" | "sub_organization" = "organization";
-  if (sourceTenant?.org_type === "root") {
-    orgType = "organization";
-  } else if (sourceTenant?.org_type === "organization") {
-    orgType = "sub_organization";
-  } else if (isSuperAdmin) {
-    orgType = "organization";
+  if (tenantErr || !sourceTenant) {
+    console.error("create-org-for-client: tenant read failed", tenantErr);
+    return json({ error: "Could not read source organization" }, 500);
+  }
+  if (sourceTenant.org_type === "sub_organization") {
+    return json({ error: "תת-ארגון לא יכול ליצור ארגונים נוספים" }, 400);
   }
 
-  const warnings: Array<string> = [];
-  if (orgType === "sub_organization") {
-    warnings.push(
-      "ארגון היעד יהיה תת-ארגון (ארגון המקור עצמו הוא תת-ארגון). לא ניתן ליצור רמה נוספת בהיררכיה.",
-    );
-    return json(
-      {
-        error:
-          "Cannot create sub-sub-organization — source is already a sub_organization",
-      },
-      400,
-    );
-  }
+  // Same hierarchy as create-tenant-with-owner: root → organization → sub-organization.
+  const orgType =
+    sourceTenant.org_type === "root" ? "organization" : "sub_organization";
 
-  return { client, sourceTenantId, orgType, warnings };
+  return { client, sourceTenantId, orgType, warnings: [] };
 }
