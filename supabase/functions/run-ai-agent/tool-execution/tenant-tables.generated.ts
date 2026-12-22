@@ -105,6 +105,7 @@ export const TENANT_TABLES: Record<
   client_auto_send_opt_ins: { agencyId: false, clientId: true },
   client_contacts: { agencyId: false, clientId: true },
   client_credentials: { agencyId: false, clientId: true },
+  client_group_events: { agencyId: false, clientId: true },
   client_onboarding: { agencyId: true, clientId: true },
   client_send_refusals: { agencyId: false, clientId: true },
   client_tenant_financial_data: { agencyId: false, clientId: true },

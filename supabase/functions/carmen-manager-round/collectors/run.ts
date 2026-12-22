@@ -5,6 +5,7 @@
  * success. A dry run only collects.
  */
 import type { Json } from "../../_shared/database.types.ts";
+import { kindMode } from "../../_shared/manager-round/modes.ts";
 import type { ManagerSettings } from "../../_shared/manager-round/settings.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { RoundBudget } from "../budget.ts";
@@ -115,14 +116,20 @@ async function runOne(
   }
 }
 
-/** Not triggered, or another call already took this cron slot. */
+/**
+ * Every kind the collector reports is turned off, it is not triggered, or
+ * another call already took this cron slot.
+ */
 async function skipReason(
   deps: CollectorRunDeps,
   input: CollectorRunInput,
   due: DueCollector,
   ctx: CollectorContext,
 ): Promise<string | null> {
-  const { schedule, id } = due.collector;
+  const { schedule, id, kinds } = due.collector;
+  if (kinds.every((kind) => kindMode(input.settings, kind) === "off")) {
+    return "kinds_off";
+  }
   if ("trigger" in schedule && !(await schedule.trigger(ctx))) {
     return "not_triggered";
   }
