@@ -6,22 +6,17 @@ import {
 import type { CarmenContext } from "../carmen/whatsapp-session/contracts.ts";
 import { resolved } from "../client-send/fake-guard-db.ts";
 import type { Row } from "../testing/fake-supabase-rows.ts";
-import { answerLeadTurn } from "./answer.ts";
+import { ANSWER, turn } from "./lead-turn.test-fixture.ts";
 import {
   LEAD,
   LINE,
   message,
-  NOW,
   ORG,
   OTHER_ORG,
   OWNER,
   PHONE,
   salesOrg,
 } from "./lead-world.test-fixture.ts";
-import { leadWorld } from "./lead-db.test-fixture.ts";
-import { outside } from "./outside.test-fixture.ts";
-
-const ANSWER = { reply: "שלום דנה", note: "מחפשת ייעוץ", status: "contacted" };
 
 Deno.test("answerLeadTurn answers the org's lead", async (t) => {
   const { result, tables, net } = await turn(salesOrg());
@@ -153,68 +148,8 @@ Deno.test("answerLeadTurn stays silent", async (t) => {
   });
 });
 
-Deno.test(
-  "a status waits for approval, once, while the org asks for it",
-  async () => {
-    const org = salesOrg();
-    org.tenant_agent_approval_settings = [];
-    await turn(org);
-    await turn(org);
-    assertEquals(org.leads[0].status, "new");
-    assertEquals(
-      org.agent_approval_queue.map((row) => [
-        row.tenant_id,
-        row.tool_name,
-        row.tool_input,
-        row.status,
-      ]),
-      [
-        [
-          ORG,
-          "update_lead_status",
-          { lead_id: LEAD, status: "contacted" },
-          "pending",
-        ],
-      ],
-    );
-  },
-);
-
 Deno.test("a status that is not a stage of the org is not saved", async () => {
   const org = salesOrg();
   await turn(org, { answer: { ...ANSWER, status: "closed_won" } });
   assertEquals(org.leads[0].status, "new");
 });
-
-/** One inbound "היי, כמה עולה?" from PHONE on the line, run against the org. */
-async function turn(
-  tables: Record<string, Array<Row>>,
-  options: {
-    recipient?: Row;
-    ctx?: Partial<CarmenContext>;
-    answer?: unknown;
-    onModel?: () => void;
-  } = {},
-) {
-  const text = "היי, כמה עולה?";
-  tables.chat_messages.push(message("inbound", text, 1));
-  const { db } = leadWorld(tables, options.recipient);
-  const net = outside(options.answer ?? ANSWER, options.onModel);
-  const ctx: CarmenContext = {
-    supabase: db,
-    tenantId: ORG,
-    integrationId: LINE,
-    connectionUserId: OWNER,
-    chatId: `${PHONE}@c.us`,
-    phoneNumber: PHONE,
-    senderName: "דנה",
-    messageText: text,
-    isIncoming: true,
-    isManualOutgoing: false,
-    isGroup: false,
-    sourceChannel: "own_instance",
-    ...options.ctx,
-  };
-  const result = await answerLeadTurn(ctx, NOW, net.fetch);
-  return { result, tables, net };
-}

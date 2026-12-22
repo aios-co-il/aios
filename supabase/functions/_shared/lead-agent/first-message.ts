@@ -2,7 +2,7 @@ import { loadOutboundApprovalRequired } from "../carmen/approvals/load-outbound-
 import { logCarmenAutomationRun } from "../carmen/whatsapp-session/run-log.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { toGatewayPhone } from "../telephony/phone.ts";
-import { queueFirstMessage } from "./approval.ts";
+import { queueLeadMessage } from "./approval.ts";
 import { findLeadAutomations } from "./automation.ts";
 import {
   firstMessageText,
@@ -80,7 +80,7 @@ async function queueForApproval(
   greeting: Greeting,
   now: number,
 ): Promise<"queued"> {
-  await queueFirstMessage(greeting, now);
+  await queueLeadMessage("first", greeting, now);
   await logGreeting(greeting, "ממתין לאישור", null, now);
   return "queued";
 }

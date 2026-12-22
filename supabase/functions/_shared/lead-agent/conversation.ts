@@ -122,9 +122,14 @@ function holdReason(
   if (sent.some((row) => row.kind === "chat" && row.age < PERSON_HOLD_MS)) {
     return "person_is_handling";
   }
-  const lastTenMinutes = sent.filter((row) => row.age < 10 * MINUTE_MS).length;
-  const lastDay = sent.filter((row) => row.age < DAY_MS).length;
-  return lastTenMinutes >= MAX_REPLIES_TEN_MINUTES || lastDay >= MAX_REPLIES_DAY
-    ? "too_many_replies"
-    : null;
+  return overReplyLimit(sent.map((row) => row.age)) ? "too_many_replies" : null;
+}
+
+/** Do messages of these ages (in ms) reach the most one lead may get? */
+export function overReplyLimit(ages: Array<number>): boolean {
+  const lastTenMinutes = ages.filter((age) => age < 10 * MINUTE_MS).length;
+  const lastDay = ages.filter((age) => age < DAY_MS).length;
+  return (
+    lastTenMinutes >= MAX_REPLIES_TEN_MINUTES || lastDay >= MAX_REPLIES_DAY
+  );
 }

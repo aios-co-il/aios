@@ -179,7 +179,7 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - The agent is not `run-ai-agent`: it has no tools, no memory and no org data. Its prompt holds its own settings, its Knowledge tab, the automation's instructions and this one lead's card. What it wants to save comes back in its JSON answer, and `card-updates.ts` writes only a `lead_updates` note and a status that is an active stage of the org.
 - It stays silent for 12 hours after a person writes to the lead from AIOS (`send_kind` `chat`), when a newer message will be answered instead, and past 12 replies in ten minutes or 60 in a day.
 - **First message:** `trigger-automation` on `lead_created` sends `carmen_lead_first_message` once per lead (`leads.agent_first_message_at` is the claim), from the same line, to a lead under 24 hours old with no conversation yet, at most 30 an hour per org. A failed send is not retried.
-- With the org's "send only with approval" switch on (see Approvals), the first message and a status change wait in `agent_approval_queue`; replies inside the conversation do not.
+- With the org's "send only with approval" switch on (see Approvals), the first message, every reply and a status change wait in `agent_approval_queue`; with it off they go out at once. A newer draft for the same lead expires the one still waiting, and drafts count toward the same reply limits. An approved message (`send_lead_message`) is sent by `carmen-approval-execute` through `approved-message.ts`, which checks the agent, its line and the lead again and records it in the chat.
 - The create-agent dialog has a ready sales agent (`src/components/agents/create-agent/agentTemplates.ts`).
 
 ## Client sends

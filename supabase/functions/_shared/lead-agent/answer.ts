@@ -1,8 +1,10 @@
+import { loadOutboundApprovalRequired } from "../carmen/approvals/load-outbound-setting.ts";
 import type {
   CarmenContext,
   CarmenHandleResult,
 } from "../carmen/whatsapp-session/contracts.ts";
 import { loadSalesAgent } from "./agent.ts";
+import { tooManyDrafts } from "./approval.ts";
 import { saveCardUpdates } from "./card-updates.ts";
 import {
   loadConversation,
@@ -11,7 +13,7 @@ import {
 } from "./conversation.ts";
 import { askLeadModel, type LeadAnswer } from "./model.ts";
 import { leadPrompt } from "./prompt.ts";
-import { sendToLead } from "./send.ts";
+import { queueReply, sendReply } from "./reply.ts";
 import { leadTurn, logTurn, type AgentTurn } from "./turn.ts";
 
 const SILENT: CarmenHandleResult = { handled: true, outcome: "active" };
@@ -20,7 +22,8 @@ const SILENT: CarmenHandleResult = { handled: true, outcome: "active" };
  * Answers a lead who wrote to a line with a sales agent (scope tenant_leads), or returns null when
  * the message is not one: another line, a group, or a phone that is not the org's own open lead.
  * The lead is matched on the server by the receiving org and the sender's phone, and the whole turn
- * reads and writes that one lead.
+ * reads and writes that one lead. While the org asks to approve sends, the reply waits in its
+ * approval queue instead of going out.
  */
 export async function answerLeadTurn(
   ctx: CarmenContext,
@@ -53,6 +56,19 @@ export async function answerLeadTurn(
     return SILENT;
   }
 
+  // Read before the model: a failed read must not cost an answer nobody may send.
+  const needsApproval = await loadOutboundApprovalRequired(
+    turn.db,
+    ctx.tenantId,
+  );
+  if (
+    needsApproval &&
+    (await tooManyDrafts(turn.db, ctx.tenantId, turn.lead.id, Date.now()))
+  ) {
+    console.log("[lead-agent] too many drafts", { leadId: turn.lead.id });
+    return SILENT;
+  }
+
   // No ctx.onAnswering: its 👀 and ❌ marks are for people who work with Carmen, not for a lead.
   let answer: LeadAnswer;
   try {
@@ -67,27 +83,22 @@ export async function answerLeadTurn(
     return SILENT;
   }
 
-  const sent = await sendToLead({
-    db: turn.db,
-    tenantId: ctx.tenantId,
-    line: turn.automation.line,
-    leadId: turn.lead.id,
-    phone: ctx.phoneNumber,
-    message: answer.reply,
-    fetchImpl,
-  });
+  const failure = needsApproval
+    ? await queueReply(turn, answer.reply)
+    : await sendReply(turn, answer.reply);
   await saveCardUpdates(
     turn.db,
     ctx.tenantId,
     { lead: turn.lead, agentId: turn.automation.agentId, stages: turn.stages },
     answer,
   );
-  await logTurn(turn, startedAt, answer.reply, sent.sent ? null : sent.error);
-  if (!sent.sent) {
-    console.error("[lead-agent] reply not sent", {
+  const logged = needsApproval ? `ממתין לאישור: ${answer.reply}` : answer.reply;
+  await logTurn(turn, startedAt, logged, failure);
+  if (failure) {
+    console.error("[lead-agent] reply not delivered", {
       leadId: turn.lead.id,
-      status: sent.status,
-      error: sent.error,
+      needsApproval,
+      error: failure,
     });
     return { handled: true, outcome: "error" };
   }

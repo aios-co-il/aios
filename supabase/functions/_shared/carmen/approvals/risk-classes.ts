@@ -56,6 +56,8 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     schedule_broadcast: "external_send",
     send_message: "external_send",
     send_whatsapp_via_gateway: "external_send",
+    // A sales agent's message to a lead (_shared/lead-agent/approval.ts)
+    send_lead_message: "external_send",
     send_report_now: "external_send",
     create_report_schedule: "external_send",
     publish_social_post: "external_send",

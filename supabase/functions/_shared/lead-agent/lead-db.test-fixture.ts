@@ -35,7 +35,7 @@ export function leadWorld(
     const table = url.pathname.split("/").at(-1) ?? "";
     if (request.method === "PATCH") {
       const patch: Row = await request.json();
-      const rows = selectRows(tables[table] ?? [], url.searchParams);
+      const rows = matching(tables[table] ?? [], url.searchParams);
       rows.forEach((row) => Object.assign(row, patch));
       return Response.json(rows);
     }
@@ -45,12 +45,8 @@ export function leadWorld(
         headers: { "content-range": `*/${length}` },
       });
     }
-    const contains = url.searchParams.get("tool_input");
-    if (contains?.startsWith("cs.")) {
-      url.searchParams.delete("tool_input");
-      const wanted: Row = JSON.parse(contains.slice(3));
-      const rows = selectRows(tables[table] ?? [], url.searchParams);
-      return Response.json(rows.filter((row) => holds(row.tool_input, wanted)));
+    if (request.method === "GET" && url.searchParams.has("tool_input")) {
+      return Response.json(matching(tables[table] ?? [], url.searchParams));
     }
     return await http.fetch(request);
   }
@@ -59,6 +55,21 @@ export function leadWorld(
     auth: { persistSession: false, autoRefreshToken: false },
   });
   return { db, tables };
+}
+
+/** selectRows, with the one jsonb filter the lead agent uses: tool_input @> {…}. */
+function matching(rows: Array<Row>, params: URLSearchParams): Array<Row> {
+  const contains = params.get("tool_input");
+  if (!contains?.startsWith("cs.")) {
+    return selectRows(rows, params);
+  }
+  const rest = new URLSearchParams(params);
+  rest.delete("tool_input");
+  const wanted: Row = JSON.parse(contains.slice(3));
+  return selectRows(
+    rows.filter((row) => holds(row.tool_input, wanted)),
+    rest,
+  );
 }
 
 /** jsonb @> for a flat object. */

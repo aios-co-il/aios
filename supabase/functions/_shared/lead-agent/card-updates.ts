@@ -9,7 +9,7 @@ import type { LeadAnswer } from "./model.ts";
  * Saves what the agent learned on this lead's card: a note, and a new status when it names one of
  * the org's own active stages. While the org asks to approve lead changes, the status waits in its
  * approval queue. Nothing else of the card is written. A failed save is logged and does not stop
- * the conversation: the lead already has the reply.
+ * the conversation: the reply is already sent or queued.
  */
 export async function saveCardUpdates(
   db: DbClient,
