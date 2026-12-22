@@ -1405,3 +1405,12 @@ verify_jwt = true
 [functions.meta-data-deletion]
 entrypoint = "./functions/meta-data-deletion/entry.ts"
 verify_jwt = false
+
+# Public onboarding chat: the link token in the body is the only key (hash looked up server side).
+[functions.onboarding-chat]
+entrypoint = "./functions/onboarding-chat/entry.ts"
+verify_jwt = false
+
+[functions.onboarding-link]
+entrypoint = "./functions/onboarding-link/entry.ts"
+verify_jwt = true

@@ -6,13 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { buildLeadStatusChangedData } from "../../../supabase/functions/_shared/automation-status.ts";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { EditLeadHeader } from "./EditLeadHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Form,
@@ -1912,9 +1907,7 @@ export function EditLeadDialog({
         className="max-w-3xl max-h-[90vh] overflow-y-auto"
         dir="rtl"
       >
-        <DialogHeader>
-          <DialogTitle>ערוך ליד</DialogTitle>
-        </DialogHeader>
+        <EditLeadHeader leadId={lead.id} />
         {body}
       </DialogContent>
     </Dialog>

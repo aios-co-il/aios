@@ -25,7 +25,11 @@ export function EditClientDialog(props: EditClientDialogProps) {
         dir="rtl"
         className="max-w-3xl h-[95vh] max-h-[95vh] overflow-y-auto flex flex-col"
       >
-        <EditClientHeader clientName={client.name} onDuplicate={onDuplicate} />
+        <EditClientHeader
+          clientId={client.id}
+          clientName={client.name}
+          onDuplicate={onDuplicate}
+        />
 
         <Tabs defaultValue="details" className="w-full">
           <EditClientTabsList filesCount={files.filesCount} />

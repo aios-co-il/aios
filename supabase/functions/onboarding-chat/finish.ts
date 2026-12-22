@@ -1,0 +1,116 @@
+import { createMarketingWorkItem } from "../_shared/marketing-work-item.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { QuestionSet } from "./config.ts";
+import type { OnboardingLink } from "./store.ts";
+
+/** The answers as text for the client's or lead's card: each question, then its answer. */
+export function answersText(
+  set: QuestionSet,
+  answers: Record<string, string>,
+): string {
+  const lines = ["שיחת אונבורדינג: תשובות בעל העסק", ""];
+  let section = "";
+  for (const q of set.questions) {
+    if (q.section && q.section !== section) {
+      section = q.section;
+      lines.push(`## ${section}`);
+    }
+    lines.push(`${q.text}\n${answers[q.key]?.trim() || "(לא נענתה)"}`, "");
+  }
+  return lines.join("\n").trim();
+}
+
+/** What the marketing team is asked to do with a client's answers. */
+const MARKETING_INSTRUCTIONS =
+  "לקוח חדש סיים שיחת אונבורדינג. לבנות ממנה בריף ותוכנית הצמחה x10 לפי הסקיל client-onboarding-plan, ולהחזיר לאישור לפני שליחה ללקוח.";
+
+/**
+ * Marks the link done once (only the call that flips it open → done goes on), then writes the
+ * answers to the client's or lead's card and, for a client, opens a marketing work item for the
+ * copy department. Every id comes from the link row. Returns false when another turn finished it.
+ */
+export async function finishOnboarding(
+  db: DbClient,
+  link: OnboardingLink,
+  set: QuestionSet,
+  answers: Record<string, string>,
+): Promise<boolean> {
+  const { data: flipped, error } = await db
+    .from("onboarding_links")
+    .update({ status: "done", completed_at: new Date().toISOString() })
+    .eq("tenant_id", link.tenantId)
+    .eq("id", link.id)
+    .eq("status", "open")
+    .select("id");
+  if (error) {
+    throw new Error(`finish failed: ${error.message}`);
+  }
+  if (!flipped?.length) {
+    return false;
+  }
+
+  const content = answersText(set, answers);
+  if (link.clientId) {
+    await saveClientCard(db, link, content);
+  } else if (link.leadId) {
+    await saveLeadCard(db, link, content);
+  }
+  return true;
+}
+
+/** The answers on the client's card, and a marketing work item with them as its brief. */
+async function saveClientCard(
+  db: DbClient,
+  link: OnboardingLink,
+  content: string,
+): Promise<void> {
+  const clientId = link.clientId as string;
+  const { error } = await db.from("client_updates").insert({
+    tenant_id: link.tenantId,
+    client_id: clientId,
+    content,
+    source: "onboarding_chat",
+    source_ref: link.id,
+    update_type: "onboarding",
+    user_id: link.createdBy,
+  });
+  if (error) {
+    throw new Error(`client update failed: ${error.message}`);
+  }
+  const item = await createMarketingWorkItem(db, {
+    tenantId: link.tenantId,
+    clientId,
+    title: "תוכנית אונבורדינג והצמחה x10",
+    brief: content,
+    department: "copy",
+    content_type: "onboarding_plan",
+    instructions: MARKETING_INSTRUCTIONS,
+    intakeSource: "onboarding_chat",
+    createdBy: link.createdBy,
+  });
+  if ("error" in item) {
+    console.error(`onboarding-chat work item: ${item.error}`);
+    return;
+  }
+  await db
+    .from("onboarding_links")
+    .update({ work_item_id: item.item_id })
+    .eq("tenant_id", link.tenantId)
+    .eq("id", link.id);
+}
+
+/** The answers on the lead's card. The lead was found through the link, so it is the link's org. */
+async function saveLeadCard(
+  db: DbClient,
+  link: OnboardingLink,
+  content: string,
+): Promise<void> {
+  const { error } = await db.from("lead_updates").insert({
+    lead_id: link.leadId as string,
+    content,
+    user_id: link.createdBy,
+  });
+  if (error) {
+    throw new Error(`lead update failed: ${error.message}`);
+  }
+}
