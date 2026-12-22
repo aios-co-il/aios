@@ -46,5 +46,6 @@ async function route(req: Request, db: Db): Promise<Response> {
   if (!handler) {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
+
   return handler({ req, url: new URL(req.url), db });
 }

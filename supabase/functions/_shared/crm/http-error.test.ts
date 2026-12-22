@@ -25,6 +25,7 @@ Deno.test(
       for (const [name, handler] of Object.entries(handlers)) {
         await t.step(name, async () => {
           const response = await handler(new Request("https://crm.test/"));
+
           assertEquals(response.status, 500);
           assertEquals(
             response.headers.get("Content-Type"),
@@ -33,6 +34,7 @@ Deno.test(
           assertEquals(await response.json(), { error: "CRM request failed" });
         });
       }
+
       assertEquals(logs.length, 3);
     } finally {
       console.error = original;
