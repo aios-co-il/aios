@@ -1,6 +1,6 @@
 import { buildDocx } from "./docx.ts";
 import type { SummaryExtras } from "./extras-parse.ts";
-import { nameMeetingFromSummary } from "./name-from-summary.ts";
+import { isFirstSummary, nameMeetingFromSummary } from "./name-from-summary.ts";
 import { stripSummaryPlaybackMarkdown } from "./playback-strip.ts";
 import { persistRecordingSummary } from "./save-recording-summary.ts";
 
@@ -83,6 +83,10 @@ export async function saveSummaryForTarget(
     created_by: created_by ?? null,
   };
 
+  // Read before the save below overwrites the previous summary.
+  const firstSummary =
+    !!recording_id && (await isFirstSummary(admin, tenant_id, recording_id));
+
   if (recording_id) {
     try {
       await persistRecordingSummary(admin, {
@@ -139,6 +143,7 @@ export async function saveSummaryForTarget(
       recordingId: recording_id,
       summary,
       assignClient: !!assign_client_from_summary,
+      renameMeeting: firstSummary,
     });
   }
 
