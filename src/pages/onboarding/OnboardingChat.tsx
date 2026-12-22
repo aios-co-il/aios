@@ -15,7 +15,7 @@ const STATE_TEXT: Partial<Record<OnboardingState, string>> = {
 };
 
 /**
- * Public onboarding chat with Lilo (/onboarding/:token): full screen, or bare inside an iframe
+ * Public onboarding chat (a separate bot that only asks the questions) (/onboarding/:token): full screen, or bare inside an iframe
  * with ?embed=1. The owner answers the org's questions one at a time.
  */
 export default function OnboardingChat() {
@@ -52,7 +52,7 @@ export default function OnboardingChat() {
           className="h-10 w-10 rounded-full object-cover"
         />
         <div className="flex-1">
-          <div className="font-semibold">לילו</div>
+          <div className="font-semibold">אונבורדינג</div>
           <div className="text-xs text-muted-foreground">
             שיחת היכרות לפני שמתחילים
           </div>
@@ -95,7 +95,7 @@ export default function OnboardingChat() {
           ))}
           {chat.sending && (
             <div className="self-start rounded-2xl bg-muted px-4 py-2 text-sm text-muted-foreground">
-              לילו כותבת…
+              כותבת…
             </div>
           )}
           <div ref={endRef} />

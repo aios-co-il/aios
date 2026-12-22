@@ -9,7 +9,7 @@ import { claimLead, finishLead, loadMessages } from "./store.ts";
  * Creates the conversation's lead the first time Lilo's answer carries a usable one, and alerts
  * the owner while the org is under its daily alert cap. A refused claim (repeat phone, too many
  * from one IP) is logged; a failed send frees the claim so the next turn retries; a failed alert
- * is logged.
+ * is logged. Returns the new lead's id, or null when no lead was created on this turn.
  */
 export async function saveLeadOnce(
   db: DbClient,
@@ -17,17 +17,17 @@ export async function saveLeadOnce(
   sessionId: string,
   turn: ChatTurn,
   answer: LiloAnswer,
-): Promise<boolean> {
+): Promise<string | null> {
   const lead = readyLead(answer.lead);
   if (!lead) {
-    return false;
+    return null;
   }
   const claim = await claimLead(db, tenantId, sessionId, lead.phone);
   if (claim.status !== "ok") {
     if (claim.status !== "already") {
       console.warn(`site-chat lead ${claim.status} session=${sessionId}`);
     }
-    return false;
+    return null;
   }
   let leadId: string | null;
   try {
@@ -45,7 +45,7 @@ export async function saveLeadOnce(
       `site-chat lead failed session=${sessionId}:`,
       error instanceof Error ? error.message : String(error),
     );
-    return false;
+    return null;
   }
   await finishLead(db, tenantId, sessionId, leadId, true);
   console.log(`site-chat lead sent session=${sessionId} lead=${leadId}`);
@@ -53,7 +53,7 @@ export async function saveLeadOnce(
     console.warn(
       `site-chat lead alert skipped: daily cap session=${sessionId}`,
     );
-    return true;
+    return leadId ?? "";
   }
   await alertOwner(db, tenantId, lead).catch((error) =>
     console.error(
@@ -61,5 +61,5 @@ export async function saveLeadOnce(
       error instanceof Error ? error.message : String(error),
     ),
   );
-  return true;
+  return leadId ?? "";
 }

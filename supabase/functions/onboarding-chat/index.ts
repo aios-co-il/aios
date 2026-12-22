@@ -1,4 +1,4 @@
-// Lilo's onboarding chat: a business owner opens /onboarding/<token> and Lilo asks the org's
+// The onboarding chat: a business owner opens /onboarding/<token> and a separate bot asks the org's
 // questions (onboarding_question_sets) one at a time. Public, so the token is the only key: its
 // hash finds one link, and that row gives the org, the client or lead and the questions. When all
 // are answered, the answers go on the card and, for a client, to marketing as a work item.

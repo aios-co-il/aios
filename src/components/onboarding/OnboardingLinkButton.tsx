@@ -8,7 +8,7 @@ import { onboardingUrl } from "@/lib/onboardingUrl";
 type Target = { clientId: string } | { leadId: string };
 
 /**
- * Creates an onboarding chat link with Lilo for a client or lead and copies it. Each press makes a
+ * Creates an onboarding chat link for a client or lead and copies it. Each press makes a
  * new link (30 days); the answers land on this card when the owner finishes.
  */
 export function OnboardingLinkButton(props: Target) {

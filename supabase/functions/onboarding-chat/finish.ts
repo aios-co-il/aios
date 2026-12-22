@@ -8,7 +8,7 @@ export function answersText(
   set: QuestionSet,
   answers: Record<string, string>,
 ): string {
-  const lines = ["אונבורדינג עם לילו: תשובות בעל העסק", ""];
+  const lines = ["שיחת אונבורדינג: תשובות בעל העסק", ""];
   let section = "";
   for (const q of set.questions) {
     if (q.section && q.section !== section) {
@@ -22,7 +22,7 @@ export function answersText(
 
 /** What the marketing team is asked to do with a client's answers. */
 const MARKETING_INSTRUCTIONS =
-  "לקוח חדש סיים שיחת אונבורדינג עם לילו. לבנות ממנה בריף ותוכנית הצמחה x10 לפי הסקיל client-onboarding-plan, ולהחזיר לאישור לפני שליחה ללקוח.";
+  "לקוח חדש סיים שיחת אונבורדינג. לבנות ממנה בריף ותוכנית הצמחה x10 לפי הסקיל client-onboarding-plan, ולהחזיר לאישור לפני שליחה ללקוח.";
 
 /**
  * Marks the link done once (only the call that flips it open → done goes on), then writes the

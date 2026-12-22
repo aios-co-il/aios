@@ -9,12 +9,12 @@ import {
   serviceClient,
   userClient,
 } from "../_shared/supabase-clients.ts";
-import { newToken, sha256Hex } from "../_shared/onboarding/token.ts";
+import {
+  createOnboardingLink,
+  type OnboardingTarget as Target,
+} from "../_shared/onboarding/link.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Which card the link is for. */
-type Target = { kind: "client" | "lead"; id: string };
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
@@ -39,7 +39,7 @@ Deno.serve(async (request) => {
     if (!tenantId) {
       return reply({ error: "not_found" }, 404);
     }
-    const token = await createLink(
+    const token = await createOnboardingLink(
       serviceClient(),
       tenantId,
       target,
@@ -88,42 +88,6 @@ async function visibleTenantId(
     throw new Error(`${table} lookup failed: ${error.message}`);
   }
   return data?.tenant_id ?? null;
-}
-
-/** Inserts the link with the org's default question set; returns its token, or null without a set. */
-async function createLink(
-  db: DbClient,
-  tenantId: string,
-  target: Target,
-  userId: string,
-): Promise<string | null> {
-  const { data: set, error } = await db
-    .from("onboarding_question_sets")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("key", "default")
-    .maybeSingle();
-  if (error) {
-    throw new Error(`question set lookup failed: ${error.message}`);
-  }
-  if (!set) {
-    console.warn(`onboarding-link: org ${tenantId} has no question set`);
-    return null;
-  }
-
-  const token = newToken();
-  const { error: insertError } = await db.from("onboarding_links").insert({
-    tenant_id: tenantId,
-    client_id: target.kind === "client" ? target.id : null,
-    lead_id: target.kind === "lead" ? target.id : null,
-    question_set_id: set.id,
-    token_hash: await sha256Hex(token),
-    created_by: userId,
-  });
-  if (insertError) {
-    throw new Error(`link insert failed: ${insertError.message}`);
-  }
-  return token;
 }
 
 /** A JSON response with CORS headers that is never cached. */
