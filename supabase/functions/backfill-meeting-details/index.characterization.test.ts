@@ -8,7 +8,7 @@ import { world } from "./backfill-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("BACKFILL_RUNS") ?? 500);
 const DIGEST =
-  "0309e18b8ddf0f125385c00e915a4359c21e7fdc0d28ef41440130f27b0172df";
+  "5822d2251df991983c01bf3e5adaf24659fec4324e3ece4b0db5c33a2f0d27bb";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "https://supabase.test",
   SUPABASE_ANON_KEY: "anon-key",

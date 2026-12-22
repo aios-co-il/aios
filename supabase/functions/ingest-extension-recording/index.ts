@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     const { data: recording, error: recError } = await userClient
       .from("zoom_recordings")
       .select(
-        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, start_time, duration, host_email, file_path, audio_file_path, audio_file_paths, transcription, calendar_event_id",
+        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, topic_set_manually, start_time, duration, host_email, file_path, audio_file_path, audio_file_paths, transcription, calendar_event_id",
       )
       .eq("id", recording_id)
       .maybeSingle();
