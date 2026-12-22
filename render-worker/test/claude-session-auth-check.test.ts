@@ -3,6 +3,7 @@ import {
   authProblem,
   checkAuth,
   isAlertHour,
+  notifyRouteSession,
 } from "../src/claude-session/auth-check.ts";
 import type { RunCommand } from "../src/claude-session/cli.ts";
 
@@ -20,10 +21,16 @@ describe("authProblem", () => {
     ).toBeNull();
   });
 
-  test("a sign-in ending within five days warns with the date", () => {
+  test("a sign-in ending within five days warns with the date, not urgent yet", () => {
     expect(
       authProblem({ status: signedIn("2026-12-15T23:06:14Z"), now }),
-    ).toMatch(/2026-12-15/);
+    ).toEqual({ message: expect.stringMatching(/2026-12-15/), urgent: false });
+  });
+
+  test("a sign-in ending within a day is urgent", () => {
+    expect(
+      authProblem({ status: signedIn("2026-12-12T06:00:00Z"), now })?.urgent,
+    ).toBe(true);
   });
 
   test("a long-lived setup-token cannot send to cloud sessions, so it is reported", () => {
@@ -36,14 +43,14 @@ describe("authProblem", () => {
         },
         now,
       }),
-    ).toMatch(/oauth_token/);
+    ).toEqual({ message: expect.stringMatching(/oauth_token/), urgent: true });
   });
 
   test("a worker that is not signed in, or whose CLI gave no status, is reported", () => {
-    expect(authProblem({ status: { loggedIn: false }, now })).toMatch(
+    expect(authProblem({ status: { loggedIn: false }, now })?.message).toMatch(
       /לא מחובר/,
     );
-    expect(authProblem({ status: null, now })).toMatch(/לא מחובר/);
+    expect(authProblem({ status: null, now })?.urgent).toBe(true);
   });
 });
 
@@ -79,6 +86,56 @@ describe("checkAuth", () => {
     expect(calls).toEqual([]);
   });
 
+  test("a sign-in near its end goes to the project, not the owner", async () => {
+    const { calls, run, db } = setup(
+      JSON.stringify(signedIn("2026-12-15T23:06:14Z")),
+    );
+    const told: Array<string> = [];
+    await checkAuth({
+      db,
+      run,
+      target: "production",
+      now: () => now,
+      notifyProject: async (message) => {
+        told.push(message);
+      },
+    });
+    expect(told).toEqual([expect.stringMatching(/production.*2026-12-15/s)]);
+    expect(calls).toEqual([]);
+  });
+
+  test("the owner is alerted when the project cannot be told", async () => {
+    const { calls, run, db } = setup(
+      JSON.stringify(signedIn("2026-12-15T23:06:14Z")),
+    );
+    await checkAuth({
+      db,
+      run,
+      target: "production",
+      now: () => now,
+      notifyProject: async () => {
+        throw new Error("not sent");
+      },
+    });
+    expect(calls.map((call) => call.name)).toEqual(["claude_notify_david"]);
+  });
+
+  test("an urgent problem goes to the owner even when a project is set", async () => {
+    const { calls, run, db } = setup(JSON.stringify({ loggedIn: false }));
+    const told: Array<string> = [];
+    await checkAuth({
+      db,
+      run,
+      target: "production",
+      now: () => now,
+      notifyProject: async (message) => {
+        told.push(message);
+      },
+    });
+    expect(told).toEqual([]);
+    expect(calls.map((call) => call.name)).toEqual(["claude_notify_david"]);
+  });
+
   test("sends nothing while the sign-in is fine", async () => {
     const { calls, run, db } = setup(
       JSON.stringify(signedIn("2026-12-25T00:00:00Z")),
@@ -93,5 +150,33 @@ describe("isAlertHour", () => {
     expect(isAlertHour(Date.parse("2026-12-11T07:30:00Z"))).toBe(true);
     expect(isAlertHour(Date.parse("2026-12-11T08:00:00Z"))).toBe(false);
     expect(isAlertHour(Date.parse("2026-12-11T22:00:00Z"))).toBe(false);
+  });
+});
+
+describe("notifyRouteSession", () => {
+  test("sends the alert to the route's session", async () => {
+    const sent: Array<{ sessionId: string; prompt: string }> = [];
+    await notifyRouteSession({
+      db: { select: async () => [{ cloud_session_id: "session_abc" }] },
+      routeId: "route-1",
+      message: "alert",
+      send: async (args) => {
+        sent.push(args);
+      },
+    });
+    expect(sent).toEqual([
+      { sessionId: "session_abc", prompt: expect.stringMatching(/^alert/) },
+    ]);
+  });
+
+  test("rejects when the route has no session, so the owner is alerted", async () => {
+    await expect(
+      notifyRouteSession({
+        db: { select: async () => [] },
+        routeId: "route-1",
+        message: "alert",
+        send: async () => {},
+      }),
+    ).rejects.toThrow(/no session/);
   });
 });

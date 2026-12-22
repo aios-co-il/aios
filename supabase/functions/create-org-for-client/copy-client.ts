@@ -55,6 +55,7 @@ export async function copyClientProfile(
       copiedClientId = newClient.id;
       const contactRows = (contacts || []).map((c: any) => ({
         client_id: newClient.id,
+        tenant_id: targetTenantId,
         contact_name: c.contact_name,
         email: c.email,
         phone: c.phone,
