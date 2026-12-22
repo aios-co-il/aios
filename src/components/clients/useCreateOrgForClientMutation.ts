@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { OrgCreatedResult } from "@/components/clients/CreateOrgForClientResult";
+import { edgeFunctionErrorMessage } from "@/lib/edgeFunctionInvoke";
 import { toast } from "sonner";
 import type { CreateOrgShareSelection } from "@/lib/createOrgSharing";
 
@@ -50,8 +51,9 @@ export function useCreateOrgForClientMutation(input: {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
       input.onCreated?.(data.tenant.id);
     },
-    onError: (e: any) => {
-      toast.error("שגיאה ביצירת הארגון: " + (e?.message || "אירעה שגיאה"));
+    onError: async (error) => {
+      const reason = await edgeFunctionErrorMessage(error, "אירעה שגיאה");
+      toast.error("שגיאה ביצירת הארגון: " + reason);
     },
   });
 }

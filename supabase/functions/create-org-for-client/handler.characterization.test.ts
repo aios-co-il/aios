@@ -5,13 +5,15 @@
 // split into topic files; a refactor that keeps it keeps the behaviour.
 // Retaken 20.12 when the client read stopped selecting the missing
 // clients.contact_email column (owner email now comes from clients.email).
+// Retaken 22.12 when organizations could again create sub-organizations and
+// copied contacts got their tenant_id.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 import { stdServedHandler } from "./std-served-handler.test-fixture.ts";
 
 const DIGEST =
-  "2366e914129e0bd2a56585ae285ce8c7bec32b67cbb46647cae33362d87dcf1b";
+  "3541c4209c39081c810df4ec9facfdd5f917c15be32792ca6bf9846dedcaf51e";
 
 type Handler = (req: Request) => Promise<Response>;
 
