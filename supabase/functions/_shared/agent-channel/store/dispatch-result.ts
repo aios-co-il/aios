@@ -35,6 +35,7 @@ const sendResult: z.ZodType<SendResult> = z.object({
 export function readStoredDispatch(value: unknown): SendResult {
   const envelope = z.record(z.unknown()).safeParse(value);
   const result = sendResult.safeParse(value);
+
   if (!envelope.success || !result.success) {
     console.error("[agent-channel] invalid cached dispatch result");
     // Returning no result would allow an idempotent retry to dispatch again.

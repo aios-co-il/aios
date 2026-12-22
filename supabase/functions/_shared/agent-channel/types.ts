@@ -1,5 +1,6 @@
 import type { MessageEventType } from "./message-event.ts";
 import type { ChannelProvider } from "./dispatch-contract.ts";
+
 export type {
   AdapterCapabilities,
   ChannelProvider,
@@ -8,13 +9,20 @@ export type {
 } from "./dispatch-contract.ts";
 
 export type BrainMode = "internal" | "direct_channel" | "parliament" | "model";
+
 export type RouteType = BrainMode;
+
 export type CloudDirectProvider = "cursor" | "grok" | "codex";
+
 export type WorkspaceProvider = "chatgpt" | "codex";
+
 export type SessionStatus =
   "running" | "waiting" | "completed" | "failed" | "cancelled";
+
 export type MessageRole = "user" | "assistant" | "system" | "tool";
+
 export type { MessageEventType } from "./message-event.ts";
+
 export type InputMode =
   "typed" | "realtime_voice" | "transcribe_only" | "external_channel_callback";
 

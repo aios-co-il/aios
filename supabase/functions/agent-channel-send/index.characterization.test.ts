@@ -29,6 +29,7 @@ const RUNS = 4000;
 const EXPECTED =
   "2628e5e4e002b5eb77cfe3a8b1172b4d169155569e45fb36648b72e616717573";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
+
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
@@ -103,8 +104,10 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
     if (!serve) {
       throw new Error("index.ts did not call Deno.serve");
     }
+
     const results: Array<string> = [];
     let replayRefusals = 0;
+
     for (let i = 0; i < RUNS; i++) {
       const { world, req } = scenario(i);
       const restoreRun = isolateEnv({ ...BASE_ENV, ...world.env });
@@ -130,6 +133,7 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
         );
         const body = await res.text();
         out = { status: res.status, body };
+
         if (
           res.status === 409 &&
           JSON.parse(body).code === StoredDispatchError.code
@@ -150,7 +154,9 @@ Deno.test("agent-channel-send keeps its behaviour", async () => {
       const calls = log.map((entry) => stamped(JSON.stringify(entry))).sort();
       results.push(stamped(JSON.stringify({ i, out, calls })));
     }
+
     const digest = await sha256(results.join("\n"));
+
     assertEquals(replayRefusals, 50);
     assertEquals(digest, EXPECTED);
   } finally {

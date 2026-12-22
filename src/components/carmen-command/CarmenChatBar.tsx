@@ -1123,6 +1123,7 @@ export const CarmenChatBar = forwardRef<
             routed.accepted_message || "נשלח לערוץ. התשובה תופיע בשיחה כשתחזור."
           );
         }
+
         runBrain = routed.run_brain;
       } catch (e) {
         if (!canFallbackToBrain(e, brain.sendPath)) {

@@ -15,9 +15,11 @@ Deno.test(
         },
         fetch: (input, init) => {
           const url = new URL(new Request(input, init).url);
+
           assertEquals(url.pathname, "/rest/v1/ai_conversation_messages");
           assertEquals(url.searchParams.get("tenant_id"), "eq.tenant");
           assertEquals(url.searchParams.get("idempotency_key"), "eq.key");
+
           return Promise.resolve(
             Response.json({ id: "message", metadata: { dispatch: "invalid" } }),
           );

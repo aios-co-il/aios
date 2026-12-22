@@ -45,6 +45,7 @@ export async function handleChannelSend(req: Request): Promise<Response> {
   if (channel instanceof Response) {
     return channel;
   }
+
   try {
     return await runAction(channel);
   } catch (error) {
@@ -54,6 +55,7 @@ export async function handleChannelSend(req: Request): Promise<Response> {
         code: StoredDispatchError.code,
       });
     }
+
     throw error;
   }
 }

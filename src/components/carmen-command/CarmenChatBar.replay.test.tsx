@@ -22,19 +22,23 @@ const state = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", async () => ({
   supabase: (await import("./CarmenChatBar.test-fixture")).fakeChatSupabase,
 }));
+
 vi.mock("@/hooks/useCurrentUser", async () => ({
   useCurrentUser: (await import("./choices/carmenChoiceQueries.test-fixture"))
     .fakeCurrentUser,
 }));
+
 vi.mock("@/contexts/ViewAsContext", async () => ({
   useViewAs: (await import("./choices/carmenChoiceQueries.test-fixture"))
     .fakeViewAs,
 }));
+
 vi.mock("./brainChannelApi", async () => {
   const { fakeBrainChannelApi } =
     await import("./brainChannelApi.test-fixture");
   const { StoredDispatchError } =
     await import("@functions/_shared/agent-channel/dispatch-contract.ts");
+
   return {
     ...fakeBrainChannelApi,
     postChannel: async (body: { action: string }) =>
@@ -50,6 +54,7 @@ vi.mock("./brainChannelApi", async () => {
         : fakeBrainChannelApi.postChannel(body),
   };
 });
+
 vi.mock("./realtimeVoice", () => ({
   startRealtimeVoice: async (
     _secret: string,
@@ -57,6 +62,7 @@ vi.mock("./realtimeVoice", () => ({
     callbacks: RealtimeCallbacks,
   ) => {
     state.voice = callbacks;
+
     return {
       stop: vi.fn(),
       setMicMuted: vi.fn(),
@@ -65,12 +71,15 @@ vi.mock("./realtimeVoice", () => ({
     };
   },
 }));
+
 vi.mock("@/hooks/useCarmenIdentity", () => ({
   useCarmenIdentity: () => ({ name: "כרמן" }),
 }));
+
 vi.mock("@/hooks/useCarmenSkins", () => ({
   useCarmenSkins: () => ({ data: [] }),
 }));
+
 vi.mock("@/components/carmen/CarmenAvatar", () => ({
   CarmenAvatar: () => null,
 }));
@@ -78,6 +87,7 @@ vi.mock("@/components/carmen/CarmenAvatar", () => ({
 /** Use the real send hook and live-voice callback together. */
 function VoiceChat({ chatRef }: { chatRef: RefObject<CarmenChatBarHandle> }) {
   const brain = useBrainChannel("tenant-a");
+
   return brain.routesReady ? (
     <CarmenChatBar
       ref={chatRef}
@@ -119,31 +129,40 @@ async function askThroughVoice() {
         : input instanceof URL
           ? input.href
           : input.url;
+
     if (url.endsWith("/carmen-realtime-session")) {
       return Response.json({
         client_secret: "test-secret",
         model: "test-model",
       });
     }
+
     if (url.endsWith("/run-ai-agent")) {
       runs.push(url);
+
       return new Response('data: {"type":"token","content":"answer"}\n\n');
     }
+
     throw new Error(`Unexpected request: ${url}`);
   });
   const ref = createRef<CarmenChatBarHandle>();
+
   render(withTestQuery(<VoiceChat chatRef={ref} />));
   await waitFor(() => expect(ref.current).not.toBeNull());
   await act(async () => ref.current?.startVoice());
   await waitFor(() => expect(state.voice).not.toBeNull());
   const voice = state.voice;
+
   if (!voice) {
     throw new Error("Voice session was not opened");
   }
+
   let answer = "";
+
   await act(async () => {
     answer = await voice.onToolCall("question");
   });
+
   return { answer, runs };
 }
 

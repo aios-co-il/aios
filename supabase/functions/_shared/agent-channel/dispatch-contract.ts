@@ -18,6 +18,7 @@ export const conversationStatuses = [
 ] as const;
 
 export type ChannelProvider = (typeof channelProviders)[number];
+
 export type ConversationStatus = (typeof conversationStatuses)[number];
 
 export type AdapterCapabilities = {

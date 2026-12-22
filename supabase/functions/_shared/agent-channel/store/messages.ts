@@ -105,6 +105,7 @@ export function duplicateSendResult(
   existing: Pick<ConversationMessageRow, "metadata">,
 ) {
   const dispatch = existing.metadata?.dispatch;
+
   if (!dispatch) {
     return null;
   }

@@ -59,11 +59,13 @@ export function useBrainChannel(tenantId: string | null) {
         active_skin: getSessionSkin(tenantId) ?? undefined,
       });
       const json = res.json;
+
       if (!res.ok) {
         const error =
           json.code === StoredDispatchError.code
             ? new StoredDispatchError()
             : new Error(json.error || "שגיאה בשליחה לערוץ");
+
         if (
           canFallbackToBrain(error, sendPathForRoute(route)) &&
           (res.status === 404 || res.status === 500)
@@ -77,8 +79,10 @@ export function useBrainChannel(tenantId: string | null) {
             accepted_message: "",
           };
         }
+
         throw error;
       }
+
       const result = json as ChannelSendResult;
       setStatus(result.status);
       setExternalUrl(result.external_url || null);
