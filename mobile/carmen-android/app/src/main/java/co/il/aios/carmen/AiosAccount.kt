@@ -30,6 +30,9 @@ class AiosAccount(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** The chat screen's conversations kept on this phone. */
+    val chats = ChatArchive(app)
+
     val isConfigured: Boolean get() = BuildConfig.SUPABASE_URL.isNotEmpty() && BuildConfig.SUPABASE_KEY.isNotEmpty()
     val email: String? get() = prefs.getString(KEY_EMAIL, null)
     val isSignedIn: Boolean get() = prefs.getString(KEY_REFRESH, null) != null
@@ -225,24 +228,19 @@ class AiosAccount(context: Context) {
         return owner
     }
 
-    /**
-     * Blocking. The user's tasks in the app's organization for [filter] (TaskList): assigned to
-     * their staff rows or created by them, as on the web board's "mine" queue.
-     */
-    fun tasks(filter: TaskFilter, today: java.time.LocalDate): List<AppTask> {
-        val session = session()
-        val rpcCampaigner = runCatching { rpc("get_user_campaigner_id", JSONObject().put("_user_id", session.userId)) }
-            .onFailure { android.util.Log.w(TAG, "Reading the user's campaigner failed; using the profile's", it) }
-            .getOrNull()
-        val owner = TaskList.owner(session.userId, restGet(TaskList.ownerQuery(session.userId)), rpcCampaigner)
-        return TaskList.parse(restGet(TaskList.query(session.tenantId, owner, filter, today)))
+    /** Blocking. The user's tasks in the app's organization for [filter] ([TaskList]). Throws on failure. */
+    fun tasks(filter: TaskFilter, today: java.time.LocalDate): List<AppTask> =
+        TaskList.parse(JSONArray(rpc("carmen_app_list_tasks", TaskList.listBody(session().tenantId, filter, today))))
+
+    /** Blocking. Marks a task of the app's organization done or open again; throws when it was not changed. */
+    fun setTaskDone(taskId: String, done: Boolean) {
+        rpc("carmen_app_set_task_status", TaskList.statusBody(session().tenantId, taskId, done))
     }
 
-    /** Blocking. Marks a task of the app's organization done or open again; throws when no row changed. */
-    fun setTaskDone(taskId: String, done: Boolean) {
+    /** Blocking. The user's own Claude projects in the app's organization ([ProjectRoutes]). Throws on a failed read. */
+    fun projectRoutes(): List<ProjectRoute> {
         val session = session()
-        val rows = restWrite("PATCH", TaskList.updateQuery(session.tenantId, taskId), TaskList.statusBody(done))
-        if (rows.length() == 0) throw IOException("task $taskId was not updated")
+        return ProjectRoutes.parse(restGet(ProjectRoutes.query(session.tenantId, session.userId)))
     }
 
     /** Forgets the account and what was cached for it. */
@@ -250,6 +248,7 @@ class AiosAccount(context: Context) {
         prefs.edit { clear() }
         VoicePreference.forget(app)
         CarmenLook.forget(app)
+        chats.clear()
     }
 
     /**

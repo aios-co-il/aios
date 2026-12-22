@@ -72,6 +72,9 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Launcher entry: sign-in or the chat                                | `MainActivity.kt`                              |
 | Bottom tabs: chat, tasks, settings                                 | `AppTabs.kt`, `layout/app_tabs.xml`            |
 | Chat tab: typing, dictation, live call button, call transcripts    | `ChatActivity.kt`, `LivePermissions.kt`        |
+| Conversations of the chat tab, one per Claude project              | `CarmenChat.kt`, `ChatThread.kt`               |
+| The user's Claude projects (`carmen_project_routes`)               | `ProjectRoutes.kt`                             |
+| Project answers joining the chat, conversations kept on the phone  | `ProjectInbox.kt`, `ChatArchive.kt`            |
 | Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |

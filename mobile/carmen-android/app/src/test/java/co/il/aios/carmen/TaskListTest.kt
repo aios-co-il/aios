@@ -2,52 +2,43 @@ package co.il.aios.carmen
 
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
 class TaskListTest {
 
     private val today = LocalDate.of(2026, 12, 12)
-    private val owner = TaskOwner("user-1", setOf("camp-1"), "sales-1")
 
     @Test
-    fun `every read is narrowed to the app's organization and the user's tasks`() {
-        TaskFilter.entries.forEach { filter ->
-            val query = TaskList.query("org-a", owner, filter, today)
-            assertTrue(query, query.startsWith("tasks?tenant_id=eq.org-a&"))
-            assertTrue(query, "or=(campaigner_id.eq.camp-1,sales_person_id.eq.sales-1,created_by.eq.user-1)" in query)
+    fun `every read names the app's organization, the chip and the phone's day`() {
+        val filters = TaskFilter.entries.map { filter ->
+            val body = TaskList.listBody("org-a", filter, today)
+            assertEquals("org-a", body.getString("p_tenant_id"))
+            assertEquals("2026-12-12", body.getString("p_today"))
+            body.getString("p_filter")
         }
-    }
 
-    @Test
-    fun `today reads open tasks due by today, done reads the last two weeks`() {
-        assertTrue("status=neq.done&due_date=lte.2026-12-12" in TaskList.query("org-a", owner, TaskFilter.TODAY, today))
-        assertTrue("status=eq.done&updated_at=gte.2026-11-28" in TaskList.query("org-a", owner, TaskFilter.DONE, today))
+        assertEquals(listOf("today", "open", "done"), filters)
     }
 
     @Test
     fun `an update names the task and the organization`() {
-        assertEquals("tasks?id=eq.t1&tenant_id=eq.org-a", TaskList.updateQuery("org-a", "t1"))
-        assertEquals("done", TaskList.statusBody(true).getString("status"))
-        assertEquals("open", TaskList.statusBody(false).getString("status"))
-    }
+        val body = TaskList.statusBody("org-a", "t1", done = true)
 
-    @Test
-    fun `the owner joins the profile's and the function's campaigner`() {
-        val profile = JSONArray("""[{"campaigner_id":"camp-1","sales_person_id":null}]""")
-        assertEquals(TaskOwner("user-1", setOf("camp-1", "camp-2"), null), TaskList.owner("user-1", profile, "\"camp-2\""))
-        assertEquals(TaskOwner("user-1", emptySet(), null), TaskList.owner("user-1", JSONArray(), "null"))
+        assertEquals("org-a", body.getString("p_tenant_id"))
+        assertEquals("t1", body.getString("p_task_id"))
+        assertEquals("done", body.getString("p_status"))
+        assertEquals("open", TaskList.statusBody("org-a", "t1", done = false).getString("p_status"))
     }
 
     @Test
     fun `rows parse and fall into late, today, later and undated`() {
         val tasks = TaskList.parse(
             JSONArray(
-                """[{"id":"a","title":"מאוחר","status":"open","due_date":"2026-12-10","due_time":null,"clients":{"name":"פסגות"}},
-                   {"id":"b","title":"היום","status":"in_progress","due_date":"2026-12-12","due_time":"10:00:00","clients":null},
-                   {"id":"c","title":"בלי","status":"open","due_date":null,"due_time":null,"clients":null},
-                   {"id":"d","title":"אחר כך","status":"open","due_date":"2026-12-20","due_time":null,"clients":null},
+                """[{"id":"a","title":"מאוחר","status":"open","due_date":"2026-12-10","due_time":null,"client_name":"פסגות"},
+                   {"id":"b","title":"היום","status":"in_progress","due_date":"2026-12-12","due_time":"10:00:00","client_name":null},
+                   {"id":"c","title":"בלי","status":"open","due_date":null,"due_time":null,"client_name":null},
+                   {"id":"d","title":"אחר כך","status":"open","due_date":"2026-12-20","due_time":null,"client_name":null},
                    {"title":"no id"}]""",
             ),
         )

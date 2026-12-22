@@ -1,14 +1,11 @@
 package co.il.aios.carmen
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Outline
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
@@ -33,10 +30,11 @@ import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
 
 /**
- * The app's home (the chat tab): one conversation with Carmen, answered by the same brain
- * (`run-ai-agent`) as the system chat. The composer holds all three ways in: typing, the mic
- * that dictates into the input, and the live conversation button, which shows while nothing is
- * typed; a live conversation's transcript joins this conversation when it ends.
+ * The app's home (the chat tab): a conversation with Carmen, answered by the same brain
+ * (`run-ai-agent`) as the system chat. A user with Claude projects picks above it whom to talk
+ * to, each in its own conversation ([CarmenChat]). The composer holds all three ways in: typing,
+ * the mic that dictates into the input, and the live conversation button, which shows while
+ * nothing is typed; a live conversation's transcript joins this conversation when it ends.
  */
 class ChatActivity : AppCompatActivity() {
 
@@ -59,9 +57,16 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var voice: AssistantVoice
     private lateinit var organizationPicker: OrganizationPicker
     private val live = LivePermissions(this)
+    private val inbox = ProjectInbox()
+    private lateinit var account: AiosAccount
 
-    /** How many of [CarmenChat.messages] the list shows; the rest (a call's transcript) join on resume. */
+    /** The conversation the list shows, and how many of its messages; the rest join in [showNew]. */
+    private var shownChat: ChatThread? = null
+    private var shownProject: ProjectRoute? = null
     private var shown = 0
+
+    /** The project at work on its answer, under the messages. */
+    private var waitingRow: TypingRow? = null
 
     /**
      * The system photo picker: no storage permission, the user hands over only what they pick.
@@ -75,7 +80,7 @@ class ChatActivity : AppCompatActivity() {
         if (granted) startDictation() else Toast.makeText(this, R.string.chat_mic_denied, Toast.LENGTH_LONG).show()
     }
 
-    private val messagesAdded: () -> Unit = { showNew() }
+    private val chatsChanged: () -> Unit = { showNew() }
 
     private val picturesChanged: () -> Unit = {
         showAttached()
@@ -85,6 +90,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_chat)
+        account = AiosAccount(applicationContext)
         keepClearOfSystemBars(withKeyboard = true)
         list = findViewById(R.id.chat_list)
         scroll = findViewById(R.id.chat_scroll)
@@ -108,7 +114,6 @@ class ChatActivity : AppCompatActivity() {
             onLookChanged = ::showConversation,
             nameOnly = true,
         )
-        showLook()
         send.setOnClickListener { onSendTapped() }
         findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { onAttachTapped() }
         input.setOnEditorActionListener { _, action, _ ->
@@ -132,40 +137,95 @@ class ChatActivity : AppCompatActivity() {
         WakeWordService.resumeIfEnabled(this)
         organizationPicker.render()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
-        OrganizationPicker.refreshFor(this, AiosAccount(this), ::showLook) {}
-        CarmenChat.onMessagesAdded = messagesAdded
+        OrganizationPicker.refreshFor(this, account, ::showLook) {}
+        CarmenChat.onChanged = chatsChanged
         showNew()
+        CarmenChat.refreshRoutes(account)
+        inbox.start()
     }
 
     override fun onPause() {
-        if (CarmenChat.onMessagesAdded === messagesAdded) CarmenChat.onMessagesAdded = null
+        inbox.stop()
+        if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
         super.onPause()
     }
 
     /**
-     * Shows the stored messages the list does not show yet, in order: one just added, or a live
-     * conversation's transcript that joined while the call screen was on top.
+     * Brings the screen in line with the conversation: the messages the list does not show yet
+     * (one just added, a call's transcript, a project's answer), or all of it when another
+     * conversation took its place.
      */
     private fun showNew() {
-        CarmenChat.messages.drop(shown).forEach(::addBubble)
-        shown = CarmenChat.messages.size
+        CarmenChat.open(account)
+        val chat = CarmenChat.current
+        if (chat !== shownChat || chat.project != shownProject) return showConversation()
+        if (shown == chat.messages.size && (waitingRow == null) == (chat.waitingLine == null)) return showProjects()
+
+        waitingRow?.let(::removeRow)
+        waitingRow = null
+        chat.messages.drop(shown).forEach(::addBubble)
+        shown = chat.messages.size
+        chat.waitingLine?.let { line ->
+            val project = chat.project?.label ?: ChatHandOff.projectOf(line) ?: voice.name
+            waitingRow = addTypingRow(ChatHandOff.waitingLine(project))
+        }
+        showProjects()
     }
 
-    /** Carmen's name, avatar and hint in the organization's style as last read. */
+    /** The conversation's name and hint, with Carmen's avatar in the organization's style as last read. */
     private fun showLook() {
         CarmenLook.showAvatar(findViewById(R.id.chat_avatar))
         voice = CarmenLook.voice(this)
-        findViewById<TextView>(R.id.chat_name).text = voice.name
-        input.hint = voice.line(getString(R.string.chat_hint))
+        val project = CarmenChat.current.project
+        findViewById<TextView>(R.id.chat_name).text = project?.title ?: voice.name
+        input.hint = voice.copy(name = project?.label ?: voice.name).line(getString(R.string.chat_hint))
+        showProjects()
     }
 
-    /** The whole conversation from the start, or the greeting when there is none (a new organization). */
+    /** The whole conversation from the start, or its greeting when there is none yet. */
     private fun showConversation() {
+        CarmenChat.open(account)
+        val chat = CarmenChat.current
+        shownChat = chat
+        shownProject = chat.project
         showLook()
+        waitingRow?.let(::removeRow)
+        waitingRow = null
         list.removeAllViews()
         shown = 0
         showNew()
-        if (CarmenChat.messages.isEmpty()) addBubble(CarmenChat.Message(CarmenChat.Role.CARMEN, voice.line(getString(R.string.chat_greeting))))
+        if (chat.messages.isEmpty()) {
+            val greeting = if (chat.project == null) R.string.chat_greeting else R.string.chat_project_greeting
+            val name = chat.project?.label ?: voice.name
+            addBubble(CarmenChat.Message(CarmenChat.Role.CARMEN, voice.copy(name = name).line(getString(greeting))))
+        }
+    }
+
+    /** The projects the user may talk to, one chip each; hidden for a user without any. */
+    private fun showProjects() {
+        val row = findViewById<LinearLayout>(R.id.chat_projects)
+        row.removeAllViews()
+        CarmenChat.choices().forEach { choice ->
+            val name = choice.project?.title ?: voice.name
+            val chip = TextView(this, null, 0, R.style.Carmen_Chip).apply {
+                text = if (choice.unread) getString(R.string.chat_project_unread, name) else name
+                gravity = Gravity.CENTER
+                isSelected = choice.project?.id == CarmenChat.selectedKey
+                setOnClickListener { onProjectTapped(choice.project) }
+            }
+            row.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(CHIP_HEIGHT_DP)).apply { marginEnd = dp(8) })
+        }
+        findViewById<View>(R.id.chat_projects_scroll).visibility = if (row.childCount > 0) View.VISIBLE else View.GONE
+    }
+
+    /** Moves to that conversation; not while an answer is written, which ends where it began. */
+    private fun onProjectTapped(project: ProjectRoute?) {
+        if (CarmenChat.busy) {
+            Toast.makeText(this, R.string.chat_project_busy, Toast.LENGTH_SHORT).show()
+            return
+        }
+        CarmenChat.select(project?.id)
+        showNew()
     }
 
     /** Leaving the screen drops a recording in progress and gives the microphone back. */
@@ -195,7 +255,7 @@ class ChatActivity : AppCompatActivity() {
                 CarmenChat.busy -> stopAnswer()
                 CarmenChat.pending.uploading > 0 -> showStillUploading()
                 dictation.recording || transcribing -> Unit
-                else -> live.withMic { WakeWordService.talk(this) }
+                else -> live.withMic { WakeWordService.talk(this, CarmenChat.current.project?.word) }
             }
             return
         }
@@ -215,62 +275,34 @@ class ChatActivity : AppCompatActivity() {
     }
 
     private fun sendMessage(outgoing: Outgoing) {
-        val history = CarmenChat.history()
-        CarmenChat.add(CarmenChat.Role.USER, outgoing.text, outgoing.pictures.map { it.thumbnail })
+        val chat = CarmenChat.current
+        val history = chat.history()
+        val question = chat.question(outgoing.text, outgoing.pictures.size)
+        CarmenChat.add(chat, CarmenChat.Role.USER, outgoing.text, outgoing.pictures.map { it.thumbnail })
         showNew()
-        val row = addTypingRow().also { typing = it }
+        val row = addTypingRow(chat.project?.let { ChatHandOff.waitingLine(it.label) }).also { typing = it }
         CarmenChat.busy = true
         refreshSendButton()
-        val brain = CarmenChat.brain(this)
+        val brain = chat.brain(account)
         thread(name = "carmen-chat") {
-            val answer = brain.ask(outgoing.text, history, outgoing.pictures.map { it.picture }) { partial ->
-                if (partial.isNotBlank()) runOnUiThread { row.bubble.text = partial }
+            val answer = brain.ask(question, history, outgoing.pictures.map { it.picture }) { partial ->
+                val handOff = ChatHandOff.projectOf(partial) != null
+                if (partial.isNotBlank() && !handOff) runOnUiThread { row.bubble.text = partial }
             }
-            val project = ChatHandOff.projectOf(answer)
             runOnUiThread {
                 CarmenChat.busy = false
                 typing = null
-                row.video?.stopPlayback()
-                list.removeView(row.row)
-                if (project != null) {
-                    awaitProjectReply(project, answer, brain)
-                } else {
-                    CarmenChat.add(CarmenChat.Role.CARMEN, answer)
-                    showNew()
-                }
+                removeRow(row)
+                CarmenChat.answered(chat, answer)
                 refreshSendButton()
                 sendNextWaiting()
             }
         }
     }
 
-    /**
-     * Shows "<project> עונה…" in place of Carmen's hand-off line and polls the conversation until
-     * the project's own answer arrives, which then shows as its message (aios#1749). Without one
-     * within [ChatHandOff.MAX_WAIT_MS], Carmen's line shows after all.
-     */
-    private fun awaitProjectReply(project: String, handOff: String, brain: CarmenBrain) {
-        val row = addTypingRow()
-        row.bubble.text = ChatHandOff.waitingLine(project)
-        val replies = ProjectReplies(AiosAccount(applicationContext), System.currentTimeMillis())
-        val deadline = System.currentTimeMillis() + ChatHandOff.MAX_WAIT_MS
-        thread(name = "carmen-chat-project") {
-            var reply: ProjectReply? = null
-            while (reply == null && System.currentTimeMillis() < deadline && !isDestroyed) {
-                Thread.sleep(ProjectReplies.POLL_MS)
-                val conversation = brain.conversation ?: continue
-                reply = runCatching { replies.poll(conversation) }
-                    .onFailure { Log.w(TAG, "Project replies", it) }
-                    .getOrNull()
-                    ?.firstOrNull()
-            }
-            runOnUiThread {
-                row.video?.stopPlayback()
-                list.removeView(row.row)
-                CarmenChat.add(CarmenChat.Role.CARMEN, reply?.content ?: handOff)
-                showNew()
-            }
-        }
+    private fun removeRow(row: TypingRow) {
+        row.video?.stopPlayback()
+        list.removeView(row.row)
     }
 
     /** The oldest message typed while Carmen answered, now that she is free. */
@@ -282,7 +314,7 @@ class ChatActivity : AppCompatActivity() {
 
     private fun stopAnswer() {
         typing?.bubble?.text = voice.line(getString(R.string.chat_stopping))
-        val brain = CarmenChat.brain(this)
+        val brain = CarmenChat.current.brain(account)
         thread(name = "carmen-chat-stop") {
             if (!brain.stop()) {
                 runOnUiThread { Toast.makeText(this, R.string.chat_stop_failed, Toast.LENGTH_SHORT).show() }
@@ -338,7 +370,6 @@ class ChatActivity : AppCompatActivity() {
         }
         transcribing = true
         refreshMic()
-        val account = AiosAccount(applicationContext)
         thread(name = "carmen-chat-dictation") {
             val result = runCatching { account.transcribe(audio) }
             audio.delete()
@@ -446,11 +477,11 @@ class ChatActivity : AppCompatActivity() {
      */
     private class TypingRow(val row: LinearLayout, val video: VideoView?, val bubble: TextView)
 
-    private fun addTypingRow(): TypingRow {
+    private fun addTypingRow(line: String? = null): TypingRow {
         val size = dp(44)
         val video = if (CarmenLook.isCharacter(this)) workingLoop() else null
         val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it) }
-        val bubble = bubbleView(voice.line(getString(R.string.chat_typing)), mine = false).apply {
+        val bubble = bubbleView(line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
             maxWidth = resources.displayMetrics.widthPixels * 3 / 4
         }
         val row = LinearLayout(this).apply {
@@ -538,101 +569,8 @@ class ChatActivity : AppCompatActivity() {
     private companion object {
         const val TAG = "ChatActivity"
         const val STRIP_THUMBNAIL_DP = 56
+        const val CHIP_HEIGHT_DP = 34
         // Four of these fit a narrow phone's bubble in one row.
         const val BUBBLE_THUMBNAIL_DP = 64
-    }
-}
-
-/** The typed conversation, kept for the app's lifetime so leaving the chat screen loses nothing. */
-object CarmenChat {
-    enum class Role(val api: String) { USER("user"), CARMEN("assistant") }
-
-    /**
-     * One message; [pictures] are the thumbnails of the pictures sent with it. [callStart] marks
-     * the first turn of a live conversation's transcript.
-     */
-    data class Message(val role: Role, val text: String, val pictures: List<Bitmap> = emptyList(), val callStart: Boolean = false)
-
-    val messages = mutableListOf<Message>()
-    @Volatile var busy = false
-    private var brain: CarmenBrain? = null
-
-    /** The next message's pictures, kept here so turning the phone loses none. Main thread only. */
-    val pending = PendingPictures<AttachedPicture>()
-
-    /** Called on the main thread when [addCall] adds messages; the chat screen on top sets it. */
-    var onMessagesAdded: (() -> Unit)? = null
-
-    /** Called on the main thread when [pending] changes; the open chat screen sets it. */
-    var onPicturesChanged: (() -> Unit)? = null
-
-    private val main = Handler(Looper.getMainLooper())
-    private const val TAG = "CarmenChat"
-
-    /**
-     * Forgets the conversation after the app moved to another organization, so neither its
-     * history nor its conversation id goes with the new one. Main thread.
-     */
-    fun reset() {
-        messages.clear()
-        brain = null
-    }
-
-    fun brain(context: Context): CarmenBrain =
-        brain ?: CarmenBrain(AiosAccount(context.applicationContext)).also { brain = it }
-
-    fun add(role: Role, text: String, pictures: List<Bitmap> = emptyList()): Message =
-        Message(role, text, pictures).also { messages += it }
-
-    /**
-     * Adds a finished live conversation's turns (VoiceTranscript.turns) to the conversation, so
-     * the chat shows it and the next typed message is read with it. Any thread.
-     */
-    fun addCall(turns: List<Pair<String, String>>) {
-        val said = turns.filter { it.second.isNotBlank() }
-        if (said.isEmpty()) return
-        main.post {
-            said.forEachIndexed { index, (role, text) ->
-                val who = if (role == Role.USER.api) Role.USER else Role.CARMEN
-                messages += Message(who, text, callStart = index == 0)
-            }
-            onMessagesAdded?.invoke()
-        }
-    }
-
-    /** The conversation as the brain reads it: a message of pictures alone reads as the label sent with it. */
-    fun history(): List<Pair<String, String>> = messages.map { it.role.api to ChatPictures.turnText(it.text, it.pictures.size) }
-
-    /**
-     * Shrinks each picture that still fits the message and uploads it as the signed-in user, one
-     * at a time in the background (a few full-size decodes at once can run a phone out of
-     * memory); each joins [pending] only once uploaded, and each failure is logged and shown.
-     * Returns how many were taken. Main thread.
-     */
-    fun attach(context: Context, uris: List<Uri>): Int {
-        val taken = uris.take(pending.begin(uris.size))
-        if (taken.isEmpty()) return 0
-        val app = context.applicationContext
-        val account = AiosAccount(app)
-        val now = System.currentTimeMillis()
-        onPicturesChanged?.invoke()
-
-        thread(name = "carmen-chat-pictures") {
-            taken.forEachIndexed { index, uri ->
-                val result = runCatching {
-                    val shrunk = PictureShrink.shrink(app, uri, PictureLimits.CONTRACT.perPictureBudget)
-                    AttachedPicture(account.uploadChatPicture(shrunk.name, shrunk.jpeg, now, index), shrunk.thumbnail)
-                }
-                main.post {
-                    result.onSuccess(pending::uploaded).onFailure {
-                        pending.failed()
-                        Log.w(TAG, "Attaching a picture failed", it)
-                        Toast.makeText(app, R.string.chat_picture_failed, Toast.LENGTH_SHORT).show()
-                    }
-                    onPicturesChanged?.invoke()
-                }
-            }
-        }
-        return taken.size
     }
 }

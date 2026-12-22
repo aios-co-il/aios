@@ -42,6 +42,9 @@
     <string name="chat_send">שליחה</string>
     <string name="chat_typing">{name} {כותבת|כותב}…</string>
     <string name="chat_greeting">היי, כאן {name}. במה אפשר לעזור?</string>
+    <string name="chat_project_greeting">זו שיחה ישירה עם {name}. אפשר לכתוב, להכתיב או לדבר.</string>
+    <string name="chat_project_busy">רגע, התשובה עוד נכתבת</string>
+    <string name="chat_project_unread">%1$s • חדש</string>
     <string name="chat_stop">עצירה</string>
     <string name="chat_stopping">{עוצרת|עוצר}…</string>
     <string name="chat_stop_failed">לא הצלחתי לעצור</string>
