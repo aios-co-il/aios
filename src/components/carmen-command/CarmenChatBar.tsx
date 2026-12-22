@@ -533,9 +533,9 @@ export const CarmenChatBar = forwardRef<
       ctxMeta: ScreenContextMetadata | null,
       // A model brain or "נתב חכם" that runs Carmen's loop (server re-checks it).
       runBrain?: string,
-      // The panel's tools to offer, or the browser step this request continues (AIO-656).
+      // The panel's tools to offer, or the browser step this request continues.
       device?: StreamDevice,
-      // The pictures attached to this message, by storage path (AIO-675).
+      // The pictures attached to this message, by storage path.
       pictures: Array<TurnPictureAttachment> = [],
     ) => {
       // The reply belongs to the brain that started it, even if the picker changes.
@@ -841,7 +841,7 @@ export const CarmenChatBar = forwardRef<
       const sendRoute = brain.selected;
       const displayText =
         trimmed || (pendingAttachments.length ? "📎 קבצים מצורפים" : "");
-      // Carmen's own loop also reads each picture from storage, by its path (AIO-675).
+      // Carmen's own loop also reads each picture from storage, by its path.
       const { commandText: agentText, pictures } = carmenTurn(
         pendingAttachments,
         trimmed,
