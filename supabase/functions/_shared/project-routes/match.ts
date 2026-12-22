@@ -34,14 +34,14 @@ const VOICE_PREFIX_LETTERS = 3;
 const VOICE_NAME_WORDS = 3;
 
 /** Carmen's name opening the message ("מיני מי CTO …", "היי כרמן, PA …"), read past. */
-const LEADING_ADDRESS = new RegExp(
-  `^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|${SEPARATOR})${SEPARATOR}*`,
-  "iu",
-);
+const LEADING_ADDRESS =
+  /^\s*(?:היי\s+)?(?:[כק]א?רמן|מיני\s?מי)(?=$|[\s,:.!?\-–—])[\s,:.!?\-–—]*/iu;
 
-/** Whether the message opens with Carmen's name ("כרמן, …", "היי מיני מי …"); a 🎤 is read past. */
+/** Whether the message opens with the assistant's name ("לילו, …", "כרמן, …", "היי מיני מי …"); a 🎤 is read past. */
 export function addressesCarmen(message: string): boolean {
-  return LEADING_ADDRESS.test(message.replace(LEADING_VOICE_MARKER, ""));
+  return /^\s*(?:היי\s+)?(?:[כק]א?רמן|לילו|מיני\s?מי)(?=$|[\s,:.!?\-–—])/iu.test(
+    message.replace(LEADING_VOICE_MARKER, ""),
+  );
 }
 
 /**

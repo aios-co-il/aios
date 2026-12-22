@@ -12,9 +12,9 @@ import { scenario } from "./ingest-scenarios.test-fixture.ts";
 import type { CallbackPayload } from "./types.ts";
 
 const RUNS = 2000;
-// Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
+// Digest updated for Hebrew-first brain route labels and outbound formatting.
 const EXPECTED =
-  "febffaafe57a79c02ad466c65c3d67d32afc3ed5d86804920bf6d133013b370f";
+  "2df6d26965b4e0b286b1b81ebb62dba449043256c851a8aca39e340345a926cb";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {

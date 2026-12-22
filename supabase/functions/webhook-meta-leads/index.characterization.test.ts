@@ -13,7 +13,7 @@ import {
 import { world } from "./meta-world.test-fixture.ts";
 
 const DIGEST =
-  "04b6a4701512bed867b057ec65e678dd2376205d921a848cdb9a1442ddb5d9de";
+  "1f753c158fdde1777bb7c02f0575895b3a23ce5116bb1dfab76966415aa3ebde";
 const RUNS = 400;
 
 /** Hex SHA-256 of a text. */

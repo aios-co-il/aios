@@ -9,8 +9,9 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 
+// Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "cafb810f154e9b59d641165046aaced230ec749edad38d834eaeee6dc1cba683";
+  "14d2d8c6b0dd53cb694f131d91c640a9f1fc59b0de917b746e1c4a44b8cfc1ae";
 
 type Handler = (req: Request) => Promise<Response>;
 

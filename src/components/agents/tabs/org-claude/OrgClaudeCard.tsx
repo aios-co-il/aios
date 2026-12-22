@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  type OrgClaudeDraft,
+  useOrgClaudeEnabled,
+  useSaveOrgClaude,
+} from "./useOrgClaude";
+
+const EMPTY: OrgClaudeDraft = {
+  fireUrl: "",
+  fireToken: "",
+  wakeWord: "קלוד",
+  phones: "",
+};
+
+/**
+ * Carmen settings → מוחות וחיבורים → "Claude של הארגון" (AIOS × Claude stage 1): an org admin
+ * pastes their own Claude routine's API trigger (URL and token) and sets the wake word and the
+ * WhatsApp phones that may wake it. Shown only when the org has the switch on. The token is
+ * written to Vault and never shown again.
+ */
+export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
+  const enabled = useOrgClaudeEnabled(tenantId);
+  const save = useSaveOrgClaude(tenantId);
+  const [draft, setDraft] = useState<OrgClaudeDraft>(EMPTY);
+
+  if (!enabled.data) {
+    return null;
+  }
+
+  function set(key: keyof OrgClaudeDraft) {
+    return (value: string) => setDraft((d) => ({ ...d, [key]: value }));
+  }
+
+  function submit() {
+    save.mutate(draft, {
+      onSuccess: () => {
+        toast.success("החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude");
+        setDraft((d) => ({ ...d, fireToken: "" }));
+      },
+      onError: (e) => toast.error(`השמירה נכשלה: ${e.message}`),
+    });
+  }
+
+  const ready =
+    draft.fireUrl.trim() && draft.fireToken.trim() && draft.wakeWord.trim();
+
+  return (
+    <Card dir="rtl">
+      <CardHeader>
+        <CardTitle className="text-base">Claude של הארגון בוואטסאפ</CardTitle>
+        <CardDescription>
+          הודעה בקו של הארגון, מטלפון שברשימה, שמתחילה במילת ההפעלה, מעירה את
+          המשימה (Routine) שלכם ב-Claude. התשובה חוזרת לאותה שיחה בלבד.
+          ב-Claude: עריכת המשימה, Trigger, API, ואז Generate token.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="space-y-1">
+          <Label htmlFor="org-claude-url">כתובת ה-API של המשימה</Label>
+          <Input
+            id="org-claude-url"
+            dir="ltr"
+            placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire"
+            value={draft.fireUrl}
+            onChange={(e) => set("fireUrl")(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="org-claude-token">טוקן</Label>
+          <Input
+            id="org-claude-token"
+            dir="ltr"
+            type="password"
+            autoComplete="off"
+            value={draft.fireToken}
+            onChange={(e) => set("fireToken")(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="org-claude-word">מילת הפעלה</Label>
+          <Input
+            id="org-claude-word"
+            value={draft.wakeWord}
+            onChange={(e) => set("wakeWord")(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="org-claude-phones">טלפונים מורשים (אחד בשורה)</Label>
+          <Textarea
+            id="org-claude-phones"
+            dir="ltr"
+            rows={3}
+            value={draft.phones}
+            onChange={(e) => set("phones")(e.target.value)}
+          />
+        </div>
+        <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
+          שמירה
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

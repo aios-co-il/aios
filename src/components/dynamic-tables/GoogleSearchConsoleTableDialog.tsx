@@ -27,7 +27,7 @@ import {
 } from "@/hooks/useAgencyClients";
 import { Loader2, Search, ExternalLink } from "lucide-react";
 import {
-  CLIENT_INTEGRATION_COLUMNS,
+  TENANT_INTEGRATION_PUBLIC_COLUMNS,
   toClientIntegration,
 } from "@/lib/tenantIntegrationsClient";
 
@@ -64,7 +64,7 @@ export function GoogleSearchConsoleTableDialog({
       ? async () => {
           const { data, error } = await supabase
             .from("tenant_integrations")
-            .select(CLIENT_INTEGRATION_COLUMNS)
+            .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
             .eq("tenant_id", activeTenantId)
             .eq("integration_type", "google_search_console")
             .eq("is_active", true)

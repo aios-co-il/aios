@@ -1,4 +1,5 @@
--- Carmen personas (20261112100000_carmen_personas, 20261112110000_carmen_personas_personal):
+-- Carmen personas (20261112100000_carmen_personas, 20261112110000_carmen_personas_personal,
+-- 20261221090000_carmen_personas_lilo):
 -- members see the org's characters and their own, never a colleague's own or
 -- another org's; a member's edit of a built-in is their own version; only an
 -- owner (or super admin) writes the org's characters; each user writes only
@@ -61,6 +62,10 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
 
+  -- לילו is a built-in too: my own version of her is stored.
+  INSERT INTO public.carmen_personas (tenant_id, owner_user_id, builtin_key, display_name, look)
+  VALUES (v_own, v_me, 'lilo', 'לילו שלי', 'minime');
+
   -- I cannot write for the org: no org-level edit of a built-in, no shared character.
   BEGIN
     INSERT INTO public.carmen_personas (tenant_id, builtin_key, display_name, look)
@@ -85,9 +90,9 @@ BEGIN
     RAISE EXCEPTION 'member: the org''s characters must not be deletable';
   END IF;
 
-  -- I see the org's edit and my own, not my colleague's own or the other org's.
+  -- I see the org's edit and my own two, not my colleague's own or the other org's.
   SELECT count(*) INTO v_rows FROM public.carmen_personas;
-  IF v_rows <> 2 THEN
+  IF v_rows <> 3 THEN
     RAISE EXCEPTION 'member: must see the org''s and own characters only (saw %)', v_rows;
   END IF;
 

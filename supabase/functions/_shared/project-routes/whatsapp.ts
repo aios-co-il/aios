@@ -10,7 +10,10 @@ import {
   sendCarmenReplyViaActionStep,
 } from "../carmen.ts";
 
-import { splitWhatsAppSegments } from "../whatsapp-channel/outbound.ts";
+import {
+  formatWhatsAppOutbound,
+  splitWhatsAppSegments,
+} from "../whatsapp-channel/outbound.ts";
 
 /** The Carmen automation that serves the chat, or null. */
 export async function chatAutomationId(
@@ -43,8 +46,9 @@ export async function sendWhatsAppAnswer(
     );
     return false;
   }
+  const formatted = formatWhatsAppOutbound(text, null);
   let sent = false;
-  for (const segment of splitWhatsAppSegments(text)) {
+  for (const segment of splitWhatsAppSegments(formatted)) {
     sent = await sendCarmenReplyViaActionStep({
       supabase: sb,
       automationId,

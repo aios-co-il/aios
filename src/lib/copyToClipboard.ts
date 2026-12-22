@@ -25,3 +25,5 @@ export async function copyToClipboard(
   toast.success(copiedMessage, { description });
   return true;
 }
+
+export { getClientIntegrationSelect } from "./tenantIntegrationsClient";

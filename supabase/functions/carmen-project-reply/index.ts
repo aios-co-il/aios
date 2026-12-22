@@ -3,8 +3,8 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createProjectReplyHandler } from "./handler.ts";
 import { sendWhatsAppAnswer } from "../_shared/project-routes/whatsapp.ts";
 import { sendWhatsAppVoice } from "../_shared/project-routes/voice.ts";
-import { aiSpeak } from "../_shared/openai/speech.ts";
-import { DEFAULT_SPEECH_VOICE } from "../_shared/carmen/voices/voice-choice.ts";
+import { routeSpeaker } from "./route-speaker.ts";
+import { preparedSpeaker } from "./speech/prepare.ts";
 
 Deno.serve(
   createProjectReplyHandler({
@@ -13,7 +13,6 @@ Deno.serve(
     createSupabase: serviceClient,
     sendWhatsApp: sendWhatsAppAnswer,
     sendWhatsAppVoice,
-    speak: (text, signal) =>
-      aiSpeak(text, { voice: DEFAULT_SPEECH_VOICE, format: "opus", signal }),
+    speak: preparedSpeaker(routeSpeaker(), serviceClient),
   }),
 );

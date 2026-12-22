@@ -1,3 +1,4 @@
+import { DEFAULT_ASSISTANT_NAME } from "../../../supabase/functions/_shared/carmen/assistant-name.ts";
 import {
   CARMEN_VOICES,
   type CarmenVoiceOption,
@@ -14,7 +15,14 @@ export type CarmenVoiceGroup = {
   voices: Array<CarmenVoiceOption>;
 };
 
-export const DEFAULT_VOICE_LABEL = "קול ברירת מחדל של כרמן";
+/** Label for the default voice option, parameterized by the assistant's name. */
+export function defaultVoiceLabel(
+  assistantName = DEFAULT_ASSISTANT_NAME,
+): string {
+  return `קול ברירת מחדל של ${assistantName}`;
+}
+
+export const DEFAULT_VOICE_LABEL = defaultVoiceLabel();
 
 /** The heading the picker shows above each provider's voices. */
 const PROVIDER_LABELS: Record<CarmenVoiceProvider, string> = {

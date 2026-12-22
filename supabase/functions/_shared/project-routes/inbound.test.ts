@@ -60,3 +60,21 @@ Deno.test("settleCarmenTurn", async (t) => {
     );
   });
 });
+
+Deno.test("seenByCarmen", async (t) => {
+  await t.step("puts 👀 once, however often she starts answering", async () => {
+    const { handle, reactions } = recorded();
+    handle.seenByCarmen();
+    handle.seenByCarmen();
+    await handle.settleCarmenTurn({ handled: true, outcome: "started" });
+    assertEquals(reactions, ["👀", "✅"]);
+  });
+
+  await t.step("adds nothing to a message already marked", async () => {
+    const { handle, reactions } = recorded();
+    markSeen(handle);
+    handle.seenByCarmen();
+    await handle.settleCarmenTurn({ handled: true, outcome: "active" });
+    assertEquals(reactions, ["👀", "✅"]);
+  });
+});

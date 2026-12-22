@@ -4,6 +4,7 @@ import type { OrbBuddyState } from "../CarmenOrbBuddy";
 import type { MiniMeGender } from "../../../../supabase/functions/_shared/carmen/minime-gender";
 import { MiniMeGenderContext } from "./miniMeGender";
 import { MiniMePackContext } from "./miniMePack";
+import { CLASSIC_MINIME_PACK } from "../../../../supabase/functions/_shared/carmen/minime-packs";
 import { miniMeImage } from "./miniMeImages";
 import "./mini-me.css";
 
@@ -42,6 +43,7 @@ export function MiniMe({
       aria-hidden={label ? undefined : true}
       data-state={state}
       data-gender={set}
+      data-pack={packId === CLASSIC_MINIME_PACK ? undefined : packId}
       className={cn("mini-me", className)}
     >
       <img

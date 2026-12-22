@@ -1,45 +1,113 @@
-/** What trigger-automation answers for one step of a flow run. */
-interface StepResult {
-  action_type?: string;
-  success?: boolean;
-  error?: string;
-}
+import { z } from "zod";
 
-/** The first result of a trigger-automation run, as the dialog reads it. */
-interface FlowResponse {
-  flow?: unknown;
-  agent_output?: string;
-  steps?: Array<StepResult>;
-  output?: string;
-}
+const stepSchema = z.object({
+  action_type: z.string().optional(),
+  success: z.unknown().transform(Boolean),
+  error: z.string().optional(),
+});
+const flowSchema = z.object({
+  flow: z.unknown(),
+  agent_output: z.string().optional(),
+  output: z.string().optional(),
+  success: z.boolean().optional(),
+  error: z.string().optional(),
+  skipped: z.union([z.string(), z.boolean()]).optional(),
+  held: z.boolean().optional(),
+  queued: z.boolean().optional(),
+  steps: z.array(z.unknown()).optional(),
+});
+const envelopeSchema = z.object({ results: z.array(z.unknown()) });
+const wrappedSchema = z.object({ response: z.unknown() });
 
-function stepLines(steps: Array<StepResult> | undefined): string | undefined {
-  return steps
-    ?.map((s) =>
-      s.success ? `✅ ${s.action_type}` : `❌ ${s.action_type}: ${s.error}`,
-    )
-    ?.join("\n");
-}
-
-/**
- * The agent bubble for a trigger-automation reply: the agent's output with
- * the other steps' results under it, a flow's step results, or the
- * automation's output.
- */
+/** The agent bubble reflects the run's result, including holds and failures. */
 export function triggerReplyContent(data: unknown): string {
-  const result = (data as { results?: Array<unknown> } | null)?.results?.[0] as
-    { response?: FlowResponse } | undefined;
-  const flowResponse = (result?.response || result) as FlowResponse | undefined;
+  const envelope = envelopeSchema.safeParse(data);
+  if (!envelope.success) {
+    return standaloneReply(data);
+  }
 
-  if (flowResponse?.flow && flowResponse?.agent_output) {
-    const stepsInfo =
-      stepLines(flowResponse.steps?.filter((s) => s.action_type !== "agent")) ||
-      "";
-    const agentContent = flowResponse.agent_output;
-    return stepsInfo ? `${agentContent}\n\n---\n${stepsInfo}` : agentContent;
+  const first = envelope.data.results.find((item) => item !== null);
+  if (first === undefined && envelope.data.results.length > 0) {
+    return "⏭ האוטומציה דולגה";
   }
-  if (flowResponse?.flow) {
-    return stepLines(flowResponse.steps) || "הפלוו הופעל בהצלחה";
+  const outer = flowSchema.safeParse(first);
+  const wrapper = wrappedSchema.safeParse(first);
+  const parsed = flowSchema.safeParse(
+    wrapper.success && wrapper.data.response !== undefined
+      ? wrapper.data.response
+      : first,
+  );
+  if (!parsed.success) {
+    throw new Error("תגובה לא תקינה מהאוטומציה");
   }
-  return flowResponse?.output || "האוטומציה הופעלה בהצלחה.";
+
+  const flow = parsed.data;
+  if (
+    flow.error ||
+    flow.success === false ||
+    (outer.success && outer.data.success === false)
+  ) {
+    throw new Error(
+      flow.error ||
+        (outer.success ? outer.data.error : undefined) ||
+        "האוטומציה נכשלה",
+    );
+  }
+  if (flow.held && flow.queued === false) {
+    throw new Error("לא ניתן לשמור את ההתראה להמשך");
+  }
+  if (flow.held || flow.skipped) {
+    return flow.held
+      ? "⏸ האוטומציה ממתינה לסיום שעות השקט"
+      : "⏭ האוטומציה דולגה";
+  }
+
+  const steps = (flow.steps ?? []).flatMap((value) => {
+    if (value === null) {
+      return [];
+    }
+    const result = stepSchema.safeParse(value);
+    if (!result.success) {
+      throw new Error("תוצאת שלב לא תקינה");
+    }
+    return [result.data];
+  });
+  const lines = steps
+    .filter((step) => !flow.agent_output || step.action_type !== "agent")
+    .map((step) =>
+      step.success
+        ? `✅ ${step.action_type}`
+        : `❌ ${step.action_type}: ${step.error}`,
+    )
+    .join("\n");
+  if (flow.flow && flow.agent_output) {
+    return lines ? `${flow.agent_output}\n\n---\n${lines}` : flow.agent_output;
+  }
+  if (flow.flow) {
+    return lines || "הפלוו הופעל בהצלחה";
+  }
+  return flow.output || "האוטומציה הופעלה בהצלחה.";
+}
+
+/** Notification holds can return directly instead of a results envelope. */
+function standaloneReply(data: unknown): string {
+  const parsed = flowSchema.safeParse(data);
+  if (
+    parsed.success &&
+    (parsed.data.error ||
+      parsed.data.success === false ||
+      (parsed.data.held && parsed.data.queued === false))
+  ) {
+    throw new Error(parsed.data.error || "לא ניתן לשמור את ההתראה להמשך");
+  }
+  if (parsed.success && (parsed.data.held || parsed.data.skipped)) {
+    return parsed.data.held
+      ? "⏸ האוטומציה ממתינה לסיום שעות השקט"
+      : "⏭ האוטומציה דולגה";
+  }
+  throw new Error(
+    parsed.success
+      ? parsed.data.error || "תגובה לא תקינה מהאוטומציה"
+      : "תגובה לא תקינה מהאוטומציה",
+  );
 }

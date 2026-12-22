@@ -25,8 +25,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
-import { useHasIntegrationAccess } from "@/hooks/useUserIntegrations";
-
+// prettier-ignore
+import { getClientIntegrationSelect, useHasIntegrationAccess } from "@/hooks/useUserIntegrations";
 interface IntegrationCardProps {
   icon: React.ReactNode;
   title: string;
@@ -100,7 +100,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "green_api")
         .eq("is_active", true)
@@ -119,7 +119,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manus_wa")
         .eq("is_active", true)
@@ -157,7 +157,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "facebook")
         .eq("is_active", true)
@@ -176,7 +176,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manychat")
         .eq("is_active", true)
@@ -198,7 +198,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "google_ads_make")
         .eq("is_active", true)
@@ -231,7 +231,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "ahrefs")
         .eq("is_active", true)
@@ -251,7 +251,7 @@ export default function Integrations() {
       // Check DataForSEO first
       const { data: dfData } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "dataforseo")
         .eq("is_active", true)
@@ -262,7 +262,7 @@ export default function Integrations() {
       // Fallback to SerpAPI
       const { data: serpData } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "serpapi")
         .eq("is_active", true)
@@ -281,7 +281,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "sumit")
         .eq("is_active", true)
@@ -312,13 +312,13 @@ export default function Integrations() {
       if (!currentTenantId) {
         return null;
       }
-      const { data } = await (supabase
-        .from("social_media_wordpress_sites" as any)
+      const { data } = await supabase
+        .from("social_media_wordpress_sites")
         .select("id, woocommerce_enabled")
         .eq("tenant_id", currentTenantId)
         .eq("is_active", true)
         .limit(1)
-        .maybeSingle() as any);
+        .maybeSingle();
       return data;
     },
     enabled: !!currentTenantId,
@@ -333,7 +333,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manus")
         .eq("is_active", true)
@@ -369,7 +369,7 @@ export default function Integrations() {
         return null;
       }
       const { data } = await supabase
-        .from("maskyoo_settings" as any)
+        .from("maskyoo_settings")
         .select("*")
         .eq("tenant_id", currentTenantId)
         .maybeSingle();
@@ -421,7 +421,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "tiktok")
         .eq("is_active", true)

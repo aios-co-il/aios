@@ -113,4 +113,24 @@ Deno.test("the owner's default project (aios#1736)", async (t) => {
     assertEquals(routed, { handled: false });
     assertEquals(writes, []);
   });
+
+  await t.step(
+    "leaves a failed voice note to Carmen's resend prompt (aios#1672)",
+    async () => {
+      const { db, writes } = fakeDb([CTO, LILO], { workerSends: true });
+      Deno.env.set("CLAUDE_SESSION_WORKER", "1");
+      let routed;
+      try {
+        routed = await routePrivateToProject(
+          db,
+          message("[הודעת קול · transcription_failed]"),
+        );
+      } finally {
+        Deno.env.delete("CLAUDE_SESSION_WORKER");
+      }
+
+      assertEquals(routed, { handled: false });
+      assertEquals(writes, []);
+    },
+  );
 });

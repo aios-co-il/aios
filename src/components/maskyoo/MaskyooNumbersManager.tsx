@@ -1,3 +1,4 @@
+import { ClientCombobox, type ClientOption } from "./numbers/ClientCombobox";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -17,19 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+
 import {
   Table,
   TableBody,
@@ -39,31 +28,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import {
-  ListChecks,
-  Loader2,
-  Trash2,
-  Phone,
-  Check,
-  ChevronsUpDown,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ListChecks, Loader2, Trash2, Phone } from "lucide-react";
+
 import { toast } from "sonner";
-
-interface NumberRow {
-  id: string;
-  phone_last9: string;
-  display_number: string;
-  label: string | null;
-  client_id: string | null;
-  category: "organic" | "paid" | "general";
-  is_ignored: boolean;
-}
-
-interface ClientOption {
-  id: string;
-  name: string;
-}
 
 export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
@@ -73,7 +40,7 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
     enabled: !!tenantId,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("maskyoo_numbers" as any)
+        .from("maskyoo_numbers")
         .select("*")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false });
@@ -100,8 +67,8 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
         .eq("accessing_tenant_id", tenantId);
       const agencyIds = Array.from(
         new Set([
-          ...(owned || []).map((a: any) => a.id),
-          ...(shared || []).map((s: any) => s.agency_id),
+          ...(owned || []).map((a) => a.id),
+          ...(shared || []).map((s) => s.agency_id),
         ]),
       ).filter(Boolean);
 
@@ -124,9 +91,7 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
       }
       // Dedupe by id
       const map = new Map<string, ClientOption>();
-      (data || []).forEach((c: any) =>
-        map.set(c.id, { id: c.id, name: c.name }),
-      );
+      (data || []).forEach((c) => map.set(c.id, { id: c.id, name: c.name }));
       return Array.from(map.values());
     },
   });
@@ -169,7 +134,7 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
       patch: Partial<NumberRow>;
     }) => {
       const { error } = await supabase
-        .from("maskyoo_numbers" as any)
+        .from("maskyoo_numbers")
         .update(patch)
         .eq("id", id);
       if (error) {
@@ -179,14 +144,14 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["maskyoo-numbers", tenantId] });
     },
-    onError: (e: any) =>
+    onError: (e: Error) =>
       toast.error("שגיאה בעדכון", { description: e.message }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("maskyoo_numbers" as any)
+        .from("maskyoo_numbers")
         .delete()
         .eq("id", id);
       if (error) {
@@ -267,12 +232,14 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
                       <TableCell>
                         <Select
                           value={row.category}
-                          onValueChange={(v) =>
-                            updateMutation.mutate({
-                              id: row.id,
-                              patch: { category: v as any },
-                            })
-                          }
+                          onValueChange={(v) => {
+                            if (isNumberCategory(v)) {
+                              updateMutation.mutate({
+                                id: row.id,
+                                patch: { category: v },
+                              });
+                            }
+                          }}
                         >
                           <SelectTrigger className="h-8 min-w-[110px]">
                             <SelectValue />
@@ -341,76 +308,23 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
   );
 }
 
-import { useState } from "react";
-
-function ClientCombobox({
-  clients,
-  value,
-  onChange,
-}: {
-  clients: Array<ClientOption>;
-  value: string | null;
-  onChange: (v: string | null) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = clients.find((c) => c.id === value);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          className="h-8 min-w-[180px] justify-between font-normal"
-        >
-          <span className="truncate">{selected?.name || "— ללא שיוך —"}</span>
-          <ChevronsUpDown className="ms-2 h-3.5 w-3.5 opacity-50 shrink-0" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[260px] p-0" align="start">
-        <Command
-          filter={(val, search) => (val.includes(search.toLowerCase()) ? 1 : 0)}
-        >
-          <CommandInput placeholder="חפש לקוח..." />
-          <CommandList>
-            <CommandEmpty>לא נמצאו לקוחות</CommandEmpty>
-            <CommandGroup>
-              <CommandItem
-                value="ללא שיוך"
-                onSelect={() => {
-                  onChange(null);
-                  setOpen(false);
-                }}
-              >
-                <Check
-                  className={cn(
-                    "me-2 h-4 w-4",
-                    !value ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                — ללא שיוך —
-              </CommandItem>
-              {clients.map((c) => (
-                <CommandItem
-                  key={c.id}
-                  value={`${c.name} ${c.id}`}
-                  onSelect={() => {
-                    onChange(c.id);
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "me-2 h-4 w-4",
-                      value === c.id ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  <span className="truncate">{c.name}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
+export interface NumberRow {
+  id: string;
+  phone_last9: string;
+  display_number: string;
+  label: string | null;
+  client_id: string | null;
+  category: "organic" | "paid" | "general";
+  is_ignored: boolean;
 }
+
+/** Accept only the category choices offered by the tracking-number control. */
+function isNumberCategory(v: string): v is NumberRow["category"] {
+  return NUMBER_CATEGORIES.some((c) => c === v);
+}
+
+const NUMBER_CATEGORIES: ReadonlyArray<NumberRow["category"]> = [
+  "organic",
+  "paid",
+  "general",
+];

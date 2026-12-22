@@ -13,7 +13,7 @@ describe("prefersMiniMePortraitOverPack", () => {
 
   it("keeps pack and built-in URLs on the Mini Me render path", () => {
     expect(
-      prefersMiniMePortraitOverPack("/brand/minime-packs/lilo/cfo.jpg", true),
+      prefersMiniMePortraitOverPack("/brand/minime-packs/lilo/cfo.webp", true),
     ).toBe(false);
     expect(
       prefersMiniMePortraitOverPack(

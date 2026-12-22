@@ -1,3 +1,4 @@
+import { getStoredPageId } from "./formMappings";
 import { Facebook, Settings2, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ export function MappedFormRow({
           variant="ghost"
           size="icon"
           onClick={() =>
-            m.startEditing(formId, mapping, m.existingSettings?.page_id)
+            m.startEditing(formId, mapping, getStoredPageId(m.existingSettings))
           }
           title="ערוך מיפוי"
         >

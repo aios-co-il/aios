@@ -9,6 +9,8 @@ interface CommandCenterSidecarHeaderProps {
   onClose?: () => void;
   /** Extra buttons before the history toggle (full-page Carmen). */
   actions?: ReactNode;
+  /** Opens the session as a full page; shown in the side column only. */
+  expand?: ReactNode;
   subtitle?: string;
 }
 
@@ -20,6 +22,7 @@ export function CommandCenterSidecarHeader({
   onToggleHistory,
   onClose,
   actions,
+  expand,
   subtitle,
 }: CommandCenterSidecarHeaderProps) {
   return (
@@ -31,7 +34,7 @@ export function CommandCenterSidecarHeader({
     >
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-[var(--cc-accent)]">
-          {session ? `${name} · איתך במערכת` : "כרמן · תיקון מערכת"}
+          {session ? `${name} · איתך במערכת` : `${name} · תיקון מערכת`}
         </p>
         <p
           className="truncate text-[10px] text-[var(--cc-text-dim)]"
@@ -42,6 +45,7 @@ export function CommandCenterSidecarHeader({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {actions}
+        {expand}
         <button
           type="button"
           title="היסטוריית שיחות"

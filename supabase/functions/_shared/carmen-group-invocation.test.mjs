@@ -2,10 +2,22 @@ import { assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import { readFileSync } from "node:fs";
 import { groupMessageInvokesCarmen } from "./carmen.ts";
 
-Deno.test("requires Carmen in every group message", () => {
+Deno.test("requires Carmen or Lilo in every group message", () => {
   assertStrictEquals(groupMessageInvokesCarmen("קארמן, תבדקי את הדוח"), true);
   assertStrictEquals(groupMessageInvokesCarmen("כרמן מה מצב הקמפיין?"), true);
   assertStrictEquals(groupMessageInvokesCarmen("קרמן תעני בבקשה"), true);
+  assertStrictEquals(groupMessageInvokesCarmen("לילו, תבדקי את הדוח"), true);
+  assertStrictEquals(groupMessageInvokesCarmen("לילו מה מצב הקמפיין?"), true);
+  assertStrictEquals(groupMessageInvokesCarmen("היי לילו, זאת אנה"), true);
+  assertStrictEquals(
+    groupMessageInvokesCarmen("לילו תצטרפי https://zoom.us/j/123456789"),
+    true,
+  );
+  assertStrictEquals(
+    groupMessageInvokesCarmen("לילו אמורה להגיב רק כשמדברים איתה"),
+    false,
+  );
+  assertStrictEquals(groupMessageInvokesCarmen("לילות ארוכים בעבודה"), false);
   assertStrictEquals(groupMessageInvokesCarmen("מה מצב הקמפיין?"), false);
 });
 

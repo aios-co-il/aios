@@ -43,7 +43,11 @@ export function ManyChatConnectionFields({
         <Input
           id="apiKey"
           type="password"
-          placeholder="הזן את ה-API Key מ-ManyChat"
+          placeholder={
+            state.apiTokenLast4
+              ? `שמור (מסתיים ב-${state.apiTokenLast4})`
+              : "הזן את ה-API Key מ-ManyChat"
+          }
           value={state.apiKey}
           onChange={(e) => state.setApiKey(e.target.value)}
           disabled={state.isLoading}
@@ -57,7 +61,7 @@ export function ManyChatConnectionFields({
         {state.integration?.id ? (
           <>
             <div className="p-3 bg-muted rounded-lg font-mono text-sm break-all">
-              {webhookUrl(state.integration.id)}
+              {webhookUrl(String(state.integration.id))}
             </div>
             <p className="text-sm text-muted-foreground">
               העתק URL זה והגדר אותו ב-ManyChat → Flows → External Request

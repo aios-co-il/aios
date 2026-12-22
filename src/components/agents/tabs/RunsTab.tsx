@@ -1,3 +1,4 @@
+import type { Tables } from "../../../integrations/supabase/types";
 import { useState } from "react";
 import { Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { RunListItem } from "./runs/RunListItem";
 import { RunStepCard } from "./runs/RunStepCard";
 
 /** The agent's latest runs, and the logged steps of the selected run. */
-export function RunsTab({ agent }: { agent: any }) {
+export function RunsTab({ agent }: { agent: Pick<Tables<"ai_agents">, "id"> }) {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const { tenantId } = useCurrentTenant();
   const replay = useReplayRun(agent.id, tenantId);
@@ -17,8 +18,6 @@ export function RunsTab({ agent }: { agent: any }) {
   const { data: steps = [] } = useAgentRunSteps(selectedRunId);
 
   return (
-    // Content-height layout: stacks (list above detail) until the container is
-    // wide enough, so it fits embedded panels without viewport-height nesting.
     <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-4 items-start">
       <Card className="p-2 overflow-hidden flex flex-col">
         <div className="flex items-center gap-2 px-2 py-1">
@@ -33,7 +32,7 @@ export function RunsTab({ agent }: { agent: any }) {
                 עדיין אין ריצות. הפעל את הסוכן דרך run-ai-agent-v2.
               </div>
             )}
-            {runs.map((r: any) => (
+            {runs.map((r) => (
               <RunListItem
                 key={r.id}
                 r={r}
@@ -59,7 +58,7 @@ export function RunsTab({ agent }: { agent: any }) {
                   אין צעדים מתועדים
                 </div>
               )}
-              {steps.map((s: any) => (
+              {steps.map((s) => (
                 <RunStepCard key={s.id} s={s} />
               ))}
             </div>

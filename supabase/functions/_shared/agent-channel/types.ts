@@ -10,7 +10,7 @@ export type ChannelProvider =
   | "parliament"
   /** A chat-model brain connected from Carmen settings (carmen_brain_connections). */
   | "model";
-export type CloudDirectProvider = "cursor" | "grok";
+export type CloudDirectProvider = "cursor" | "grok" | "codex";
 export type WorkspaceProvider = "chatgpt" | "codex";
 export type ConversationStatus =
   "idle" | "streaming" | "waiting_external" | "debating" | "error";
@@ -152,7 +152,7 @@ export const DEFAULT_BRAIN_ROUTE_SEEDS: Array<{
 }> = [
   {
     slug: "cursor",
-    label: "Cursor Direct",
+    label: "קרסר",
     route_type: "direct_channel",
     provider: "cursor",
     config: {},
@@ -166,21 +166,21 @@ export const DEFAULT_BRAIN_ROUTE_SEEDS: Array<{
   },
   {
     slug: "grok",
-    label: "Grok Bot Direct",
+    label: "גרוק",
     route_type: "direct_channel",
     provider: "grok",
     config: {},
   },
   {
     slug: "codex",
-    label: "Codex Direct",
+    label: "קודקס",
     route_type: "direct_channel",
     provider: "codex",
     config: {},
   },
   {
     slug: "claude",
-    label: "Claude Direct",
+    label: "קלוד",
     route_type: "direct_channel",
     provider: "claude",
     config: {},

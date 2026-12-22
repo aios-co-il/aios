@@ -5,7 +5,7 @@ import {
 } from "../../supabase/functions/_shared/carmen/minime-packs";
 import { resolveCarmenSkinAvatarUrl } from "./carmenSkinAvatarUrl";
 
-const LILO_CFO = "/brand/minime-packs/lilo/cfo.jpg";
+const LILO_CFO = "/brand/minime-packs/lilo/cfo.webp";
 const CLASSIC_CFO = "/brand/carmen/skins/finance.webp";
 
 describe("resolveCarmenSkinAvatarUrl", () => {

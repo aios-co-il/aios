@@ -14,7 +14,7 @@ import { dispatchMeetingBotDigest } from "./dmb-characterization-digest.ts";
 
 const RUNS = Number(Deno.env.get("DMB_RUNS") ?? 3000);
 const DIGEST =
-  "ab78c3f7f6960929282e14763eca2192d66033c05e1c2207585a6024956a201a";
+  "8e4389818fc3a15bf7dfeaceccfd8d2645aebee949d6fdf004f366dbf9289f1b";
 
 function digestInWorker(runs: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -43,35 +43,18 @@ function digestInWorker(runs: number): Promise<string> {
   });
 }
 
-Deno.test(
-  "dispatch-meeting-bot keeps its behaviour",
-  {
-    sanitizeOps: false,
-    sanitizeResources: false,
-  },
-  async () => {
-    const digest = await digestInWorker(RUNS);
-    if (Deno.env.get("DMB_PRINT_DIGEST") === "1") {
-      console.log(`DMB_DIGEST=${digest}`);
-      return;
-    }
-    assertEquals(digest, DIGEST);
-  },
-);
+Deno.test("dispatch-meeting-bot keeps its behaviour", async () => {
+  const digest = await digestInWorker(RUNS);
+  if (Deno.env.get("DMB_PRINT_DIGEST") === "1") {
+    console.log(`DMB_DIGEST=${digest}`);
+    return;
+  }
+  assertEquals(digest, DIGEST);
+});
 
-// Sanity: worker digest matches in-process computation (developer machines only).
-Deno.test(
-  "dispatch-meeting-bot digest worker matches in-process",
-  { sanitizeOps: false, sanitizeResources: false },
-  async () => {
-    if (Deno.env.get("GITHUB_ACTIONS") === "true") {
-      return;
-    }
-    const runs = Number(Deno.env.get("DMB_RUNS") ?? 50);
-    const [isolated, inProcess] = await Promise.all([
-      digestInWorker(runs),
-      dispatchMeetingBotDigest(runs),
-    ]);
-    assertEquals(isolated, inProcess);
-  },
-);
+Deno.test("dispatch-meeting-bot digest worker matches in-process", async () => {
+  const runs = Number(Deno.env.get("DMB_RUNS") ?? 50);
+  const isolated = await digestInWorker(runs);
+  const inProcess = await dispatchMeetingBotDigest(runs);
+  assertEquals(isolated, inProcess);
+});

@@ -1,3 +1,4 @@
+import { requiredText, textOr } from "./input-text.ts";
 import { toolInput, type ApprovalRun } from "../run.ts";
 
 /** Adds a one-time income for the client. */
@@ -8,11 +9,11 @@ export async function createOneTimeIncome(run: ApprovalRun): Promise<unknown> {
     .from("one_time_incomes")
     .insert({
       tenant_id: row.tenant_id,
-      client_id: inp.client_id,
+      client_id: requiredText(inp.client_id, "client_id"),
       product_name: String(inp.product_name),
       amount: Number(inp.amount),
       payment_month: String(inp.payment_month),
-      notes: inp.notes || null,
+      notes: textOr(inp.notes, null),
       created_by: approvedBy || row.requested_by,
     })
     .select("id, product_name, amount, payment_month")
@@ -44,17 +45,17 @@ export async function recordIncomePayment(run: ApprovalRun): Promise<unknown> {
   const { data: client } = await supabase
     .from("clients")
     .select("name")
-    .eq("id", inp.client_id)
+    .eq("id", requiredText(inp.client_id, "client_id"))
     .maybeSingle();
   const { data, error } = await supabase
     .from("income_payments")
     .insert({
       tenant_id: row.tenant_id,
-      client_id: inp.client_id,
-      client_name: client?.name || inp.client_name || "unknown",
+      client_id: requiredText(inp.client_id, "client_id"),
+      client_name: client?.name || textOr(inp.client_name, "unknown"),
       amount: Number(inp.amount),
       payment_month: String(inp.payment_month),
-      notes: inp.notes || null,
+      notes: textOr(inp.notes, null),
       received_by: approvedBy || row.requested_by,
       received_at: new Date().toISOString(),
     })

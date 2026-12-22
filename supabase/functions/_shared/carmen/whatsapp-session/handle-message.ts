@@ -53,7 +53,26 @@ export async function handleCarmenMessage(
   if ("stop" in caller) {
     return caller.stop;
   }
-  return session.activeSession
-    ? await continueSession(routed, caller, session.activeSession)
-    : await startSession(routed, caller);
+  const active = session.activeSession;
+  return await answerOrError(() =>
+    active
+      ? continueSession(routed, caller, active)
+      : startSession(routed, caller),
+  );
+}
+
+/**
+ * Runs the turn Carmen took. If it throws, she still took the message (and may have put
+ * 👀 on it), so it ends with an error verdict, as a failed continued session already
+ * does, and the caller can show ❌.
+ */
+export async function answerOrError(
+  answer: () => Promise<CarmenHandleResult>,
+): Promise<CarmenHandleResult> {
+  try {
+    return await answer();
+  } catch (err) {
+    console.error("[carmen] turn failed", { err: String(err) });
+    return { handled: true, outcome: "error" };
+  }
 }

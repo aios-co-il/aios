@@ -13,24 +13,58 @@ import { setSessionSkin, useSessionSkin } from "@/lib/carmenSessionSkin";
 import {
   readSkinAvatars,
   signProfileImage,
+  type SkinAvatarMap,
   uploadProfileImage,
 } from "@/lib/profileAvatars";
+import { personaSkinAvatars } from "@/lib/personaSkinAvatars";
+import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
 import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
 import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
+import {
+  skinUploadOwner,
+  withSkinUpload,
+} from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
 
 export type { CarmenSkinOption };
 
+/** Signs one skin upload; failures stay local so the skin list can still render. */
+export async function signCarmenSkinAvatarForOptions(
+  tenantId: string,
+  slug: string,
+  avatarPath: string | undefined,
+): Promise<string | null | undefined> {
+  try {
+    return await signProfileImage(tenantId, avatarPath);
+  } catch (error) {
+    console.warn("Carmen skin avatar sign failed", {
+      slug,
+      reason: error instanceof Error ? error.name : "Error",
+    });
+    return undefined;
+  }
+}
+
 /** Carmen's skins with per-skin avatars and the active skin, all tenant-scoped via Carmen's own agent row. */
-export function useCarmenSkins() {
+export function useCarmenSkins({
+  orgOnly = false,
+}: {
+  /** The org's own skin uploads, as the skin editor changes them, never a picked character's. */
+  orgOnly?: boolean;
+} = {}) {
   const { tenantId } = useCurrentTenant();
   const { packId } = useCarmenMinimePack();
   const { style } = useCarmenAvatarStyle();
   const agentQuery = useCarmenAgentQuery(tenantId);
 
+  // Uploads go with the art shown: a pack's in the Mini Me style, else Carmen's.
+  const owner = skinUploadOwner(style === "minime" ? packId : null);
+  // A created character with its own picture shows its own skins.
+  const persona = useActivePersona();
+  const ownSkins = orgOnly ? null : personaSkinAvatars(persona);
   const skinAvatarsJson = JSON.stringify(
-    readSkinAvatars(agentQuery.data?.metadata),
+    ownSkins ?? readSkinAvatars(agentQuery.data?.metadata, owner),
   );
   const skinsQuery = useQuery({
     queryKey: carmenSkinsOptionsQueryKey(
@@ -42,6 +76,9 @@ export function useCarmenSkins() {
     enabled: !!tenantId && agentQuery.isSuccess,
     ...carmenCollaborationQueryOptions(),
     queryFn: async (): Promise<Array<CarmenSkinOption>> => {
+      if (!tenantId) {
+        throw new Error("missing tenant");
+      }
       const { data, error } = await supabase
         .from("ai_skills")
         .select("slug,name,description,scope")
@@ -62,21 +99,28 @@ export function useCarmenSkins() {
           bySlug.set(row.slug, row as Row);
         }
       }
-      const avatars = readSkinAvatars(agentQuery.data?.metadata);
+      const avatars = JSON.parse(skinAvatarsJson) as SkinAvatarMap;
       return Promise.all(
-        [...bySlug.values()].map(async (r) => ({
-          slug: r.slug,
-          name: r.name,
-          description: r.description ?? null,
-          hasSkinUpload: !!avatars[r.slug]?.avatarPath,
-          avatarUrl: resolveCarmenSkinAvatarUrl(
-            style,
-            packId,
+        [...bySlug.values()].map(async (r) => {
+          const signedUrl = await signCarmenSkinAvatarForOptions(
+            tenantId,
             r.slug,
-            r.name,
-            await signProfileImage(tenantId!, avatars[r.slug]?.avatarPath),
-          ),
-        })),
+            avatars[r.slug]?.avatarPath,
+          );
+          return {
+            slug: r.slug,
+            name: r.name,
+            description: r.description ?? null,
+            hasSkinUpload: !!signedUrl,
+            avatarUrl: resolveCarmenSkinAvatarUrl(
+              style,
+              packId,
+              r.slug,
+              r.name,
+              signedUrl,
+            ),
+          };
+        }),
       );
     },
   });
@@ -100,26 +144,11 @@ export function useCarmenSkins() {
       const path = file
         ? await uploadProfileImage(tenantId, `skins/${slug}`, file)
         : null;
-      await patchMetadata.mutateAsync((m) => {
-        const rawVi = m.visual_identity;
-        const vi =
-          rawVi && typeof rawVi === "object" && !Array.isArray(rawVi)
-            ? { ...(rawVi as Record<string, unknown>) }
-            : {};
-        const rawSkins = vi.skins;
-        const map =
-          rawSkins && typeof rawSkins === "object" && !Array.isArray(rawSkins)
-            ? { ...(rawSkins as Record<string, { avatarPath?: string }>) }
-            : {};
-        if (path) {
-          map[slug] = { avatarPath: path };
-        } else {
-          delete map[slug];
-        }
-        return { ...m, visual_identity: { ...vi, skins: map } };
-      });
+      await patchMetadata.mutateAsync((m) =>
+        withSkinUpload(m, owner, slug, path),
+      );
     },
-    [tenantId, patchMetadata],
+    [tenantId, patchMetadata, owner],
   );
 
   const visibleSkins = buildVisibleCarmenSkins(skins, style, packId);

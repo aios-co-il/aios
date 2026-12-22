@@ -1,3 +1,5 @@
+import { usePersonalKeyRemoval } from "./usePersonalKeyRemoval";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,8 +8,6 @@ import { Input } from "@/components/ui/input";
 import { KeyRound, Loader2, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-
-const sb = supabase as any; // user_api_keys is not in the generated types yet
 
 /**
  * Bring-your-own-key card (MyProfile): a user who saves a personal OpenAI key
@@ -18,11 +18,13 @@ export function PersonalApiKeyCard() {
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { userId } = useCurrentUser();
+  const removal = usePersonalKeyRemoval(userId);
 
   const { data: hasKey, isLoading } = useQuery({
     queryKey: ["user-api-key"],
     queryFn: async () => {
-      const { data } = await sb
+      const { data } = await supabase
         .from("user_api_keys")
         .select("user_id")
         .limit(1)
@@ -57,7 +59,7 @@ export function PersonalApiKeyCard() {
       if (!user) {
         throw new Error("לא מחובר");
       }
-      const { error } = await sb.from("user_api_keys").upsert({
+      const { error } = await supabase.from("user_api_keys").upsert({
         user_id: user.id,
         provider: "openai",
         api_key: key,
@@ -84,26 +86,6 @@ export function PersonalApiKeyCard() {
     }
   };
 
-  const remove = async () => {
-    setBusy(true);
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        return;
-      }
-      await sb.from("user_api_keys").delete().eq("user_id", user.id);
-      qc.invalidateQueries({ queryKey: ["user-api-key"] });
-      toast({
-        title: "המפתח הוסר",
-        description: "הגישה לכרמן דרך המפתח האישי בוטלה",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <Card className="shadow-card">
       <CardHeader className="border-b bg-muted/30">
@@ -124,7 +106,12 @@ export function PersonalApiKeyCard() {
             <span className="text-sm">
               ✅ מפתח אישי מוגדר — כרמן זמינה עבורך
             </span>
-            <Button variant="ghost" size="sm" onClick={remove} disabled={busy}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => removal.mutate()}
+              disabled={busy || removal.isPending || !userId}
+            >
               <Trash2 className="ml-1 h-4 w-4" />
               הסר
             </Button>

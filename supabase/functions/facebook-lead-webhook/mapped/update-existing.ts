@@ -45,7 +45,12 @@ export async function updateExistingLead(
   if (!existingNotes.includes(ids.leadgenId)) {
     updates.notes = existingNotes + newNote;
   }
-  unarchiveExistingLead(existingLead, updates);
+  await unarchiveExistingLead(
+    ctx.supabase,
+    integration.tenant_id,
+    existingLead,
+    updates,
+  );
   Object.assign(
     updates,
     applyRepeatInboundReopen(existingLead, {

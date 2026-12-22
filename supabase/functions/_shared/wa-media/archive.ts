@@ -4,18 +4,19 @@
  * (`fetchAllowed`), within the bucket's size limit. Later calls reuse the kept file.
  */
 import {
-  type Fetcher,
   fetchAllowed,
+  type Fetcher,
   type PictureFetchRefusal,
   readCapped,
 } from "../carmen/whatsapp-picture/fetch.ts";
 import { tenantCanUseIntegration } from "../auth/tenant-access.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import { extensionOf, MAX_WA_MEDIA_BYTES, servedType } from "./media-type.ts";
+import { MAX_WA_MEDIA_BYTES, servedType } from "./media-type.ts";
 import { messageMediaSource } from "./source.ts";
+import { keepMessageMedia } from "./keep.ts";
+import { pairedGreenMedia } from "./green-pair.ts";
 
-/** The private bucket the files are kept in; no storage policy opens it to members. */
-export const WA_MEDIA_BUCKET = "wa-media";
+export { WA_MEDIA_BUCKET } from "./keep.ts";
 
 /** A kept file. */
 export type KeptMedia = { path: string; mime: string; size: number };
@@ -56,7 +57,9 @@ export async function archiveMessageMedia(
   const apiKey = await lineApiKey(sb, tenantId, message.data);
   const source = messageMediaSource(message.data, apiKey);
   if (!source) {
-    return { ok: false, refusal: "no_media" };
+    return await pairedGreenMedia(sb, tenantId, messageId, message.data, (id) =>
+      archiveMessageMedia(sb, tenantId, id, fetcher),
+    );
   }
 
   const download = await downloadFile(
@@ -69,7 +72,13 @@ export async function archiveMessageMedia(
     return download;
   }
 
-  return await keep(sb, tenantId, messageId, download.bytes, download.mime);
+  return await keepMessageMedia(
+    sb,
+    tenantId,
+    messageId,
+    download.bytes,
+    download.mime,
+  );
 }
 
 /** The file already kept for the message, or null. */
@@ -147,40 +156,4 @@ async function downloadFile(
   }
 
   return { ok: true, bytes: body.bytes, mime: servedType(declared) };
-}
-
-/** Uploads the file and records it; the row is written only after the file is stored. */
-async function keep(
-  sb: DbClient,
-  tenantId: string,
-  messageId: string,
-  bytes: Uint8Array,
-  mime: string,
-): Promise<ArchiveResult> {
-  const path = `${tenantId}/${messageId}.${extensionOf(mime)}`;
-  const upload = await sb.storage
-    .from(WA_MEDIA_BUCKET)
-    .upload(path, bytes, { contentType: mime, upsert: true });
-  if (upload.error) {
-    console.error(`[wa-media] upload failed: ${upload.error.message}`);
-    return { ok: false, refusal: "store_failed" };
-  }
-
-  const media = { path, mime, size: bytes.length };
-  const { error } = await sb.from("wa_message_media").upsert(
-    {
-      tenant_id: tenantId,
-      message_id: messageId,
-      bucket_path: path,
-      mime_type: mime,
-      file_size: bytes.length,
-    },
-    { onConflict: "tenant_id,message_id" },
-  );
-  if (error) {
-    console.error(`[wa-media] record failed: ${error.message}`);
-    return { ok: false, refusal: "store_failed" };
-  }
-
-  return { ok: true, media, bytes };
 }

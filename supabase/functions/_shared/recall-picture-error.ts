@@ -12,6 +12,9 @@ export function isRecallPictureError(err: unknown): boolean {
   if (err.status !== 400 && err.status !== 422) {
     return false;
   }
+  if (/"meeting_url"\s*:/.test(body) || /"bot_name"\s*:/.test(body)) {
+    return false;
+  }
   if (
     /automatic_video|b64_data|video_output|picture_jpeg|invalid.*jpeg/.test(
       body,
@@ -26,5 +29,5 @@ export function isRecallPictureError(err: unknown): boolean {
   ) {
     return true;
   }
-  return /(?:^|[^a-z])jpeg/.test(body) && !/"meeting_url"\s*:/.test(body);
+  return /(?:^|[^a-z])jpeg/.test(body);
 }

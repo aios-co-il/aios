@@ -1,3 +1,5 @@
+import { sharedIntegrationTenants } from "./sharedIntegrationTenants";
+
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,11 +17,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Share2, Loader2, CheckCircle2 } from "lucide-react";
-
-interface ShareFacebookConnectionSectionProps {
-  integrationId: string;
-  currentTenantId: string;
-}
 
 export function ShareFacebookConnectionSection({
   integrationId,
@@ -57,13 +54,7 @@ export function ShareFacebookConnectionSection({
       }
 
       // Filter out current tenant and flatten
-      return (data || [])
-        .filter((tu) => tu.tenant_id !== currentTenantId && tu.tenants)
-        .map((tu) => ({
-          id: (tu.tenants as any).id,
-          name: (tu.tenants as any).name,
-          slug: (tu.tenants as any).slug,
-        }));
+      return sharedIntegrationTenants(data || [], currentTenantId);
     },
     enabled: !!user?.id && !!currentTenantId,
   });
@@ -236,4 +227,9 @@ export function ShareFacebookConnectionSection({
       </CardContent>
     </Card>
   );
+}
+
+export interface ShareFacebookConnectionSectionProps {
+  integrationId: string;
+  currentTenantId: string;
 }

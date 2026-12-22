@@ -52,7 +52,10 @@ export function useSyncJob(
         },
         (payload) => {
           if (payload.new) {
-            setCurrentJob(toSyncJob(payload.new));
+            const job = toSyncJob(payload.new);
+            if (job) {
+              setCurrentJob(job);
+            }
           }
         },
       )

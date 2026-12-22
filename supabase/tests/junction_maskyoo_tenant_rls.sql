@@ -104,6 +104,93 @@ BEGIN
   EXCEPTION
     WHEN insufficient_privilege THEN NULL;
   END;
+  BEGIN
+    INSERT INTO public.user_managed_agencies (user_id, agency_id)
+    VALUES (v_owner_b, v_agency_a);
+    RAISE EXCEPTION 'owner A must not assign managed agency to foreign user';
+  EXCEPTION
+    WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  INSERT INTO public.agency_tenant_access (
+    source_tenant_id, agency_id, accessing_tenant_id, access_level
+  ) VALUES (v_t_a, v_agency_a, v_t_b, 'read_write');
+
+  PERFORM pg_temp.qa_sign_in(v_owner_b);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.replace_sales_person_agencies(v_sp_b, ARRAY[v_agency_b, v_agency_a]);
+  SELECT count(*) INTO v_rows
+  FROM public.sales_person_agencies
+  WHERE sales_person_id = v_sp_b AND agency_id = v_agency_a;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'shared agency link via agency_tenant_access must succeed (saw %)', v_rows;
+  END IF;
+  RESET ROLE;
+
+  INSERT INTO public.user_managed_agencies (user_id, agency_id) VALUES
+    (v_owner_a, v_agency_a),
+    (v_owner_b, v_agency_a);
+
+  PERFORM pg_temp.qa_sign_in(v_owner_b);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_rows
+  FROM public.user_managed_agencies
+  WHERE user_id = v_owner_a;
+  IF v_rows > 0 THEN
+    RAISE EXCEPTION 'owner B must not see tenant A user links to the shared agency (saw %)', v_rows;
+  END IF;
+  BEGIN
+    UPDATE public.user_managed_agencies
+    SET user_id = v_owner_b
+    WHERE user_id = v_owner_a AND agency_id = v_agency_a;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows > 0 THEN
+      RAISE EXCEPTION 'owner B must not reassign a tenant A user link';
+    END IF;
+  EXCEPTION
+    WHEN insufficient_privilege THEN NULL;
+    WHEN unique_violation THEN
+      RAISE EXCEPTION 'owner B reassign must be denied by RLS, not the unique index';
+  END;
+  RESET ROLE;
+
+  PERFORM pg_temp.qa_sign_in(v_owner_a);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    INSERT INTO public.maskyoo_numbers (
+      tenant_id, phone_last9, display_number, client_id
+    ) VALUES (v_t_a, '444555666', '0504445556', v_client_b);
+    RAISE EXCEPTION 'maskyoo insert must reject cross-tenant client_id';
+  EXCEPTION
+    WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claims', '{"role":"anon"}', true);
+  SET LOCAL ROLE anon;
+  BEGIN
+    SELECT count(*) INTO v_rows FROM public.user_managed_agencies;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE EXCEPTION 'anon user_managed_agencies must return empty rows, not privilege error';
+    WHEN OTHERS THEN
+      RAISE;
+  END;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'anon user_managed_agencies expected 0 rows, saw %', v_rows;
+  END IF;
+  BEGIN
+    SELECT count(*) INTO v_rows FROM public.maskyoo_numbers;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE EXCEPTION 'anon maskyoo_numbers must return empty rows, not privilege error';
+    WHEN OTHERS THEN
+      RAISE;
+  END;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'anon maskyoo_numbers expected 0 rows, saw %', v_rows;
+  END IF;
   RESET ROLE;
 
   PERFORM set_config('request.jwt.claims', '', true);
