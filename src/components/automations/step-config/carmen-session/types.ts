@@ -8,6 +8,8 @@ export interface CarmenSessionSettings {
   end_keyword?: string;
   session_timeout_minutes?: number;
   carmen_scope_mode?: string;
+  /** What a new lead gets first; only with the tenant_leads scope. */
+  carmen_lead_first_message?: string;
   carmen_open_member_groups?: boolean;
   carmen_allowed_group_ids?: Array<string>;
   /** Legacy single group, read only when carmen_allowed_group_ids is empty. */

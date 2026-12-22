@@ -1,3 +1,4 @@
+import { answerLeadTurn } from "../../lead-agent/answer.ts";
 import { continueSession } from "./continue/continue-session.ts";
 import type { CarmenContext, CarmenHandleResult } from "./contracts.ts";
 import { startSession } from "./start/start-session.ts";
@@ -25,6 +26,11 @@ export async function handleCarmenMessage(
   // Groups are supported — Carmen replies in the group chat.
   if (!ctx.isIncoming && !ctx.isManualOutgoing) {
     return { handled: false, reason: "not_user_message" };
+  }
+  // A lead writing to a sales agent's line never reaches Carmen, her tools or the org's data.
+  const leadResult = await answerOrError(() => answerLeadTurn(ctx, startedAt));
+  if (leadResult) {
+    return leadResult;
   }
 
   const turn = await prepareTurn(ctx, origin.chatId, startedAt);
@@ -66,9 +72,9 @@ export async function handleCarmenMessage(
  * 👀 on it), so it ends with an error verdict, as a failed continued session already
  * does, and the caller can show ❌.
  */
-export async function answerOrError(
-  answer: () => Promise<CarmenHandleResult>,
-): Promise<CarmenHandleResult> {
+export async function answerOrError<T extends CarmenHandleResult | null>(
+  answer: () => Promise<T>,
+): Promise<T | CarmenHandleResult> {
   try {
     return await answer();
   } catch (err) {

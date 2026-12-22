@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { greetNewLead } from "../greet-new-lead.ts";
 import { enrichLeadPayloadData } from "../lead-payload.ts";
 import { findAutomations } from "../matching/find-automations.ts";
 import { runAutomation } from "../run/run-automation.ts";
@@ -76,9 +77,14 @@ async function triggerAutomations(req: Request): Promise<Response> {
     executionStartTime,
     execution,
   };
-  const results = await Promise.allSettled(
-    (automations || []).map((automation) => runAutomation(context, automation)),
-  );
+  const [results] = await Promise.all([
+    Promise.allSettled(
+      (automations || []).map((automation) =>
+        runAutomation(context, automation),
+      ),
+    ),
+    greetNewLead(supabase, requestBody, tenantId),
+  ]);
   await recordExecution(
     supabase,
     requestBody,

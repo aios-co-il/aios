@@ -1,3 +1,4 @@
+import { TENANT_LEADS_SCOPE } from "../../../_shared/carmen-config.ts";
 import { checkPhoneWhitelist } from "./phone-whitelist.ts";
 import { messageGroupIds, noMatch, type TriggerMatch } from "./types.ts";
 
@@ -61,6 +62,10 @@ function checkScopeMode(config: any, data: any): TriggerMatch | null {
   }
   if (scopeMode === "specific_phone") {
     return checkSpecificPhone(config, data);
+  }
+  // A sales agent answers its leads from the gateway webhook (lead-agent/), never as a flow.
+  if (scopeMode === TENANT_LEADS_SCOPE) {
+    return noMatch("carmen_scope_tenant_leads");
   }
   if (scopeMode === "private_only" && (data.group_id || data.group_chat_id)) {
     return noMatch("carmen_scope_private_only_but_group");

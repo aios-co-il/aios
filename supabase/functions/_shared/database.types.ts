@@ -10671,6 +10671,7 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id: string | null
+          agent_first_message_at: string | null
           archived_at: string | null
           archived_by: string | null
           attachments: Json
@@ -10725,6 +10726,7 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id?: string | null
+          agent_first_message_at?: string | null
           archived_at?: string | null
           archived_by?: string | null
           attachments?: Json
@@ -10779,6 +10781,7 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id?: string | null
+          agent_first_message_at?: string | null
           archived_at?: string | null
           archived_by?: string | null
           attachments?: Json
@@ -20899,6 +20902,7 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id: string | null
+          agent_first_message_at: string | null
           archived_at: string | null
           archived_by: string | null
           attachments: Json
