@@ -65,7 +65,7 @@ async function loadGroups(
   return groups;
 }
 
-/** The phones of these clients (card and contacts), within the given tenants. */
+/** The phones of these clients (card and contacts), read tenant by tenant. */
 async function loadPhones(
   db: DbClient,
   tenantIds: Array<string>,
@@ -77,27 +77,26 @@ async function loadPhones(
       phones.set(clientId, [...(phones.get(clientId) ?? []), phone]);
     }
   }
-  for (const ids of chunks(clientIds)) {
-    const clients = await db
-      .from("clients")
-      .select("id, phone")
-      .in("tenant_id", tenantIds)
-      .in("id", ids);
-    throwIf(clients.error, "clients");
-    const kept = (clients.data ?? []).map((row) => row.id);
-    for (const row of clients.data ?? []) {
-      add(row.id, row.phone);
-    }
-    if (!kept.length) {
-      continue;
-    }
-    const contacts = await db
-      .from("client_contacts")
-      .select("client_id, phone")
-      .in("client_id", kept);
-    throwIf(contacts.error, "client_contacts");
-    for (const row of contacts.data ?? []) {
-      add(row.client_id, row.phone);
+  for (const tenantId of new Set(tenantIds)) {
+    for (const ids of chunks(clientIds)) {
+      const clients = await db
+        .from("clients")
+        .select("id, phone")
+        .eq("tenant_id", tenantId)
+        .in("id", ids);
+      throwIf(clients.error, "clients");
+      const contacts = await db
+        .from("client_contacts")
+        .select("client_id, phone")
+        .eq("tenant_id", tenantId)
+        .in("client_id", ids);
+      throwIf(contacts.error, "client_contacts");
+      for (const row of clients.data ?? []) {
+        add(row.id, row.phone);
+      }
+      for (const row of contacts.data ?? []) {
+        add(row.client_id, row.phone);
+      }
     }
   }
   return phones;
