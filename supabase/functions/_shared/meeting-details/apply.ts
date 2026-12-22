@@ -94,7 +94,7 @@ async function loadRecording(
   const { data, error } = await admin
     .from("zoom_recordings")
     .select(
-      "id, meeting_id, meeting_topic, topic_set_manually, client_id, lead_id, campaigner_ids, summary_scope",
+      "id, meeting_id, meeting_topic, topic_set_manually, start_time, client_id, lead_id, campaigner_ids, summary_scope",
     )
     .eq("tenant_id", tenantId)
     .eq("id", recordingId)

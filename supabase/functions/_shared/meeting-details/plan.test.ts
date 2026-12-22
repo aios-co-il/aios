@@ -16,6 +16,7 @@ const CLIENTS: Array<ClientOption> = [
 const UNASSIGNED: RecordingAssignment = {
   meeting_topic: "Zoom — כרמן",
   topic_set_manually: false,
+  start_time: "2026-11-15T10:00:00.000Z",
   client_id: null,
   lead_id: null,
   campaigner_ids: [],
@@ -33,7 +34,7 @@ describe("planMeetingDetailsUpdate", () => {
       CLIENTS,
       AUTO,
     );
-    assertEquals(plan.topic, "בילבי — תוכנית קמפיין לנובמבר");
+    assertEquals(plan.topic, "בילבי | תוכנית קמפיין לנובמבר | 15.11.26");
     assertEquals(plan.client, {
       client_id: "c-bilbi",
       agency_id: "agency-1",
@@ -77,7 +78,17 @@ describe("planMeetingDetailsUpdate", () => {
       { assignClient: false, renameMeeting: true },
     );
     assertEquals(plan.client, null);
-    assertEquals(plan.topic, "בילבי — תוכנית קמפיין");
+    assertEquals(plan.topic, "בילבי | תוכנית קמפיין | 15.11.26");
+  });
+
+  it("dates the name of a meeting without a client", () => {
+    const plan = planMeetingDetailsUpdate(
+      UNASSIGNED,
+      { title: "סטטוס שבועי", clientId: null },
+      CLIENTS,
+      AUTO,
+    );
+    assertEquals(plan.topic, "סטטוס שבועי | 15.11.26");
   });
 
   it("keeps the name but still assigns the client when renameMeeting is false", () => {

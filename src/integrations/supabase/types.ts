@@ -6325,6 +6325,70 @@ export type Database = {
           },
         ]
       }
+      client_group_events: {
+        Row: {
+          card_entry_id: string | null
+          client_id: string
+          created_at: string
+          happened_at: string
+          id: string
+          kind: string
+          source_ref: string
+          status: string
+          summary: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          card_entry_id?: string | null
+          client_id: string
+          created_at?: string
+          happened_at: string
+          id?: string
+          kind: string
+          source_ref: string
+          status?: string
+          summary: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          card_entry_id?: string | null
+          client_id?: string
+          created_at?: string
+          happened_at?: string
+          id?: string
+          kind?: string
+          source_ref?: string
+          status?: string
+          summary?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_group_events_card_entry_id_fkey"
+            columns: ["card_entry_id"]
+            isOneToOne: false
+            referencedRelation: "client_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_group_events_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_group_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_onboarding: {
         Row: {
           agency_id: string
@@ -16194,6 +16258,7 @@ export type Database = {
           id: string
           impersonated_by: string | null
           lead_id: string | null
+          meeting_summary_task_id: string | null
           notes: string | null
           overdue_creator_notified_at: string | null
           overdue_notified_at: string | null
@@ -16237,6 +16302,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          meeting_summary_task_id?: string | null
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16280,6 +16346,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          meeting_summary_task_id?: string | null
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16335,6 +16402,13 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_meeting_summary_task_id_fkey"
+            columns: ["meeting_summary_task_id"]
+            isOneToOne: false
+            referencedRelation: "meeting_summary_tasks"
             referencedColumns: ["id"]
           },
           {
@@ -19611,6 +19685,12 @@ export type Database = {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
         Returns: boolean
       }
+      add_meeting_summary_task_to_board: {
+        Args: {
+          p_task: Database["public"]["Tables"]["meeting_summary_tasks"]["Row"]
+        }
+        Returns: undefined
+      }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
       agent_storage_file_link: {
         Args: {
@@ -20150,6 +20230,10 @@ export type Database = {
           project_label: string
         }[]
       }
+      carmen_project_route_add_group: {
+        Args: { p_group_chat_id: string; p_route_id: string }
+        Returns: boolean
+      }
       carmen_project_route_grok_secret_delete: {
         Args: { p_route_id: string }
         Returns: undefined
@@ -20560,6 +20644,15 @@ export type Database = {
       client_update_reports_contact: {
         Args: { p_content: string }
         Returns: boolean
+      }
+      close_client_group_events: {
+        Args: {
+          p_card_entry?: string
+          p_event_ids: string[]
+          p_status: string
+          p_tenant: string
+        }
+        Returns: number
       }
       complete_job: {
         Args: { p_error?: string; p_job_id: string; p_success: boolean }
@@ -21323,6 +21416,14 @@ export type Database = {
           tool_name: string
         }[]
       }
+      meeting_summary_task_campaigner: {
+        Args: { p_owner: string; p_tenant_id: string }
+        Returns: string
+      }
+      meeting_summary_task_note: {
+        Args: { p_due_text: string; p_owner: string }
+        Returns: string
+      }
       member_outranks: {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
         Returns: boolean
@@ -21649,6 +21750,20 @@ export type Database = {
           attributed_user_id: string
           attribution: string
           entry_id: string
+          inserted: boolean
+        }[]
+      }
+      record_client_group_event: {
+        Args: {
+          p_client: string
+          p_happened_at: string
+          p_kind: string
+          p_source_ref: string
+          p_summary: string
+          p_tenant: string
+        }
+        Returns: {
+          event_id: string
           inserted: boolean
         }[]
       }
@@ -22126,6 +22241,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_can_update_task_in_tenant: {
+        Args: {
+          p_tenant_id: string
+          t: Database["public"]["Tables"]["tasks"]["Row"]
+        }
+        Returns: boolean
+      }
       user_can_view_campaigner: {
         Args: { _campaigner_id: string; _user_id: string }
         Returns: boolean
@@ -22136,6 +22258,14 @@ export type Database = {
       }
       user_has_agency_access: {
         Args: { _agency_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_has_app_role_in_tenant: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _tenant_id: string
+          _user_id: string
+        }
         Returns: boolean
       }
       user_has_calendar_access: {
@@ -22237,6 +22367,7 @@ export type Database = {
         }
         Returns: Json
       }
+      wa_gateway_auto_attach: { Args: { p_instance_id: string }; Returns: Json }
       wa_gateway_client_belongs_to_tenant: {
         Args: { client_id: string; tenant_id: string }
         Returns: boolean
@@ -22261,6 +22392,14 @@ export type Database = {
         Args: { _auth_user_id: string; _tenant_id: string }
         Returns: boolean
       }
+      wa_gateway_line_endpoints: {
+        Args: never
+        Returns: {
+          gateway_url: string
+          webhook_url: string
+        }[]
+      }
+      wa_gateway_needs_line: { Args: { p_number: unknown }; Returns: boolean }
       wa_gateway_roll_back_line: {
         Args: { p_integration_id: string }
         Returns: Json

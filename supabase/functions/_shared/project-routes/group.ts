@@ -12,6 +12,7 @@ import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
 import { groupReplyTarget } from "./group-reply.ts";
 import { markGroupSeen, settleGroupMessage } from "./group-ack.ts";
 import type { InboundMessage } from "./inbound.ts";
+import { claimGroupForOwner } from "./group-claim.ts";
 
 /** One group message, as the WhatsApp webhook resolved it. */
 export type GroupMessage = {
@@ -39,7 +40,9 @@ export async function routeGroupToProject(
   if (!text) {
     return false;
   }
-  const route = await groupRoute(sb, message);
+  // An unbound group joins the route whose owner names it there (group-claim.ts).
+  const route =
+    (await groupRoute(sb, message)) ?? (await claimGroupForOwner(sb, message));
   if (!route) {
     return false;
   }

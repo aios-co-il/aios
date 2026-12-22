@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import {
   Card,
@@ -30,6 +30,9 @@ export function TrackingCodeGenerator({
   onViewDashboard,
 }: TrackingCodeGeneratorProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copiedReset = useRef<ReturnType<typeof setTimeout>>();
+  // A copy just before the page closes must not update it afterwards.
+  useEffect(() => () => clearTimeout(copiedReset.current), []);
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
@@ -37,7 +40,8 @@ export function TrackingCodeGenerator({
   async function copyCode(text: string, id: string) {
     if (await copyToClipboard(text, "הקוד הועתק!")) {
       setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
+      clearTimeout(copiedReset.current);
+      copiedReset.current = setTimeout(() => setCopiedId(null), 2000);
     }
   }
 

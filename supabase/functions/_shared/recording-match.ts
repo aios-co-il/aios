@@ -3,6 +3,8 @@
 // stored as a suggestion for a human to confirm in the recordings feed.
 // Never sends anything anywhere — assignment only.
 
+import { matchClientFromParticipantEmails } from "./client-email-match.ts";
+
 export interface MatchResult {
   matchType: "client" | "internal" | "unknown";
   clientId: string | null;
@@ -19,6 +21,7 @@ export async function matchRecordingToClient(
     meeting_topic: string | null;
     transcription: string;
     host_email: string | null;
+    participant_emails?: Array<string>;
   },
 ): Promise<MatchResult> {
   const none: MatchResult = {
@@ -29,7 +32,10 @@ export async function matchRecordingToClient(
   };
 
   const [{ data: clients }, { data: campaigners }] = await Promise.all([
-    admin.from("clients").select("id, name").eq("tenant_id", opts.tenant_id),
+    admin
+      .from("clients")
+      .select("id, name, email")
+      .eq("tenant_id", opts.tenant_id),
     admin
       .from("campaigners")
       .select("id, full_name, email")
@@ -38,6 +44,20 @@ export async function matchRecordingToClient(
   ]);
   if (!clients?.length) {
     return none;
+  }
+
+  const emailMatch = matchClientFromParticipantEmails(
+    opts.participant_emails ?? [],
+    clients,
+    opts.host_email ? [opts.host_email] : [],
+  );
+  if (emailMatch) {
+    return {
+      matchType: "client",
+      clientId: emailMatch.id,
+      autoAssign: true,
+      campaignerIds: [],
+    };
   }
 
   const transcriptHead = opts.transcription

@@ -29,3 +29,9 @@ Deno.test("the instructions name the report tools that exist", async () => {
     assertStringIncludes(SERVER_INSTRUCTIONS, name);
   }
 });
+
+Deno.test("the instructions name the meeting summary link tool", async () => {
+  const { meetingSummaryLinkTools } =
+    await import("../run-ai-agent/tool-schemas/meeting-summary-link.ts");
+  assertStringIncludes(SERVER_INSTRUCTIONS, meetingSummaryLinkTools[0].name);
+});
