@@ -1,25 +1,8 @@
-import {
-  fmt,
-  isRecurringAgentTask,
-  agentTaskScheduleLabel,
-} from "./carmenTaskSchedule";
-export {
-  isRecurringAgentTask,
-  agentTaskScheduleLabel,
-} from "./carmenTaskSchedule";
 // One list for everything Carmen does: agent tasks (one-off / recurring),
 // goals, dev tasks and system background jobs. Pure mapping helpers so the
 // tasks panel and its tests share the same rules.
 import { describeCronHe } from "../../supabase/functions/_shared/cron-next.ts";
 import { computeNextRun } from "../../supabase/functions/_shared/agent-task-schedule.ts";
-import type {
-  AgentTaskSourceRow,
-  GoalSourceRow,
-  DevTaskSourceRow,
-  CronJobSourceRow,
-  CarmenTaskRowSource,
-} from "./carmenTaskSources";
-export type { AgentTaskSourceRow, GoalSourceRow } from "./carmenTaskSources";
 
 export type TaskKind =
   "one_off" | "recurring" | "goal" | "dev" | "system" | "automation";
@@ -36,9 +19,10 @@ export type TaskStatus =
   | "cancelled"
   | "draft";
 
-export type CarmenTaskRow = CarmenTaskRowSource & {
+export type CarmenTaskRow = {
   key: string;
   kind: TaskKind;
+  source: TaskSource;
   id: string;
   title: string;
   subtitle: string | null;
@@ -49,6 +33,7 @@ export type CarmenTaskRow = CarmenTaskRowSource & {
   nextRunAt: string | null;
   executorLabel: string | null;
   updatedAt: string | null;
+  raw: Record<string, unknown>;
 };
 
 export const KIND_LABELS: Record<TaskKind, string> = {
@@ -72,8 +57,51 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
   draft: "טיוטה",
 };
 
-/** Normalize the stored task state to a command-center status. */
-export function agentTaskStatus(t: AgentTaskSourceRow): TaskStatus {
+type AnyRow = Record<string, any>;
+
+const fmt = (iso: string | null | undefined) => {
+  if (!iso) {
+    return null;
+  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    return null;
+  }
+  return d.toLocaleString("he-IL", {
+    timeZone: "Asia/Jerusalem",
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+export function isRecurringAgentTask(t: AnyRow): boolean {
+  return ["recurring", "daily", "weekly"].includes(String(t.schedule_type));
+}
+
+export function agentTaskScheduleLabel(t: AnyRow): string {
+  const type = String(t.schedule_type || "once");
+  if (type === "recurring") {
+    if (t.cron_expression) {
+      const label = describeCronHe(String(t.cron_expression));
+      return t.next_run ? label : `${label} · לא תוזמנה`;
+    }
+    return "חוזרת · ללא תזמון";
+  }
+  if (type === "daily") {
+    return "כל 24 שעות";
+  }
+  if (type === "weekly") {
+    return "כל 7 ימים";
+  }
+  if (t.scheduled_at) {
+    return `פעם אחת · ${fmt(t.scheduled_at)}`;
+  }
+  return "ידנית";
+}
+
+export function agentTaskStatus(t: AnyRow): TaskStatus {
   const s = String(t.status || "pending");
   if (s === "running") {
     return "running";
@@ -102,8 +130,7 @@ export function agentTaskStatus(t: AgentTaskSourceRow): TaskStatus {
   return "waiting";
 }
 
-/** Map a persisted agent task into the command-center task model. */
-export function mapAgentTask(t: AgentTaskSourceRow): CarmenTaskRow {
+export function mapAgentTask(t: AnyRow): CarmenTaskRow {
   const recurring = isRecurringAgentTask(t);
   const agentName = t.ai_agents?.name ?? null;
   return {
@@ -127,8 +154,7 @@ export function mapAgentTask(t: AgentTaskSourceRow): CarmenTaskRow {
   };
 }
 
-/** Normalize the stored goal state to a command-center status. */
-export function goalStatus(g: GoalSourceRow): TaskStatus {
+export function goalStatus(g: AnyRow): TaskStatus {
   const s = String(g.status || "active");
   if (s === "completed") {
     return "done";
@@ -156,8 +182,7 @@ export function goalStatus(g: GoalSourceRow): TaskStatus {
   return "waiting";
 }
 
-/** Map a persisted goal into the command-center task model. */
-export function mapGoal(g: GoalSourceRow): CarmenTaskRow {
+export function mapGoal(g: AnyRow): CarmenTaskRow {
   const autonomous = Boolean(g.autonomous_mode);
   return {
     key: `goals:${g.id}`,
@@ -184,8 +209,7 @@ export function mapGoal(g: GoalSourceRow): CarmenTaskRow {
   };
 }
 
-/** Normalize the development-task state to a command-center status. */
-export function devTaskStatus(d: DevTaskSourceRow): TaskStatus {
+export function devTaskStatus(d: AnyRow): TaskStatus {
   const s = String(d.status || "draft");
   if (s === "done") {
     return "done";
@@ -205,8 +229,7 @@ export function devTaskStatus(d: DevTaskSourceRow): TaskStatus {
   return "waiting";
 }
 
-/** Map a development task into the command-center task model. */
-export function mapDevTask(d: DevTaskSourceRow): CarmenTaskRow {
+export function mapDevTask(d: AnyRow): CarmenTaskRow {
   return {
     key: `dev_tasks:${d.id}`,
     kind: "dev",
@@ -225,9 +248,8 @@ export function mapDevTask(d: DevTaskSourceRow): CarmenTaskRow {
   };
 }
 
-/** Map a cron record into the command-center task model. */
 export function mapCronJob(
-  j: CronJobSourceRow,
+  j: AnyRow,
   meta: { label: string; description: string },
   now: Date = new Date(),
 ): CarmenTaskRow {

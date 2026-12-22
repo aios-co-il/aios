@@ -1,8 +1,4 @@
-import { CATEGORY_META } from "./CarmenInsights/categories";
-import type { Tables } from "@/integrations/supabase/types";
-import { toTranscriptLines } from "@/lib/carmenSessionTranscript";
-import { getErrorMessage } from "@functions/_shared/errors/error-message";
-import { useState, useMemo, type ReactNode } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -23,6 +19,8 @@ import { toast } from "sonner";
 import {
   Brain,
   Sparkles,
+  AlertTriangle,
+  CheckCircle2,
   MessageSquare,
   Trash2,
   RefreshCw,
@@ -31,6 +29,33 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
+
+const CATEGORY_META: Record<
+  string,
+  { label: string; icon: any; color: string }
+> = {
+  what_worked: {
+    label: "מה עבד",
+    icon: CheckCircle2,
+    color: "text-emerald-600",
+  },
+  what_failed: {
+    label: "מה לא עבד",
+    icon: AlertTriangle,
+    color: "text-rose-600",
+  },
+  instructions: {
+    label: "הוראות מפורשות",
+    icon: Sparkles,
+    color: "text-amber-600",
+  },
+  style: { label: "העדפות סגנון", icon: Brain, color: "text-blue-600" },
+  learned_facts: {
+    label: "עובדות שנלמדו",
+    icon: Brain,
+    color: "text-purple-600",
+  },
+};
 
 export interface CarmenInsightsProps {
   /**
@@ -46,8 +71,7 @@ export default CarmenInsights;
 function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
   const { tenantId } = useCurrentTenant();
   const [tab, setTab] = useState("sessions");
-  const [openSession, setOpenSession] =
-    useState<Tables<"carmen_whatsapp_sessions"> | null>(null);
+  const [openSession, setOpenSession] = useState<any | null>(null);
   const [search, setSearch] = useState("");
   const [analyzing, setAnalyzing] = useState<string | null>(null);
   const [backfilling, setBackfilling] = useState(false);
@@ -110,7 +134,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
   });
 
   const episodesBySession = useMemo(() => {
-    const m = new Map<string | null, Tables<"carmen_memory_episodes">>();
+    const m = new Map<string, any>();
     for (const e of episodes) {
       m.set(e.session_ref, e);
     }
@@ -122,7 +146,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
     if (!s) {
       return sessions;
     }
-    return sessions.filter((x) =>
+    return sessions.filter((x: any) =>
       [x.sender_name, x.phone, x.chat_id]
         .filter(Boolean)
         .join(" ")
@@ -149,8 +173,8 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
         toast.success(`נותח! איכות ${data?.quality_score ?? "?"}/5`);
       }
       await Promise.all([refetchEpisodes(), refetchPointers()]);
-    } catch (e) {
-      toast.error(`שגיאה: ${getErrorMessage(e)}`);
+    } catch (e: any) {
+      toast.error(`שגיאה: ${e.message}`);
     } finally {
       setAnalyzing(null);
     }
@@ -168,7 +192,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
     for (let i = 0; i < sessions.length; i += batch) {
       const slice = sessions.slice(i, i + batch);
       await Promise.all(
-        slice.map((s) =>
+        slice.map((s: any) =>
           supabase.functions
             .invoke("carmen-learn-from-session", { body: { session_id: s.id } })
             .catch(() => null),
@@ -200,7 +224,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
   };
 
   const pointersByCategory = useMemo(() => {
-    const map: Record<string, Array<Tables<"carmen_memory_pointers">>> = {};
+    const map: Record<string, Array<any>> = {};
     for (const p of pointers) {
       (map[p.category] ??= []).push(p);
     }
@@ -210,7 +234,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
   const stats = useMemo(() => {
     const analyzedCount = episodes.length;
     const avgQuality = episodes.length
-      ? episodes.reduce((s: number, e) => s + (e.importance ?? 0), 0) /
+      ? episodes.reduce((s: number, e: any) => s + (e.importance ?? 0), 0) /
         episodes.length
       : 0;
     return {
@@ -218,7 +242,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
       analyzed: analyzedCount,
       pending: sessions.length - analyzedCount,
       avgQuality: avgQuality.toFixed(1),
-      memories: pointers.filter((p) => !p.valid_until).length,
+      memories: pointers.filter((p: any) => !p.valid_until).length,
     };
   }, [sessions, episodes, pointers]);
 
@@ -312,7 +336,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
           <Card>
             <CardContent className="p-0">
               <div className="divide-y">
-                {filteredSessions.map((s) => {
+                {filteredSessions.map((s: any) => {
                   const ep = episodesBySession.get(s.id);
                   return (
                     <div
@@ -431,7 +455,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
                   {items.length === 0 && (
                     <p className="text-sm text-muted-foreground">אין רשומות</p>
                   )}
-                  {items.map((p) => (
+                  {items.map((p: any) => (
                     <div
                       key={p.id}
                       className={`flex items-start justify-between gap-2 p-3 rounded-md border ${p.valid_until ? "opacity-50" : ""}`}
@@ -488,21 +512,20 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
           </SheetHeader>
           <ScrollArea className="h-[calc(100vh-100px)] mt-4 pl-3">
             <div className="space-y-3">
-              {toTranscriptLines(openSession?.conversation_history).map(
-                (line, i) => (
+              {Array.isArray(openSession?.conversation_history) &&
+                openSession.conversation_history.map((m: any, i: number) => (
                   <div
                     key={i}
-                    className={`p-3 rounded-lg ${line.fromAssistant ? "bg-primary/10 mr-8" : "bg-muted ml-8"}`}
+                    className={`p-3 rounded-lg ${m.role === "assistant" || m.direction === "outbound" ? "bg-primary/10 mr-8" : "bg-muted ml-8"}`}
                   >
                     <div className="text-xs text-muted-foreground mb-1">
-                      {line.speaker}
+                      {m.role || m.direction}
                     </div>
                     <div className="text-sm whitespace-pre-wrap">
-                      {line.text}
+                      {m.content || m.message || m.text}
                     </div>
                   </div>
-                ),
-              )}
+                ))}
             </div>
           </ScrollArea>
         </SheetContent>
@@ -517,7 +540,7 @@ function StatCard({
   accent,
 }: {
   label: string;
-  value: ReactNode;
+  value: any;
   accent?: string;
 }) {
   const colors: Record<string, string> = {
@@ -547,7 +570,7 @@ function InsightColumn({
   onDelete,
 }: {
   title: string;
-  items: Array<Tables<"carmen_memory_pointers">>;
+  items: Array<any>;
   color: string;
   onDelete: (id: string) => void;
 }) {
@@ -567,7 +590,7 @@ function InsightColumn({
         {items.length === 0 && (
           <p className="text-sm text-muted-foreground">אין רשומות</p>
         )}
-        {items.map((p) => (
+        {items.map((p: any) => (
           <div
             key={p.id}
             className="flex items-start justify-between gap-2 p-3 rounded-md bg-background border"

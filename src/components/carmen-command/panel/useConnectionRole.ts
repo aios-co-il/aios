@@ -1,5 +1,3 @@
-import type { Tables } from "@/integrations/supabase/types";
-
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,35 +6,27 @@ import {
   type CarmenConnectionRole,
 } from "../../../../supabase/functions/_shared/carmen-connection-role.ts";
 
-type WaConnectionRow = Pick<
-  Tables<"tenant_integrations">,
-  "id" | "integration_type" | "display_name" | "is_active" | "settings"
->;
-
 /**
  * Sets a WhatsApp connection's Carmen role; refuses a second primary while
  * another active connection already is one.
  */
-export function useConnectionRole(
-  tenantId: string | null,
-  rows: Array<WaConnectionRow>,
-) {
+export function useConnectionRole(tenantId: string | null, rows: Array<any>) {
   const qc = useQueryClient();
   const tenantHasActiveManus = rows.some(
-    (r) => r.integration_type === "manus_wa" && r.is_active,
+    (r: any) => r.integration_type === "manus_wa" && r.is_active,
   );
   const setRole = useMutation({
     mutationFn: async ({
       row,
       role,
     }: {
-      row: WaConnectionRow;
+      row: any;
       role: CarmenConnectionRole;
     }) => {
       if (
         role === "primary" &&
         rows.some(
-          (r) =>
+          (r: any) =>
             r.id !== row.id &&
             r.is_active &&
             resolveCarmenConnectionRole(r, { tenantHasActiveManus }) ===
@@ -47,15 +37,9 @@ export function useConnectionRole(
           "כבר יש חיבור ראשי. העבירו אותו קודם למשני — לכרמן יש טלפון ראשי אחד.",
         );
       }
-      const settings =
-        row.settings &&
-        typeof row.settings === "object" &&
-        !Array.isArray(row.settings)
-          ? row.settings
-          : {};
       const { error } = await supabase
         .from("tenant_integrations")
-        .update({ settings: { ...settings, carmen_role: role } })
+        .update({ settings: { ...(row.settings || {}), carmen_role: role } })
         .eq("id", row.id);
       if (error) {
         throw error;
@@ -65,7 +49,7 @@ export function useConnectionRole(
       qc.invalidateQueries({ queryKey: ["carmen-wa-connections", tenantId] });
       toast.success("התפקיד עודכן");
     },
-    onError: (e) => toast.error(e?.message ?? String(e)),
+    onError: (e: any) => toast.error(e?.message ?? String(e)),
   });
 
   return { setRole, tenantHasActiveManus };

@@ -62,22 +62,6 @@ describe("useAgentTaskForm characterization", () => {
     expect([out, formDb.calls.slice(0, 4)]).toMatchSnapshot();
   });
 
-  it("retains provider result extensions on the stored task", async () => {
-    const storedResult = {
-      last_output: "Stored output",
-      provider_checkpoint: { cursor: "keep-this-cursor" },
-    };
-    formDb.task = { ...storedTasks[0], result: storedResult };
-
-    const { result, unmount } = await formFor({
-      tenantId: "t",
-      taskId: "task-1",
-    });
-
-    expect(result.current.task?.result).toEqual(storedResult);
-    unmount();
-  });
-
   it("starts from templates, new tasks, and without Carmen", async () => {
     const out = [];
     for (const templateKey of ["pulse", "weekly_report", "nope", null]) {

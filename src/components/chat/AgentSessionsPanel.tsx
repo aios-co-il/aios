@@ -1,10 +1,3 @@
-import {
-  SESSION_STATUS_LABELS,
-  sessionAgentName,
-  type UnifiedSession,
-} from "./agentSessionRows";
-import type { TablesUpdate } from "@/integrations/supabase/types";
-import { toSessionMessages } from "@/lib/carmenSessionTranscript";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +11,46 @@ import { Bot, MessageSquare, Pause, Play, Square, Phone } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
 import { toast } from "sonner";
+
+interface CarmenSession {
+  id: string;
+  tenant_id: string;
+  chat_id: string;
+  phone: string | null;
+  sender_name: string | null;
+  agent_id: string;
+  conversation_history: Array<any>;
+  status: string;
+  last_message_at: string | null;
+  created_at: string;
+  ai_conversation_id: string | null;
+  agent?: { name: string } | null;
+}
+
+interface UnifiedSession {
+  id: string;
+  source: "whatsapp" | "internal";
+  title: string;
+  subtitle: string;
+  status: string;
+  lastActivity: string;
+  agentName: string;
+  messages: Array<{ role: string; content: string; timestamp?: string }>;
+  raw: any;
+}
+
+const STATUS_LABELS: Record<
+  string,
+  {
+    label: string;
+    variant: "default" | "secondary" | "destructive" | "outline";
+  }
+> = {
+  active: { label: "פעיל", variant: "default" },
+  paused: { label: "מושהה", variant: "secondary" },
+  ended: { label: "הסתיים", variant: "outline" },
+  expired: { label: "פג תוקף", variant: "outline" },
+};
 
 export default function AgentSessionsPanel() {
   const { tenantId } = useCurrentTenant();
@@ -37,7 +70,7 @@ export default function AgentSessionsPanel() {
       if (error) {
         throw error;
       }
-      return data ?? [];
+      return (data ?? []) as unknown as Array<CarmenSession>;
     },
     enabled: !!tenantId,
   });
@@ -117,11 +150,13 @@ export default function AgentSessionsPanel() {
       subtitle: s.phone || s.chat_id,
       status: s.status,
       lastActivity: s.last_message_at || s.created_at,
-      agentName: sessionAgentName(s.agent),
-      messages: toSessionMessages(s.conversation_history),
+      agentName: s.agent?.name || "כרמן",
+      messages: Array.isArray(s.conversation_history)
+        ? s.conversation_history
+        : [],
       raw: s,
     }));
-    const internal: Array<UnifiedSession> = aiConversations.map((c) => ({
+    const internal: Array<UnifiedSession> = aiConversations.map((c: any) => ({
       id: `internal-${c.id}`,
       source: "internal",
       title: c.title || "שיחה פנימית",
@@ -129,13 +164,12 @@ export default function AgentSessionsPanel() {
       status: "active",
       lastActivity: c.updated_at || c.created_at,
       agentName: "סוכן AI",
-      messages: toSessionMessages(c.messages),
+      messages: Array.isArray(c.messages) ? c.messages : [],
       raw: c,
     }));
     return [...carmen, ...internal].sort(
       (a, b) =>
-        new Date(b.lastActivity ?? 0).getTime() -
-        new Date(a.lastActivity ?? 0).getTime(),
+        new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime(),
     );
   }, [carmenSessions, aiConversations]);
 
@@ -146,9 +180,7 @@ export default function AgentSessionsPanel() {
     sessionId: string,
     newStatus: "active" | "paused" | "ended",
   ) => {
-    const updates: TablesUpdate<"carmen_whatsapp_sessions"> = {
-      status: newStatus,
-    };
+    const updates: any = { status: newStatus };
     if (newStatus === "ended") {
       updates.ended_at = new Date().toISOString();
     }
@@ -201,7 +233,7 @@ export default function AgentSessionsPanel() {
             )}
             {sessions.map((s) => {
               const isSelected = selected?.id === s.id;
-              const statusInfo = SESSION_STATUS_LABELS[s.status ?? ""] || {
+              const statusInfo = STATUS_LABELS[s.status] || {
                 label: s.status,
                 variant: "outline" as const,
               };
@@ -273,12 +305,10 @@ export default function AgentSessionsPanel() {
                   <h3 className="font-semibold truncate">{selected.title}</h3>
                   <Badge
                     variant={
-                      SESSION_STATUS_LABELS[selected.status ?? ""]?.variant ||
-                      "outline"
+                      STATUS_LABELS[selected.status]?.variant || "outline"
                     }
                   >
-                    {SESSION_STATUS_LABELS[selected.status ?? ""]?.label ||
-                      selected.status}
+                    {STATUS_LABELS[selected.status]?.label || selected.status}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">

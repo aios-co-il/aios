@@ -1,9 +1,19 @@
-import {
-  parseRealtimeServerEvent,
-  type RealtimeServerEvent,
-} from "./realtimeServerEvent";
 import type { RealtimeCallbacks } from "./realtimeTypes";
 import { runTool } from "./runTool";
+
+/** Realtime server event, as much of it as this client reads. */
+type RealtimeEvent = {
+  type?: string;
+  delta?: unknown;
+  transcript?: unknown;
+  item?: {
+    type?: string;
+    name: string;
+    arguments: string;
+    call_id: string;
+  };
+  error?: { message?: string };
+};
 
 /**
  * The data-channel side of a live session: handles server events and speaks
@@ -57,12 +67,8 @@ export function realtimeEvents(
     }
   }
 
-  async function outputItemDone(item: RealtimeServerEvent["item"]) {
-    if (
-      item?.type !== "function_call" ||
-      typeof item.name !== "string" ||
-      isStopped()
-    ) {
+  async function outputItemDone(item: RealtimeEvent["item"]) {
+    if (item?.type !== "function_call" || isStopped()) {
       return;
     }
     const answer = await runTool(item.name, item.arguments, cb);
@@ -87,8 +93,10 @@ export function realtimeEvents(
   }
 
   async function onMessage(e: MessageEvent) {
-    const ev = parseRealtimeServerEvent(e.data);
-    if (!ev) {
+    let ev: RealtimeEvent;
+    try {
+      ev = JSON.parse(e.data);
+    } catch {
       return;
     }
     switch (ev.type) {

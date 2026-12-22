@@ -1,8 +1,3 @@
-import { conversationChannelStatusSchema } from "@/lib/conversationChannelStatus";
-import { storedChatMessages } from "./storedChatMessages";
-import type { Tables } from "@/integrations/supabase/types";
-import { attachmentsFromMetadata } from "./chatMessageAttachments";
-import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import {
   forwardRef,
   useCallback,
@@ -977,10 +972,10 @@ export const CarmenChatBar = forwardRef<
           ]);
           scrollDown();
         }
-      } catch (err) {
+      } catch (err: any) {
         toast({
           title: "שגיאה",
-          description: getErrorMessage(err, "שגיאה בשליחה"),
+          description: err.message ?? "שגיאה בשליחה",
           variant: "destructive",
         });
       } finally {
@@ -1120,9 +1115,9 @@ export const CarmenChatBar = forwardRef<
           );
         }
         runBrain = routed.run_brain;
-      } catch (e) {
+      } catch (e: any) {
         if (brain.sendPath !== "internal_stream") {
-          return `לא הצלחתי לשלוח לערוץ: ${getErrorMessage(e)}`;
+          return `לא הצלחתי לשלוח לערוץ: ${e?.message ?? e}`;
         }
       }
 
@@ -1590,8 +1585,9 @@ export const CarmenChatBar = forwardRef<
         if (!user) {
           return;
         }
+        const sbAny = supabase as any;
         if (!conversationIdRef.current) {
-          const { data } = await supabase
+          const { data } = await sbAny
             .from("ai_conversations")
             .insert({
               user_id: user.id,
@@ -1606,7 +1602,7 @@ export const CarmenChatBar = forwardRef<
             setConversationId(data.id);
           }
         } else {
-          await supabase
+          await sbAny
             .from("ai_conversations")
             .update({
               messages: textMsgs,
@@ -1634,9 +1630,9 @@ export const CarmenChatBar = forwardRef<
     if (!conversationId) {
       return;
     }
-    const channel = supabase
+    const channel = (supabase as any)
       .channel(`cc-channel-${conversationId}`)
-      .on<Tables<"ai_conversation_messages">>(
+      .on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -1644,7 +1640,7 @@ export const CarmenChatBar = forwardRef<
           table: "ai_conversation_messages",
           filter: `conversation_id=eq.${conversationId}`,
         },
-        (payload) => {
+        (payload: { new: any }) => {
           const row = payload.new;
           if (!row?.content) {
             return;
@@ -1657,15 +1653,14 @@ export const CarmenChatBar = forwardRef<
               return prev;
             }
             // A keyed row is one turn's answer: match the turn, not the text.
-            const replyKey = row.idempotency_key;
-            if (replyKey) {
-              if (prev.some((m) => holdsReplyKey(m, replyKey))) {
+            if (row.idempotency_key) {
+              if (prev.some((m) => holdsReplyKey(m, row.idempotency_key))) {
                 return prev;
               }
             } else if (
               row.role === "assistant" &&
               // Same words with files of their own are a different reply.
-              !attachmentsFromMetadata(row.metadata)?.length &&
+              !row.metadata?.attachments?.length &&
               replyShownThisTurn(prev, row.content)
             ) {
               return prev;
@@ -1682,13 +1677,15 @@ export const CarmenChatBar = forwardRef<
                       : "assistant",
                 content: row.content,
                 // A direct brain's files (upload_aios_file) show as soon as its reply lands.
-                attachments: attachmentsFromMetadata(row.metadata),
+                attachments: Array.isArray(row.metadata?.attachments)
+                  ? row.metadata.attachments
+                  : undefined,
                 tool:
                   row.event_type === "progress" || row.event_type === "system"
                     ? row.content
                     : undefined,
-                speaker: row.speaker ?? undefined,
-                channel: row.channel ?? undefined,
+                speaker: row.speaker,
+                channel: row.channel,
                 project: projectOf(row.metadata, row.content),
                 replyKey: row.idempotency_key ?? undefined,
                 ...tagChatTurn(
@@ -1709,7 +1706,7 @@ export const CarmenChatBar = forwardRef<
           }
         },
       )
-      .on<Tables<"ai_conversations">>(
+      .on(
         "postgres_changes",
         {
           event: "UPDATE",
@@ -1717,12 +1714,9 @@ export const CarmenChatBar = forwardRef<
           table: "ai_conversations",
           filter: `id=eq.${conversationId}`,
         },
-        (payload) => {
-          const status = conversationChannelStatusSchema.safeParse(
-            payload.new.status,
-          );
-          if (status.success) {
-            brain.setStatus(status.data);
+        (payload: { new: any }) => {
+          if (payload.new?.status) {
+            brain.setStatus(payload.new.status);
           }
           // The topic list holds the status the composer trusts.
           queryClient.invalidateQueries({
@@ -1732,7 +1726,7 @@ export const CarmenChatBar = forwardRef<
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      (supabase as any).removeChannel(channel);
     };
   }, [conversationId, brain, queryClient, tenantId]);
 
@@ -1808,7 +1802,27 @@ export const CarmenChatBar = forwardRef<
       );
       setStreamingText(streamBufRef.current[conv.id] || "");
       setIsStreaming(liveStreamIdsRef.current.includes(conv.id));
-      const msgs = await storedChatMessages(conv.id);
+      let msgs: Array<{
+        id?: string;
+        role: string;
+        content?: string;
+        speaker?: string;
+        channel?: string;
+      }> = [];
+      try {
+        const { data } = await (supabase as any)
+          .from("ai_conversation_messages")
+          .select(
+            "id, role, content, speaker, channel, metadata, idempotency_key, created_at",
+          )
+          .eq("conversation_id", conv.id)
+          .order("created_at", { ascending: true });
+        if (Array.isArray(data) && data.length) {
+          msgs = data;
+        }
+      } catch {
+        /* empty until messages arrive */
+      }
       if (conversationIdRef.current !== conv.id) {
         return;
       }
@@ -1821,15 +1835,17 @@ export const CarmenChatBar = forwardRef<
               m.role === "system",
           )
           .map((m) => ({
-            id: m.id,
+            id: (m as any).id,
             role: (m.role === "system" ? "assistant" : m.role) as
               "user" | "assistant",
             content: m.content ?? "",
-            speaker: m.speaker ?? undefined,
-            channel: m.channel ?? undefined,
-            project: projectOf(m.metadata, m.content),
-            replyKey: m.idempotency_key ?? undefined,
-            attachments: attachmentsFromMetadata(m.metadata),
+            speaker: m.speaker,
+            channel: m.channel,
+            project: projectOf((m as any).metadata, m.content),
+            replyKey: (m as any).idempotency_key ?? undefined,
+            attachments: Array.isArray((m as any).metadata?.attachments)
+              ? (m as any).metadata.attachments
+              : undefined,
           })),
       );
       setHistory(false);
@@ -1842,7 +1858,7 @@ export const CarmenChatBar = forwardRef<
     queryKey: ["cc-conversations", tenantId],
     enabled: !!tenantId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from("ai_conversations")
         .select("id, title, updated_at, status, routing_mode, brain_route_id")
         .order("updated_at", { ascending: false })

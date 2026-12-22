@@ -260,6 +260,7 @@ exports[`CarmenTasksView characterization > toggles every source and reports a f
     {
       "p_active": true,
       "p_jobid": 42,
+      "p_schedule": null,
     },
   ],
   [
