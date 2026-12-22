@@ -156,7 +156,7 @@ function complaint(
       thread,
       shown,
       link,
-      scope.whatsapp?.(thread.key) ?? null,
+      scope.whatsapp?.(thread) ?? null,
     ),
     evidence: {
       thread: thread.kind,

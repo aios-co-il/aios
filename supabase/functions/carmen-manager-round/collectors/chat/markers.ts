@@ -15,15 +15,18 @@ const REQUEST_WORDS =
   /אפשר|תוכל|צריך|צריכ|בבקשה|נא ל|תשלח|שלחו|לשלוח|תעלה|תעלו|להעלות|תעדכנ|לעדכן|מתי|תחזור|תחזרי|תחזרו|לחזור אלי|תבדק|תבדוק|לבדוק|תוסיפ|להוסיף|לשנות|תשנה|תשנו|להוריד|תוריד|לעצור|תעצור|מחכה|מחכים|דחוף/;
 
 /** Request words that are only an infinitive ("to send"): whose act they name depends on the sentence. */
-const INFINITIVES =
-  /לשלוח|להעלות|לעדכן|לחזור אלי|לבדוק|להוסיף|לשנות|להוריד|לעצור/g;
+const INFINITIVE =
+  "לשלוח|להעלות|לעדכן|לחזור אלי|לבדוק|להוסיף|לשנות|להוריד|לעצור";
 
 /**
- * The client saying what they will do ("ננסה לשלוח לך"): the infinitives
- * that follow are their own act, not a request to staff.
+ * The client saying what they will do ("ננסה לשלוח לך", "אשתדל מחר לעדכן"):
+ * the commitment and its own infinitive, at most one word apart. Only that
+ * infinitive is the client's act; a request elsewhere in the message stays.
  */
-const OWN_COMMITMENT =
-  /(?:^|[\s,.])(?:ננסה|נשתדל|אנסה|אשתדל|נדאג|אדאג|אני אשלח|אנחנו נשלח)(?=[\s,.!]|$)/;
+const OWN_COMMITMENT = new RegExp(
+  `(?:^|[\\s,.])(?:ננסה|נשתדל|אנסה|אשתדל|נדאג|אדאג)(?:\\s+\\S+)?\\s+(?:${INFINITIVE})`,
+  "g",
+);
 
 /** Thanks, acknowledgements and emoji: no answer is owed. */
 const ACK_WORDS = new Set([
@@ -83,10 +86,7 @@ function isRequest(text: string): boolean {
   if (isAcknowledgement(text)) {
     return false;
   }
-  const asked = OWN_COMMITMENT.test(text)
-    ? text.replace(INFINITIVES, " ")
-    : text;
-  return REQUEST_WORDS.test(asked);
+  return REQUEST_WORDS.test(text.replace(OWN_COMMITMENT, " "));
 }
 
 /** Only thanks, acknowledgements, punctuation or emoji. */

@@ -85,7 +85,7 @@ export function requestCandidates(
           thread,
           review.waitingHours,
           link,
-          whatsapp(thread.key),
+          whatsapp(thread),
         ),
         evidence: {
           thread: thread.kind,

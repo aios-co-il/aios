@@ -47,6 +47,8 @@ export type FakeChatFields = {
   closed?: Array<string>;
   /** The tenant's groups by chat id (name, invite link). */
   groups?: Array<[string, GroupInfo]>;
+  /** Client phones by client id. */
+  phones?: Array<[string, Array<string>]>;
   /** Verdicts the review cache holds, by thread key. */
   reviews?: Map<string, CachedReview>;
   /** The model's JSON answer (no answer: the model is down). */
@@ -97,7 +99,11 @@ export function fakeChatSources(
     live: () => read("live", fields.live ?? []),
     closed: () => read("closed", new Set(fields.closed ?? [])),
     chatLinkBase: () => Promise.resolve("https://app.test/t/acme/chat/"),
-    groups: () => Promise.resolve(new Map(fields.groups ?? [])),
+    directory: () =>
+      Promise.resolve({
+        groups: new Map(fields.groups ?? []),
+        phones: new Map(fields.phones ?? []),
+      }),
     classify: {
       cache: {
         load: () => Promise.resolve(new Map(fields.reviews ?? [])),

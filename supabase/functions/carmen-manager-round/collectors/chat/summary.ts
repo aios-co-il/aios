@@ -25,9 +25,9 @@ export function requestSummary(
 ): string {
   const since = thread.pending[0]?.at;
   const where = place(thread, thread.pending, "request", since);
-  return clip(
-    `${thread.clientName}: הלקוח כתב ${where} ועדיין לא קיבל מענה (${hoursText(waitingHours)})${unsureText(thread.pending)}${openChatText(whatsapp, link)}`,
-    SUMMARY_MAX,
+  return withLink(
+    `${thread.clientName}: הלקוח כתב ${where} ועדיין לא קיבל מענה (${hoursText(waitingHours)})${unsureText(thread.pending)}`,
+    openChatText(whatsapp, link),
   );
 }
 
@@ -44,9 +44,9 @@ export function complaintSummary(
     "complaint",
     markedTurn(turns, "complaint")?.at,
   );
-  return clip(
-    `${thread.clientName}: נראה שהלקוח מתלונן ${where}${unsureText(turns)}${openChatText(whatsapp, link)}`,
-    SUMMARY_MAX,
+  return withLink(
+    `${thread.clientName}: נראה שהלקוח מתלונן ${where}${unsureText(turns)}`,
+    openChatText(whatsapp, link),
   );
 }
 
@@ -100,6 +100,11 @@ function markedTurn(turns: Array<Turn>, marker: Marker): Turn | undefined {
 /** "ב-27.10 בשעה 21:14", or nothing without a time. */
 function when(at: Date | undefined): string {
   return at ? israelDayAndClock(at) : "";
+}
+
+/** The line cut to SUMMARY_MAX before its links, so a long quote never cuts a link. */
+function withLink(text: string, links: string): string {
+  return clip(text, Math.max(SUMMARY_MAX - links.length, 0)) + links;
 }
 
 /** "שעה עסקית" / "N שעות עסקיות". */

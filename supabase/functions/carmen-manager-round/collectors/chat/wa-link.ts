@@ -7,34 +7,40 @@
 /** A tenant's WhatsApp group as an alert names it. */
 export type GroupInfo = { name: string | null; invite: string | null };
 
-/** The tenant's groups by group_chat_id. */
-export type GroupDirectory = ReadonlyMap<string, GroupInfo>;
+/** What the run knows to link a chat: groups by group_chat_id, phones by client. */
+export type ChatDirectory = {
+  groups: ReadonlyMap<string, GroupInfo>;
+  /** The phones on each client's card and its contacts, as stored. */
+  phones: ReadonlyMap<string, Array<string>>;
+};
 
 /** What an alert links: the chat in WhatsApp, or the group's name. */
 export type WhatsAppTarget =
   { kind: "url"; url: string } | { kind: "group_name"; name: string };
 
+/** The thread an alert is about, as far as its link needs it. */
+export type LinkedThread = { key: string; clientId: string };
+
 /** The WhatsApp target of a thread, or null when there is none. */
-export type WhatsAppLink = (threadKey: string) => WhatsAppTarget | null;
+export type WhatsAppLink = (thread: LinkedThread) => WhatsAppTarget | null;
 
 const INVITE = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/;
-/** A phone_match_key (the last 9 digits) of an Israeli mobile number. */
-const ISRAELI_MOBILE_KEY = /^5\d{8}$/;
 const NAME_MAX = 60;
 
 /** The WhatsApp target for thread keys `dm:<line>:<match key>` and `group:<chat id>`. */
-export function whatsappLink(groups: GroupDirectory): WhatsAppLink {
-  return (threadKey) => {
-    if (threadKey.startsWith("dm:")) {
-      const key = threadKey.split(":").at(-1) ?? "";
-      return ISRAELI_MOBILE_KEY.test(key)
+export function whatsappLink(directory: ChatDirectory): WhatsAppLink {
+  return (thread) => {
+    if (thread.key.startsWith("dm:")) {
+      const key = thread.key.split(":").at(-1) ?? "";
+      const phones = directory.phones.get(thread.clientId) ?? [];
+      return phones.some((phone) => israeliNational(phone) === key)
         ? { kind: "url", url: `https://wa.me/972${key}` }
         : null;
     }
-    if (!threadKey.startsWith("group:")) {
+    if (!thread.key.startsWith("group:")) {
       return null;
     }
-    const group = groups.get(threadKey.slice("group:".length));
+    const group = directory.groups.get(thread.key.slice("group:".length));
     const invite = group?.invite?.trim() ?? "";
     if (INVITE.test(invite)) {
       return { kind: "url", url: invite };
@@ -44,14 +50,27 @@ export function whatsappLink(groups: GroupDirectory): WhatsAppLink {
   };
 }
 
+/**
+ * The 9 national digits of an Israeli number written 972… or 0…, else null:
+ * the thread key keeps only the last 9 digits, which a foreign number shares
+ * with a different Israeli one.
+ */
+function israeliNational(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (/^972\d{9}$/.test(digits)) {
+    return digits.slice(3);
+  }
+  return /^0\d{9}$/.test(digits) ? digits.slice(1) : null;
+}
+
 /** No WhatsApp target for any thread (tests, and runs without the group read). */
 export function noWhatsAppLink(): WhatsAppTarget | null {
   return null;
 }
 
 /**
- * The alert's closing text: " – בוואטסאפ: <link>" or " – בקבוצת הוואטסאפ
- * "<name>"", then the AIOS chat page in brackets; only the page without a
+ * The alert's closing text: " – בוואטסאפ: <link>" or " – בקבוצת הוואטסאפ:
+ * <name>" (unquoted: the brief shortens quoted passages), then the AIOS chat page in brackets; only the page without a
  * WhatsApp target; nothing without either.
  */
 export function openChatText(
@@ -64,11 +83,11 @@ export function openChatText(
   const app = appLink ? ` (במערכת: ${appLink})` : "";
   return target.kind === "url"
     ? ` – בוואטסאפ: ${target.url}${app}`
-    : ` – בקבוצת הוואטסאפ "${target.name}"${app}`;
+    : ` – בקבוצת הוואטסאפ: ${target.name}${app}`;
 }
 
-/** A group name fit for one line: no quotes or line breaks, at most NAME_MAX. */
+/** A group name fit for one line: no quotes, brackets or line breaks, at most NAME_MAX. */
 function cleanName(name: string | null | undefined): string {
-  const flat = (name ?? "").replace(/["\r\n]+/g, " ").replace(/\s+/g, " ");
+  const flat = (name ?? "").replace(/["\r\n()]+/g, " ").replace(/\s+/g, " ");
   return flat.trim().slice(0, NAME_MAX).trim();
 }

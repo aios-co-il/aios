@@ -34,6 +34,8 @@ Deno.test("readMarkers", async (t) => {
     for (const text of [
       "ננסה לשלוח תמונה, אבל צריך לשנות את הבאנר",
       "אשלח מחר. מתי עולה הקמפיין",
+      "אני אשלח את הקבצים בערב. נא לבדוק את הקמפיין",
+      "ננסה לשלוח תמונה. תעדכנו אותי",
     ]) {
       assertEquals(readMarkers([text]).request, true, text);
     }

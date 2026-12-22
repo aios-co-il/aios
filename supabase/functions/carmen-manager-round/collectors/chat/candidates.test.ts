@@ -105,7 +105,7 @@ Deno.test("requestCandidates", async (t) => {
       }));
       assert(
         named[0].summary_he.endsWith(
-          ` – בקבוצת הוואטסאפ "M&M" (במערכת: ${app})`,
+          ` – בקבוצת הוואטסאפ: M&M (במערכת: ${app})`,
         ),
         named[0].summary_he,
       );
