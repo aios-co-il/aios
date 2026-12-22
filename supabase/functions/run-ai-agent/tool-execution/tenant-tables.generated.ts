@@ -265,6 +265,7 @@ export const TENANT_TABLES: Record<
   telegram_bot_state: { agencyId: false, clientId: false },
   telegram_messages: { agencyId: false, clientId: true },
   telephony_settings: { agencyId: false, clientId: false },
+  tenant_agent_approval_settings: { agencyId: false, clientId: false },
   tenant_claude_links: { agencyId: false, clientId: false },
   tenant_claude_mcp_tokens: { agencyId: false, clientId: false },
   tenant_claude_oauth_grants: { agencyId: false, clientId: true },

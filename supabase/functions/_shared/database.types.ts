@@ -17092,6 +17092,35 @@ export type Database = {
           },
         ]
       }
+      tenant_agent_approval_settings: {
+        Row: {
+          created_at: string
+          outbound_requires_approval: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          outbound_requires_approval?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          outbound_requires_approval?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_agent_approval_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_claude_links: {
         Row: {
           created_at: string

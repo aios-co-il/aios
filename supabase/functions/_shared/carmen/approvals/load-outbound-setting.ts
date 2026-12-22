@@ -1,0 +1,18 @@
+import type { DbClient } from "../../supabase-clients.ts";
+import { outboundApprovalRequired } from "./outbound-setting.ts";
+
+/** Reads the org's switch; a failed read throws, so nothing is sent unapproved. */
+export async function loadOutboundApprovalRequired(
+  db: Pick<DbClient, "from">,
+  tenantId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("tenant_agent_approval_settings")
+    .select("outbound_requires_approval")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  return outboundApprovalRequired(data);
+}
