@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { OrgCreatedResult } from "@/components/clients/CreateOrgForClientResult";
+import { rememberClientChildTenant } from "@/components/clients/childTenantSession";
 import { toast } from "sonner";
 import type { CreateOrgShareSelection } from "@/lib/createOrgSharing";
 
 export function useCreateOrgForClientMutation(input: {
-  client: { id: string } | null;
+  client: { id: string; tenant_id?: string | null } | null;
   shareLlm: boolean;
   cloneCarmen: boolean;
   copyClientDetails: boolean;
@@ -47,6 +48,9 @@ export function useCreateOrgForClientMutation(input: {
     },
     onSuccess: (data) => {
       input.onSuccessResult(data);
+      if (input.client?.id) {
+        rememberClientChildTenant(input.client.id, data.tenant);
+      }
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
       input.onCreated?.(data.tenant.id);
     },

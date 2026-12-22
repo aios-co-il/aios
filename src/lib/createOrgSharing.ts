@@ -2,6 +2,7 @@ export { loadShareableResourcesForClient } from "./createOrgSharing/loadShareabl
 export {
   countSelection,
   defaultSelectionFromResources,
+  quickShareSelectionFromResources,
 } from "./createOrgSharing/shareSelection";
 export type {
   CreateOrgShareSelection,
