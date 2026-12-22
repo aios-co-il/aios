@@ -1,6 +1,9 @@
 export const BRIDGE_PARTIES = ["claude", "grok", "codex"] as const;
 export type BridgeParty = (typeof BRIDGE_PARTIES)[number];
 
+export const BRIDGE_KINDS = ["message", "task", "result"] as const;
+export type BridgeKind = (typeof BRIDGE_KINDS)[number];
+
 export const MAX_BODY_CHARS = 4000;
 
 export type BridgeContext = {
@@ -12,12 +15,18 @@ export type BridgeContext = {
 export type BridgeMessage = {
   id: string;
   from: BridgeParty;
+  kind: BridgeKind;
   body: string;
   reply_to: string | null;
   created_at: string;
 };
 
-export type BridgeSendResult = { sent: true; id: string; to: BridgeParty };
+export type BridgeSendResult = {
+  sent: true;
+  id: string;
+  to: BridgeParty;
+  kind: BridgeKind;
+};
 export type BridgePollResult = {
   inbox: BridgeParty;
   messages: Array<BridgeMessage>;
@@ -94,4 +103,15 @@ export function parseReplyTo(value: unknown): string | null {
 export function parseLimit(value: unknown): number {
   const n = typeof value === "number" ? Math.floor(value) : 20;
   return Math.min(50, Math.max(1, Number.isFinite(n) ? n : 20));
+}
+
+/** Validates the optional message kind; a plain message by default. */
+export function parseKind(value: unknown): BridgeKind {
+  if (value === undefined || value === null || value === "") {
+    return "message";
+  }
+  if (!BRIDGE_KINDS.includes(value as BridgeKind)) {
+    throw new Error("bridge_send: kind must be message, task or result");
+  }
+  return value as BridgeKind;
 }

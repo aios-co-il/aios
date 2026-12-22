@@ -11,6 +11,7 @@ type Row = {
   recipient: string;
   body: string;
   read: boolean;
+  kind: string;
 };
 
 /** In-memory fake of the bridge_send and bridge_poll RPCs. */
@@ -27,6 +28,7 @@ function fakeDb(): { db: BridgeRpcClient; rows: Array<Row> } {
           recipient: String(args.p_recipient),
           body: String(args.p_body),
           read: false,
+          kind: String(args.p_kind),
         };
         rows.push(row);
         return { data: { id: row.id }, error: null };
@@ -43,6 +45,7 @@ function fakeDb(): { db: BridgeRpcClient; rows: Array<Row> } {
         data: mine.map((r) => ({
           id: r.id,
           from: r.sender,
+          kind: r.kind,
           body: r.body,
           reply_to: null,
           created_at: "2026-12-22T08:00:00.000Z",
@@ -87,6 +90,7 @@ Deno.test(
         {
           id: "00000000-0000-0000-0000-000000000001",
           from: "claude",
+          kind: "message",
           body: "בדוק את PR 5",
           reply_to: null,
           created_at: "2026-12-22T08:00:00.000Z",
@@ -182,3 +186,24 @@ Deno.test(
     );
   },
 );
+
+Deno.test("a task keeps its kind and an unknown kind is rejected", async () => {
+  const { db } = fakeDb();
+  const task = (await executeBridgeTool(db, CLAUDE, "bridge_send", {
+    to: "grok",
+    kind: "task",
+    body: "בדוק את הדוח",
+  })) as { id: string; kind: string };
+  assertEquals(task.kind, "task");
+  const got = (await executeBridgeTool(db, GROK, "bridge_poll", {})) as {
+    messages: Array<{ kind: string }>;
+  };
+  assertEquals(got.messages[0].kind, "task");
+  await assertRejects(() =>
+    executeBridgeTool(db, GROK, "bridge_send", {
+      to: "claude",
+      kind: "order",
+      body: "x",
+    }),
+  );
+});

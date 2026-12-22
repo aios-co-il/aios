@@ -10,6 +10,12 @@ export const BRIDGE_TOOLS: Array<BridgeToolDefinition> = [
       required: ["to", "body"],
       properties: {
         to: { type: "string", enum: ["claude", "grok", "codex"] },
+        kind: {
+          type: "string",
+          enum: ["message", "task", "result"],
+          description:
+            "task = work for the other agent; result = its answer (set reply_to to the task id). Default message.",
+        },
         body: {
           type: "string",
           description: "The message, up to 4000 characters.",

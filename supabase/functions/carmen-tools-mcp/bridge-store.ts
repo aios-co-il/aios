@@ -1,6 +1,8 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
+  BRIDGE_KINDS,
   BRIDGE_PARTIES,
+  type BridgeKind,
   type BridgeContext,
   type BridgeMessage,
   type BridgeParty,
@@ -24,6 +26,7 @@ export async function rpcBridgeSend(
     recipient: BridgeParty;
     body: string;
     replyTo: string | null;
+    kind: BridgeKind;
   },
 ): Promise<BridgeSendResult> {
   const { data, error } = await (db as BridgeRpcClient).rpc("bridge_send", {
@@ -33,12 +36,18 @@ export async function rpcBridgeSend(
     p_recipient: input.recipient,
     p_body: input.body,
     p_reply_to: input.replyTo,
+    p_kind: input.kind,
   });
   if (error) {
     throw new Error(`bridge_send failed: ${error.message}`);
   }
   const row = (data ?? {}) as Record<string, unknown>;
-  return { sent: true, id: String(row.id ?? ""), to: input.recipient };
+  return {
+    sent: true,
+    id: String(row.id ?? ""),
+    to: input.recipient,
+    kind: input.kind,
+  };
 }
 
 /** Calls the service-role bridge_poll SQL RPC, which returns and marks read one inbox. */
@@ -67,6 +76,9 @@ export async function rpcBridgePoll(
       messages.push({
         id: String(r.id ?? ""),
         from: r.from as BridgeParty,
+        kind: BRIDGE_KINDS.includes(r.kind as BridgeKind)
+          ? (r.kind as BridgeKind)
+          : "message",
         body: String(r.body ?? ""),
         reply_to: typeof r.reply_to === "string" ? r.reply_to : null,
         created_at: String(r.created_at ?? ""),

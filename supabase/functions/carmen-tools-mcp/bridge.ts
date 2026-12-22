@@ -1,6 +1,7 @@
 import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
 import {
   parseBody,
+  parseKind,
   parseLimit,
   parseRecipient,
   parseReplyTo,
@@ -51,6 +52,7 @@ export async function executeBridgeTool(
       recipient: parseRecipient(args.to, me),
       body: parseBody(args.body),
       replyTo: parseReplyTo(args.reply_to),
+      kind: parseKind(args.kind),
     });
   }
   if (name === "bridge_poll") {

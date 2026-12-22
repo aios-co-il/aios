@@ -33,8 +33,18 @@ BEGIN
   first := public.bridge_poll(t1, u1, 'claude', 20);
   IF jsonb_array_length(first) <> 1 OR first->0->>'from' <> 'codex' THEN RAISE EXCEPTION 'codex message not delivered to claude'; END IF;
 
+  sent := public.bridge_send(t1, u1, 'claude', 'codex', 'do it', NULL, 'task');
+  first := public.bridge_poll(t1, u1, 'codex', 20);
+  IF first->0->>'kind' <> 'task' THEN RAISE EXCEPTION 'task kind not kept'; END IF;
+  blocked := false;
+  BEGIN
+    PERFORM public.bridge_send(t1, u1, 'claude', 'codex', 'bad', NULL, 'order');
+  EXCEPTION WHEN OTHERS THEN blocked := true;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'unknown kind was allowed'; END IF;
+
   IF has_function_privilege('authenticated', 'public.bridge_poll(uuid,uuid,text,integer)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.bridge_send(uuid,uuid,text,text,text,uuid)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.bridge_send(uuid,uuid,text,text,text,uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'bridge RPCs are executable by client roles';
   END IF;
   RAISE NOTICE 'agent_bridge_messages: all checks passed';

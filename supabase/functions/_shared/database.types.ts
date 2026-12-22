@@ -378,6 +378,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          kind: string
           read_at: string | null
           recipient: string
           reply_to: string | null
@@ -389,6 +390,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          kind?: string
           read_at?: string | null
           recipient: string
           reply_to?: string | null
@@ -400,6 +402,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          kind?: string
           read_at?: string | null
           recipient?: string
           reply_to?: string | null
@@ -19752,6 +19755,7 @@ export type Database = {
       bridge_send: {
         Args: {
           p_body: string
+          p_kind?: string
           p_recipient: string
           p_reply_to?: string
           p_sender: string
