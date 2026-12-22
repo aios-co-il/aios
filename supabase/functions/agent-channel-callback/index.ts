@@ -10,10 +10,7 @@ import {
   serviceClient,
   SessionLookupError,
 } from "../_shared/agent-channel/store.ts";
-import type {
-  CallbackPayload,
-  ChannelProvider,
-} from "../_shared/agent-channel/types.ts";
+import type { CallbackPayload } from "../_shared/agent-channel/types.ts";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {

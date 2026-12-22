@@ -1,8 +1,9 @@
 // Characterization of store.ts: every exported helper over 1,500 seeded
 // scenarios against a real supabase-js client, recording each result (or
 // error) and every outbound request as a sorted set with timestamps masked.
-// The digest was taken on the file before it was split into store/ and
-// must not change.
+// The digest includes AIO-102 retryable session lookup errors and diagnostics;
+// all other results and outbound requests remain pinned.
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals } from "jsr:@std/assert@1";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { isolateEnv } from "./char-env.test-fixture.ts";
@@ -13,8 +14,9 @@ import { scenario } from "./store-scenarios.test-fixture.ts";
 import { runStore } from "./store-runs.test-fixture.ts";
 
 const RUNS = 1500;
+// AIO-102: five failed lookups now throw the safe error instead of returning null.
 const EXPECTED =
-  "12a2cf3aa7a610083510d3250279e033918fe5b60db2a377c6be98eaed7d645e";
+  "5901c856fe3c4746b526484970809c264ac7edb395397482f24432583fdd4d87";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {
@@ -34,20 +36,11 @@ Deno.test("store.ts helpers keep their behaviour", async () => {
   });
   let current: Scenario = scenario(0);
   const log: Array<unknown> = [];
-  const RealDate = Date;
   const realFetch = globalThis.fetch;
   const realTimeout = globalThis.setTimeout;
   const realConsole = { warn: console.warn, error: console.error };
-  class FakeDate extends RealDate {
-    constructor(...args: Array<unknown>) {
-      // deno-lint-ignore no-explicit-any
-      super(...((args.length ? args : [START]) as [any]));
-    }
-    static override now() {
-      return START;
-    }
-  }
-  globalThis.Date = FakeDate as DateConstructor;
+  // Keep native settle ticks while disposing SDK refresh intervals after the test.
+  const time = new FakeTime(START);
   // deno-lint-ignore no-explicit-any
   (globalThis as any).setTimeout = (fn: () => void) => realTimeout(fn, 0);
   console.warn = (...a: Array<unknown>) => log.push(["warn", ...a.map(String)]);
@@ -80,9 +73,9 @@ Deno.test("store.ts helpers keep their behaviour", async () => {
     assertEquals(await sha256(results.join("\n")), EXPECTED);
   } finally {
     restoreEnv();
-    globalThis.Date = RealDate;
     globalThis.fetch = realFetch;
     globalThis.setTimeout = realTimeout;
     Object.assign(console, realConsole);
+    time.restore();
   }
 });
