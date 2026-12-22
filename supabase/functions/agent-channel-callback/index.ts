@@ -1,5 +1,5 @@
 import { parseCallbackBody, type CallbackBody } from "./callback-body.ts";
-import { errorMessageOr } from "../_shared/errors/error-value.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { ingestChannelReply } from "../_shared/agent-channel/ingest.ts";
 import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
@@ -91,9 +91,10 @@ Deno.serve(async (req) => {
     const result = await ingestChannelReply(payload);
     return json(200, { ok: true, ...result });
   } catch (e) {
-    console.error("[agent-channel-callback]", errorMessageOr(e));
+    const message = getErrorMessage(e);
+    console.error("[agent-channel-callback]", message);
     const status =
       e instanceof ChannelReplyValidationError ? e.httpStatus : 400;
-    return json(status, { error: String(errorMessageOr(e)) });
+    return json(status, { error: message });
   }
 });
