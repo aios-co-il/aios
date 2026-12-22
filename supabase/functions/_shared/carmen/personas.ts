@@ -19,10 +19,11 @@ export const PERSONA_LOOKS: Array<PersonaLook> = [
  */
 export const ORG_STYLE_SETTING_KEY = "carmen_avatar_style";
 
-export type BuiltinPersonaKey = "carmen" | "minime" | "aios";
+export type BuiltinPersonaKey = "carmen" | "lilo" | "minime" | "aios";
 
 export const BUILTIN_PERSONA_KEYS: Array<BuiltinPersonaKey> = [
   "carmen",
+  "lilo",
   "minime",
   "aios",
 ];
@@ -45,6 +46,13 @@ export const BUILTIN_PERSONAS: Record<BuiltinPersonaKey, PersonaProfile> = {
     callWords: ["כרמן"],
     introLine: "אני כרמן, מנהלת השיווק שלך.",
     look: "character",
+  }),
+  // לילו is a character of her own: the לילו Mini Me pack (`personaMinimePack`); traits in persona-traits.ts.
+  lilo: builtin({
+    displayName: "לילו",
+    callWords: ["לילו"],
+    introLine: "אני לילו, מנהלת השיווק שלך.",
+    look: "minime",
   }),
   minime: builtin({
     displayName: "מיני מי",

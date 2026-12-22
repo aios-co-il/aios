@@ -3,14 +3,21 @@
 // callers keep parsing `choices[0].message.content` and `data[0].embedding`.
 //
 // Key resolution (in order):
-//   1. The OPENAI_API_KEY edge-function secret, if set.
-//   2. Fallback: the active `llm` tenant integration's settings.openai_api_key
-//      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
-//      embeddings, etc. working even when the env secret was never configured.
+//   1. The OPENAI_API_KEY edge-function secret, AIOS's own key.
+//   2. The `llm` integration of AIOS's own system org only (SYSTEM_AI_TENANT_ID), where AIOS
+//      keeps its key when the secret is not set (Carmen's settings).
+// Another org's `llm` integration key is never borrowed: an earlier fallback read every org's
+// row and used one org's key for all orgs, so org A's text reached org B's OpenAI account.
+// Callers that want a tenant's own key read that tenant's row themselves (run-ai-agent's
+// resolveLLMTarget).
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
-import { requestWhisper } from "./openai/whisper.ts";
+import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
+import type { TranscribeOptions } from "./openai/whisper-hebrew.ts";
+import { resolveOpenAIKey } from "./openai/resolve-key.ts";
+import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+export { resolveOpenAIKey };
+
 const OPENAI_BASE = "https://api.openai.com/v1";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -20,57 +27,7 @@ export const AI_CHAT_MODEL = "gpt-4o-mini";
 // 1536 dims — matches the carmen_memory_pointers.summary_embedding / agent_memory vector columns.
 export const AI_EMBED_MODEL = "text-embedding-3-small";
 
-// Cached resolved key. `undefined` = not resolved yet; `null` = resolved to "none".
-let _resolvedKey: string | null | undefined = undefined;
-
-/**
- * Resolve the OpenAI API key: env secret first, then the tenant `llm`
- * integration's stored `openai_api_key`. Cached for the lifetime of the
- * isolate so the DB is hit at most once.
- */
-export async function resolveOpenAIKey(): Promise<string | null> {
-  if (OPENAI_API_KEY) {
-    return OPENAI_API_KEY;
-  }
-  if (_resolvedKey !== undefined) {
-    return _resolvedKey;
-  }
-  _resolvedKey = null;
-  try {
-    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-      return _resolvedKey;
-    }
-    // Pull the active llm integration(s) and use the first one that carries an
-    // openai key. Single-org deployment: the key is shared across the project.
-    const url =
-      `${SUPABASE_URL}/rest/v1/tenant_integrations` +
-      `?integration_type=eq.llm&is_active=eq.true&select=settings`;
-    const r = await fetch(url, {
-      headers: {
-        apikey: SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
-      },
-    });
-    if (!r.ok) {
-      return _resolvedKey;
-    }
-    const rows = await r.json();
-    if (Array.isArray(rows)) {
-      for (const row of rows) {
-        const k = row?.settings?.openai_api_key;
-        if (typeof k === "string" && k.trim()) {
-          _resolvedKey = k.trim();
-          break;
-        }
-      }
-    }
-  } catch {
-    _resolvedKey = null;
-  }
-  return _resolvedKey;
-}
-
-/** True when an OpenAI key is available (env secret or tenant fallback). */
+/** True when AIOS's OpenAI key (env secret or system org key) is available. */
 export async function hasAiKey(): Promise<boolean> {
   return !!(await resolveOpenAIKey());
 }
@@ -311,17 +268,7 @@ export async function aiCleanTranscript(
   if (raw.length < 2) {
     return raw;
   }
-  const names = (opts?.knownNames || [])
-    .map((n) => String(n || "").trim())
-    .filter(Boolean)
-    .slice(0, 400);
-  const namesBlock = names.length
-    ? `\n\nרשימת שמות אמיתיים במערכת (לקוחות וחברי צוות). אם בתמלול מופיע שם שנשמע דומה לאחד מהם אך משובש — תקן אותו לשם המדויק מהרשימה. אל תמציא שם שלא ברשימה:\n${names.join(", ")}`
-    : "";
-  const prompt = `אתה מתקן תמלולים של הודעות קוליות בעברית. קיבלת תמלול גולמי שעלול להכיל שגיאות תמלול, הומופונים ומילים משובשות (למשל "קרמן" במקום "כרמן", "דיבור" במקום "דיוור", שמות משובשים). שכתב אותו לטקסט הכי הגיוני, ברור ותקני — תוך שמירה מוחלטת על המשמעות והכוונה המקורית. אל תוסיף מידע, אל תענה על התוכן, אל תקצר ואל תרחיב — רק תקן שגיאות תמלול. אם הטקסט כבר תקין, החזר אותו כמו שהוא. החזר אך ורק את הטקסט המתוקן, בלי הקדמות ובלי מרכאות.${namesBlock}
-
-תמלול גולמי:
-${raw}`;
+  const prompt = cleanTranscriptPrompt(raw, opts?.knownNames);
   try {
     const cleaned = await aiChat(prompt);
     const out = (cleaned || "").trim();
@@ -335,11 +282,10 @@ ${raw}`;
   }
 }
 
-// Speech-to-text (OpenAI Whisper). Accepts an audio Blob/File; returns the
-// transcript text or null. Defaults to Hebrew.
+// Speech-to-text (OpenAI Whisper): the transcript or null. Defaults to Hebrew.
 export async function aiTranscribe(
   audio: Blob,
-  opts?: { language?: string; filename?: string; key?: string },
+  opts?: TranscribeOptions,
 ): Promise<string | null> {
   const key = opts?.key || (await resolveOpenAIKey());
   if (!key) {
@@ -351,12 +297,12 @@ export async function aiTranscribe(
   const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
     model: "whisper-1",
     language: opts?.language || "he",
+    ...(opts?.prompt ? { prompt: opts.prompt } : {}),
   });
   if (!j) {
     return null;
   }
-  // Whisper bills per audio minute ($0.006/min); duration estimated from
-  // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
+  // Whisper bills $0.006/min; minutes estimated from size (opus ≈ 12KB/s).
   const estMinutes = audio.size / (12 * 1024 * 60);
   logAiUsage({
     source: "aiTranscribe",
@@ -387,6 +333,7 @@ export async function aiTranscribeVerbose(
 } | null> {
   const key = await resolveOpenAIKey();
   if (!key) {
+    console.error("[aiTranscribeVerbose] no OpenAI key");
     return null;
   }
   const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
@@ -477,13 +424,7 @@ export async function aiVisionJSON(
   }
 }
 
-// Diarized speech-to-text (ElevenLabs Scribe v2) — separates multiple speakers
-// in one audio file. Used for single-file recordings (manual uploads, calls)
-// and for the system/tab channel of meeting recordings, so each speaker gets a
-// label. Requires ELEVENLABS_API_KEY;
-// returns null when the key is missing or the request fails (callers fall
-// back to Whisper without diarization). Language is auto-detected (handles
-// mixed Hebrew/English meetings).
+// ElevenLabs Scribe v2 diarization; null when the key is missing or the request fails.
 export interface DiarizedSegment {
   start: number;
   end: number;
@@ -493,12 +434,11 @@ export interface DiarizedSegment {
 
 export async function aiDiarizeTranscribe(
   audio: Blob,
-  opts?: { filename?: string },
+  opts?: { filename?: string; signal?: AbortSignal },
 ): Promise<Array<DiarizedSegment> | null> {
   const key = Deno.env.get("ELEVENLABS_API_KEY");
-  if (!key) {
-    return null;
-  }
+  // prettier-ignore
+  if (!key) { return null; }
   try {
     const form = new FormData();
     form.append("file", audio, opts?.filename || "audio.webm");
@@ -508,6 +448,7 @@ export async function aiDiarizeTranscribe(
       method: "POST",
       headers: { "xi-api-key": key },
       body: form,
+      ...(opts?.signal ? { signal: opts.signal } : {}),
     });
     if (!r.ok) {
       console.error("[scribe] error", r.status, (await r.text()).slice(0, 300));
@@ -551,7 +492,7 @@ export async function aiDiarizeTranscribe(
       .filter((s) => s.text);
     return cleaned.length > 0 ? cleaned : null;
   } catch (e) {
-    console.error("[scribe] failed", e);
+    logScribeFailure(e);
     return null;
   }
 }

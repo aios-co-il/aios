@@ -10,7 +10,7 @@ import {
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
 import { TOOLS } from "./tools/schemas.ts";
-import { bearerFrom, isAuthorizedBearer } from "./auth.ts";
+import { bearerFrom, isAuthorizedBearer, isReplyOnlyBearer } from "./auth.ts";
 import { handleRpcMessage, rpcError, type RpcCtx } from "./rpc.ts";
 
 /** Answers one MCP request: health GET, bearer check, then JSON-RPC or streamable HTTP. */
@@ -64,6 +64,7 @@ export async function handleRequest(req: Request): Promise<Response> {
     tenantId: null,
     agentId: null,
     grokMode: streamable,
+    replyOnly: isReplyOnlyBearer(bearer),
   };
 
   if (streamable) {

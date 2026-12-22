@@ -4,6 +4,11 @@ import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  assertMakeConfigured,
+  fetchMakeSettingsStatus,
+  invokeMakeApiForTenant,
+} from "@/components/integration-settings/make/googleAdsMakeClient";
+import {
   type AdsReportView,
   useContinentsReportView,
 } from "@/components/dynamic-tables/CampaignContinents/useContinentsReportView";
@@ -41,7 +46,6 @@ import {
   User,
 } from "lucide-react";
 import { format, subDays } from "date-fns";
-import { he } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { shouldShowQueryError } from "@/lib/queryUi";
 import { Calendar } from "@/components/ui/calendar";
@@ -57,7 +61,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
@@ -68,7 +72,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -81,7 +84,6 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GoogleAnalyticsDashboard } from "@/components/dynamic-tables/GoogleAnalyticsDashboard";
 import { SearchConsoleDashboard } from "@/components/dynamic-tables/SearchConsoleDashboard";
-import { SeoDashboardView } from "@/components/dynamic-tables/SeoDashboardView";
 import { SeoReportTabs } from "@/components/dynamic-tables/SeoReportTabs";
 import { AlertsManagementDialog } from "@/components/dynamic-tables/AlertsManagementDialog";
 import { ActiveAlerts } from "@/components/dynamic-tables/ActiveAlerts";
@@ -91,7 +93,6 @@ import { MakeScenarioSettings } from "@/components/dynamic-tables/MakeScenarioSe
 import { EditTableDialog } from "@/components/dynamic-tables/EditTableDialog";
 import { SendReportDialog } from "@/components/dynamic-tables/SendReportDialog";
 
-import { MaskyooSiblingCard } from "@/components/dynamic-tables/MaskyooSiblingCard";
 import {
   CURRENCY_OPTIONS,
   getCurrencySymbol,
@@ -110,6 +111,7 @@ import {
 import { PreviousPeriodToggle } from "@/components/reports/PreviousPeriod/PreviousPeriodToggle";
 import { previousReportRecords } from "@/components/reports/PreviousPeriod/previousReportRecords";
 import { usePreviousPeriodRecords } from "@/components/reports/PreviousPeriod/usePreviousPeriodRecords";
+// prettier-ignore
 import { isSeoReportSource } from "@/lib/seoReports";
 import {
   fetchWooReportAttribution,
@@ -229,7 +231,6 @@ export default function DynamicTableView({
   const [selectedSyncDateRange, setSelectedSyncDateRange] =
     useState<string>("last_30_days");
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("ILS");
-  const [activeTab, setActiveTab] = useState<string>("main"); // 'main' | 'facebook' | 'google_ads' | 'combined'
   const [showGoogleSettingsDialog, setShowGoogleSettingsDialog] =
     useState(false);
   const [selectedGoogleAccount, setSelectedGoogleAccount] =
@@ -981,23 +982,14 @@ export default function DynamicTableView({
     (table?.integration_settings?.data_source === "make_api" ||
       table?.integration_settings?.data_source === "webhook");
 
-  // Fetch Make.com settings for this tenant
+  // Fetch Make.com settings status (token-free) for this tenant
   const { data: makeSettings } = useQuery({
-    queryKey: ["make-settings", table?.tenant_id],
+    queryKey: ["make-settings-status", table?.tenant_id],
     queryFn: async () => {
       if (!table?.tenant_id) {
         return null;
       }
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("*")
-        .eq("tenant_id", table.tenant_id)
-        .eq("integration_type", "make_api")
-        .maybeSingle();
-      if (error) {
-        throw error;
-      }
-      return data;
+      return fetchMakeSettingsStatus(table.tenant_id);
     },
     enabled: !!table?.tenant_id && isGoogleAdsMakeTable,
   });
@@ -1005,7 +997,7 @@ export default function DynamicTableView({
   // Mutation for automatic Make.com scenario creation and sync
   const syncMakeGoogleAdsMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) {
+      if (!table?.id || !table.tenant_id) {
         throw new Error("No table");
       }
 
@@ -1015,15 +1007,8 @@ export default function DynamicTableView({
       }
 
       const integrationSettings = table.integration_settings || {};
-      const settings = (makeSettings?.settings as Record<string, any>) || {};
-      const makeApiToken = settings.api_token;
-      const makeTeamId = settings.team_id;
-      const makeRegion = settings.region || "eu1";
-      const templateScenarioId = settings.google_ads_template_scenario_id;
-
-      if (!makeApiToken || !makeTeamId) {
-        throw new Error("Make.com לא מוגדר. נא להגדיר בהגדרות > Make Settings");
-      }
+      const { region: makeRegion, templateScenarioId } =
+        assertMakeConfigured(makeSettings);
 
       // Check if scenario already exists in table settings
       let scenarioId = integrationSettings.make_scenario_id;
@@ -1062,15 +1047,13 @@ export default function DynamicTableView({
 
         // First patch the blueprint with current dates
         try {
-          await supabase.functions.invoke("make-api", {
-            body: {
-              action: "patch_scenario_blueprint",
-              api_token: makeApiToken,
-              team_id: makeTeamId,
-              region: makeRegion,
+          await invokeMakeApiForTenant(
+            "patch_scenario_blueprint",
+            table.tenant_id,
+            makeRegion,
+            {
               scenario_id: scenarioId,
               table_id: table.id,
-              tenant_id: table.tenant_id,
               webhook_url: webhookUrl,
               customer_id:
                 integrationSettings.customer_id ||
@@ -1081,7 +1064,7 @@ export default function DynamicTableView({
               start_date: startDate,
               end_date: endDate,
             },
-          });
+          );
         } catch (patchErr) {
           console.warn(
             "Failed to patch dates, running scenario anyway:",
@@ -1090,15 +1073,14 @@ export default function DynamicTableView({
         }
 
         // Then run the scenario
-        const runResponse = await supabase.functions.invoke("make-api", {
-          body: {
-            action: "run_scenario",
-            api_token: makeApiToken,
-            team_id: makeTeamId,
-            region: makeRegion,
+        const runResponse = await invokeMakeApiForTenant(
+          "run_scenario",
+          table.tenant_id,
+          makeRegion,
+          {
             scenario_id: scenarioId,
           },
-        });
+        );
 
         if (runResponse.error) {
           throw new Error(
@@ -1135,15 +1117,13 @@ export default function DynamicTableView({
       const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-google-ads-sync`;
 
       // Clone the template scenario
-      const cloneResponse = await supabase.functions.invoke("make-api", {
-        body: {
-          action: "clone_scenario",
-          api_token: makeApiToken,
-          team_id: makeTeamId,
-          region: makeRegion,
+      const cloneResponse = await invokeMakeApiForTenant(
+        "clone_scenario",
+        table.tenant_id,
+        makeRegion,
+        {
           template_scenario_id: templateScenarioId,
           table_id: table.id,
-          tenant_id: table.tenant_id,
           webhook_url: webhookUrl,
           webhook_secret: integrationSettings.webhook_secret,
           scenario_name: `Google Ads Sync - ${table.name}`,
@@ -1151,7 +1131,7 @@ export default function DynamicTableView({
           campaign_type: integrationSettings.campaign_type || "leads",
           connection_id: integrationSettings.make_connection_id || undefined,
         },
-      });
+      );
 
       if (cloneResponse.error) {
         throw new Error(
@@ -1191,15 +1171,13 @@ export default function DynamicTableView({
       const cloneEndDate = now.toISOString().split("T")[0];
 
       try {
-        await supabase.functions.invoke("make-api", {
-          body: {
-            action: "patch_scenario_blueprint",
-            api_token: makeApiToken,
-            team_id: makeTeamId,
-            region: makeRegion,
+        await invokeMakeApiForTenant(
+          "patch_scenario_blueprint",
+          table.tenant_id,
+          makeRegion,
+          {
             scenario_id: scenarioId,
             table_id: table.id,
-            tenant_id: table.tenant_id,
             webhook_url: webhookUrl,
             customer_id: customerId,
             campaign_type: integrationSettings.campaign_type || "leads",
@@ -1207,7 +1185,7 @@ export default function DynamicTableView({
             start_date: cloneStartDate,
             end_date: cloneEndDate,
           },
-        });
+        );
       } catch (patchErr) {
         console.warn(
           "Failed to patch dates after clone, running anyway:",
@@ -1216,15 +1194,14 @@ export default function DynamicTableView({
       }
 
       // Run the scenario
-      const runResponse = await supabase.functions.invoke("make-api", {
-        body: {
-          action: "run_scenario",
-          api_token: makeApiToken,
-          team_id: makeTeamId,
-          region: makeRegion,
+      const runResponse = await invokeMakeApiForTenant(
+        "run_scenario",
+        table.tenant_id,
+        makeRegion,
+        {
           scenario_id: scenarioId,
         },
-      });
+      );
 
       if (runResponse.error) {
         throw new Error(runResponse.error.message || "Failed to run scenario");
@@ -1368,7 +1345,7 @@ export default function DynamicTableView({
         // Step 2: pull ALL reports for this client (all months) and rebuild
         const { data: reports, error } = await supabase
           .from("ahrefs_reports")
-          .select("*")
+          .select("report_data,report_date,domain,received_at")
           .eq("tenant_id", table.tenant_id)
           .eq("client_id", clientId)
           .order("report_date", { ascending: false });
@@ -1781,12 +1758,12 @@ export default function DynamicTableView({
   // This hook must be before any conditional returns
   const cloneScenarioMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) {
+      if (!table?.id || !table.tenant_id) {
         throw new Error("No table");
       }
 
-      const settings = (makeSettings?.settings as Record<string, any>) || {};
-      const templateId = settings.google_ads_template_scenario_id;
+      const templateId =
+        makeSettings?.settings?.google_ads_template_scenario_id;
 
       if (!templateId) {
         throw new Error(
@@ -1794,19 +1771,16 @@ export default function DynamicTableView({
         );
       }
 
-      if (!settings.api_token || !settings.team_id) {
-        throw new Error("Make.com לא מוגדר. נא להגדיר בהגדרות > Make Settings");
-      }
+      const { region } = assertMakeConfigured(makeSettings);
 
       const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-google-ads-sync`;
       const integrationSettings = table?.integration_settings || {};
 
-      const { data, error } = await supabase.functions.invoke("make-api", {
-        body: {
-          action: "clone_scenario",
-          api_token: settings.api_token,
-          team_id: settings.team_id,
-          region: settings.region || "eu1",
+      const { data, error } = await invokeMakeApiForTenant(
+        "clone_scenario",
+        table.tenant_id,
+        region,
+        {
           template_scenario_id: templateId,
           table_id: table.id,
           webhook_url: webhookUrl,
@@ -1815,7 +1789,7 @@ export default function DynamicTableView({
           campaign_type: integrationSettings.campaign_type || "leads",
           connection_id: integrationSettings.make_connection_id || undefined,
         },
-      });
+      );
 
       if (error) {
         throw error;
@@ -1853,26 +1827,26 @@ export default function DynamicTableView({
   // Activate scenario mutation for scenarios that exist but aren't activated
   const activateScenarioMutation = useMutation({
     mutationFn: async () => {
-      const settings = (makeSettings?.settings as Record<string, any>) || {};
       const scenarioId = table?.integration_settings?.make_scenario_id;
 
       if (!scenarioId) {
         throw new Error("לא קיים סנריו לטבלה זו");
       }
 
-      if (!settings.api_token || !settings.team_id) {
-        throw new Error("Make.com לא מוגדר. נא להגדיר בהגדרות > Make Settings");
+      if (!table?.tenant_id) {
+        throw new Error("לא נמצאה טבלה");
       }
 
-      const { data, error } = await supabase.functions.invoke("make-api", {
-        body: {
-          action: "activate_scenario",
-          api_token: settings.api_token,
-          team_id: settings.team_id,
-          region: settings.region || "eu1",
+      const { region } = assertMakeConfigured(makeSettings);
+
+      const { data, error } = await invokeMakeApiForTenant(
+        "activate_scenario",
+        table.tenant_id,
+        region,
+        {
           scenario_id: String(scenarioId),
         },
-      });
+      );
 
       if (error) {
         throw error;
@@ -1895,20 +1869,17 @@ export default function DynamicTableView({
   // Patch scenario blueprint mutation - fixes table_id mismatch in existing scenarios
   const patchScenarioBlueprintMutation = useMutation({
     mutationFn: async () => {
-      const settings = (makeSettings?.settings as Record<string, any>) || {};
       const scenarioId = table?.integration_settings?.make_scenario_id;
 
       if (!scenarioId) {
         throw new Error("לא קיים סנריו לטבלה זו");
       }
 
-      if (!table?.id) {
+      if (!table?.id || !table.tenant_id) {
         throw new Error("לא נמצאה טבלה");
       }
 
-      if (!settings.api_token || !settings.team_id) {
-        throw new Error("Make.com לא מוגדר. נא להגדיר בהגדרות > Make Settings");
-      }
+      const { region } = assertMakeConfigured(makeSettings);
 
       const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-google-ads-sync`;
 
@@ -1939,15 +1910,13 @@ export default function DynamicTableView({
       }
       const endDate = now.toISOString().split("T")[0];
 
-      const { data, error } = await supabase.functions.invoke("make-api", {
-        body: {
-          action: "patch_scenario_blueprint",
-          api_token: settings.api_token,
-          team_id: settings.team_id,
-          region: settings.region || "eu1",
+      const { data, error } = await invokeMakeApiForTenant(
+        "patch_scenario_blueprint",
+        table.tenant_id,
+        region,
+        {
           scenario_id: String(scenarioId),
           table_id: table.id,
-          tenant_id: table.tenant_id,
           webhook_url: webhookUrl,
           customer_id:
             integrationSettings.customer_id ||
@@ -1957,7 +1926,7 @@ export default function DynamicTableView({
           start_date: startDate,
           end_date: endDate,
         },
-      });
+      );
 
       if (error) {
         throw error;
@@ -2060,7 +2029,6 @@ export default function DynamicTableView({
   const hasGoogleSearchConsole =
     table?.integration_type === "google_search_console";
   const hasAhrefs = table?.integration_type === "ahrefs";
-  const hasMultipleIntegrations = hasFacebook && hasGoogleAds;
 
   // Check if this Google Ads table needs a scenario to be cloned
   const needsScenarioClone =
@@ -2077,14 +2045,6 @@ export default function DynamicTableView({
     table?.integration_settings?.make_scenario_id &&
     !table?.integration_settings?.last_sync_at &&
     displayRecords.length === 0;
-
-  // Check if scenario exists and has synced before (no alert needed)
-  const scenarioIsWorking =
-    table?.integration_type === "google_ads" &&
-    table?.integration_settings?.data_source === "make_api" &&
-    table?.integration_settings?.make_scenario_id &&
-    (table?.integration_settings?.last_sync_at ||
-      (!recordsPending && displayRecords.length > 0));
 
   return (
     <div

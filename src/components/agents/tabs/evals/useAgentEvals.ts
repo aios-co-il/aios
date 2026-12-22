@@ -12,6 +12,7 @@ export function useAgentEvalLists(agentId: string) {
         .select("*")
         .eq("agent_id", agentId)
         .order("created_at", { ascending: false });
+
       return data ?? [];
     },
   });
@@ -25,6 +26,7 @@ export function useAgentEvalLists(agentId: string) {
         .eq("agent_id", agentId)
         .order("started_at", { ascending: false })
         .limit(20);
+
       return data ?? [];
     },
   });
@@ -47,6 +49,7 @@ export function useEvalActions(agentId: string, tenantId: string | null) {
       if (error) {
         throw error;
       }
+
       return data;
     },
     onSuccess: (d) => {
@@ -55,7 +58,7 @@ export function useEvalActions(agentId: string, tenantId: string | null) {
       );
       qc.invalidateQueries({ queryKey: ["agent-eval-runs", agentId] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const removeEval = useMutation({

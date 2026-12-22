@@ -12,6 +12,11 @@ export function commandTextFor(run: TaskRun): string {
   let commandText = task.description || task.title;
   if (history.length > 0) {
     commandText = `המשך את המשימה שהתחלת. הנה ההקשר: ${task.description || task.title}\n\nאתה ממשיך ריצה קודמת (ריצה מספר ${runCount}). המשך מהנקודה שהפסקת — אל תתחיל מחדש.`;
+  } else if (task.schedule_type === "recurring" || task.cron_expression) {
+    commandText =
+      `הרצת משימה מתוזמנת קיימת — בצעי את התוכן הבא בלבד. ` +
+      `אסור לקרוא ל-create_agent_task כדי ליצור תזכורת חוזרת נוספת; המשימה כבר קיימת במערכת.\n\n` +
+      commandText;
   }
   return commandText;
 }
@@ -45,6 +50,7 @@ export async function callRunAiAgent(
       user_id: userId,
       conversation_history: previousHistory,
       surface: "task",
+      agent_task_id: taskId,
       // Per-task executor engine chosen in Carmen's tasks panel.
       ...(task.engine_model ? { model_override: task.engine_model } : {}),
       ...(Array.isArray(task.task_skills) && task.task_skills.length

@@ -1,5 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { fakeTables } from "../_shared/carmen/test-tables.ts";
+import { LineGatewayRefusedError } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { loadVoiceLine } from "./line.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
@@ -80,6 +81,29 @@ Deno.test("loadVoiceLine", async (t) => {
     assertEquals(await loadVoiceLine(sb, TENANT, "not-a-uuid"), null);
     assertEquals(sb.queried, []);
   });
+
+  await t.step(
+    "a disallowed gateway_url throws and does not clear to Manus default",
+    async () => {
+      const sb = fakeTables({
+        tenant_integrations: [
+          line({
+            settings: {
+              instance_id: "receiving-instance",
+              gateway_url: "https://evil.example.com",
+            },
+          }),
+        ],
+      });
+
+      await assertRejects(
+        // @ts-expect-error: fakeTables stand-in for loadVoiceLine
+        () => loadVoiceLine(sb, TENANT, RECEIVING),
+        LineGatewayRefusedError,
+        "line_gateway_refused",
+      );
+    },
+  );
 
   await t.step("a failed read throws", async () => {
     const failing = {

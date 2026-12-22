@@ -8,6 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { PanelMenu } from "./panel/PanelMenu";
 import {
   panelTitle,
@@ -43,6 +44,7 @@ export function CarmenPanel({
   onClose: () => void;
   tenantId: string | null;
 }) {
+  const { name: assistantName } = useCarmenIdentity();
   const { data: agent, isLoading } = useCarmenAgent(tenantId);
   const { head, parts } = useMemo(() => parsePath(path), [path]);
   const backTo = parentPath(path);
@@ -70,7 +72,7 @@ export function CarmenPanel({
       if (!agent) {
         return (
           <p className="text-sm text-muted-foreground">
-            לא נמצאה כרמן בארגון הזה.
+            לא נמצאה {assistantName} בארגון הזה.
           </p>
         );
       }
@@ -109,10 +111,12 @@ export function CarmenPanel({
                 <ArrowRight className="h-4 w-4" />
               </Button>
             )}
-            <SheetTitle className="truncate">{panelTitle(path)}</SheetTitle>
+            <SheetTitle className="truncate">
+              {panelTitle(path, assistantName)}
+            </SheetTitle>
           </div>
           <SheetDescription className="sr-only">
-            המשימות וההגדרות של כרמן במקום אחד
+            המשימות וההגדרות של {assistantName} במקום אחד
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{body()}</div>

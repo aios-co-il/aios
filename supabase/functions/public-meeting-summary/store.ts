@@ -1,5 +1,6 @@
 // Database side of the public meeting summary page; every query is keyed by the share's tenant.
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { stripSummaryPlaybackMarkdown } from "../_shared/meeting-summary/playback-strip.ts";
 import type { SharedMeetingTask } from "../_shared/meeting-summary/share-types.ts";
 import type { ShareSource, ShareTarget } from "./handler.ts";
 
@@ -60,7 +61,16 @@ export function databaseShareSource(db: DbClient): ShareSource {
         share,
       );
       const transcript = share.includeTranscript ? transcription : null;
-      const recording = { ...rest, transcript };
+      const recording = {
+        ...rest,
+        summary_md: rest.summary_md
+          ? stripSummaryPlaybackMarkdown(rest.summary_md)
+          : rest.summary_md,
+        summary_short: rest.summary_short
+          ? stripSummaryPlaybackMarkdown(rest.summary_short)
+          : rest.summary_short,
+        transcript,
+      };
       if (!client_id) {
         return { ...recording, client_name: null };
       }

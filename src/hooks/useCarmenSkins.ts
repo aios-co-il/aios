@@ -1,50 +1,84 @@
-import { CARMEN_CHARACTER } from "@/lib/agentSeats";
-import { CARMEN_ROLES } from "../../supabase/functions/_shared/carmen/skin-roles";
-import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
-import { useCallback } from "react";
+import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
 import {
-  skipToken,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+  buildVisibleCarmenSkins,
+  carmenSkinsOptionsQueryKey,
+  type CarmenSkinOption,
+} from "@/lib/carmenVisibleSkins";
+import { resolveCarmenSkinAvatarUrl } from "@/lib/carmenSkinAvatarUrl";
+import { useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "./useCurrentTenant";
 import { setSessionSkin, useSessionSkin } from "@/lib/carmenSessionSkin";
 import {
   readSkinAvatars,
   signProfileImage,
+  type SkinAvatarMap,
   uploadProfileImage,
 } from "@/lib/profileAvatars";
-import { fetchCarmenAgent } from "@/lib/carmenAgent";
+import { personaSkinAvatars } from "@/lib/personaSkinAvatars";
+import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
+import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
+import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
+import { useCarmenMinimePack } from "./useCarmenMinimePack";
+import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
+import {
+  skinUploadOwner,
+  withSkinUpload,
+} from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
 
-export type CarmenSkinOption = {
-  slug: string;
-  name: string;
-  description: string | null;
-  avatarUrl?: string;
-};
+export type { CarmenSkinOption };
+
+/** Signs one skin upload; failures stay local so the skin list can still render. */
+export async function signCarmenSkinAvatarForOptions(
+  tenantId: string,
+  slug: string,
+  avatarPath: string | undefined,
+): Promise<string | null | undefined> {
+  try {
+    return await signProfileImage(tenantId, avatarPath);
+  } catch (error) {
+    console.warn("Carmen skin avatar sign failed", {
+      slug,
+      reason: error instanceof Error ? error.name : "Error",
+    });
+    return undefined;
+  }
+}
 
 /** Carmen's skins with per-skin avatars and the active skin, all tenant-scoped via Carmen's own agent row. */
-export function useCarmenSkins() {
+export function useCarmenSkins({
+  orgOnly = false,
+}: {
+  /** The org's own skin uploads, as the skin editor changes them, never a picked character's. */
+  orgOnly?: boolean;
+} = {}) {
   const { tenantId } = useCurrentTenant();
-  const qc = useQueryClient();
+  const { packId } = useCarmenMinimePack();
+  const { style } = useCarmenAvatarStyle();
+  const agentQuery = useCarmenAgentQuery(tenantId);
 
-  const agentQuery = useQuery({
-    queryKey: ["carmen-skins-agent", tenantId],
-    queryFn: tenantId
-      ? () => fetchCarmenAgent(tenantId, { activeOnly: false })
-      : skipToken,
-  });
-
+  // Uploads go with the art shown: a pack's in the Mini Me style, else Carmen's.
+  const owner = skinUploadOwner(style === "minime" ? packId : null);
+  // A created character with its own picture shows its own skins.
+  const persona = useActivePersona();
+  const ownSkins = orgOnly ? null : personaSkinAvatars(persona);
+  const skinAvatarsJson = JSON.stringify(
+    ownSkins ?? readSkinAvatars(agentQuery.data?.metadata, owner),
+  );
   const skinsQuery = useQuery({
-    queryKey: [
-      "carmen-skins-options",
+    queryKey: carmenSkinsOptionsQueryKey(
       tenantId,
-      JSON.stringify(readSkinAvatars(agentQuery.data?.metadata)),
-    ],
+      style,
+      style === "minime" ? packId : null,
+      skinAvatarsJson,
+    ),
     enabled: !!tenantId && agentQuery.isSuccess,
+    ...carmenCollaborationQueryOptions(),
     queryFn: async (): Promise<Array<CarmenSkinOption>> => {
+      if (!tenantId) {
+        throw new Error("missing tenant");
+      }
       const { data, error } = await supabase
         .from("ai_skills")
         .select("slug,name,description,scope")
@@ -65,55 +99,33 @@ export function useCarmenSkins() {
           bySlug.set(row.slug, row as Row);
         }
       }
-      const avatars = readSkinAvatars(agentQuery.data?.metadata);
+      const avatars = JSON.parse(skinAvatarsJson) as SkinAvatarMap;
       return Promise.all(
-        [...bySlug.values()].map(async (r) => ({
-          slug: r.slug,
-          name: r.name,
-          description: r.description ?? null,
-          avatarUrl:
-            (await signProfileImage(tenantId!, avatars[r.slug]?.avatarPath)) ||
-            getSkinPortrait(r.slug, r.name),
-        })),
+        [...bySlug.values()].map(async (r) => {
+          const signedUrl = await signCarmenSkinAvatarForOptions(
+            tenantId,
+            r.slug,
+            avatars[r.slug]?.avatarPath,
+          );
+          return {
+            slug: r.slug,
+            name: r.name,
+            description: r.description ?? null,
+            hasSkinUpload: !!signedUrl,
+            avatarUrl: resolveCarmenSkinAvatarUrl(
+              style,
+              packId,
+              r.slug,
+              r.name,
+              signedUrl,
+            ),
+          };
+        }),
       );
     },
   });
 
-  const patchMetadata = useMutation({
-    mutationFn: async (
-      patch: (m: Record<string, any>) => Record<string, any>,
-    ) => {
-      const agent = agentQuery.data;
-      if (!agent || !tenantId) {
-        throw new Error("לא נמצא סוכן כרמן");
-      }
-      // Re-read so concurrent edits to other metadata keys are not clobbered.
-      const { data: fresh, error: readError } = await supabase
-        .from("ai_agents")
-        .select("metadata")
-        .eq("id", agent.id)
-        .eq("tenant_id", tenantId)
-        .single();
-      if (readError) {
-        throw readError;
-      }
-      const next = patch({ ...((fresh?.metadata as object) ?? {}) });
-      const { error } = await supabase
-        .from("ai_agents")
-        .update({ metadata: next })
-        .eq("id", agent.id)
-        .eq("tenant_id", tenantId);
-      if (error) {
-        throw error;
-      }
-      return next;
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["carmen-skins-agent", tenantId] });
-      qc.invalidateQueries({ queryKey: ["carmen-identity", tenantId] });
-      qc.invalidateQueries({ queryKey: ["ai-agents", tenantId] });
-    },
-  });
+  const patchMetadata = useCarmenSkinMetadataPatch(tenantId, agentQuery.data);
 
   const skins = skinsQuery.data ?? [];
   const activeSlug = useSessionSkin(tenantId);
@@ -132,32 +144,14 @@ export function useCarmenSkins() {
       const path = file
         ? await uploadProfileImage(tenantId, `skins/${slug}`, file)
         : null;
-      await patchMetadata.mutateAsync((m) => {
-        const vi = { ...(m.visual_identity ?? {}) };
-        const map = { ...(vi.skins ?? {}) };
-        if (path) {
-          map[slug] = { avatarPath: path };
-        } else {
-          delete map[slug];
-        }
-        return { ...m, visual_identity: { ...vi, skins: map } };
-      });
+      await patchMetadata.mutateAsync((m) =>
+        withSkinUpload(m, owner, slug, path),
+      );
     },
-    [tenantId, patchMetadata],
+    [tenantId, patchMetadata, owner],
   );
 
-  const visibleSkins = CARMEN_ROLES.map((role) => {
-    const match = skins.find((skin) => skin.slug === role.slug);
-    return {
-      slug: role.slug,
-      name: role.name,
-      description: match?.description ?? null,
-      avatarUrl:
-        match?.avatarUrl ||
-        getSkinPortrait(role.slug) ||
-        (role.slug === "marketing_manager" ? CARMEN_CHARACTER : undefined),
-    };
-  });
+  const visibleSkins = buildVisibleCarmenSkins(skins, style, packId);
   return {
     skins,
     visibleSkins,

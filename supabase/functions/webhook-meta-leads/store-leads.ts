@@ -1,6 +1,7 @@
 // Saving parsed leads into one tenant's leads table: a lead whose phone or email
 // the tenant already has is skipped, every other one is inserted as new.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 import { buildLeadNotes, normalizePhone } from "./lead-row.ts";
 import type { ParsedLead } from "./payload.ts";
 
@@ -57,6 +58,18 @@ export async function storeLeads(
   leads: Array<ParsedLead>,
 ): Promise<StoreResult> {
   const result: StoreResult = { created: 0, skipped: 0, errors: [] };
+  const initialStage = await fetchFirstActiveLeadStageKey(
+    supabase,
+    target.tenantId,
+  );
+  if (!initialStage.ok) {
+    result.errors.push(
+      initialStage.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured",
+    );
+    return result;
+  }
   for (const lead of leads) {
     try {
       if (await isDuplicate(supabase, target.tenantId, lead)) {
@@ -73,7 +86,7 @@ export async function storeLeads(
         agency_id: target.agencyId,
         tenant_id: target.tenantId,
         notes: buildLeadNotes(lead),
-        status: "new",
+        status: initialStage.stageKey,
       });
       if (insertError) {
         console.error("webhook-meta-leads insert:", insertError);

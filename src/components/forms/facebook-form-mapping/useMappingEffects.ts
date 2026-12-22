@@ -1,11 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration settings JSON is untyped */
+import type { StoredFacebookSettings } from "./useMappingData";
+import { parseFormMappings, getStoredPageId } from "./formMappings";
 import { useEffect } from "react";
-import {
-  DEFAULT_MAPPINGS,
-  type FacebookForm,
-  type FormField,
-  type FormMapping,
-} from "./types";
+import { DEFAULT_MAPPINGS, type FacebookForm, type FormField } from "./types";
 import type { EditorState } from "./useEditorState";
 
 /**
@@ -14,15 +10,14 @@ import type { EditorState } from "./useEditorState";
  */
 export function useMappingEffects(
   s: EditorState,
-  existingSettings: any,
-  formsData: any,
+  existingSettings: StoredFacebookSettings | null | undefined,
+  formsData: { forms: Array<FacebookForm> } | undefined,
 ) {
   const { selectedFormId } = s;
+  const mappings = parseFormMappings(existingSettings ?? null);
   useEffect(() => {
-    if (selectedFormId && existingSettings?.form_mappings?.[selectedFormId]) {
-      const mapping = existingSettings.form_mappings[
-        selectedFormId
-      ] as FormMapping;
+    if (selectedFormId && mappings[selectedFormId]) {
+      const mapping = mappings[selectedFormId];
       s.applyMappingRouting(mapping);
       // Support both legacy single and new multi-select
       const legacyId = mapping.sales_person_id;
@@ -59,8 +54,9 @@ export function useMappingEffects(
 
   // Load existing page_id from settings
   useEffect(() => {
-    if (existingSettings?.page_id) {
-      s.setSelectedPageId(existingSettings.page_id);
+    const pageId = getStoredPageId(existingSettings);
+    if (pageId) {
+      s.setSelectedPageId(pageId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setter is stable
   }, [existingSettings]);

@@ -82,6 +82,8 @@ export interface ToolExecutionContext extends ToolCaller, ToolScope {
   waNotify?: ToolWhatsAppNotify | null;
   waChatScope?: WaChatScope | null;
   surface?: string | null;
+  /** agent_tasks row being executed when surface is `task` (run-agent-task). */
+  runningAgentTaskId?: string | null;
   conversationId?: string | null;
   approval: ToolApproval;
   appLinkOrigin?: string | null;

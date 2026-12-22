@@ -16,6 +16,10 @@ vi.mock("sonner", () => ({
     error: (m: string) => approvalsDb.calls.push(["toast", "error", m]),
   },
 }));
+// The org's switch has its own test (approvals/OutboundApprovalCard.test.tsx).
+vi.mock("./approvals/OutboundApprovalCard", () => ({
+  OutboundApprovalCard: () => null,
+}));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (table: string) => chain(table),

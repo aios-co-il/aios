@@ -1,10 +1,11 @@
+import { freshOccurrenceResult } from "@functions/_shared/agent-task-schedule.ts";
+import { readTaskRunResult } from "./storedAgentTask";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { freshOccurrenceResult } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
 import type { When } from "./agentTaskFields";
-import type { StoredAgentTask } from "./agentTaskPayload";
+import type { StoredAgentTaskInput } from "./agentTaskPayload";
 
-const db = supabase as any;
+import type { AgentTaskPayload } from "./agentTaskPayload";
 
 /**
  * Inserts or updates the task with `payload`, then, when asked to run (or a
@@ -21,19 +22,19 @@ export async function writeAgentTask({
 }: {
   tenantId: string;
   taskId: string | null;
-  task: StoredAgentTask;
-  payload: Record<string, unknown>;
+  task: StoredAgentTaskInput;
+  payload: AgentTaskPayload;
   when: When;
   enabled: boolean;
   runNow: boolean | undefined;
 }) {
   const isNew = !taskId;
   let id = taskId;
-  if (isNew) {
+  if (!taskId) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    const { data, error } = await db
+    const { data, error } = await supabase
       .from("agent_tasks")
       .insert({
         ...payload,
@@ -47,7 +48,7 @@ export async function writeAgentTask({
     }
     id = data.id;
   } else {
-    const { error } = await db
+    const { error } = await supabase
       .from("agent_tasks")
       .update(payload)
       .eq("id", taskId);
@@ -57,14 +58,14 @@ export async function writeAgentTask({
   }
   if (id && enabled && (runNow || (isNew && when === "now"))) {
     if (when === "recurring" || !isNew) {
-      await db
+      await supabase
         .from("agent_tasks")
         .update(
           when === "recurring"
             ? {
                 status: "pending",
                 run_count: 0,
-                result: freshOccurrenceResult(task?.result),
+                result: freshOccurrenceResult(readTaskRunResult(task?.result)),
               }
             : { status: "pending" },
         )
@@ -77,7 +78,13 @@ export async function writeAgentTask({
 
 /** Deletes the task row. */
 export async function deleteAgentTask(taskId: string | null) {
-  const { error } = await db.from("agent_tasks").delete().eq("id", taskId);
+  if (!taskId) {
+    throw new Error("חסר מזהה משימה");
+  }
+  const { error } = await supabase
+    .from("agent_tasks")
+    .delete()
+    .eq("id", taskId);
   if (error) {
     throw error;
   }

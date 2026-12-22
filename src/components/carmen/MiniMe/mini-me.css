@@ -12,6 +12,11 @@
   object-fit: cover;
   animation: mini-me-float 3.4s ease-in-out infinite;
 }
+/* A pack's character (לילו) is a full-body figure, taller than wide: show all of it, uncut. */
+.mini-me[data-pack] .mini-me-figure {
+  border-radius: 0;
+  object-fit: contain;
+}
 .mini-me[data-state="speaking"] .mini-me-figure {
   animation: mini-me-talk 0.5s ease-in-out infinite alternate;
 }

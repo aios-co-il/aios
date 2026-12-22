@@ -73,6 +73,10 @@ Deno.test(
           result !== null && typeof result === "object" && "period" in result,
         );
         assertEquals(result.period, `${days === undefined ? 30 : 0} days`);
+        if (days !== undefined) {
+          assertEquals(fixture.calls, []);
+          assertEquals(result, { count: 0, campaigns: [], period: "0 days" });
+        }
       });
     }
   },

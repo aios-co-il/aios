@@ -1,6 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import type { Tables } from "@/integrations/supabase/types";
+import type { useSumitIntegration } from "./useSumitIntegration";
 
 /** Auto-sync switch and the last sync time of an active integration. */
 export function SumitAutoSync({
@@ -8,7 +8,9 @@ export function SumitAutoSync({
   saving,
   onToggle,
 }: {
-  integration: Tables<"tenant_integrations">;
+  integration: NonNullable<
+    ReturnType<typeof useSumitIntegration>["integration"]
+  >;
   saving: boolean;
   onToggle: (enabled: boolean) => void;
 }) {

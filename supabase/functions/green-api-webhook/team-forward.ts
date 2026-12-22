@@ -9,13 +9,16 @@ type TeamAttachment = { name: string; url: string; type: "image" | "file" };
 export async function forwardToTeamChannels(
   supabaseClient: Pick<DbClient, "from">,
   tenantId: string,
-  connectionUserId: string,
+  connectionUserId: string | null,
   chatId: string,
-  senderName: string | null,
+  senderName: string | null | undefined,
   messageText: string,
   messageData: GreenMessageData,
   whatsappGroupId?: string | null,
 ): Promise<void> {
+  if (!connectionUserId) {
+    return;
+  }
   try {
     // Find linked team channels - by whatsapp_group_id or whatsapp_chat_id
     let query = supabaseClient

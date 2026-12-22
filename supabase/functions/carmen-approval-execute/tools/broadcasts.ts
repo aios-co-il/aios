@@ -1,3 +1,4 @@
+import { inputText } from "./input-text.ts";
 import { markApprovalFailed } from "../decision.ts";
 import { reply } from "../http.ts";
 import {
@@ -49,19 +50,20 @@ export async function sendBroadcastNow(run: ApprovalRun): Promise<Response> {
 /** Sets the broadcast to scheduled at the approved time. */
 export async function scheduleBroadcast(run: ApprovalRun): Promise<Response> {
   const inp = toolInput(run);
-  if (!inp.broadcast_id || !inp.scheduled_at) {
+  const scheduledAt = inputText(inp.scheduled_at);
+  if (!inp.broadcast_id || !inp.scheduled_at || scheduledAt === undefined) {
     return await refuseInput(run, "missing_params");
   }
   const { error: upErr } = await run.supabase
     .from("broadcasts")
-    .update({ status: "scheduled", scheduled_at: inp.scheduled_at })
+    .update({ status: "scheduled", scheduled_at: scheduledAt })
     .eq("id", inp.broadcast_id);
   const result = upErr
     ? { error: upErr.message }
     : {
         success: true,
         broadcast_id: inp.broadcast_id,
-        scheduled_at: inp.scheduled_at,
+        scheduled_at: scheduledAt,
       };
   return await recordOutcome(run, !upErr, result);
 }

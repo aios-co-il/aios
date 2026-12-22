@@ -2,6 +2,10 @@ import { queryState } from "./agentQueryIds.fixtures";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import {
+  AGENT_MCP_CONNECTIONS_AUTHENTICATED_SELECT,
+  FORBIDDEN_AGENT_MCP_CONNECTION_COLUMNS,
+} from "@/lib/agentMcpConnectionsClientSelect";
 import { withTestQuery } from "@/test/withTestQuery";
 import { McpConnectionsTab } from "./McpConnectionsTab";
 
@@ -27,6 +31,13 @@ describe("McpConnectionsTab tenant query", () => {
       "(agent_id.eq.agent-a,agent_id.is.null)",
     );
     expect(url.searchParams.get("order")).toBe("created_at.desc");
+    const select = url.searchParams.get("select") ?? "";
+    expect(select.replace(/\s/g, "")).toBe(
+      AGENT_MCP_CONNECTIONS_AUTHENTICATED_SELECT.replace(/\s/g, ""),
+    );
+    for (const col of FORBIDDEN_AGENT_MCP_CONNECTION_COLUMNS) {
+      expect(select).not.toContain(col);
+    }
   });
 });
 

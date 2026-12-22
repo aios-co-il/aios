@@ -1,4 +1,5 @@
 import { assertEquals, assertMatch, assertNotMatch } from "jsr:@std/assert@1";
+import { DEFAULT_ASSISTANT_NAME } from "../carmen/assistant-name.ts";
 import { withBrowserTab } from "../carmen/screen-context.ts";
 import { carmenIdentityBlock, loadCarmenIdentity } from "./carmen-identity.ts";
 import { buildCallbackInstructions, wrapDirectPrompt } from "./prompts.ts";
@@ -57,7 +58,7 @@ Deno.test("carmen identity", async (t) => {
         "user-1",
       );
       assertEquals(loaded.organizationName, "MarketingCaptain");
-      assertEquals(loaded.assistantName, "כרמן");
+      assertEquals(loaded.assistantName, DEFAULT_ASSISTANT_NAME);
       assertMatch(loaded.addressLine, /^🙋/);
       assertMatch(loaded.addressLine, /המשתמש בשיחה: דוד/);
     },
@@ -72,7 +73,7 @@ Deno.test("carmen identity", async (t) => {
         "user-1",
       );
       assertEquals(loaded.organizationName, "");
-      assertEquals(loaded.assistantName, "כרמן");
+      assertEquals(loaded.assistantName, DEFAULT_ASSISTANT_NAME);
     },
   );
 });

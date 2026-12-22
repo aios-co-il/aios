@@ -11,7 +11,7 @@ import { NOW, scenario, SECRET } from "./hook-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("MBW_RUNS") ?? 2000);
 const DIGEST =
-  "6385cf0f81530fd1382a7a789ebc4b82a690067a84c4b9f7c460db4fbb53d10f";
+  "7fb638a6468e36bb78099349a6b6a15b74ff219c853d947cf10fd0cc147f9c70";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",

@@ -60,7 +60,7 @@ export async function insertNewLead(
     phone: record.phone || "",
     email: record.email || "",
     source: record.source || "paid_ads",
-    status: record.status || "new",
+    status: record.status || "",
     agency_id: record.agency_id || "",
     notes: record.notes || "",
     facebook_form_id: ids.formId,

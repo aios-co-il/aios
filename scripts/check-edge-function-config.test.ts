@@ -85,6 +85,19 @@ describe("check-edge-function-config", () => {
     expect(parsed.size).toBe(1);
   });
 
+  it("fails when the same function is declared twice in config.toml", () => {
+    const root = makeTempRepo(
+      `[functions.collaboration-mcp]\nentrypoint = "./functions/collaboration-mcp/entry.ts"\nverify_jwt = false\n[functions.collaboration-mcp]\nentrypoint = "./functions/collaboration-mcp/entry.ts"\nverify_jwt = false\n`,
+      { "collaboration-mcp": ["entry.ts"] },
+    );
+
+    const result = checkEdgeFunctionConfig(root);
+
+    expect(result.failures).toEqual([
+      "supabase/config.toml declares [functions.collaboration-mcp] more than once",
+    ]);
+  });
+
   it("passes on the repository checkout", () => {
     const result = checkEdgeFunctionConfig(REPO_ROOT);
 

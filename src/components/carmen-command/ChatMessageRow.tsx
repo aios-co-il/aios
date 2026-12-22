@@ -69,6 +69,7 @@ export function ChatMessageRow({
             image={identity.image}
             name={identity.name}
             custom={identity.custom}
+            signedStorage={identity.portraitSignedStorage}
           />
         ) : (
           <span

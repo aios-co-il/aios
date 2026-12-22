@@ -83,20 +83,24 @@ Deno.test("no phone skips the lookup entirely", async () => {
   assertStrictEquals(calls.length, 0);
 });
 
-Deno.test("returning lead moves back to new", () => {
-  assertEquals(returningLeadStatusUpdate({ status: "contacted" }), {
+Deno.test("returning lead moves back to the first active stage", () => {
+  assertEquals(returningLeadStatusUpdate({ status: "contacted" }, "new"), {
     status: "new",
   });
+  assertEquals(returningLeadStatusUpdate({ status: "contacted" }, null), {});
 });
 
 Deno.test("a decided lead keeps its stage", () => {
-  assertEquals(returningLeadStatusUpdate({ status: "closed" }), {});
+  assertEquals(returningLeadStatusUpdate({ status: "closed" }, "new"), {});
   assertEquals(
-    returningLeadStatusUpdate({ status: "custom_1", won_date: "2026-10-01" }),
+    returningLeadStatusUpdate(
+      { status: "custom_1", won_date: "2026-10-01" },
+      "new",
+    ),
     {},
   );
   assertEquals(
-    returningLeadStatusUpdate({ status: "new", client_id: "c1" }),
+    returningLeadStatusUpdate({ status: "new", client_id: "c1" }, "new"),
     {},
   );
 });

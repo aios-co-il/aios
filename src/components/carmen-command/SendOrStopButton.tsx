@@ -28,7 +28,7 @@ export function SendOrStopButton({
       ? "עוצרת…"
       : "עצירה"
     : busy
-      ? "תישלח כשכרמן תסיים"
+      ? "תישלח כשהתשובה תסתיים"
       : "שליחה";
   return (
     <div className="relative order-5 shrink-0 sm:order-none">

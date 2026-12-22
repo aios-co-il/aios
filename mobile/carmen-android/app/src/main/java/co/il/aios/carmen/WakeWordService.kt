@@ -36,6 +36,9 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     /** The project this activation's questions go to ("היי לילו"), null for Carmen herself. */
     private var callProject: String? = null
     private var talkWhenReady = false
+
+    /** The project a tap asked for while the engine was still starting. */
+    private var talkProject: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     private val endSessionOnTimeout = Runnable { endSession("timeout") }
@@ -57,7 +60,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> stopListening()
-            ACTION_TALK -> talk()
+            ACTION_TALK -> talk(intent?.getStringExtra(EXTRA_PROJECT))
             ACTION_SESSION_ENDED -> endSession("closed")
             ACTION_APP_MIC -> lendMicrophoneToApp(true)
             ACTION_APP_MIC_DONE -> lendMicrophoneToApp(false)
@@ -94,19 +97,20 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         handler.post(sampleBattery)
         if (talkWhenReady) {
             talkWhenReady = false
-            activate("manual")
+            activate("manual", talkProject)
         }
     }
 
-    /** "דברו עם כרמן" on the home screen: the same activation as the wake word, by tap. */
-    private fun talk() {
+    /** The chat's live button: the same activation as the wake word, by tap, with [projectWord]'s project if any. */
+    private fun talk(projectWord: String?) {
         if (engine == null) {
             talkWhenReady = true
+            talkProject = projectWord
             startListening()
         } else {
             // IDLE only while the Command Center holds the microphone; a running session stays as is.
             if (gate.state == ActivationGate.State.IDLE) gate.arm()
-            activate("manual")
+            activate("manual", projectWord)
         }
     }
 
@@ -284,6 +288,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         const val ACTION_SESSION_ENDED = "co.il.aios.carmen.SESSION_ENDED"
         const val ACTION_APP_MIC = "co.il.aios.carmen.APP_MIC"
         const val ACTION_APP_MIC_DONE = "co.il.aios.carmen.APP_MIC_DONE"
+        private const val EXTRA_PROJECT = "project"
         private const val BATTERY_SAMPLE_MS = 15 * 60 * 1000L
         private const val SIGNED_OUT_SESSION_MS = 8_000L
         private const val WAKE_LOCK_TIMEOUT_MS = BATTERY_SAMPLE_MS + 5 * 60 * 1000L
@@ -306,9 +311,12 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             if (ListeningPrefs.isEnabled(context) && status == Status.STOPPED && micGranted) start(context)
         }
 
-        /** Opens a conversation now, starting the microphone service first if it is off. */
-        fun talk(context: Context) {
-            val intent = intent(context, ACTION_TALK)
+        /**
+         * Opens a conversation now, with [projectWord]'s project or with Carmen herself, starting
+         * the microphone service first if it is off.
+         */
+        fun talk(context: Context, projectWord: String?) {
+            val intent = intent(context, ACTION_TALK).putExtra(EXTRA_PROJECT, projectWord)
             if (status == Status.STOPPED) {
                 ContextCompat.startForegroundService(context, intent)
             } else {

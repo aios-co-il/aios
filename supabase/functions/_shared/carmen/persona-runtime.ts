@@ -116,7 +116,7 @@ async function loadCallerPick(
   }
   const { data: choice, error } = await db
     .from("carmen_persona_choices")
-    .select("persona_key")
+    .select("persona_key, custom_display_name")
     .eq("tenant_id", tenantId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -124,9 +124,20 @@ async function loadCallerPick(
     console.error("[persona] choice lookup failed", error.message);
     return null;
   }
-  return choice
-    ? resolvePersona(db, tenantId, userId, choice.persona_key, "user")
-    : null;
+  if (!choice) {
+    return null;
+  }
+  const resolved = await resolvePersona(
+    db,
+    tenantId,
+    userId,
+    choice.persona_key,
+    "user",
+  );
+  const customName = choice.custom_display_name?.trim();
+  return resolved && customName
+    ? { ...resolved, persona: { ...resolved.persona, displayName: customName } }
+    : resolved;
 }
 
 /**

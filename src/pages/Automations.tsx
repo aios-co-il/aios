@@ -1,9 +1,12 @@
+import { CampaignPulseTemplate } from "./Automations/CampaignPulseTemplate";
+import { isAutomationTrigger } from "@/components/automations/automationTriggers";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { automationCloneFields } from "./Automations/automationCloneFields";
 import {
   Card,
   CardContent,
@@ -48,7 +51,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Table,
@@ -268,14 +270,7 @@ export default function Automations() {
       }
 
       // 2. Insert clone
-      const {
-        id: _id,
-        created_at,
-        updated_at,
-        source_automation_id,
-        source_tenant_id,
-        ...rest
-      } = src as any;
+      const rest = automationCloneFields(src);
       const { data: clone, error: insErr } = await supabase
         .from("automations")
         .insert({
@@ -494,6 +489,11 @@ export default function Automations() {
   // synthesis is a planned engine enhancement.
   const createCampaignPulseMutation = useMutation({
     mutationFn: async () => {
+      // The template remains unavailable until its trigger is supported by the database.
+      const triggerType: string = "scheduled_daily";
+      if (!isAutomationTrigger(triggerType)) {
+        throw new Error("Unsupported automation trigger: scheduled_daily");
+      }
       if (!tenantId) {
         throw new Error("No tenant");
       }
@@ -518,12 +518,12 @@ export default function Automations() {
           description:
             "סריקת בוקר יומית: קמפיינרית → SEO → אנליסטית → דוח. תבנית כבויה לעריכה.",
           tenant_id: tenantId,
-          trigger_type: "scheduled_daily",
+          trigger_type: triggerType,
           action_type: "notification",
           configuration: { hour: 8, minute: 0 },
           is_flow: true,
           active: false,
-        } as any)
+        })
         .select()
         .single();
       if (autoErr) {
@@ -1038,29 +1038,10 @@ export default function Automations() {
         </div>
       )}
 
-      {/* Campaign Pulse template */}
-      <div className="flex items-center gap-3 p-4 rounded-lg border bg-gradient-to-l from-orange-500/10 to-transparent">
-        <div className="p-2 rounded-full bg-orange-500/20">
-          <Zap className="h-5 w-5 text-orange-500" />
-        </div>
-        <div className="flex-1">
-          <p className="font-semibold text-sm">תבנית: Campaign Pulse</p>
-          <p className="text-xs text-muted-foreground">
-            סריקת בוקר יומית עם סקינז — קמפיינרית ← SEO ← אנליסטית ← דוח. נוצרת
-            כבויה לעריכה.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          className="shrink-0 border-orange-500 text-orange-600 hover:bg-orange-50"
-          onClick={() => createCampaignPulseMutation.mutate()}
-          disabled={createCampaignPulseMutation.isPending}
-        >
-          <Plus className="h-4 w-4 ml-2" />
-          צור תבנית
-        </Button>
-      </div>
+      <CampaignPulseTemplate
+        onCreate={() => createCampaignPulseMutation.mutate()}
+        pending={createCampaignPulseMutation.isPending}
+      />
 
       {/* Meta WhatsApp lead welcome template */}
       <div className="flex items-center gap-3 p-4 rounded-lg border bg-gradient-to-l from-emerald-500/10 to-transparent">
