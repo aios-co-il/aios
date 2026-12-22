@@ -1,3 +1,6 @@
+import type { Database } from "../../_shared/database.types.ts";
+import { inputText } from "./input-text.ts";
+import { automationTrigger } from "./trigger-type.ts";
 import {
   recordAttempt,
   toolInput,
@@ -8,6 +11,7 @@ import { loadTenantAutomation } from "./automation-mutations.ts";
 import {
   buildFlowStepRows,
   findStepAgent,
+  flowStepSpecs,
   type FlowStepInput,
 } from "./flow-steps.ts";
 
@@ -15,6 +19,11 @@ import {
 export async function editAutomation(run: ApprovalRun): Promise<Response> {
   const inp = toolInput(run);
   return await recordAttempt(run, async () => {
+    const steps = flowStepSpecs(Array.isArray(inp.steps) ? inp.steps : []);
+    if (!steps) {
+      throw new Error("invalid_steps");
+    }
+
     const auto = await loadTenantAutomation(run, inp);
     const patch = automationPatch(inp);
     if (Object.keys(patch).length) {
@@ -28,11 +37,11 @@ export async function editAutomation(run: ApprovalRun): Promise<Response> {
       }
     }
     let stepsReplaced = 0;
-    if (Array.isArray(inp.steps) && inp.steps.length > 0) {
+    if (steps.length > 0) {
       stepsReplaced = await replaceFlowSteps(
         run,
         inp,
-        inp.steps as Array<FlowStepInput>,
+        steps,
         auto.trigger_type,
       );
     }
@@ -44,17 +53,29 @@ export async function editAutomation(run: ApprovalRun): Promise<Response> {
   });
 }
 
+/** Editable fields; the trigger's registered configuration remains opaque JSON on the wire. */
+type AutomationPatch = {
+  name?: string;
+  description?: string;
+  trigger_type?: Database["public"]["Enums"]["automation_trigger"];
+  configuration?: object;
+};
+
 /** The automations columns the input changes. */
-function automationPatch(inp: ToolInput): Record<string, unknown> {
-  const patch: Record<string, unknown> = {};
+function automationPatch(inp: ToolInput): AutomationPatch {
+  const patch: AutomationPatch = {};
   if (inp.name != null) {
     patch.name = String(inp.name);
   }
   if (inp.description != null) {
-    patch.description = inp.description;
+    patch.description = inputText(inp.description);
   }
   if (inp.trigger_type != null) {
-    patch.trigger_type = String(inp.trigger_type);
+    const trigger = automationTrigger(inp.trigger_type);
+    if (!trigger) {
+      throw new Error("invalid trigger_type");
+    }
+    patch.trigger_type = trigger;
   }
   if (inp.trigger_config && typeof inp.trigger_config === "object") {
     patch.configuration = inp.trigger_config;

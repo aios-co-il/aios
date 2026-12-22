@@ -11,6 +11,9 @@ import { PersonaEditor } from "./PersonaEditor";
 import { selectWithArrows } from "./radioArrowKeys";
 import { canEditPersona } from "./carmenPersonas";
 import { useCarmenPersonas } from "./useCarmenPersonas";
+import { useCarmenChoices } from "@/components/carmen-command/choices/useCarmenChoices";
+import { useOptionalTenant } from "@/contexts/TenantContext";
+import { personaDefaultVoice } from "../../../../supabase/functions/_shared/carmen/persona-traits";
 
 const HEADING_ID = "carmen-persona-heading";
 
@@ -28,8 +31,20 @@ export function PersonaSwitcher({
   /** The org's character-image editor, shown while a character uses that look. */
   characterEditor?: ReactNode;
 }) {
+  const { saveVoice } = useCarmenChoices(
+    useOptionalTenant()?.currentTenantId ?? null,
+  );
+  /**
+   * A new character speaks in its own voice, not the last one's pick: once the
+   * pick is stored, the voice becomes the character's own id (לילו's Dalit),
+   * so Android, which reads the same row, speaks it too.
+   */
   const { personas, loaded, activeKey, choose, save, remove, busy } =
-    useCarmenPersonas();
+    useCarmenPersonas({
+      // The voice goes to the org the pick was made in, even after a switch.
+      onChosen: (key, tenantId) =>
+        saveVoice(personaDefaultVoice(key), { tenantId }),
+    });
   const { userId } = useCurrentUser();
   const { isOwner, isSuperAdmin } = useUserRole();
   const canManageOrg = isOwner || isSuperAdmin;

@@ -7,6 +7,8 @@ const tasksDb = vi.hoisted(() => ({
   /** table -> errors to answer in turn before succeeding */
   errors: {} as Record<string, Array<{ message?: string; code?: string }>>,
   rpcError: false,
+  rpcReject: false,
+  rpcFailure: null as { code: string; message: string } | null,
   automationFail: false,
   heartbeatFail: false,
   logged: [] as Array<string>,
@@ -19,9 +21,12 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: (table: string) => chain(table),
     rpc: (name: string) => {
       tasksDb.calls.push(["rpc", name, null]);
+      if (tasksDb.rpcReject) {
+        return Promise.reject(new Error("network unavailable"));
+      }
       return Promise.resolve(
-        tasksDb.rpcError
-          ? { data: null, error: { message: "denied" } }
+        tasksDb.rpcError || tasksDb.rpcFailure
+          ? { data: null, error: tasksDb.rpcFailure ?? { message: "denied" } }
           : { data: tasksDb.rows.cron ?? [], error: null },
       );
     },
