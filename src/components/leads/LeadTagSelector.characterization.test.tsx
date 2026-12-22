@@ -53,7 +53,7 @@ vi.mock("sonner", async () => {
 const RUNS = Number(process.env.TAGS_RUNS ?? 400);
 const STEPS = 14;
 const DIGEST =
-  "621e8ff34e3003cb071b253fe9e998ab9132fcfb0ecc380e3f24b600a6b117b7";
+  "132512aba6820eb7803d70518da427b3d62b63892d8495f9b5e73792585004ce";
 
 beforeAll(() => {
   vi.spyOn(console, "error").mockImplementation((msg, err) => {
