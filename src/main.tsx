@@ -8,6 +8,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { isChunkLoadError, markChunkReloadPending } from "./lib/chunkErrors.ts";
 import { supabase } from "./integrations/supabase/client.ts";
 import { AIOS_BRAND, applyBrandTheme } from "./theme/index.ts";
+import { authSessionKey, clearAuthSessions } from "./lib/authSessionStorage.ts";
 import { stashFragmentConnect } from "./lib/googleConnectFragment.ts";
 
 /** One-shot guard — unguarded reload() here caused infinite "jumping" after deploys. */
@@ -85,6 +86,8 @@ window.addEventListener("unhandledrejection", (event) => {
 // Paint with the default brand before React mounts; ThemeContext swaps in the
 // tenant's brand once its settings load.
 applyBrandTheme(AIOS_BRAND);
+
+clearAuthSessions(authSessionKey(import.meta.env.VITE_SUPABASE_URL));
 
 // Before routing: a sign-in redirect would drop a Google connect left in the URL fragment.
 stashFragmentConnect();
