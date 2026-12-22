@@ -55,7 +55,8 @@ export async function executeUpdateLeadStatus(
   return data;
 }
 
-const updateLeadStatusInputSchema = toolInputObjectSchema.pipe(
+/** The lead and the status text; org-approval/actions.ts reads the same input. */
+export const updateLeadStatusInputSchema = toolInputObjectSchema.pipe(
   z.object({
     status: optionalToolTextSchema.pipe(
       z
