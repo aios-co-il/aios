@@ -52,7 +52,7 @@ export function useAgentTaskSave({
       );
       onDone();
     },
-    onError: (e: any) => toast.error(e?.message ?? String(e)),
+    onError: (e) => toast.error(e?.message ?? String(e)),
   });
 
   const remove = useMutation({
@@ -62,7 +62,7 @@ export function useAgentTaskSave({
       toast.success("המשימה נמחקה");
       onDone();
     },
-    onError: (e: any) => toast.error(e?.message ?? String(e)),
+    onError: (e) => toast.error(e?.message ?? String(e)),
   });
 
   return { save, remove };
