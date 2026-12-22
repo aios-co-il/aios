@@ -6,10 +6,12 @@ const optionalText = z
   .string()
   .optional()
   .catch(() => checkpointDefault(undefined));
+
 const historyMessageSchema = z.object({
   role: z.enum(["user", "assistant", "system", "tool"]),
   content: z.string(),
 });
+
 // Tools register their own argument/result contracts at runtime. Recovery only
 // needs the tool name; leave opaque payloads for each tool to interpret.
 const checkpointToolSchema = z.object({
@@ -17,6 +19,7 @@ const checkpointToolSchema = z.object({
   args: z.unknown(),
   result: z.unknown(),
 });
+
 const notifyFieldsSchema = z.object({
   surface: z.string().optional(),
   chat_id: z.string().nullish(),
@@ -29,15 +32,19 @@ const notifyFieldsSchema = z.object({
     .nullish()
     .transform((value) => value ?? false),
 });
+
 const notifyEnvelopeSchema = z.unknown().transform((value) => {
   const parsed = notifyFieldsSchema.safeParse(value);
+
   if (parsed.success) {
     return parsed.data;
   }
+
   console.warn(
     "[run-agent-task] refused malformed notification routing fields",
     parsed.error.issues.map((issue) => issue.path.join(".")),
   );
+
   // Keep the WhatsApp route, but remove its destination so the existing origin
   // guard refuses it before automation lookup or delivery can fall back.
   if (
@@ -48,8 +55,10 @@ const notifyEnvelopeSchema = z.unknown().transform((value) => {
   ) {
     return notifyFieldsSchema.parse({ surface: "whatsapp" });
   }
+
   return undefined;
 });
+
 const checkpointSchema = z
   .object({
     final_output: optionalText,
@@ -62,6 +71,7 @@ const checkpointSchema = z
       .transform((rows) =>
         rows.flatMap((row) => {
           const p = historyMessageSchema.safeParse(row);
+
           return p.success ? [p.data] : [];
         }),
       ),

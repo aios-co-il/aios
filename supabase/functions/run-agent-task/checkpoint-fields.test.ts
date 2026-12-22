@@ -11,6 +11,7 @@ Deno.test("checkpoint reads validate named fields independently", () => {
       { role: "user", content: { bad: true } },
     ],
   });
+
   assertEquals(result.final_output, "done");
   assertEquals(result.total_tool_calls, undefined);
   assertEquals(result.conversation_history, [
@@ -28,6 +29,7 @@ Deno.test("checkpoint keeps valid notification routing fields", () => {
     phone_number: null,
     is_group: true,
   };
+
   assertEquals(readTaskCheckpoint({ notify }).notify, notify);
 });
 

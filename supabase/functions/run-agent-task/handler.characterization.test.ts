@@ -13,6 +13,7 @@ import { scenarios } from "./characterization.test-fixture.ts";
 const EXPECTED_DIGEST =
   "fd4d030f062367e0a8abb490d0224d938459cfae9566b8e4daf9c89ed4cee556";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
+
 const ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

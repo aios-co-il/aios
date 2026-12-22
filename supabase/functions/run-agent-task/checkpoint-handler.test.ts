@@ -10,6 +10,7 @@ import {
 async function runCheckpointTask(checkpoint: unknown) {
   // Dispose SDK refresh timers after each isolated handler invocation.
   const time = new FakeTime("2026-12-11T10:00:00Z");
+
   try {
     const origin = "https://checkpoint.test";
     const http = fakeSupabaseHttp({
@@ -29,18 +30,23 @@ async function runCheckpointTask(checkpoint: unknown) {
       },
     });
     const histories: Array<unknown> = [];
+
     /** Fake executor transport for this handler call. */
     async function fetcher(
       input: string | URL | Request,
       init?: RequestInit,
     ): Promise<Response> {
       const request = new Request(input, init);
+
       if (new URL(request.url).pathname === "/functions/v1/run-ai-agent") {
         histories.push((await request.json()).conversation_history);
+
         return Response.json({ output: 42, tools_used: "bad", tool_log: [] });
       }
+
       return http.fetch(request);
     }
+
     const response = await withRuntime(
       {
         env: {
@@ -54,6 +60,7 @@ async function runCheckpointTask(checkpoint: unknown) {
         const handler = await servedHandler(
           new URL("./index.ts", import.meta.url),
         );
+
         return handler(
           new Request(`${origin}/functions/v1/run-agent-task`, {
             method: "POST",
@@ -63,6 +70,7 @@ async function runCheckpointTask(checkpoint: unknown) {
         );
       },
     );
+
     return { response, histories, calls: http.calls };
   } finally {
     time.restore();
@@ -79,6 +87,7 @@ Deno.test(
       ],
       tool_log: [null],
     });
+
     assertEquals(response.status, 200);
     assertEquals((await response.json()).output, "");
     assertEquals(histories, [[{ role: "assistant", content: "keep" }]]);
@@ -92,6 +101,7 @@ Deno.test(
       reminder_delivery: { message: "reminder" },
       notify: { surface: "whatsapp", chat_id: 42, is_group: true },
     });
+
     assertEquals(response.status, 502);
     assertEquals(await response.json(), {
       success: false,
@@ -126,6 +136,7 @@ Deno.test(
           ...invalid,
         },
       });
+
       assertEquals(response.status, 502);
       assertEquals(histories, []);
       assertEquals(

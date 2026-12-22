@@ -9,6 +9,7 @@ export function normalizeCheckpoint(value: unknown): TaskCheckpoint {
     const history =
       "conversation_history" in value ? value.conversation_history : undefined;
     const tools = "tool_log" in value ? value.tool_log : undefined;
+
     if (
       (Array.isArray(history) &&
         history.length !== checkpoint.conversation_history.length) ||
@@ -17,7 +18,9 @@ export function normalizeCheckpoint(value: unknown): TaskCheckpoint {
       console.warn("[run-agent-task] normalized malformed checkpoint entries");
     }
   }
+
   const target = checkpoint.notify;
+
   return {
     ...checkpoint,
     notify: target

@@ -87,6 +87,7 @@ async function startRun(
 
   const checkpoint = normalizeCheckpoint(task.result);
   const runCount = (task.run_count || 0) + 1;
+
   await supabase
     .from("agent_tasks")
     .update({

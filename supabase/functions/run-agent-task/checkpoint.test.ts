@@ -15,6 +15,7 @@ Deno.test(
       total_tool_calls: -1,
       extension: "discard",
     });
+
     assertEquals(checkpoint.conversation_history, [
       { role: "assistant", content: "keep" },
     ]);
