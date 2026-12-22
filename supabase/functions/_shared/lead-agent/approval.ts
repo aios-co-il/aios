@@ -46,25 +46,13 @@ export async function queueLeadMessage(
   now: number,
 ): Promise<void> {
   const isReminder = kind === "meeting";
-  const waiting = db
-    .from("agent_approval_queue")
-    .update({ status: "expired", execution_result: { error: "superseded" } })
-    .eq("tenant_id", tenantId)
-    .eq("tool_name", LEAD_MESSAGE_TOOL)
-    .eq("status", "pending")
-    .contains("tool_input", { lead_id: lead.id });
-  const { error } = await (isReminder
-    ? waiting.eq("context->>source", sourceOf("meeting"))
-    : waiting.neq("context->>source", sourceOf("meeting")));
-  if (error) {
-    throw new Error(`lead agent: older drafts: ${error.message}`);
-  }
   const name = lead.contact_name || lead.company_name;
-  await insertRow(db, {
+  const { created_at } = await insertRow(db, {
     tenant_id: tenantId,
     agent_id: automation.agentId,
     tool_name: LEAD_MESSAGE_TOOL,
     tool_input: {
+      kind,
       lead_id: lead.id,
       integration_id: automation.line.id,
       phone,
@@ -78,6 +66,26 @@ export async function queueLeadMessage(
       ? jerusalemDayEndIso(jerusalemYmd(new Date(now)))
       : new Date(now + APPROVAL_TTL_MS).toISOString(),
   });
+  // After the insert, so a failed one leaves the older draft waiting. Only rows from before this
+  // one: of two drafts written at the same moment, the newer stays.
+  const older = db
+    .from("agent_approval_queue")
+    .update({ status: "expired", execution_result: { error: "superseded" } })
+    .eq("tenant_id", tenantId)
+    .eq("tool_name", LEAD_MESSAGE_TOOL)
+    .eq("status", "pending")
+    .lt("created_at", created_at)
+    .contains("tool_input", { lead_id: lead.id });
+  const { error } = await (isReminder
+    ? older.eq("context->>source", sourceOf("meeting"))
+    : older.neq("context->>source", sourceOf("meeting")));
+  if (error) {
+    // The new draft waits either way; the approver sees the older one beside it.
+    console.error("[lead-agent] older drafts not expired", {
+      leadId: lead.id,
+      error: error.message,
+    });
+  }
 }
 
 function sourceOf(kind: LeadMessageKind): string {
@@ -146,14 +154,19 @@ export async function queueStatusChange(
 async function insertRow(
   db: DbClient,
   row: Omit<TablesInsert<"agent_approval_queue">, "action_type">,
-): Promise<void> {
-  const { error } = await db.from("agent_approval_queue").insert({
-    ...row,
-    action_type: "agent_direct_tool",
-    requested_by: null,
-    status: "pending",
-  });
+): Promise<{ created_at: string }> {
+  const { data, error } = await db
+    .from("agent_approval_queue")
+    .insert({
+      ...row,
+      action_type: "agent_direct_tool",
+      requested_by: null,
+      status: "pending",
+    })
+    .select("created_at")
+    .single();
   if (error) {
     throw new Error(`lead agent: approval queue: ${error.message}`);
   }
+  return data;
 }

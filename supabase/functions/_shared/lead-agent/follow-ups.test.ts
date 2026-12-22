@@ -1,5 +1,6 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { resolved } from "../client-send/fake-guard-db.ts";
+import { withConsoleErrors } from "../testing/console-errors.ts";
 import type { Row } from "../testing/fake-supabase-rows.ts";
 import {
   LEAD,
@@ -59,6 +60,7 @@ Deno.test("with the approval switch on a follow-up waits", async () => {
         ORG,
         "send_lead_message",
         {
+          kind: "follow_up",
           lead_id: LEAD,
           integration_id: LINE,
           phone: PHONE,
@@ -69,6 +71,46 @@ Deno.test("with the approval switch on a follow-up waits", async () => {
     ],
   );
 });
+
+Deno.test("a draft that cannot be queued is tried again", async () => {
+  const org = silentOrg(61);
+  org.tenant_agent_approval_settings = [];
+  const failing = { failing: ["agent_approval_queue"] };
+  await withConsoleErrors(() =>
+    assertRejects(() => run(org, NOW, undefined, failing)),
+  );
+  assertEquals(org.leads[0].agent_follow_up_step, 0);
+  assertEquals((await run(org)).followUps, 1);
+});
+
+Deno.test(
+  "a send that failed is not counted as sent, nor retried",
+  async () => {
+    const org = silentOrg(61);
+    const refused = { sent: { success: false, error: "bad number" } };
+    const { result } = await withConsoleErrors(() =>
+      run(org, NOW, undefined, refused),
+    );
+    assertEquals([result.followUps, result.failed], [0, 1]);
+    assertEquals((await run(org)).sends, []);
+  },
+);
+
+Deno.test(
+  "a sent message the chat lacks shows in the run history",
+  async () => {
+    const org = silentOrg(61);
+    const unsaved = { sent: { success: true, chatSaved: false } };
+    const { result } = await withConsoleErrors(() =>
+      run(org, NOW, undefined, unsaved),
+    );
+    assertEquals([result.followUps, result.failed], [1, 0]);
+    assertEquals(
+      org.automation_logs.map((row) => row.error_message),
+      ["sent_but_not_saved_in_chat"],
+    );
+  },
+);
 
 Deno.test("no follow-up, and none later, once", async (t) => {
   const over: Array<[string, Row]> = [

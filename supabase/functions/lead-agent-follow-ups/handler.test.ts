@@ -31,7 +31,7 @@ Deno.test(
     assertEquals(await response.json(), {
       orgs: {
         [OTHER_ORG]: "error",
-        [ORG]: { reminders: 1, followUps: 0 },
+        [ORG]: { reminders: 1, followUps: 0, failed: 0 },
       },
     });
     assertEquals(

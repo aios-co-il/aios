@@ -50,7 +50,9 @@ export async function sendFirstMessage(
     console.log("[lead-agent] no first message", { leadId, reason: refused });
     return refused;
   }
-  return await deliver("first", greeting, needsApproval, now);
+  return await deliver("first", greeting, needsApproval, now, () =>
+    releaseLead(greeting),
+  );
 }
 
 /** Marks the lead as greeted, once: a second event for the same lead finds it taken. */
@@ -69,4 +71,19 @@ async function claimLead(
     throw new Error(`lead agent: claim: ${error.message}`);
   }
   return data.length ? null : "already_greeted";
+}
+
+/** Takes the mark back after the draft could not be queued, so the next event tries again. */
+async function releaseLead({ db, tenantId, lead }: Delivery): Promise<void> {
+  const { error } = await db
+    .from("leads")
+    .update({ agent_first_message_at: null })
+    .eq("id", lead.id)
+    .eq("tenant_id", tenantId);
+  if (error) {
+    console.error("[lead-agent] first message claim not released", {
+      leadId: lead.id,
+      error: error.message,
+    });
+  }
 }

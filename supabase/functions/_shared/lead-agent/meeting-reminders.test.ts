@@ -28,6 +28,19 @@ Deno.test("a meeting that moved is reminded of again", async () => {
   assertEquals((await run(org, TUESDAY)).texts, [TEXT]);
 });
 
+Deno.test(
+  "a meeting that moves in the middle of a run is not reminded of",
+  async () => {
+    const org = meetingOrg();
+    function beforeClaim() {
+      org.leads[0].meeting_date = "2026-12-30";
+    }
+    const { sends } = await run(org, TUESDAY, undefined, { beforeClaim });
+    assertEquals(sends, []);
+    assertEquals(org.leads[0].agent_meeting_reminder_for, null);
+  },
+);
+
 Deno.test("no reminder", async (t) => {
   const cases: Array<[string, Row]> = [
     ["two days before", { meeting_date: "2026-12-24" }],
@@ -84,13 +97,20 @@ Deno.test(
     );
     const { db } = leadWorld(org);
     const net = outside();
-    org.leads[0].meeting_time = "12:00";
-    assertEquals(await sendApprovedMessage(db, ORG, draft, net.fetch), {
-      sent: false,
-      error: "meeting_changed",
-    });
-    org.leads[0].meeting_time = "11:00";
-    await sendApprovedMessage(db, ORG, draft, net.fetch);
+    function approve() {
+      return sendApprovedMessage(db, ORG, draft, net.fetch, TUESDAY);
+    }
+    for (const change of [
+      { meeting_time: "12:00" },
+      { meeting_location: "תל אביב" },
+    ]) {
+      const before = { ...org.leads[0] };
+      Object.assign(org.leads[0], change);
+      const refused = { sent: false, error: "meeting_changed" };
+      assertEquals(await approve(), refused);
+      Object.assign(org.leads[0], before);
+    }
+    await approve();
     assertEquals(
       net.sends.map((send) => send.message),
       [TEXT],

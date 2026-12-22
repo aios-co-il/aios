@@ -3,6 +3,8 @@ import type { DbClient } from "../supabase-clients.ts";
 
 const HISTORY_DAYS = 30;
 const HISTORY_TURNS = 24;
+/** The most rows PostgREST returns for one read. */
+const MAX_ROWS = 1000;
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
@@ -42,7 +44,12 @@ export async function loadConversation(
   chat: Chat,
   now = Date.now(),
 ): Promise<LeadConversation> {
-  return conversationOf(await loadMessages(db, chat, now), now);
+  const rows = await loadMessages(db, chat, now);
+  const conversation = conversationOf(rows, now);
+  // A full page may lack the newest messages, so nothing read from it is safe to answer.
+  return rows.length < MAX_ROWS
+    ? conversation
+    : { ...conversation, hold: conversation.hold ?? "too_many_replies" };
 }
 
 /** The stored messages of that chat, in no order; throws when the read fails. */
@@ -61,7 +68,7 @@ export async function loadMessages(
     .in("sender_phone", [gatewayPhone, `0${gatewayPhone.slice(3)}`])
     .is("group_id", null)
     .gte("created_at", new Date(now - HISTORY_DAYS * DAY_MS).toISOString())
-    .limit(1000);
+    .limit(MAX_ROWS);
   if (error) {
     throw new Error(`lead agent: chat: ${error.message}`);
   }

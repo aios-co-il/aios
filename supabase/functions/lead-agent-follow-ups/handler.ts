@@ -5,7 +5,7 @@
  * meeting. While the org asks to approve sends, they wait in its approval queue. Nothing goes out
  * at night or on Shabbat (isSendingHour).
  *
- * Body: none → { orgs: { [tenant id]: { reminders, followUps } | "error" } }, or { quiet: true }
+ * Body: none → { orgs: { [tenant id]: { reminders, followUps, failed } | "error" } }, or { quiet: true }
  */
 import { TENANT_LEADS_SCOPE } from "../_shared/carmen-config.ts";
 import { isSendingHour } from "../_shared/lead-agent/schedule.ts";
@@ -29,13 +29,17 @@ export function createFollowUpsHandler(deps: FollowUpsDeps) {
     if (!deps.isServiceCaller(req)) {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
-    const now = deps.now();
-    if (!isSendingHour(now)) {
+    if (!isSendingHour(deps.now())) {
       return Response.json({ quiet: true });
     }
     const db = deps.createSupabase();
     const orgs: Record<string, TimedResult | "error"> = {};
     for (const tenantId of await orgsWithSalesAgent(db)) {
+      // Read again: earlier orgs' sends may have carried the run past the last sending hour.
+      const now = deps.now();
+      if (!isSendingHour(now)) {
+        break;
+      }
       orgs[tenantId] = await runLogged(db, tenantId, now, deps.fetchImpl);
     }
     return Response.json({ orgs });

@@ -16,7 +16,7 @@ export async function sendReply(
     message,
     fetchImpl,
   });
-  return sent.sent ? null : (sent.error ?? sent.status);
+  return sent.error ?? (sent.sent ? null : sent.status);
 }
 
 /** Leaves the reply for a person to approve; returns why it could not, or null. */

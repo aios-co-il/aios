@@ -1,4 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { withConsoleErrors } from "../testing/console-errors.ts";
 import type { Row } from "../testing/fake-supabase-rows.ts";
 import { MAX_REPLIES_TEN_MINUTES } from "./conversation.ts";
 import { turn } from "./lead-turn.test-fixture.ts";
@@ -34,6 +35,7 @@ Deno.test("while the org asks for approval", async (t) => {
         "pending",
         "שלום דנה",
         {
+          kind: "reply",
           lead_id: LEAD,
           integration_id: LINE,
           phone: PHONE,
@@ -49,6 +51,23 @@ Deno.test("while the org asks for approval", async (t) => {
       ["expired", "pending", "pending", "pending"],
     );
   });
+
+  await t.step(
+    "a draft that cannot be queued leaves the older one",
+    async () => {
+      const full = salesOrg();
+      full.tenant_agent_approval_settings = [];
+      full.agent_approval_queue.push(draftRow("waiting"));
+      const { result } = await withConsoleErrors(() =>
+        turn(full, { failing: ["agent_approval_queue"] }),
+      );
+      assertEquals(result.result, { handled: true, outcome: "error" });
+      assertEquals(
+        messageRows(full).map((row) => row.status),
+        ["pending"],
+      );
+    },
+  );
 
   await t.step("past the reply limit it drafts no more", async () => {
     const busy = salesOrg();
@@ -118,6 +137,7 @@ function draftRow(
     tenant_id: tenantId,
     tool_name: "send_lead_message",
     tool_input: toolInput,
+    context: { source: "lead_reply_message" },
     status: "pending",
     created_at: new Date(NOW - 60_000).toISOString(),
   };

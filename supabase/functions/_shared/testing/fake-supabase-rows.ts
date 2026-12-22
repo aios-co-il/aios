@@ -29,7 +29,8 @@ function columnValue(row: Row, column: string): unknown {
 /** The PostgREST operators the fake models, by name. */
 const OPERATORS: Record<string, (value: unknown, arg: string) => boolean> = {
   eq: (value, arg) => String(value) === arg,
-  neq: (value, arg) => String(value) !== arg,
+  // SQL: null <> x is null, so a row without the value is not selected.
+  neq: (value, arg) => value != null && String(value) !== arg,
   is: (value, arg) => (arg === "null" ? value == null : String(value) === arg),
   in: (value, arg) =>
     arg

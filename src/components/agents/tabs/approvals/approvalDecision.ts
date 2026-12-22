@@ -68,7 +68,9 @@ export function approvalOutcome(
   }
 
   if (b.success === true) {
-    return { ok: true, message: "אושר ובוצע" };
+    // It ran, and still has something to tell: a message the lead got and the chat lacks.
+    const warning = APPROVAL_ERROR_MESSAGES_HE[text(b.result?.error) ?? ""];
+    return { ok: true, message: warning ?? "אושר ובוצע" };
   }
 
   // resume-agent-run: { ok, executionResult }

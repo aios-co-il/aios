@@ -26,11 +26,14 @@ export async function turn(
     ctx?: Partial<CarmenContext>;
     answer?: unknown;
     onModel?: () => void;
+    failing?: Array<string>;
   } = {},
 ) {
   const text = "היי, כמה עולה?";
   tables.chat_messages.push(message("inbound", text, 1));
-  const { db } = leadWorld(tables, options.recipient);
+  const { db } = leadWorld(tables, options.recipient, {
+    failing: options.failing,
+  });
   const net = outside(options.answer ?? ANSWER, options.onModel);
   const ctx: CarmenContext = {
     supabase: db,

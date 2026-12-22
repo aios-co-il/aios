@@ -1,17 +1,18 @@
-import { deliver, logDelivery } from "./deliver.ts";
+import { deliver, logDelivery, type DeliveryResult } from "./deliver.ts";
+import { isNotRelevant } from "./eligibility.ts";
 import { firstMessageText } from "./greeting.ts";
 import { LEAD_COLUMNS, type LeadCard } from "./lead.ts";
-import { deliveryTo, isNotRelevant, type OrgRun } from "./org-run.ts";
+import { deliveryTo, type OrgRun } from "./org-run.ts";
 import { isBookingSettled, meetingDay, reminderDates } from "./schedule.ts";
 
 /**
  * Reminds the org's leads of a meeting the day before it (Sunday's on Friday), once per meeting
- * date, up to `limit` of them. A meeting moved to another date is reminded of again.
+ * date, at most `limit` attempts. A meeting moved to another date is reminded of again.
  */
 export async function sendMeetingReminders(
   run: OrgRun,
   limit: number,
-): Promise<number> {
+): Promise<Array<DeliveryResult>> {
   const { data, error } = await run.db
     .from("leads")
     .select(LEAD_COLUMNS)
@@ -22,26 +23,41 @@ export async function sendMeetingReminders(
   if (error) {
     throw new Error(`lead agent: meetings: ${error.message}`);
   }
-  let count = 0;
+  const tried: Array<DeliveryResult> = [];
   for (const lead of data) {
-    if (count >= limit) {
+    if (tried.length >= limit) {
       break;
     }
-    if (
-      lead.agent_meeting_reminder_for !== lead.meeting_date &&
-      isBookingSettled(lead.meeting_set_date, run.now) &&
-      !isNotRelevant(run, lead)
-    ) {
-      count += (await remind(run, lead)) ? 1 : 0;
+    const result = isDue(run, lead) ? await remind(run, lead) : null;
+    if (result) {
+      tried.push(result);
     }
   }
-  return count;
+  return tried;
 }
 
-async function remind(run: OrgRun, lead: LeadCard): Promise<boolean> {
-  const target = await deliveryTo(run, lead);
-  if (!target || !(await claimReminder(run, lead))) {
-    return false;
+/** Is it time to remind this lead, by what the card says? */
+function isDue({ rules, now }: OrgRun, lead: LeadCard): boolean {
+  return (
+    reminderDates(now).includes(lead.meeting_date ?? "") &&
+    lead.agent_meeting_reminder_for !== lead.meeting_date &&
+    isBookingSettled(lead.meeting_set_date, now) &&
+    !isNotRelevant(rules, lead)
+  );
+}
+
+async function remind(
+  run: OrgRun,
+  card: LeadCard,
+): Promise<DeliveryResult | null> {
+  const target = await deliveryTo(run, card);
+  // From here on only the card just read: its meeting is checked, claimed, written and approved.
+  const lead = target?.lead;
+  if (!target || !lead || !isDue(run, lead)) {
+    return null;
+  }
+  if (!(await claimReminder(run, lead))) {
+    return null;
   }
   const { message, missing } = reminderText(
     run.automation.meetingReminder ?? "",
@@ -51,10 +67,12 @@ async function remind(run: OrgRun, lead: LeadCard): Promise<boolean> {
   if (missing.length > 0) {
     const error = `חסר בכרטיס הליד: ${missing.join(", ")}`;
     await logDelivery("meeting", target, { error }, run.now);
-    return false;
+    return "failed";
   }
-  await deliver("meeting", { ...target, message }, run.needsApproval, run.now);
-  return true;
+  const delivery = { ...target, message };
+  return await deliver("meeting", delivery, run.needsApproval, run.now, () =>
+    releaseReminder(run, lead),
+  );
 }
 
 /** The org's text with the lead's name and meeting, and what the text needs but the card lacks. */
@@ -97,7 +115,8 @@ async function claimReminder(
     .from("leads")
     .update({ agent_meeting_reminder_for: lead.meeting_date })
     .eq("id", lead.id)
-    .eq("tenant_id", tenantId);
+    .eq("tenant_id", tenantId)
+    .eq("meeting_date", lead.meeting_date ?? "");
   const before = lead.agent_meeting_reminder_for;
   const { data, error } = await (
     before
@@ -108,4 +127,22 @@ async function claimReminder(
     throw new Error(`lead agent: reminder claim: ${error.message}`);
   }
   return data.length > 0;
+}
+
+/** Takes the mark back after the draft could not be queued, so a later run tries again. */
+async function releaseReminder(
+  { db, tenantId }: OrgRun,
+  lead: LeadCard,
+): Promise<void> {
+  const { error } = await db
+    .from("leads")
+    .update({ agent_meeting_reminder_for: lead.agent_meeting_reminder_for })
+    .eq("id", lead.id)
+    .eq("tenant_id", tenantId);
+  if (error) {
+    console.error("[lead-agent] reminder claim not released", {
+      leadId: lead.id,
+      error: error.message,
+    });
+  }
 }

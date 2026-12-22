@@ -1,7 +1,11 @@
 import type { Row } from "../testing/fake-supabase-rows.ts";
 
 /** A fetch for the sender function and the model: records every body, answers both. */
-export function outside(modelAnswer: unknown = null, onModel = () => {}) {
+export function outside(
+  modelAnswer: unknown = null,
+  onModel = () => {},
+  sent: Row = { success: true },
+) {
   const sends: Array<Row> = [];
   const prompts: Array<{ messages: Array<{ role: string; content: string }> }> =
     [];
@@ -9,7 +13,7 @@ export function outside(modelAnswer: unknown = null, onModel = () => {}) {
     const body = JSON.parse(String(init?.body));
     if (String(url).includes("/functions/v1/")) {
       sends.push(body);
-      return Promise.resolve(Response.json({ success: true }));
+      return Promise.resolve(Response.json(sent));
     }
     prompts.push(body);
     onModel();

@@ -77,9 +77,10 @@ export async function answerLeadTurn(
     await logTurn(turn, startedAt, null, error);
     throw error;
   }
-  // The lead kept writing while the model thought: the newer message's own turn answers them all.
+  // While the model thought, the lead kept writing (the newer message's own turn answers them all)
+  // or a person took the chat over.
   const latest = await loadConversation(turn.db, chat);
-  if (latest.newestInboundId !== conversation.newestInboundId) {
+  if (latest.hold || latest.newestInboundId !== conversation.newestInboundId) {
     return SILENT;
   }
 

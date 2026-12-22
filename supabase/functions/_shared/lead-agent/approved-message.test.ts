@@ -7,6 +7,7 @@ import { leadWorld } from "./lead-db.test-fixture.ts";
 import {
   LEAD,
   LINE,
+  message,
   ORG,
   OTHER_ORG,
   OWNER,
@@ -14,6 +15,10 @@ import {
   salesOrg,
 } from "./lead-world.test-fixture.ts";
 import { outside } from "./outside.test-fixture.ts";
+
+/** Tuesday 22.12.2026 in Israel, by day and by night. */
+const DAY = Date.parse("2026-12-22T10:00:00+02:00");
+const NIGHT = Date.parse("2026-12-22T23:00:00+02:00");
 
 const DRAFT = {
   lead_id: LEAD,
@@ -107,13 +112,53 @@ Deno.test("an approved message is refused", async (t) => {
   }
 });
 
+Deno.test("a message the agent started is checked again", async (t) => {
+  const inbound = message("inbound", "היי", 5);
+  const byPerson = message("outbound", "כאן רון", 5, { send_kind: "chat" });
+  const cases: Array<
+    [string, string, string | null, { lead?: Row; chat?: Row; now?: number }]
+  > = [
+    ["follow_up", "nothing changed", null, {}],
+    ["follow_up", "the lead wrote", "conversation_started", { chat: inbound }],
+    ["follow_up", "a person wrote", "conversation_started", { chat: byPerson }],
+    [
+      "follow_up",
+      "a meeting was set",
+      "lead_moved_on",
+      { lead: { meeting_date: "2027-01-01" } },
+    ],
+    [
+      "follow_up",
+      "the stage changed",
+      "lead_moved_on",
+      { lead: { status: "won" } },
+    ],
+    ["follow_up", "night", "outside_sending_hours", { now: NIGHT }],
+    ["first", "the lead wrote", "conversation_started", { chat: inbound }],
+    ["first", "night", null, { now: NIGHT }],
+    ["reply", "the lead wrote", null, { chat: inbound, now: NIGHT }],
+  ];
+  for (const [kind, name, error, { lead, chat, now = DAY }] of cases) {
+    await t.step(`${kind}: ${name}`, async () => {
+      const org = salesOrg();
+      Object.assign(org.leads[0], lead);
+      org.chat_messages.push(...(chat ? [chat] : []));
+      const draft = { ...DRAFT, kind };
+      const { result, sends } = await approve(org, undefined, draft, now);
+      assertEquals([result.sent, result.error], [!error, error]);
+      assertEquals(sends.length, error ? 0 : 1);
+    });
+  }
+});
+
 async function approve(
   tables: Record<string, Array<Row>>,
   recipient?: Row,
   draft: Json = DRAFT,
+  now = DAY,
 ) {
   const { db } = leadWorld(tables, recipient);
   const net = outside();
-  const result = await sendApprovedMessage(db, ORG, draft, net.fetch);
+  const result = await sendApprovedMessage(db, ORG, draft, net.fetch, now);
   return { result, sends: net.sends };
 }

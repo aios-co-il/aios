@@ -28,11 +28,13 @@ export type LeadCard = {
   agent_meeting_reminder_for: string | null;
 };
 
-/** The meeting on the card as one text, to tell whether it moved. */
+/** The meeting on the card as one text, to tell whether anything about it changed. */
 export function meetingKey(
-  lead: Pick<LeadCard, "meeting_date" | "meeting_time">,
+  lead: Pick<LeadCard, "meeting_date" | "meeting_time" | "meeting_location">,
 ): string {
-  return `${lead.meeting_date ?? ""} ${lead.meeting_time ?? ""}`.trim();
+  return [lead.meeting_date, lead.meeting_time, lead.meeting_location]
+    .map((part) => part ?? "")
+    .join(" | ");
 }
 
 /**

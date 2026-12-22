@@ -2,6 +2,7 @@ import type { DbClient } from "../supabase-clients.ts";
 import { toGatewayPhone } from "../telephony/phone.ts";
 import type { LeadAutomation } from "./automation.ts";
 import type { Delivery } from "./deliver.ts";
+import type { OrgRules } from "./eligibility.ts";
 import { findLeadByPhone, type LeadCard } from "./lead.ts";
 
 /** What one org's timed messages share in one run. */
@@ -10,13 +11,15 @@ export type OrgRun = {
   tenantId: string;
   automation: LeadAutomation;
   needsApproval: boolean;
-  /** Response statuses that mean "not relevant" in this org. */
-  notRelevant: Array<string>;
+  rules: OrgRules;
   fetchImpl: typeof fetch;
   now: number;
 };
 
-/** Whom the message goes to, or null when the phone is no longer this open lead's own. */
+/**
+ * Whom the message goes to, with the card read again, or null when the phone is no longer this open
+ * lead's own.
+ */
 export async function deliveryTo(
   run: OrgRun,
   card: LeadCard,
@@ -30,9 +33,4 @@ export async function deliveryTo(
   const { db, tenantId, automation, fetchImpl } = run;
   const phone = toGatewayPhone(lead.phone);
   return { db, tenantId, automation, lead, phone, fetchImpl };
-}
-
-/** Did a person mark the lead as not relevant? */
-export function isNotRelevant(run: OrgRun, lead: LeadCard): boolean {
-  return run.notRelevant.includes(lead.response_status ?? "");
 }

@@ -20,22 +20,32 @@ const RUN_LABELS: Record<Exclude<LeadMessageKind, "reply">, string> = {
   meeting: "תזכורת לפגישה",
 };
 
+/** "failed": the send did not go through, or nobody knows whether it did. */
+export type DeliveryResult = "queued" | "sent" | "failed";
+
 type StartedKind = keyof typeof RUN_LABELS;
 
 /**
  * Sends a message the agent starts itself, or leaves it in the org's approval queue, and logs it in
- * the automation's run history. The caller has already claimed it on the lead, so a failed send is
- * not retried: after a timeout the message may have reached the lead.
+ * the automation's run history. The caller has already claimed it on the lead. A failed send keeps the
+ * claim, because after a timeout the message may have reached the lead; a draft that could not be
+ * queued releases it and throws, so a later run tries again.
  */
 export async function deliver(
   kind: StartedKind,
   delivery: Delivery,
   needsApproval: boolean,
   now: number,
-): Promise<"queued" | "sent" | "failed"> {
+  releaseClaim: () => Promise<void>,
+): Promise<DeliveryResult> {
   const { db, tenantId, automation, lead, phone, message } = delivery;
   if (needsApproval) {
-    await queueLeadMessage(kind, delivery, now);
+    try {
+      await queueLeadMessage(kind, delivery, now);
+    } catch (error) {
+      await releaseClaim();
+      throw error;
+    }
     await logDelivery(kind, delivery, { response: "ממתין לאישור" }, now);
     return "queued";
   }
@@ -48,7 +58,7 @@ export async function deliver(
     message,
     fetchImpl: delivery.fetchImpl,
   });
-  const error = sent.sent ? null : sent.error;
+  const error = sent.error;
   await logDelivery(kind, delivery, { response: message, error }, now);
   if (!sent.sent) {
     console.error(`[lead-agent] ${kind} message not sent`, {

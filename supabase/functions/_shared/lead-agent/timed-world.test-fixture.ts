@@ -35,9 +35,10 @@ export async function run(
   tables: Record<string, Array<Row>>,
   now = NOW,
   recipient?: Row,
+  hooks: Parameters<typeof leadWorld>[2] & { sent?: Row } = {},
 ) {
-  const { db } = leadWorld(tables, recipient);
-  const net = outside();
+  const { db } = leadWorld(tables, recipient, hooks);
+  const net = outside(null, undefined, hooks.sent);
   const result = await sendTimedMessages(db, ORG, now, net.fetch);
   return {
     ...result,

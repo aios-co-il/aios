@@ -11,16 +11,26 @@ const URL_BASE = "http://lead-agent.test";
 /**
  * The org's database over the shared in-memory Supabase, plus the two things the first message
  * depends on that it does not model: an UPDATE that filters and returns rows, and a head count.
- * `recipient` is what the client send guard's resolver says about every phone.
+ * `recipient` is what the client send guard's resolver says about every phone; `hooks.failing` names
+ * tables whose inserts fail, and `hooks.beforeClaim` runs before each UPDATE of a lead.
  */
 export function leadWorld(
   tables: Record<string, Array<Row>>,
   recipient: Row = resolved("lead", [], { lead_id: LEAD }),
+  hooks: { failing?: Array<string>; beforeClaim?: () => void } = {},
 ) {
+  const newest = Date.now();
+  let rows = 0;
   const http = fakeSupabaseHttp({
     supabaseUrl: URL_BASE,
     tables,
     stateful: true,
+    // As in the database, a later row has a later time.
+    defaults: {
+      agent_approval_queue: () => ({
+        created_at: new Date(newest + ++rows).toISOString(),
+      }),
+    },
     rpc: {
       resolve_send_recipient: () => recipient,
       is_super_admin: () => false,
@@ -33,7 +43,13 @@ export function leadWorld(
     const request = new Request(input, init);
     const url = new URL(request.url);
     const table = url.pathname.split("/").at(-1) ?? "";
+    if (request.method === "POST" && hooks.failing?.includes(table)) {
+      return Response.json({ message: "insert refused" }, { status: 400 });
+    }
     if (request.method === "PATCH") {
+      if (table === "leads") {
+        hooks.beforeClaim?.();
+      }
       const patch: Row = await request.json();
       const rows = matching(tables[table] ?? [], url.searchParams);
       rows.forEach((row) => Object.assign(row, patch));
