@@ -59,7 +59,18 @@ export function salesOrg(): Record<string, Array<Row>> {
         created_at: new Date(NOW - 60_000).toISOString(),
         archived_at: null,
         agent_first_message_at: null,
+        response_status: null,
+        agent_follow_up_step: 0,
+        meeting_date: null,
+        meeting_time: null,
+        meeting_location: null,
+        meeting_set_date: null,
+        agent_meeting_reminder_for: null,
       },
+    ],
+    lead_statuses: [
+      { tenant_id: ORG, status_key: "no_answer", label: "אין מענה" },
+      { tenant_id: ORG, status_key: "nr", label: "לא רלוונטי" },
     ],
     lead_pipeline_stages: [stage("new", "חדש"), stage("contacted", "נוצר קשר")],
     ai_agents: [

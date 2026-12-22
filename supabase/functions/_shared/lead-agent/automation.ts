@@ -14,6 +14,10 @@ export type LeadAutomation = {
   instructions: string | null;
   /** What a new lead gets first; null when the org did not turn it on. */
   firstMessage: string | null;
+  /** What a lead who never answered gets after an hour, a day and three days; null is off. */
+  followUps: Array<string | null>;
+  /** What a lead with a meeting gets the day before; null is off. */
+  meetingReminder: string | null;
 };
 
 /** The org's own gateway line the agent talks on, and the user who owns it. */
@@ -58,6 +62,12 @@ export async function findLeadAutomations(
             line,
             instructions: trimmed(step.config.carmen_instructions),
             firstMessage: trimmed(step.config.carmen_lead_first_message),
+            followUps: [
+              step.config.carmen_lead_follow_up_hour,
+              step.config.carmen_lead_follow_up_day,
+              step.config.carmen_lead_follow_up_three_days,
+            ].map(trimmed),
+            meetingReminder: trimmed(step.config.carmen_lead_meeting_reminder),
           },
         ]
       : [];

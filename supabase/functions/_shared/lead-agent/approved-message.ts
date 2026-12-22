@@ -2,7 +2,7 @@ import type { Json } from "../database.types.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import type { WaSendOutcome } from "../whatsapp/send-result.ts";
 import { findLeadAutomations } from "./automation.ts";
-import { findLeadByPhone } from "./lead.ts";
+import { findLeadByPhone, meetingKey } from "./lead.ts";
 import { sendToLead } from "./send.ts";
 
 /**
@@ -32,6 +32,9 @@ export async function sendApprovedMessage(
   if (lead?.id !== draft.leadId) {
     return refused("not_an_open_lead");
   }
+  if (draft.meeting !== null && draft.meeting !== meetingKey(lead)) {
+    return refused("meeting_changed");
+  }
   return await sendToLead({
     db,
     tenantId,
@@ -52,11 +55,18 @@ function readDraft(input: Json) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return null;
   }
-  const { lead_id, integration_id, phone, message } = input;
+  const { lead_id, integration_id, phone, message, meeting } = input;
   return typeof lead_id === "string" &&
     typeof integration_id === "string" &&
     typeof phone === "string" &&
     typeof message === "string"
-    ? { leadId: lead_id, integrationId: integration_id, phone, message }
+    ? {
+        leadId: lead_id,
+        integrationId: integration_id,
+        phone,
+        message,
+        // Only a meeting reminder names one.
+        meeting: typeof meeting === "string" ? meeting : null,
+      }
     : null;
 }

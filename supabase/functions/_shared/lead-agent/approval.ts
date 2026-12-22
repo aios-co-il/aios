@@ -1,9 +1,10 @@
 import type { TablesInsert } from "../database.types.ts";
+import { jerusalemDayEndIso, jerusalemYmd } from "../calendarTimeZone.ts";
 import type { LeadPipelineStageRow } from "../lead-pipeline-stage.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import type { LeadAutomation } from "./automation.ts";
 import { overReplyLimit } from "./conversation.ts";
-import type { LeadCard } from "./lead.ts";
+import { meetingKey, type LeadCard } from "./lead.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -12,6 +13,16 @@ const APPROVAL_TTL_MS = DAY_MS;
 
 /** The queued message's tool: carmen-approval-execute sends it with sendApprovedMessage. */
 const LEAD_MESSAGE_TOOL = "send_lead_message";
+
+/** What a message to a lead is for. */
+export type LeadMessageKind = "first" | "reply" | "follow_up" | "meeting";
+
+const TITLES: Record<LeadMessageKind, string> = {
+  first: "הודעה ראשונה לליד",
+  reply: "תשובה לליד",
+  follow_up: "פולואפ לליד",
+  meeting: "תזכורת לפגישה לליד",
+};
 
 /** A message to one lead that waits for a person's yes. */
 export type LeadDraft = {
@@ -26,19 +37,25 @@ export type LeadDraft = {
 /**
  * Puts a message to the lead in the org's approval queue. It replaces the lead's drafts still
  * waiting there: each one is written for the whole conversation, so the older ones are out of date.
+ * A meeting reminder is not part of the conversation: it replaces only an older reminder, nothing
+ * else replaces it, and it expires with the day it was written for.
  */
 export async function queueLeadMessage(
-  kind: "first" | "reply",
+  kind: LeadMessageKind,
   { db, tenantId, automation, lead, phone, message }: LeadDraft,
   now: number,
 ): Promise<void> {
-  const { error } = await db
+  const isReminder = kind === "meeting";
+  const waiting = db
     .from("agent_approval_queue")
     .update({ status: "expired", execution_result: { error: "superseded" } })
     .eq("tenant_id", tenantId)
     .eq("tool_name", LEAD_MESSAGE_TOOL)
     .eq("status", "pending")
     .contains("tool_input", { lead_id: lead.id });
+  const { error } = await (isReminder
+    ? waiting.eq("context->>source", sourceOf("meeting"))
+    : waiting.neq("context->>source", sourceOf("meeting")));
   if (error) {
     throw new Error(`lead agent: older drafts: ${error.message}`);
   }
@@ -52,13 +69,19 @@ export async function queueLeadMessage(
       integration_id: automation.line.id,
       phone,
       message,
+      ...(isReminder ? { meeting: meetingKey(lead) } : {}),
     },
-    title:
-      kind === "first" ? `הודעה ראשונה לליד ${name}` : `תשובה לליד ${name}`,
+    title: `${TITLES[kind]} ${name}`,
     description: message,
-    context: { source: `lead_${kind}_message`, lead_id: lead.id },
-    expires_at: new Date(now + APPROVAL_TTL_MS).toISOString(),
+    context: { source: sourceOf(kind), lead_id: lead.id },
+    expires_at: isReminder
+      ? jerusalemDayEndIso(jerusalemYmd(new Date(now)))
+      : new Date(now + APPROVAL_TTL_MS).toISOString(),
   });
+}
+
+function sourceOf(kind: LeadMessageKind): string {
+  return `lead_${kind}_message`;
 }
 
 /** Has the agent drafted as many messages for this lead as it may send one? Each costs a model call. */

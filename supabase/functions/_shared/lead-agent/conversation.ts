@@ -25,7 +25,8 @@ export type LeadConversation = {
   hold: "person_is_handling" | "too_many_replies" | null;
 };
 
-type MessageRow = {
+/** One stored message of the chat. */
+export type MessageRow = {
   id: string;
   direction: string;
   message_text: string | null;
@@ -33,12 +34,23 @@ type MessageRow = {
   created_at: string | null;
 };
 
+type Chat = { tenantId: string; integrationId: string; phone: string };
+
 /** The recent private chat with this phone on this line of the org; throws when the read fails. */
 export async function loadConversation(
   db: DbClient,
-  chat: { tenantId: string; integrationId: string; phone: string },
+  chat: Chat,
   now = Date.now(),
 ): Promise<LeadConversation> {
+  return conversationOf(await loadMessages(db, chat, now), now);
+}
+
+/** The stored messages of that chat, in no order; throws when the read fails. */
+export async function loadMessages(
+  db: DbClient,
+  chat: Chat,
+  now: number,
+): Promise<Array<MessageRow>> {
   const gatewayPhone = toGatewayPhone(chat.phone);
   // Sorted here: an ORDER BY makes the planner walk every message by date instead of this phone's.
   const { data, error } = await db
@@ -53,7 +65,7 @@ export async function loadConversation(
   if (error) {
     throw new Error(`lead agent: chat: ${error.message}`);
   }
-  return conversationOf(data ?? [], now);
+  return data ?? [];
 }
 
 /** Reads the message rows as a conversation, oldest first. */
@@ -104,7 +116,8 @@ function withoutMirrors(rows: Array<MessageRow>): Array<MessageRow> {
   return kept;
 }
 
-function sentAt(row: MessageRow): number {
+/** When the message was sent, in ms. */
+export function sentAt(row: MessageRow): number {
   return Date.parse(row.created_at ?? "") || 0;
 }
 

@@ -292,6 +292,11 @@ entrypoint = "./functions/project-reply-watchdog/entry.ts"
 verify_jwt = true
 
 # Called from pg_cron with the service-role key; the handler checks it.
+[functions.lead-agent-follow-ups]
+entrypoint = "./functions/lead-agent-follow-ups/entry.ts"
+verify_jwt = true
+
+# Called from pg_cron with the service-role key; the handler checks it.
 [functions.cursor-handoff-sweep]
 entrypoint = "./functions/cursor-handoff-sweep/entry.ts"
 verify_jwt = true

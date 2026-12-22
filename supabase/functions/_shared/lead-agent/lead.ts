@@ -1,8 +1,9 @@
 import { resolveRecipient } from "../client-send/recipient.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
-const LEAD_COLUMNS =
-  "id, contact_name, company_name, phone, status, source, campaign_name, notes, created_at, agent_first_message_at";
+/** The columns of a LeadCard. */
+export const LEAD_COLUMNS =
+  "id, contact_name, company_name, phone, status, response_status, source, campaign_name, notes, created_at, agent_first_message_at, agent_follow_up_step, meeting_date, meeting_time, meeting_location, meeting_set_date, agent_meeting_reminder_for";
 
 /** The lead card the agent works with; nothing else of the org is read for it. */
 export type LeadCard = {
@@ -11,12 +12,28 @@ export type LeadCard = {
   company_name: string;
   phone: string | null;
   status: string;
+  response_status: string | null;
   source: string;
   campaign_name: string | null;
   notes: string | null;
   created_at: string;
   agent_first_message_at: string | null;
+  /** The last timed follow-up (1 to 3) this lead is done with; 0 before any. */
+  agent_follow_up_step: number;
+  meeting_date: string | null;
+  meeting_time: string | null;
+  meeting_location: string | null;
+  meeting_set_date: string | null;
+  /** The meeting date the agent already reminded about. */
+  agent_meeting_reminder_for: string | null;
 };
+
+/** The meeting on the card as one text, to tell whether it moved. */
+export function meetingKey(
+  lead: Pick<LeadCard, "meeting_date" | "meeting_time">,
+): string {
+  return `${lead.meeting_date ?? ""} ${lead.meeting_time ?? ""}`.trim();
+}
 
 /**
  * The org's own open lead behind this phone, or null. The client send guard's resolver decides who

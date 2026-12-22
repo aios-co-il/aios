@@ -1,14 +1,12 @@
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { CarmenLeadMessage } from "./CarmenLeadMessage";
+import { LEAD_MESSAGES } from "./leadMessages";
 import type { CarmenFieldProps, CarmenWaConnection } from "./types";
-
-const MAX_FIRST_MESSAGE = 1000;
 
 interface CarmenLeadScopeProps extends CarmenFieldProps {
   connections: Array<CarmenWaConnection> | undefined;
 }
 
-/** Scope "the org's leads only": what it means, what is missing for it to work, and the first message. */
+/** Scope "the org's leads only": what it means, what is missing for it to work, and the messages it starts itself. */
 export function CarmenLeadScope({
   configuration,
   onConfigChange,
@@ -32,29 +30,14 @@ export function CarmenLeadScope({
           <p className="text-xs text-yellow-600 text-right">{text}</p>
         </div>
       ))}
-      <div className="space-y-2">
-        <Label
-          htmlFor="carmen-lead-first-message"
-          className="text-right block font-semibold"
-        >
-          הודעה ראשונה לליד חדש
-        </Label>
-        <Textarea
-          id="carmen-lead-first-message"
-          value={configuration?.carmen_lead_first_message || ""}
-          maxLength={MAX_FIRST_MESSAGE}
-          onChange={(e) =>
-            onConfigChange("carmen_lead_first_message", e.target.value)
-          }
-          placeholder="היי {{name}}, תודה שפנית אלינו! במה אפשר לעזור?"
-          className="text-right min-h-[90px]"
-          dir="rtl"
+      {LEAD_MESSAGES.map((message) => (
+        <CarmenLeadMessage
+          key={message.setting}
+          {...message}
+          value={configuration?.[message.setting] || ""}
+          onChange={(text) => onConfigChange(message.setting, text)}
         />
-        <p className="text-xs text-muted-foreground text-right">
-          נשלחת פעם אחת לכל ליד חדש, מהקו שנבחר כאן. {"{{name}}"} מוחלף בשם
-          הפרטי. שדה ריק: הסוכן רק עונה ולא פונה ראשון.
-        </p>
-      </div>
+      ))}
     </div>
   );
 }

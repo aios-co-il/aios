@@ -14,10 +14,16 @@ export function selectRows(
 ): Array<Row> {
   const filters = [...params].filter(([key]) => !CONTROL_PARAMS.includes(key));
   const out = rows.filter((row) =>
-    filters.every(([col, expr]) => matches(row[col], expr)),
+    filters.every(([col, expr]) => matches(columnValue(row, col), expr)),
   );
   const limit = Number(params.get("limit"));
   return limit > 0 ? out.slice(0, limit) : out;
+}
+
+/** A column's value, or one text field of a jsonb column (`context->>source`). */
+function columnValue(row: Row, column: string): unknown {
+  const [name, key] = column.split("->>");
+  return key === undefined ? row[name] : (Object(row[name]) as Row)[key];
 }
 
 /** The PostgREST operators the fake models, by name. */

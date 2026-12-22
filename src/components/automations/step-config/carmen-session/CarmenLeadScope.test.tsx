@@ -51,14 +51,17 @@ describe("CarmenLeadScope", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("קו גייטווי");
   });
 
-  it("saves the first message as typed", () => {
+  it.each([
+    ["הודעה ראשונה לליד חדש", "carmen_lead_first_message"],
+    ["פולואפ אחרי שעה", "carmen_lead_follow_up_hour"],
+    ["פולואפ אחרי יום", "carmen_lead_follow_up_day"],
+    ["פולואפ אחרי 3 ימים (אחרון)", "carmen_lead_follow_up_three_days"],
+    ["תזכורת יום לפני פגישה", "carmen_lead_meeting_reminder"],
+  ])("saves %s as typed", (label, setting) => {
     const onConfigChange = show(ready);
-    fireEvent.change(screen.getByLabelText("הודעה ראשונה לליד חדש"), {
+    fireEvent.change(screen.getByLabelText(label), {
       target: { value: "היי {{name}}" },
     });
-    expect(onConfigChange).toHaveBeenCalledWith(
-      "carmen_lead_first_message",
-      "היי {{name}}",
-    );
+    expect(onConfigChange).toHaveBeenCalledWith(setting, "היי {{name}}");
   });
 });

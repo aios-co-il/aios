@@ -1,17 +1,14 @@
 import { loadOutboundApprovalRequired } from "../carmen/approvals/load-outbound-setting.ts";
-import { logCarmenAutomationRun } from "../carmen/whatsapp-session/run-log.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { toGatewayPhone } from "../telephony/phone.ts";
-import { queueLeadMessage } from "./approval.ts";
 import { findLeadAutomations } from "./automation.ts";
+import { deliver, type Delivery } from "./deliver.ts";
 import {
   firstMessageText,
   skipReason,
   type FirstMessageResult,
-  type Greeting,
 } from "./greeting.ts";
 import { loadLead } from "./lead.ts";
-import { sendToLead } from "./send.ts";
 
 /**
  * Sends a new lead the sales agent's opening message: the exact text the org wrote, once per lead,
@@ -36,7 +33,7 @@ export async function sendFirstMessage(
   if (!lead?.phone) {
     return "not_an_open_lead";
   }
-  const greeting: Greeting = {
+  const greeting: Delivery = {
     db,
     tenantId,
     automation,
@@ -53,14 +50,12 @@ export async function sendFirstMessage(
     console.log("[lead-agent] no first message", { leadId, reason: refused });
     return refused;
   }
-  return needsApproval
-    ? await queueForApproval(greeting, now)
-    : await send(greeting, now);
+  return await deliver("first", greeting, needsApproval, now);
 }
 
 /** Marks the lead as greeted, once: a second event for the same lead finds it taken. */
 async function claimLead(
-  { db, tenantId, lead }: Greeting,
+  { db, tenantId, lead }: Delivery,
   now: number,
 ): Promise<"already_greeted" | null> {
   const { data, error } = await db
@@ -74,66 +69,4 @@ async function claimLead(
     throw new Error(`lead agent: claim: ${error.message}`);
   }
   return data.length ? null : "already_greeted";
-}
-
-async function queueForApproval(
-  greeting: Greeting,
-  now: number,
-): Promise<"queued"> {
-  await queueLeadMessage("first", greeting, now);
-  await logGreeting(greeting, "ממתין לאישור", null, now);
-  return "queued";
-}
-
-async function send(
-  greeting: Greeting,
-  now: number,
-): Promise<"sent" | "failed"> {
-  const { db, tenantId, automation, lead, phone, message } = greeting;
-  const sent = await sendToLead({
-    db,
-    tenantId,
-    line: automation.line,
-    leadId: lead.id,
-    phone,
-    message,
-    fetchImpl: greeting.fetchImpl,
-  });
-  await logGreeting(greeting, message, sent.sent ? null : sent.error, now);
-  if (!sent.sent) {
-    // Not retried: after a timeout the message may already have reached the lead.
-    console.error("[lead-agent] first message not sent", {
-      leadId: lead.id,
-      status: sent.status,
-      error: sent.error,
-    });
-    return "failed";
-  }
-  return "sent";
-}
-
-/** Shows the outcome in the automation's run history. */
-async function logGreeting(
-  { db, automation, lead, phone }: Greeting,
-  response: string,
-  error: string | null,
-  startedAt: number,
-): Promise<void> {
-  await logCarmenAutomationRun(
-    db,
-    automation.id,
-    !error,
-    {
-      source: "carmen_session",
-      mode: "started",
-      chat_id: `${phone}@c.us`,
-      phone,
-      sender_name: lead.contact_name,
-      message: "ליד חדש",
-      is_group: false,
-    },
-    response,
-    error,
-    startedAt,
-  );
 }

@@ -1,7 +1,6 @@
-import type { DbClient } from "../supabase-clients.ts";
-import type { LeadAutomation } from "./automation.ts";
 import { loadConversation } from "./conversation.ts";
-import { findLeadByPhone, type LeadCard } from "./lead.ts";
+import type { Delivery } from "./deliver.ts";
+import { findLeadByPhone } from "./lead.ts";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -23,17 +22,6 @@ export type FirstMessageResult =
   | "already_talking"
   | "hourly_limit";
 
-/** One first message, ready to go. */
-export type Greeting = {
-  db: DbClient;
-  tenantId: string;
-  automation: LeadAutomation;
-  lead: LeadCard;
-  phone: string;
-  message: string;
-  fetchImpl: typeof fetch;
-};
-
 /** The org's text with {{name}} as the lead's first name; without a name the placeholder goes. */
 export function firstMessageText(
   template: string,
@@ -47,7 +35,7 @@ export function firstMessageText(
 
 /** Why this lead gets no first message, or null when it should. */
 export async function skipReason(
-  greeting: Greeting,
+  greeting: Delivery,
   now: number,
 ): Promise<FirstMessageResult | null> {
   const { db, tenantId, automation, lead, phone } = greeting;
