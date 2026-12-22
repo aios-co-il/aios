@@ -20,7 +20,8 @@ export type TurnClaim =
 
 /**
  * The site's org (site_sites.tenant_id for SITE_KEY): the only org the chat writes to. It comes
- * from the database, never from the request.
+ * from the database, never from the request. The site editor adds a row for its own org too,
+ * so the first one created (seeded by migration 20261222070000) wins.
  */
 export async function siteTenantId(db: DbClient): Promise<string | null> {
   // tenant-scope: site_sites is keyed by the fixed site key; this read finds the trusted tenant.
@@ -28,11 +29,12 @@ export async function siteTenantId(db: DbClient): Promise<string | null> {
     .from("site_sites")
     .select("tenant_id")
     .eq("key", SITE_KEY)
-    .maybeSingle();
+    .order("created_at", { ascending: true })
+    .limit(1);
   if (error) {
     throw new Error(`site lookup failed: ${error.message}`);
   }
-  return data?.tenant_id ?? null;
+  return data?.[0]?.tenant_id ?? null;
 }
 
 /** Records the visitor's message when the limits allow it (site_chat_claim_turn). */
