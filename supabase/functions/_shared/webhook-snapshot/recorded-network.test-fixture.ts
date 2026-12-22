@@ -46,6 +46,9 @@ export function recordNetwork(routes: Array<Route>): RecordedNetwork {
     calls.push(call);
 
     const answer = answerFor(routes, call);
+    if (answer instanceof Stalled) {
+      return await untilAborted(request.signal);
+    }
     return respond(answer, request.headers.get("Accept") ?? "");
   };
 
@@ -108,10 +111,20 @@ export class Status {
   ) {}
 }
 
+/** A call that never answers: it only ends when its caller aborts it. */
+export class Stalled {}
+
 /** A PostgREST count (`head: true`): no rows, the total in Content-Range. */
 export function counted(total: number): () => Response {
   return () =>
     new Response(null, { headers: { "Content-Range": `*/${total}` } });
+}
+
+/** Rejects as fetch does once the request's signal aborts. */
+function untilAborted(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
+  });
 }
 
 /** Masks timestamps in a log entry's body. */
