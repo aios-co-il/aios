@@ -37,10 +37,12 @@ AS $$
   );
 $$;
 
+-- Internal helper: callable only from the SECURITY DEFINER task RPCs, never directly by users
+-- (it takes an arbitrary user id).
 REVOKE ALL ON FUNCTION public.user_has_app_role_in_tenant(uuid, public.app_role, uuid)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.user_has_app_role_in_tenant(uuid, public.app_role, uuid)
-  TO authenticated, service_role;
+  TO service_role;
 
 -- True when the caller may UPDATE this task row while acting in p_tenant_id
 -- (app org), mirroring "Users can update tasks in accessible agencies".
@@ -81,10 +83,11 @@ BEGIN
 END;
 $$;
 
+-- Internal helper for carmen_app_set_task_status (SECURITY DEFINER), not a user entry point.
 REVOKE ALL ON FUNCTION public.user_can_update_task_in_tenant(public.tasks, uuid)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.user_can_update_task_in_tenant(public.tasks, uuid)
-  TO authenticated, service_role;
+  TO service_role;
 
 CREATE OR REPLACE FUNCTION public.carmen_app_list_tasks(
   p_tenant_id uuid,

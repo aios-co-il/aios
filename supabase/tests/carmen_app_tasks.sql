@@ -1,4 +1,4 @@
--- Carmen Android app tasks tab (20261216210000 + 20261217180000):
+-- Carmen Android app tasks tab (20261216210000 + 20261222160000):
 -- owner/campaigner in the app org list and toggle per tasks UPDATE RLS; today
 -- rows survive 200+ overdue; done window uses Asia/Jerusalem; restricted
 -- client viewers cannot update; cross-tenant and anon denied. Rolls back.
@@ -202,6 +202,20 @@ BEGIN
   EXCEPTION WHEN no_data_found THEN NULL;
   END;
   RESET ROLE;
+
+  -- A member of two orgs acting in the app org cannot touch a task of the other org.
+  PERFORM pg_temp.qa_sign_in(v_member);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.carmen_app_set_task_status(v_app, v_site_task, 'done');
+    RAISE EXCEPTION 'member: updating another org task through the app org must be refused';
+  EXCEPTION WHEN no_data_found THEN NULL;
+  END;
+  RESET ROLE;
+  SELECT status INTO v_status FROM public.tasks WHERE id = v_site_task;
+  IF v_status <> 'open' THEN
+    RAISE EXCEPTION 'other org task must remain open, got %', v_status;
+  END IF;
 
   -- Today filter keeps due-today rows when 200+ overdue exist for the same owner.
   FOR v_i IN 1..201 LOOP
