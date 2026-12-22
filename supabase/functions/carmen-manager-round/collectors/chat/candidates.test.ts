@@ -84,6 +84,34 @@ Deno.test("requestCandidates", async (t) => {
     },
   );
 
+  await t.step(
+    "the line opens the chat in WhatsApp first, the AIOS page last",
+    () => {
+      const dm = thread([dmRow({ message_text: "אפשר עדכון?" })]);
+      const app = "https://app.test/t/acme/chat/c1";
+      const [found] = requestCandidates([review(dm, asks)], link, () => ({
+        kind: "url",
+        url: "https://wa.me/972524010108",
+      }));
+      assert(
+        found.summary_he.endsWith(
+          ` – בוואטסאפ: https://wa.me/972524010108 (במערכת: ${app})`,
+        ),
+        found.summary_he,
+      );
+      const named = requestCandidates([review(dm, asks)], link, () => ({
+        kind: "group_name",
+        name: "M&M",
+      }));
+      assert(
+        named[0].summary_he.endsWith(
+          ` – בקבוצת הוואטסאפ: M&M (במערכת: ${app})`,
+        ),
+        named[0].summary_he,
+      );
+    },
+  );
+
   await t.step("the LLM may add a request, never remove the markers'", () => {
     const quiet = teamGroup("יש עדכון");
     assertEquals(requestCandidates([review(quiet)], noLink), []);

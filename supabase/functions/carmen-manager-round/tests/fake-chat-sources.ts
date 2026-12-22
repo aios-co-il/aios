@@ -12,6 +12,7 @@ import type { LiveChatFinding } from "../collectors/chat/gate.ts";
 import type { CachedReview } from "../collectors/chat/review-cache.ts";
 import { THREAD_KINDS } from "../collectors/chat/scope.ts";
 import type { ChatSources } from "../collectors/chat/sources.ts";
+import type { GroupInfo } from "../collectors/chat/wa-link.ts";
 import { threadFindings } from "../collectors/chat/thread-findings.ts";
 import type { CollectorContext } from "../collectors/types.ts";
 import { il, NOW, SETTINGS, STAFF_KEY } from "./chat-fixtures.ts";
@@ -44,6 +45,10 @@ export type FakeChatFields = {
   carmenLines?: Array<string>;
   live?: Array<LiveChatFinding>;
   closed?: Array<string>;
+  /** The tenant's groups by chat id (name, invite link). */
+  groups?: Array<[string, GroupInfo]>;
+  /** Client phones by client id. */
+  phones?: Array<[string, Array<string>]>;
   /** Verdicts the review cache holds, by thread key. */
   reviews?: Map<string, CachedReview>;
   /** The model's JSON answer (no answer: the model is down). */
@@ -94,6 +99,11 @@ export function fakeChatSources(
     live: () => read("live", fields.live ?? []),
     closed: () => read("closed", new Set(fields.closed ?? [])),
     chatLinkBase: () => Promise.resolve("https://app.test/t/acme/chat/"),
+    directory: () =>
+      Promise.resolve({
+        groups: new Map(fields.groups ?? []),
+        phones: new Map(fields.phones ?? []),
+      }),
     classify: {
       cache: {
         load: () => Promise.resolve(new Map(fields.reviews ?? [])),

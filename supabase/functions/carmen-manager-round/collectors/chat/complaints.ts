@@ -14,6 +14,7 @@
  */
 import type { FindingCandidate } from "../types.ts";
 import { type ChatLink, threadLink } from "./candidates.ts";
+import type { WhatsAppLink } from "./wa-link.ts";
 import type { Verdicts } from "./classify.ts";
 import { type LiveChatFinding, threadPrefix } from "./gate.ts";
 import { readMarkers } from "./markers.ts";
@@ -34,7 +35,12 @@ export function complaintCandidates(
   threads: Array<Thread>,
   verdicts: Verdicts,
   live: Array<LiveChatFinding>,
-  scope: { since: Date; clientIds: Array<string> | null; chatLink: ChatLink },
+  scope: {
+    since: Date;
+    clientIds: Array<string> | null;
+    chatLink: ChatLink;
+    whatsapp?: WhatsAppLink;
+  },
 ): Array<FindingCandidate> {
   const open = live.filter((finding) => finding.kind === "client_complaint");
   const cleared = new Set<string>();
@@ -133,7 +139,7 @@ function complaint(
   thread: Thread,
   streak: ClientStreak,
   model: ModelComplaint | null,
-  scope: { chatLink: ChatLink },
+  scope: { chatLink: ChatLink; whatsapp?: WhatsAppLink },
 ): FindingCandidate {
   const { turns } = streak;
   const shown = model ? [model.turn] : turns;
@@ -146,7 +152,12 @@ function complaint(
     client_id: thread.clientId,
     agency_id: null,
     source_event_at: turns[0].at.toISOString(),
-    summary_he: complaintSummary(thread, shown, link),
+    summary_he: complaintSummary(
+      thread,
+      shown,
+      link,
+      scope.whatsapp?.(thread) ?? null,
+    ),
     evidence: {
       thread: thread.kind,
       first_message_at: turns[0].at.toISOString(),

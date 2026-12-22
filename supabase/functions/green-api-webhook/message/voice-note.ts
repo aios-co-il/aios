@@ -12,6 +12,9 @@ import {
 import type { GreenMessageData } from "../green-api/payload.ts";
 import type { WebhookCall } from "../request/webhook-call.ts";
 
+/** How long the audio download may take, body included. */
+const AUDIO_DOWNLOAD_TIMEOUT_MS = 30_000;
+
 type VoiceStatus = (typeof VOICE_STATUSES)[keyof typeof VOICE_STATUSES];
 
 /**
@@ -90,7 +93,9 @@ async function transcribe(
   }
 
   try {
-    const audioResponse = await fetch(downloadUrl);
+    const audioResponse = await fetch(downloadUrl, {
+      signal: AbortSignal.timeout(AUDIO_DOWNLOAD_TIMEOUT_MS),
+    });
     if (!audioResponse.ok) {
       console.error("[green-api] voice download failed", {
         status: audioResponse.status,

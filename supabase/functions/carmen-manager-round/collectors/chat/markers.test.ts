@@ -20,6 +20,28 @@ Deno.test("readMarkers", async (t) => {
     }
   });
 
+  await t.step("the client's own commitment is no request", () => {
+    for (const text of [
+      "🎤 כן, אני סתם שיחקתי עם AI. בסדר. וכן, אנחנו ננסה לשלוח לך במהלך היום תמונה קצת יותר טובה.",
+      "אשתדל לעדכן מחר",
+      "אני אשלח את הקבצים בערב",
+    ]) {
+      assertEquals(readMarkers([text]).request, false, text);
+    }
+  });
+
+  await t.step("a commitment beside a real request is still a request", () => {
+    for (const text of [
+      "ננסה לשלוח תמונה, אבל צריך לשנות את הבאנר",
+      "אשלח מחר. מתי עולה הקמפיין",
+      "אני אשלח את הקבצים בערב. נא לבדוק את הקמפיין",
+      "ננסה\nנא לבדוק את הקמפיין",
+      "ננסה לשלוח תמונה. תעדכנו אותי",
+    ]) {
+      assertEquals(readMarkers([text]).request, true, text);
+    }
+  });
+
   await t.step("complaints use the shared complaint words", () => {
     assertEquals(readMarkers(["תודה", "אני לא מרוצה מהלידים"]), {
       request: false,

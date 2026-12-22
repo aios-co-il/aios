@@ -8,6 +8,7 @@ import { clip } from "./clip.ts";
 import { israelDayAndClock } from "./israel-time.ts";
 import { onlyAcknowledgements, readMarkers } from "./markers.ts";
 import type { Thread, Turn } from "./threads.ts";
+import { openChatText, type WhatsAppTarget } from "./wa-link.ts";
 
 const QUOTE_MAX = 200;
 /** carmen_findings.summary_he holds at most this many characters. */
@@ -20,12 +21,13 @@ export function requestSummary(
   thread: Thread,
   waitingHours: number,
   link: string | null,
+  whatsapp: WhatsAppTarget | null = null,
 ): string {
   const since = thread.pending[0]?.at;
   const where = place(thread, thread.pending, "request", since);
-  return clip(
-    `${thread.clientName}: הלקוח כתב ${where} ועדיין לא קיבל מענה (${hoursText(waitingHours)})${unsureText(thread.pending)}${linkText(link)}`,
-    SUMMARY_MAX,
+  return withLink(
+    `${thread.clientName}: הלקוח כתב ${where} ועדיין לא קיבל מענה (${hoursText(waitingHours)})${unsureText(thread.pending)}`,
+    openChatText(whatsapp, link),
   );
 }
 
@@ -34,6 +36,7 @@ export function complaintSummary(
   thread: Thread,
   turns: Array<Turn>,
   link: string | null,
+  whatsapp: WhatsAppTarget | null = null,
 ): string {
   const where = place(
     thread,
@@ -41,9 +44,9 @@ export function complaintSummary(
     "complaint",
     markedTurn(turns, "complaint")?.at,
   );
-  return clip(
-    `${thread.clientName}: נראה שהלקוח מתלונן ${where}${unsureText(turns)}${linkText(link)}`,
-    SUMMARY_MAX,
+  return withLink(
+    `${thread.clientName}: נראה שהלקוח מתלונן ${where}${unsureText(turns)}`,
+    openChatText(whatsapp, link),
   );
 }
 
@@ -99,6 +102,11 @@ function when(at: Date | undefined): string {
   return at ? israelDayAndClock(at) : "";
 }
 
+/** The line cut to SUMMARY_MAX before its links, so a long quote never cuts a link. */
+function withLink(text: string, links: string): string {
+  return clip(text, Math.max(SUMMARY_MAX - links.length, 0)) + links;
+}
+
 /** "שעה עסקית" / "N שעות עסקיות". */
 function hoursText(hours: number): string {
   const whole = Math.floor(hours);
@@ -108,9 +116,4 @@ function hoursText(hours: number): string {
 /** A note when the writer may be staff on a number the system cannot read. */
 function unsureText(turns: Array<Turn>): string {
   return isLowConfidence(turns) ? " (השולח לא זוהה בוודאות)" : "";
-}
-
-/** " – לצ׳אט: <link>", or nothing without a link. */
-function linkText(link: string | null): string {
-  return link ? ` – לצ׳אט: ${link}` : "";
 }
