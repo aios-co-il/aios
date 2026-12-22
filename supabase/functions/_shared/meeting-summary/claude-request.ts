@@ -9,7 +9,7 @@ import type { MeetingSummaryJob } from "../meeting-summary-prompts.ts";
 /** The title of the conversation that logs the summary thread's answers. */
 export const SUMMARY_CONVERSATION_TITLE = "סיכומי פגישות · Claude";
 
-/** How long a request waits for the thread before the platform model writes the summary. */
+/** How long a request waits for the thread before the sweep marks its recording. */
 export const SUMMARY_ANSWER_WINDOW_MS = 30 * 60_000;
 
 /**

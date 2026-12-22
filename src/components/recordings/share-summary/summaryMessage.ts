@@ -1,5 +1,6 @@
 /** The texts a shared summary goes out with: header, WhatsApp body, email subject. */
 import { markdownToWhatsApp } from "../summaryFormat";
+import type { SummaryVersion } from "../SummaryVersionPicker";
 
 /** The bold WhatsApp header with the meeting's name and date. */
 export function summaryHeader(meetingName: string, meetingDate: string) {
@@ -9,6 +10,17 @@ export function summaryHeader(meetingName: string, meetingDate: string) {
 /** The summary with the share link under it, when there is one. */
 export function withShareLink(summary: string, link: string | null) {
   return link ? `${summary}\n\n🔗 לסיכום המלא ולמשימות: ${link}` : summary;
+}
+
+/** The body for the chosen version: the link alone, or the summary with the link under it. */
+export function summaryBody(
+  version: SummaryVersion,
+  summary: string,
+  link: string | null,
+) {
+  return version === "link" && link
+    ? `🔗 לסיכום ולמשימות: ${link}`
+    : withShareLink(summary, link);
 }
 
 /** The WhatsApp message: header, the optional personal note, then the summary. */

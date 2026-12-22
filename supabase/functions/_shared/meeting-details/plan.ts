@@ -1,6 +1,11 @@
 // What to write after reading a meeting summary (AIO-563): the name unless a
 // person typed one, the client only on a recording nobody has assigned.
 
+import {
+  deriveTopicFromSummaryTitle,
+  formatCanonicalMeetingTitle,
+} from "./canonical-title.ts";
+
 const MAX_TITLE_CHARS = 80;
 
 export interface MeetingDetails {
@@ -25,6 +30,7 @@ export interface MeetingDetailsPolicy {
 export interface RecordingAssignment {
   meeting_topic: string | null;
   topic_set_manually: boolean;
+  start_time: string | null;
   client_id: string | null;
   lead_id: string | null;
   campaigner_ids: Array<string> | null;
@@ -52,15 +58,7 @@ export function planMeetingDetailsUpdate(
     suggested_client_id: null;
   } | null;
 } {
-  const title = details.title?.trim() || null;
-  const topic =
-    title &&
-    renameMeeting &&
-    !recording.topic_set_manually &&
-    title !== recording.meeting_topic
-      ? title
-      : null;
-
+  const summaryTitle = details.title?.trim() || null;
   const client = clients.find((c) => c.id === details.clientId) ?? null;
   const unassigned =
     assignClient &&
@@ -69,6 +67,24 @@ export function planMeetingDetailsUpdate(
     !recording.campaigner_ids?.length &&
     recording.summary_scope !== "campaigner" &&
     recording.summary_scope !== "lead";
+  const resolvedClientId =
+    client && unassigned ? client.id : recording.client_id || details.clientId;
+  const resolvedClientName =
+    clients.find((c) => c.id === resolvedClientId)?.name ?? null;
+  const formattedTitle = summaryTitle
+    ? formatCanonicalMeetingTitle({
+        clientName: resolvedClientName,
+        topic: deriveTopicFromSummaryTitle(summaryTitle, resolvedClientName),
+        meetingStartIso: recording.start_time,
+      })
+    : null;
+  const topic =
+    formattedTitle &&
+    renameMeeting &&
+    !recording.topic_set_manually &&
+    formattedTitle !== recording.meeting_topic
+      ? formattedTitle.slice(0, MAX_TITLE_CHARS)
+      : null;
   return {
     topic,
     client:

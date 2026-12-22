@@ -9,6 +9,7 @@ export interface CalendarEventLike {
   hangoutLink?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
+  attendees?: Array<{ email?: string; responseStatus?: string }>;
   conferenceData?: {
     entryPoints?: Array<{ uri?: string }>;
   };
@@ -17,6 +18,7 @@ export interface CalendarEventLike {
 export interface CalendarClient {
   id: string;
   name: string;
+  email?: string | null;
 }
 
 export interface CalendarRecording {
@@ -24,12 +26,15 @@ export interface CalendarRecording {
   tenant_id: string;
   meeting_id?: string | null;
   meeting_topic?: string | null;
+  topic_set_manually?: boolean;
   source?: string | null;
   start_time: string | null;
   duration?: number | null;
   host_email?: string | null;
   client_id?: string | null;
   calendar_event_id?: string | null;
+  /** Who a person filed the meeting under; null or "auto" when nobody chose. */
+  summary_scope?: string | null;
 }
 
 export interface CalendarRecordingMatch {
@@ -39,6 +44,8 @@ export interface CalendarRecordingMatch {
   clientId: string | null;
   clientName: string | null;
   startDeltaMinutes: number;
+  participantEmails: Array<string>;
+  meetingTopic: string;
 }
 
 export interface CalendarMatchContext {
