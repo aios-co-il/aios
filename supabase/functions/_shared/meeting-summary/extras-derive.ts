@@ -14,7 +14,17 @@ import {
 const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 const MAX_EXTRAS_TOKENS = 12_000;
 const EXTRAS_TIMEOUT_MS = 90_000;
-const EXTRAS_RETRY_DELAY_MS = 1_500;
+const DEFAULT_EXTRAS_RETRY_DELAY_MS = 1_500;
+
+/** Retry wait after the first extras model failure; override in tests via env. */
+export function meetingSummaryExtrasRetryDelayMs(): number {
+  const raw = Deno.env.get("MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS");
+  if (raw === undefined || raw === "") {
+    return DEFAULT_EXTRAS_RETRY_DELAY_MS;
+  }
+  const ms = Number(raw);
+  return Number.isFinite(ms) && ms >= 0 ? ms : DEFAULT_EXTRAS_RETRY_DELAY_MS;
+}
 
 /** Model call, then markdown-table fallback when JSON extras cannot be made. */
 export async function deriveSummaryExtrasWithFallback(
@@ -30,7 +40,7 @@ export async function deriveSummaryExtrasWithFallback(
       model: meetingSummaryExtrasModel(),
       error: firstErr instanceof Error ? firstErr.message : String(firstErr),
     });
-    await delay(EXTRAS_RETRY_DELAY_MS);
+    await delay(meetingSummaryExtrasRetryDelayMs());
     try {
       return await deriveSummaryExtras(input, fetchImpl);
     } catch (retryErr) {

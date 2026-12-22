@@ -5,6 +5,7 @@ import { executeUpdateCalendarInvite } from "../../executors/update-calendar-inv
 import { executeCancelCalendarInvite } from "../../executors/cancel-calendar-invite.ts";
 import { executeJoinMeetingForClient } from "../../executors/join-meeting-for-client.ts";
 import { executeGetMeetingBotStatus } from "../../executors/get-meeting-bot-status.ts";
+import { executeCreateMeetingSummaryLink } from "../../executors/create-meeting-summary-link.ts";
 
 export const calendarToolRoutes: Record<string, ToolRoute> = {
   send_calendar_invite: bindToolRoute(executeSendCalendarInvite),
@@ -13,4 +14,5 @@ export const calendarToolRoutes: Record<string, ToolRoute> = {
   cancel_calendar_invite: bindToolRoute(executeCancelCalendarInvite),
   join_meeting_for_client: bindToolRoute(executeJoinMeetingForClient),
   get_meeting_bot_status: bindToolRoute(executeGetMeetingBotStatus),
+  create_meeting_summary_link: bindToolRoute(executeCreateMeetingSummaryLink),
 };

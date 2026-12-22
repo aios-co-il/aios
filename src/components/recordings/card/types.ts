@@ -19,6 +19,8 @@ export interface FeedRecording {
   transcription_status: string | null;
   summary_md: string | null;
   summary_file_url: string | null;
+  summary_generated_at?: string | null;
+  summary_failed_at?: string | null;
   suggested_client_id: string | null;
   campaigner_ids: Array<string> | null;
   clients?: { name: string } | null;
