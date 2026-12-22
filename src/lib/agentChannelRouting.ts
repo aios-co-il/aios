@@ -28,13 +28,13 @@ export type BrainRoute = {
 };
 
 /**
- * Carmen Direct (Cursor open chat), not the knights table: the Command
- * Center's first paint, before the user's brain list and their stored pick
- * (carmen_user_choices) are known, and the brain of a chat that names none.
+ * The org's main agent: the Command Center's first paint, before the user's
+ * brain list and their stored pick (carmen_user_choices) are known, and the
+ * brain of a chat that names none. A message sent that early reaches her.
  */
-export const DEFAULT_BRAIN_SLUG = "cursor";
+export const DEFAULT_BRAIN_SLUG = "internal";
 
-/** Last chat's brain wins. Empty session stays on Carmen Direct. */
+/** Last chat's brain wins. Empty session stays on the main agent. */
 export function routeForRestoredChat(
   routes: Array<BrainRoute>,
   lastChat?: {

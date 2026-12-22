@@ -29,6 +29,11 @@ Deno.test("buildProjectPrompt", async (t) => {
     assertStringIncludes(prompt, "Supabase project nzuaubfalileuihehlso");
   });
 
+  await t.step("asks for the reply first when no lookup is needed", () => {
+    assertStringIncludes(prompt, "make that reply your first tool call");
+    assertStringIncludes(prompt, "Look\nthings up first only when");
+  });
+
   await t.step("tells the project how to send files back", () => {
     assertStringIncludes(
       prompt,

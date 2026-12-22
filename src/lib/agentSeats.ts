@@ -1,9 +1,11 @@
 import { carmenCharacterImage } from "@/assets/carmenCharacterImage";
 import {
+  DEFAULT_BRAIN_SLUG,
   routeForRestoredChat,
   type BrainRoute,
 } from "@/lib/agentChannelRouting";
 import type { TopicChat } from "@/lib/chatTopics";
+import { isMainAgentChat } from "../../supabase/functions/_shared/carmen/main-chat.ts";
 
 export type AgentSeatKey =
   | "shared"
@@ -174,13 +176,17 @@ function messageBelongsToRoute(msg: ChatLike, route: BrainRoute): boolean {
 /**
  * Shared/parliament shows all agent traffic.
  * Direct seats (and Carmen) show only that seat's thread — including user lines.
+ * With the main agent alone ([routes]) there are no seats to tell apart: a chat
+ * kept from an earlier brain shows whole.
  */
 export function filterMessagesForRoute<T extends ChatLike>(
   messages: Array<T>,
   route: BrainRoute | null,
+  routes: Array<BrainRoute> = [],
 ): Array<T> {
   if (
     !route ||
+    isMainAgentChat(routes) ||
     route.route_type === "parliament" ||
     route.slug === "parliament"
   ) {
@@ -194,55 +200,13 @@ export function lastConversationStorageKeyForSeat(
   tenantId: string,
   seatSlug: string,
 ): string {
-  return `aios:cc-conversation:${tenantId}:${seatSlug || "cursor"}`;
+  return `aios:cc-conversation:${tenantId}:${seatSlug || DEFAULT_BRAIN_SLUG}`;
 }
 
-export function conversationMatchesRoute(
-  conv: Pick<TopicChat, "brain_route_id" | "routing_mode">,
-  route: BrainRoute,
-  routes: Array<BrainRoute> = [],
-): boolean {
-  if (conv.brain_route_id) {
-    if (conv.brain_route_id === route.id) {
-      return true;
-    }
-    const owned = routes.find((r) => r.id === conv.brain_route_id);
-    if (owned) {
-      if (route.route_type === "parliament" || route.slug === "parliament") {
-        return owned.route_type === "parliament" || owned.slug === "parliament";
-      }
-      return owned.slug === route.slug;
-    }
-  }
-  const mode = String(conv.routing_mode || "").toLowerCase();
-  if (!mode) {
-    // Untagged legacy chats belong to Carmen only.
-    return route.slug === "internal" || route.route_type === "internal";
-  }
-  if (route.route_type === "parliament" || route.slug === "parliament") {
-    return mode === "parliament" || mode === "shared";
-  }
-  if (route.slug === "internal" || route.route_type === "internal") {
-    return mode === "internal" || mode === "carmen";
-  }
-  // routing_mode is stored as route_type ("direct_channel") for every direct seat —
-  // without a resolvable brain_route_id we must not leak Cursor↔Grok↔Codex threads.
-  if (mode === "direct_channel" || mode === route.route_type) {
-    return false;
-  }
-  if (route.route_type === "model") {
-    return mode === route.slug;
-  }
-  return mode === route.slug || mode === route.provider;
-}
-
-export function conversationsForRoute(
-  items: Array<TopicChat>,
-  route: BrainRoute | null,
-  routes: Array<BrainRoute> = [],
-): Array<TopicChat> {
-  if (!route) {
-    return items;
-  }
-  return items.filter((c) => conversationMatchesRoute(c, route, routes));
+/** The messages of the chat's selected seat. */
+export function seatMessages<T extends ChatLike>(
+  messages: Array<T>,
+  seat: { selected: BrainRoute; routes: Array<BrainRoute> },
+): Array<T> {
+  return filterMessagesForRoute(messages, seat.selected, seat.routes);
 }

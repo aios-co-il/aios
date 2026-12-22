@@ -15,6 +15,7 @@ import { useCarmenChoicesRealtime } from "./choices/useCarmenChoicesRealtime";
 import { useExtensionPanel } from "./useExtensionPanel";
 import { WorkshopModeToggle } from "@/components/workshop/WorkshopModeToggle";
 import { useOpenWorkshopProject } from "@/components/workshop/useOpenWorkshopProject";
+import { isMainAgentChat } from "../../../supabase/functions/_shared/carmen/main-chat.ts";
 import "@/components/carmen-command/command-center.css";
 
 interface CommandCenterSidecarProps {
@@ -44,6 +45,8 @@ export function CommandCenterSidecar({
   const { userId } = useCurrentUser();
   const extension = useExtensionPanel(userId);
   const brain = useBrainChannel(tenantId);
+  // The selector waits for the real list, so it never flashes where there is nothing to choose.
+  const choosesBrain = brain.routesReady && !isMainAgentChat(brain.routes);
   // The workshop board's open project: the chat shows its automatic / semi-automatic switch.
   const workshopProjectId = useOpenWorkshopProject();
   const chatRef = useRef<CarmenChatBarHandle>(null);
@@ -101,16 +104,20 @@ export function CommandCenterSidecar({
             session || workshopProjectId ? (
               <div className="flex w-full flex-col gap-2">
                 {session ? (
-                  <div className="grid w-full grid-cols-2 gap-2">
-                    <BrainRouteSelector
-                      routes={brain.routes}
-                      value={brain.selected.id}
-                      status={brain.status}
-                      externalUrl={brain.externalUrl}
-                      onChange={brain.pickRoute}
-                      compact
-                      className="min-w-0"
-                    />
+                  <div
+                    className={`grid w-full gap-2 ${choosesBrain ? "grid-cols-2" : ""}`}
+                  >
+                    {choosesBrain ? (
+                      <BrainRouteSelector
+                        routes={brain.routes}
+                        value={brain.selected.id}
+                        status={brain.status}
+                        externalUrl={brain.externalUrl}
+                        onChange={brain.pickRoute}
+                        compact
+                        className="min-w-0"
+                      />
+                    ) : null}
                     <CarmenSkinSwitcher className="h-9 w-full min-w-0" />
                   </div>
                 ) : null}

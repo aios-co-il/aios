@@ -7,6 +7,12 @@ import {
   projectEmoji,
   sentLineProject,
 } from "../../supabase/functions/_shared/project-routes/hand-off-line.ts";
+import {
+  addressesCarmen,
+  parseProjectTrigger,
+  type ProjectRoute,
+} from "../../supabase/functions/_shared/project-routes/match.ts";
+import { parseWhatsAppDirectCommand } from "../../supabase/functions/_shared/agent-channel/whatsapp-direct-logic.ts";
 
 export type { ProjectVoice };
 
@@ -58,6 +64,53 @@ export function projectInFocus(
 ): ProjectVoice | null {
   const latest = [...messages].reverse().find((m) => m.role === "assistant");
   return latest ? (latest.project ?? sentLineProject(latest.content)) : null;
+}
+
+/** The caller's project route, with the switches the server's lookup reads (route.ts). */
+export type ChatProjectRoute = ProjectRoute & {
+  active: boolean;
+  purpose: string;
+};
+
+/**
+ * The project the message waiting for an answer should reach, so the chat names it at once
+ * instead of after the hand-off. The order of the server's chatTarget (focus.ts): a named
+ * project, then the chat's project, then the default; null for Carmen. Only a guess for the
+ * screen: the server decides, and its hand-off line or answer replaces it.
+ */
+export function expectedProject(
+  messages: ReadonlyArray<ChatLine>,
+  routes: ReadonlyArray<ChatProjectRoute>,
+): ProjectVoice | null {
+  const waiting = messages.at(-1);
+  if (waiting?.role !== "user") {
+    return null;
+  }
+  const latest = [...messages].reverse().find((m) => m.role === "assistant");
+  if (sentLineProject(latest?.content)) {
+    // An earlier hand-off still shows as typing (handOffView); one line is enough.
+    return null;
+  }
+  const text = waiting.content ?? "";
+  const mine = routes.filter((r) => r.active && r.purpose === "chat");
+  const named = parseProjectTrigger(text, mine)?.route;
+  if (named) {
+    return voiceOf(named);
+  }
+  if (addressesCarmen(text) || parseWhatsAppDirectCommand(text)) {
+    return null;
+  }
+  const focus = projectInFocus(messages);
+  const defaults = mine.filter((r) => r.is_default);
+  const route =
+    mine.find((r) => r.label === focus?.label) ??
+    (defaults.length === 1 ? defaults[0] : undefined);
+  return route ? voiceOf(route) : null;
+}
+
+/** The label and symbol a route's answers show. */
+function voiceOf(route: ProjectRoute): ProjectVoice {
+  return { label: route.label, emoji: projectEmoji(route.emoji) };
 }
 
 /**
