@@ -23,7 +23,7 @@ import {
   pastContact,
   withContact,
 } from "./contact.ts";
-import { dropKnownItems } from "./dedupe.ts";
+import { dropKnownItems, isMostlyIn } from "./dedupe.ts";
 import {
   type Digest,
   type DigestItem,
@@ -99,13 +99,16 @@ async function digestOne(
 
 /**
  * When the item's message was sent: a window can span days, so a report is
- * compared with the card at its own time. Without a usable line, the last
- * message's: that may draft a known report again, but never hides a new one.
+ * compared with the card at its own time. Without a line, or when the line's
+ * message does not hold the item's words, the last message's: that may draft
+ * a known report again, but never hides a new one.
  */
 function sentAt(window: GroupWindow, item: DigestItem): string {
   const message =
     item.line === undefined ? undefined : shownMessage(window, item.line);
-  return message?.at ?? window.last.at;
+  return message && isMostlyIn(item.text, message.text)
+    ? message.at
+    : window.last.at;
 }
 
 /** Room for one more call in the run cap and the round budget. */

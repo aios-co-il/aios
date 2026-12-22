@@ -51,6 +51,11 @@ export function dropKnownItems(
   };
 }
 
+/** True when most of the words of `text` appear in `source`. */
+export function isMostlyIn(text: string, source: string): boolean {
+  return isCovered(words(text), words(source));
+}
+
 /** True when most of the item's words appear in the entry. */
 function isCovered(item: Set<string>, entry: Set<string>): boolean {
   if (!item.size) {

@@ -7,7 +7,8 @@
  * approval whose contact write failed can still be retried), or once its
  * last message is older than the lookback. A draft picked by earlier rules
  * (evidence.rules_version) has its group read again from its first message,
- * and stays only until that window is settled under the current rules.
+ * and stays only until that window is settled under the current rules, or,
+ * when an approval wrote part of it, until the rest is written.
  */
 import { CONTACT_ENTRY_SOURCE } from "../../../_shared/manager-round/card-contact.ts";
 import { cardDraftOf } from "../../../_shared/manager-round/card-draft.ts";
@@ -19,7 +20,7 @@ import type { DbClient } from "../../../_shared/supabase-clients.ts";
 import { throwIf } from "../../../_shared/manager-round/db-error.ts";
 import { jsonObject } from "../../../_shared/pulse/json.ts";
 import type { FindingCandidate } from "../types.ts";
-import { type CardEntry, humanUpdateAfter } from "./card-entries.ts";
+import { type CardEntry, lastHumanUpdate } from "./card-entries.ts";
 import { GROUP_UPDATES_VERSION } from "./id.ts";
 import { type GroupWatermark, LOOKBACK_DAYS } from "./watermark.ts";
 
@@ -113,7 +114,8 @@ export function rereadOutdated(
 
 /**
  * The drafts to report again: card not updated since, entry not on it, still
- * recent, and not of a group this run settled under newer rules.
+ * recent, and not of a group this run settled under newer rules, unless an
+ * approval already wrote part of it.
  */
 export function keptDrafts(
   drafts: Array<LiveDraft>,
@@ -125,24 +127,35 @@ export function keptDrafts(
   return drafts
     .filter((draft) => {
       const clientId = draft.candidate.client_id;
+      const written = entriesOnCard(draft, entries);
       return (
         Date.parse(draft.to) >= oldest &&
-        !(draft.outdated && settledGroups.has(draft.groupId)) &&
-        !(clientId && humanUpdateAfter(entries, clientId, draft.from)) &&
-        !entryOnCard(draft, entries)
+        !(
+          draft.outdated &&
+          settledGroups.has(draft.groupId) &&
+          !written.includes(true)
+        ) &&
+        !(
+          clientId &&
+          lastHumanUpdate(entries, clientId) > Date.parse(draft.from)
+        ) &&
+        !(written.length && written.every(Boolean))
       );
     })
     .map((draft) => draft.candidate);
 }
 
 /**
- * True when every entry the draft writes is already on the client's card:
- * its summary and, when it holds one, its reported contact.
+ * For each entry the draft writes (its summary and, when it holds one, its
+ * reported contact), whether it is already on the client's card.
  */
-function entryOnCard(draft: LiveDraft, entries: Array<CardEntry>): boolean {
+function entriesOnCard(
+  draft: LiveDraft,
+  entries: Array<CardEntry>,
+): Array<boolean> {
   const own = cardDraftOf(draft.candidate.evidence);
   if (!own) {
-    return false;
+    return [];
   }
   const wanted = [
     { source: own.source, ref: own.source_ref },
@@ -150,7 +163,7 @@ function entryOnCard(draft: LiveDraft, entries: Array<CardEntry>): boolean {
       ? [{ source: CONTACT_ENTRY_SOURCE, ref: own.contact.source_ref }]
       : []),
   ];
-  return wanted.every(({ source, ref }) =>
+  return wanted.map(({ source, ref }) =>
     entries.some(
       (entry) =>
         entry.client_id === draft.candidate.client_id &&

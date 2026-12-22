@@ -1,7 +1,6 @@
 /**
  * The client card entries the collector compares a window with: a person's
- * entry after the window's first substantive message means the card is up to
- * date, and today's entries (any source) are what a digest must not repeat.
+ * entry covers the messages sent before it, and today's entries (any source) are what a digest must not repeat.
  * A contact this flow wrote from a group message is not a person's update.
  * The card is one per client, shared by every tenant that reaches the
  * client's agency, so entries are read by client, whoever wrote them.
@@ -70,24 +69,25 @@ export async function loadCardEntries(
 }
 
 /**
- * True when a person updated the client's card after `at`: an entry they
- * wrote, or one Carmen wrote because they asked her to (carmen_confirmed,
+ * When a person last updated the client's card (epoch ms, -Infinity when
+ * nobody did): an entry they wrote, or one Carmen wrote because they asked her to (carmen_confirmed,
  * attributed to them). These are the sources that may count as contact,
  * minus the contacts an approved group draft wrote: approving one draft
  * must not make the next window or another live draft look covered.
  */
-export function humanUpdateAfter(
+export function lastHumanUpdate(
   entries: Array<CardEntry>,
   clientId: string,
-  at: string,
-): boolean {
-  return entries.some(
-    (entry) =>
-      entry.client_id === clientId &&
-      clientCardSourceCanCountAsContact(entry.source) &&
-      !isGroupContactRef(entry.source_ref) &&
-      Date.parse(entry.created_at) > Date.parse(at),
-  );
+): number {
+  const times = entries
+    .filter(
+      (entry) =>
+        entry.client_id === clientId &&
+        clientCardSourceCanCountAsContact(entry.source) &&
+        !isGroupContactRef(entry.source_ref),
+    )
+    .map((entry) => Date.parse(entry.created_at));
+  return Math.max(...times);
 }
 
 /**

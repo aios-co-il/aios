@@ -137,6 +137,11 @@ Deno.test("keptDrafts", async (t) => {
         keptDrafts([withCall], [summaryOnCard], now, none).length,
         1,
       );
+      // Also when newer rules settled its group; unwritten, it is let go then.
+      const old = { ...withCall, outdated: true };
+      const settled = new Set([GROUP]);
+      assertEquals(keptDrafts([old], [summaryOnCard], now, settled).length, 1);
+      assertEquals(keptDrafts([old], [], now, settled), []);
       const callOnCard = entry(
         "2026-11-10T08:00:01Z",
         summary.contact.content,

@@ -57,7 +57,7 @@ Deno.test("groupUpdatesCollector", async (t) => {
   );
 
   await t.step(
-    "a person's entry after the first message: only the watermark moves",
+    "a person's entry after the last message: only the watermark moves",
     async () => {
       const { fake } = sources(
         [busy],

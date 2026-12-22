@@ -83,7 +83,7 @@ Deno.test("groupWindows", async (t) => {
       );
       assertEquals(mixed.last, { at: "2026-11-01T09:05:00Z", id: "x" });
       assertEquals(leadsOnly.messages, []);
-      assertEquals(gateWindow(leadsOnly, []), "advance");
+      assertEquals(gateWindow(leadsOnly), "advance");
     },
   );
 

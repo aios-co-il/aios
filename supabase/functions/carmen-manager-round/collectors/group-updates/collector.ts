@@ -2,8 +2,8 @@
  * Group updates to the client card (AIO-254). Daily at 19:30
  * Israel time (a slot of the round, never replayed), for each WhatsApp group
  * linked to exactly one client: when the group had at least three
- * substantive messages since its watermark and nobody updated the card after
- * the first of them, one metered model call decides whether it holds a card
+ * substantive messages since its watermark and since a person last updated
+ * the card, one metered model call decides whether it holds a card
  * event (digest.ts) and drafts one card line. Without a usable answer nothing
  * is drafted and the group is read again on the next run. A material digest
  * becomes a card_stale_group finding holding the draft; an approval
@@ -24,7 +24,7 @@ import {
   WEEKLY_UPDATE_DAYS,
 } from "./card-entries.ts";
 import { draftCandidate } from "./candidate.ts";
-import { gateWindow, type WindowAction } from "./gate.ts";
+import { gateWindow, uncovered, type WindowAction } from "./gate.ts";
 import { GROUP_UPDATES_COLLECTOR, GROUP_UPDATES_VERSION } from "./id.ts";
 import { keptDrafts, type LiveDraft, rereadOutdated } from "./live-drafts.ts";
 import { type GroupUpdateSources, groupUpdateSources } from "./sources.ts";
@@ -71,10 +71,9 @@ export async function collectGroupUpdates(
     staff,
   );
   const entries = await cardEntries(sources, windows, drafts, from, ctx.now);
-  const gated = windows.map((window) => ({
-    window,
-    action: gateWindow(window, entries),
-  }));
+  const gated = windows
+    .map((window) => uncovered(window, entries))
+    .map((window) => ({ window, action: gateWindow(window) }));
   const { digests, llm } = await digestWindows(
     gated.filter((g) => g.action === "digest").map((g) => g.window),
     entries,
