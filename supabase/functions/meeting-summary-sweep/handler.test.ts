@@ -39,7 +39,7 @@ Deno.test("meeting-summary-sweep", async (t) => {
         name === "SUPABASE_SERVICE_ROLE_KEY" ? "service-key" : undefined,
       ),
     createSupabase: emptyDb,
-    writeSummary: () => Promise.resolve(),
+    markUnanswered: () => Promise.resolve(),
     waitUntil: (job) => work.push(job),
   });
 
