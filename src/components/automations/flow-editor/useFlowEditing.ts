@@ -1,3 +1,4 @@
+import { updateFlowNode } from "./updateFlowNode";
 import { useCallback } from "react";
 import { addEdge, type Connection } from "@xyflow/react";
 import type { FlowNodeData } from "../FlowNode";
@@ -71,7 +72,10 @@ export function useFlowEditing(graph: FlowGraph) {
   const updateNode = useCallback(
     (nodeId: string, updates: Partial<FlowNodeData>) => {
       setNodeDataMap((prev) => {
-        const updated = { ...prev, [nodeId]: { ...prev[nodeId], ...updates } };
+        const updated = {
+          ...prev,
+          [nodeId]: updateFlowNode(prev[nodeId], updates),
+        };
         syncRFNodes(updated);
         return updated;
       });
