@@ -373,6 +373,57 @@ export type Database = {
         }
         Relationships: []
       }
+      agent_bridge_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          recipient: string
+          reply_to: string | null
+          sender: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient: string
+          reply_to?: string | null
+          sender: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient?: string
+          reply_to?: string | null
+          sender?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_bridge_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "agent_bridge_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_bridge_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_channel_sessions: {
         Row: {
           brain_route_id: string | null
@@ -19660,6 +19711,26 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      bridge_poll: {
+        Args: {
+          p_inbox: string
+          p_limit?: number
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      bridge_send: {
+        Args: {
+          p_body: string
+          p_recipient: string
+          p_reply_to?: string
+          p_sender: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       broadcast_dispatch_candidates: {
         Args: { p_limit: number }
         Returns: {
@@ -21944,26 +22015,6 @@ export type Database = {
       sync_lead_origin_tags_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined
-      }
-      bridge_poll: {
-        Args: {
-          p_inbox: string
-          p_limit?: number
-          p_tenant_id: string
-          p_user_id: string
-        }
-        Returns: Json
-      }
-      bridge_send: {
-        Args: {
-          p_body: string
-          p_recipient: string
-          p_reply_to?: string
-          p_sender: string
-          p_tenant_id: string
-          p_user_id: string
-        }
-        Returns: Json
       }
       team_memory_read: {
         Args: {
