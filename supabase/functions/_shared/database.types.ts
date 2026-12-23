@@ -17498,6 +17498,7 @@ export type Database = {
           created_at: string
           expires_at: string
           fire_log_id: string | null
+          follow_up_ended_at: string | null
           id: string
           integration_id: string
           replied_at: string | null
@@ -17512,6 +17513,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           fire_log_id?: string | null
+          follow_up_ended_at?: string | null
           id?: string
           integration_id: string
           replied_at?: string | null
@@ -17526,6 +17528,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           fire_log_id?: string | null
+          follow_up_ended_at?: string | null
           id?: string
           integration_id?: string
           replied_at?: string | null

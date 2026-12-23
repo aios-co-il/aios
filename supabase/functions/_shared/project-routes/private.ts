@@ -51,7 +51,8 @@ export type PrivateMessage = {
 
 /** What the webhook does with the message: nothing, or send the ack and stop. */
 type PrivateRouting =
-  { handled: false } | { handled: true; provider: string; ack: string };
+  | { handled: false }
+  | { handled: true; provider: string; ack: string; reaction?: string };
 
 /**
  * Routes the message to a project or a direct channel; unhandled goes on to Carmen. Never
@@ -70,7 +71,7 @@ export async function routePrivateMessage(
       ? project
       : await routeOrgClaudeOrDirect(sb, message);
     if (routed.handled && !project.handled) {
-      await settleReaction(message.inbound, REACTION.done);
+      await settleReaction(message.inbound, routed.reaction ?? REACTION.done);
     }
     if (routed.handled && routed.ack) {
       await sendAck(message, routed.ack);
