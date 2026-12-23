@@ -1,0 +1,131 @@
+// Zod readers for the agent_tasks.result jsonb checkpoint (written by
+// run-agent-task, spawnSubagent and run-ai-agent's task creation).
+import { z } from "npm:zod@3.25.76";
+
+const optionalText = z
+  .string()
+  .optional()
+  .catch(() => checkpointDefault(undefined));
+
+const historyMessageSchema = z.object({
+  role: z.enum(["user", "assistant", "system", "tool"]),
+  content: z.string(),
+});
+
+// Tools register their own argument/result contracts at runtime. Recovery only
+// needs the tool name; leave opaque payloads for each tool to interpret.
+const checkpointToolSchema = z.object({
+  tool: z.string(),
+  args: z.unknown(),
+  result: z.unknown(),
+});
+
+const notifyFieldsSchema = z.object({
+  surface: z.string().optional(),
+  chat_id: z.string().nullish(),
+  tenant_id: z.string().nullish(),
+  automation_id: z.string().nullish(),
+  connection_user_id: z.string().nullish(),
+  phone_number: z.string().nullish(),
+  is_group: z
+    .boolean()
+    .nullish()
+    .transform((value) => value ?? false),
+});
+
+const notifyEnvelopeSchema = z.unknown().transform((value) => {
+  const parsed = notifyFieldsSchema.safeParse(value);
+
+  if (parsed.success) {
+    return parsed.data;
+  }
+
+  console.warn(
+    "[run-agent-task] refused malformed notification routing fields",
+    parsed.error.issues.map((issue) => issue.path.join(".")),
+  );
+
+  // Keep the WhatsApp route, but remove its destination so the existing origin
+  // guard refuses it before automation lookup or delivery can fall back.
+  if (
+    value &&
+    typeof value === "object" &&
+    "surface" in value &&
+    value.surface === "whatsapp"
+  ) {
+    return notifyFieldsSchema.parse({ surface: "whatsapp" });
+  }
+
+  return undefined;
+});
+
+const checkpointSchema = z
+  .object({
+    final_output: optionalText,
+    last_output: optionalText,
+    error: optionalText,
+    last_error: optionalText,
+    conversation_history: z
+      .array(z.unknown())
+      .catch(() => checkpointDefault([]))
+      .transform((rows) =>
+        rows.flatMap((row) => {
+          const p = historyMessageSchema.safeParse(row);
+
+          return p.success ? [p.data] : [];
+        }),
+      ),
+    total_tool_calls: z
+      .number()
+      .nonnegative()
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+    tool_log: z.array(checkpointToolSchema).catch(() => checkpointDefault([])),
+    run_count: z
+      .number()
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+    execution_time_ms: z
+      .number()
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+    notify: notifyEnvelopeSchema.nullish(),
+    reminder_delivery: z
+      .object({ message: z.string() })
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+  })
+  .catch(() => checkpointDefault({ conversation_history: [], tool_log: [] }));
+
+export type TaskCheckpoint = z.infer<typeof checkpointSchema>;
+
+/** Known task checkpoint fields, validated before resume or reporting. */
+export function readTaskCheckpoint(value: unknown): TaskCheckpoint {
+  return checkpointSchema.parse(value);
+}
+
+const agentExecutionSchema = z.object({
+  output: z.string().catch(() => {
+    console.warn("[run-agent-task] defaulted malformed executor output");
+    return "";
+  }),
+  tools_used: z.array(z.string()).catch(() => {
+    console.warn("[run-agent-task] defaulted malformed executor tools_used");
+    return [];
+  }),
+  tool_log: z.array(checkpointToolSchema).catch(() => {
+    console.warn("[run-agent-task] defaulted malformed executor tool_log");
+    return [];
+  }),
+});
+
+/** The run-ai-agent response consumed when advancing a task checkpoint. */
+export function readAgentExecution(value: unknown) {
+  return agentExecutionSchema.parse(value);
+}
+
+/** Record rejected stored fields without logging private checkpoint contents. */
+function checkpointDefault<Value>(value: Value): Value {
+  console.warn("[run-agent-task] defaulted malformed checkpoint field");
+  return value;
+}
