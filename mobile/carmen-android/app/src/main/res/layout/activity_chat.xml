@@ -28,6 +28,17 @@
             style="@style/Carmen.Pill" />
     </LinearLayout>
 
+    <!-- Wake word listening on or off (WakeWordSwitch). -->
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/chat_wake_switch"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:paddingHorizontal="16dp"
+        android:saveEnabled="false"
+        android:text="@string/chat_wake_switch"
+        android:textColor="@color/carmen_muted"
+        android:textSize="14sp" />
+
     <!-- Whom to talk to, filled by ChatActivity.showProjects for a user with Claude projects. -->
     <HorizontalScrollView
         android:id="@+id/chat_projects_scroll"

@@ -13,6 +13,7 @@
     <string name="tab_chat">שיחה</string>
     <string name="tab_tasks">משימות</string>
     <string name="tab_settings">הגדרות</string>
+    <string name="chat_wake_switch">השכמה קולית</string>
     <string name="chat_live">שיחה חיה</string>
     <string name="chat_call_mark">שיחה חיה</string>
     <string name="tasks_today">היום</string>

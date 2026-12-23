@@ -25,9 +25,18 @@ class ActivationGateTest {
     fun `detection right after a session ends waits for the cooldown`() {
         gate.arm()
         assertTrue(gate.tryActivate(1_000))
-        gate.endSession()
-        assertFalse(gate.tryActivate(2_000))
-        assertTrue(gate.tryActivate(4_000))
+        gate.endSession(60_000)
+        assertFalse(gate.tryActivate(62_000))
+        assertTrue(gate.tryActivate(63_000))
+    }
+
+    @Test
+    fun `a tap right after a session ends opens a call at once`() {
+        gate.arm()
+        assertTrue(gate.tryActivate(1_000))
+        assertFalse(gate.tryActivate(1_500, tapped = true))
+        gate.endSession(60_000)
+        assertTrue(gate.tryActivate(60_500, tapped = true))
     }
 
     @Test

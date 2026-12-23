@@ -103,6 +103,8 @@ class RealtimeConversation(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            // What was already on its way when the call ended must not speak or reopen the screen.
+            if (ended) return
             runCatching { handle(JSONObject(text)) }
                 .onFailure { log.record(EventLog.Event.ERROR, "Realtime event: ${it.message}") }
         }
@@ -141,7 +143,11 @@ class RealtimeConversation(
                     transcript.carmen(it)
                     listener.onTranscript(it)
                 }
-            "conversation.item.input_audio_transcription.completed" -> transcript.user(event.optString("transcript"))
+            "conversation.item.input_audio_transcription.completed" -> {
+                val spoken = event.optString("transcript")
+                transcript.user(spoken)
+                endIfAsked(spoken)
+            }
             "response.output_item.done" -> event.optJSONObject("item")?.let(::maybeCallTool)
             "session.created" -> event.optJSONObject("session")?.let(::addPhoneTools)
             "response.done" -> {
@@ -185,6 +191,16 @@ class RealtimeConversation(
             result.afterConversation?.let { afterConversation = it }
             answerTool(item.optString("call_id"), result.output)
         }
+    }
+
+    /**
+     * The user said goodbye ("סיימנו", "ביי"): the call ends now, with nothing more said. A phone
+     * call or media start already waiting for her last line stays.
+     */
+    private fun endIfAsked(spoken: String) {
+        if (ended || afterConversation != null || !SpokenGoodbye.matches(spoken)) return
+        log.record(EventLog.Event.PHONE_TOOL, "call ended by voice")
+        end("goodbye")
     }
 
     private fun answerTool(callId: String, output: String) {

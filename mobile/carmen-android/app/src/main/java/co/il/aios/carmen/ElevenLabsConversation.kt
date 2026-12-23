@@ -108,6 +108,8 @@ class ElevenLabsConversation(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            // What was already on its way when the call ended must not speak or reopen the screen.
+            if (ended) return
             runCatching { handle(ElevenLabsProtocol.parse(JSONObject(text))) }
                 .onFailure { log.record(EventLog.Event.ERROR, "ElevenLabs event: ${it.message}") }
         }
@@ -129,9 +131,9 @@ class ElevenLabsConversation(
             is ElevenLabsEvent.UserSaid -> {
                 transcript.user(event.text)
                 listener.onState(CarmenSession.State.LISTENING)
+                endIfAsked(event.text)
                 answerPendingSend(event.text)
                 cancelChecksIfAsked(event.text)
-                endIfAsked(event.text)
                 resetIdleTimer()
             }
             ElevenLabsEvent.Interrupted -> {
@@ -308,15 +310,13 @@ class ElevenLabsConversation(
     }
 
     /**
-     * The user said goodbye ("סיימנו", "ביי"): the call ends after her next line, or after
-     * [MAX_WAIT_FOR_LAST_LINE_MS] without one. A call or media start already waiting stays.
+     * The user said goodbye ("סיימנו", "ביי"): the call ends now, with nothing more said. A phone
+     * call or media start already waiting for her last line stays.
      */
     private fun endIfAsked(spoken: String) {
         if (ended || afterConversation != null || !SpokenGoodbye.matches(spoken)) return
         log.record(EventLog.Event.PHONE_TOOL, "call ended by voice")
-        afterConversation = {}
-        finishAfterNextLine = true
-        schedule(MAX_WAIT_FOR_LAST_LINE_MS) { finishForPhoneAction() }
+        end("goodbye")
     }
 
     /** A spoken yes or no to a WhatsApp message waiting for approval; the app acts on it itself. */

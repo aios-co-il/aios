@@ -42,12 +42,13 @@ the Production app needs one uninstall first.
    Google. Google returns to the app through `carmen-aios://auth/…` (Staging:
    `carmen-aios-staging://`), which must be in the Supabase Auth redirect list (`supabase/config.toml`).
 3. The app opens on the chat. Allow microphone and notifications; wake word listening turns on
-   the first time, and **הגדרות** turns it on or off.
+   the first time; the **השכמה קולית** switch on the chat screen (or **הגדרות**) turns it on or off.
+   With it off, a tap on the wave button still opens a call, and the microphone closes when it ends.
 4. In **הגדרות**, tap **הגדרות חיסכון בסוללה** and set Carmen to _Unrestricted_, and on Android
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
 5. Say "היי כרמן" (or "היי מיני מי") or tap the wave button in the chat: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
-   silence also ends it, and its transcript joins the chat. In the chat the mic button dictates into
+   silence or saying "סיימנו" also ends it, and its transcript joins the chat. In the chat the mic button dictates into
    the input; **הגדרות → פתיחת מרכז הפיקוד** opens the system's Command Center.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
