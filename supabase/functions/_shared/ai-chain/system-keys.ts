@@ -62,7 +62,10 @@ export function systemOpenRouterKey(): Promise<string> {
     try {
       // tenantOpenRouterKey answers "" both for no connection and for a failed read, so an
       // empty key is not cached either.
-      const key = await tenantOpenRouterKey(serviceClient(), SYSTEM_AI_TENANT_ID);
+      const key = await tenantOpenRouterKey(
+        serviceClient(),
+        SYSTEM_AI_TENANT_ID,
+      );
       return key || null;
     } catch (e) {
       console.error("[ai-chain] system org OpenRouter key lookup failed", e);
