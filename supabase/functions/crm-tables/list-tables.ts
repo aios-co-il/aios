@@ -24,14 +24,14 @@ export async function listTables(call: TableCall): Promise<Response> {
     slug: url.searchParams.get("slug"),
     clientId: url.searchParams.get("client_id"),
   };
-  const tenantId = await resolveViewTenant(
-    call,
-    url.searchParams.get("tenant_id"),
-  );
+  const requestedTenantId = url.searchParams.get("tenant_id");
+  const tenantId = await resolveViewTenant(call, requestedTenantId);
 
   if (!tenantId) {
     console.error("[crm-tables] no resolved tenant for user", call.userId);
-    return jsonResponse({ error: "No tenant found" }, 403);
+    return requestedTenantId
+      ? jsonResponse({ error: "No tenant found" }, 404)
+      : jsonResponse({ error: "Missing tenant_id parameter" }, 400);
   }
 
   const { data: sharedAgencies } = await supabase
