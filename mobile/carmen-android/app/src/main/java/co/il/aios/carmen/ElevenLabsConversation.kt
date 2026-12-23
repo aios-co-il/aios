@@ -133,7 +133,10 @@ class ElevenLabsConversation(
                 listener.onState(CarmenSession.State.LISTENING)
                 endIfAsked(event.text)
                 answerPendingSend(event.text)
+                rememberIfAsked(event.text)
                 cancelChecksIfAsked(event.text)
+                // A check that still runs is heard again if she has nothing to say.
+                if (isChecking()) listenWhenQuiet()
                 resetIdleTimer()
             }
             ElevenLabsEvent.Interrupted -> {
@@ -175,11 +178,11 @@ class ElevenLabsConversation(
                     .onFailure { log.record(EventLog.Event.ERROR, "Project replies: ${it.message.orEmpty().take(160)}") }
                     .getOrNull()
                     ?.forEach { reply ->
-                        projectWait.answered()
+                        if (reply.label !in toolbox.passedTo) projectWait.answered()
                         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
                         transcript.carmen(reply.content)
                         listener.onTranscript(reply.content)
-                        deliver(ProjectReplies.spokenNote(reply, toolbox.activeProject()))
+                        deliver(ProjectReplies.spokenNote(reply, toolbox.activeProject(), toolbox.passedTo))
                     }
             }
             pollProjectReplies()
@@ -263,12 +266,14 @@ class ElevenLabsConversation(
         val ahead = brainPending.getAndIncrement()
         val epoch = brainEpoch.get()
         val project = toolbox.activeProject()
+        val saidWait = ProjectCall.saidWait(transcript.turns())
         send(
             ElevenLabsProtocol.toolResult(
                 call.callId,
-                project?.let { ProjectCall.waitingNote(it) } ?: backgroundAck(ahead),
+                project?.let { ProjectCall.waitingNote(it, saidWait) } ?: backgroundAck(ahead, saidWait),
             ),
         )
+        listenWhenQuiet()
         resetIdleTimer()
         brainQueue.execute {
             if (epoch != brainEpoch.get()) {
@@ -330,6 +335,17 @@ class ElevenLabsConversation(
         }
     }
 
+    /** Saves what the user asked to remember; she speaks of it only when the save failed. */
+    private fun rememberIfAsked(spoken: String) {
+        if (ended) return
+        val turns = transcript.turns()
+        // On its own thread: a goodbye right after the request must not cut the save off.
+        thread(name = "carmen-remember") {
+            val note = toolbox.rememberIfAsked(spoken, turns) ?: return@thread
+            if (note.spoken) deliver(note.text) else send(ElevenLabsProtocol.contextualUpdate(note.text))
+        }
+    }
+
     /**
      * Hands Carmen a message once she is quiet, so a result does not cut her off mid-sentence;
      * after [MAX_DELIVER_WAIT_MS] it goes anyway.
@@ -346,9 +362,10 @@ class ElevenLabsConversation(
     }
 
     /** What Carmen hears right after handing a question to her brain. */
-    private fun backgroundAck(ahead: Int): String {
+    private fun backgroundAck(ahead: Int, saidWait: Boolean): String {
         val queue = if (ahead > 0) " יש לפניה עוד $ahead בדיקות בתור." else ""
-        return "הבדיקה התחילה ברקע.$queue אמרי במשפט קצר שאת בודקת ושאפשר להמשיך לדבר בינתיים. " +
+        val say = if (saidWait) ProjectCall.SAID_WAIT else "אמרי במשפט קצר, פעם אחת, שאת בודקת ושאפשר להמשיך לדבר בינתיים. "
+        return "הבדיקה התחילה ברקע.$queue $say" +
             "אל תמסרי נתונים עד שתגיע הודעה שמתחילה ב-[תשובה מ-ask_carmen]."
     }
 

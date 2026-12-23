@@ -7,7 +7,10 @@ import {
   shortText,
 } from "../_shared/carmen-memory.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { analysisKey } from "./analysis-key.ts";
+import { normalizeTaskType } from "./task-type.ts";
+import { shareConversation } from "./call-memory.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,27 +34,6 @@ type Insight = {
   quality_score: number; // 1-5
   task_type?: string;
 };
-
-function normalizeTaskType(raw?: string | null): string {
-  const t = String(raw || "other")
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40);
-  const allowed = new Set([
-    "bugfix",
-    "feature",
-    "qa",
-    "ops",
-    "access",
-    "campaign",
-    "creative",
-    "memory",
-    "council",
-    "other",
-  ]);
-  return allowed.has(t) ? t : t || "other";
-}
 
 const SYSTEM_PROMPT = `אתה מנתח שיחות WhatsApp בין משתמש (איש צוות בסוכנות שיווק) לבין כרמן (סוכן AI).
 מטרה: ללמוד איך לשפר את כרמן.
@@ -373,6 +355,17 @@ Deno.serve(async (req) => {
       ref_date,
     });
 
+    // The row's own org and user, never the request's.
+    const shared =
+      sourceTable === "ai_conversations" && session.user_id
+        ? await shareConversation(
+            serviceClient(),
+            { tenantId: tenant_id, userId: session.user_id },
+            { id: session.id, endedAt: ref_date },
+            insight,
+          )
+        : null;
+
     // 2. Pointers — facts
     let facts = 0,
       instructions = 0,
@@ -495,6 +488,7 @@ Deno.serve(async (req) => {
         ok: true,
         session_id: session.id,
         quality_score: insight.quality_score,
+        shared,
         counts: { facts, instructions, style, worked, failed },
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },

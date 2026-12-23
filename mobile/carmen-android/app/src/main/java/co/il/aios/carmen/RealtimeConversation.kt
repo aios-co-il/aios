@@ -13,6 +13,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /**
@@ -40,11 +41,18 @@ class RealtimeConversation(
     private val worker = Executors.newSingleThreadScheduledExecutor()
     private val tools = Executors.newSingleThreadExecutor()
     private val responses = ResponseGate()
+
+    /** Requests a project is working on now; its answers arrive through [pollProjectReplies]. */
+    private val projectWait = ProjectWait()
     private val audio = ConversationAudio(context) { pcm -> sendAudio(pcm) }
     @Volatile private var socket: WebSocket? = null
     private var idleTimer: ScheduledFuture<*>? = null
+    private var quietTimer: ScheduledFuture<*>? = null
     @Volatile private var ended = false
     @Volatile private var toolRunning = false
+
+    /** Questions her brain is working on ([toolRunning] also covers the phone's quick tools). */
+    private val brainPending = AtomicInteger(0)
     @Volatile private var heardCarmen = false
 
     /** A call or media start waiting for Carmen's last line, then the end of the conversation. */
@@ -147,6 +155,8 @@ class RealtimeConversation(
                 val spoken = event.optString("transcript")
                 transcript.user(spoken)
                 endIfAsked(spoken)
+                rememberIfAsked(spoken)
+                if (!ended && isChecking()) listenWhenQuiet()
             }
             "response.output_item.done" -> event.optJSONObject("item")?.let(::maybeCallTool)
             "session.created" -> event.optJSONObject("session")?.let(::addPhoneTools)
@@ -157,7 +167,7 @@ class RealtimeConversation(
                     return
                 }
                 if (responses.onDone()) requestResponse()
-                listener.onState(CarmenSession.State.LISTENING)
+                listenWhenQuiet()
                 resetIdleTimer()
             }
             "error" -> log.record(EventLog.Event.ERROR, "Realtime: ${event.optJSONObject("error")?.optString("message")}")
@@ -181,15 +191,26 @@ class RealtimeConversation(
         val name = item.optString("name")
         if (!toolbox.handles(name)) return
         val args = runCatching { JSONObject(item.optString("arguments")) }.getOrDefault(JSONObject())
-        if (name == ConversationTools.ASK_CARMEN) listener.onState(CarmenSession.State.THINKING)
         toolRunning = true
+        if (name == ConversationTools.ASK_CARMEN) {
+            brainPending.incrementAndGet()
+            listenWhenQuiet()
+        }
         tools.execute {
             // The call so far, so the brain's conversation starts with what was already said.
             val result = toolbox.run(name, args, transcript.turns())
             toolRunning = false
+            if (name == ConversationTools.ASK_CARMEN) brainPending.decrementAndGet()
+            if (result.handedOff) projectWait.sent()
             if (ended) return@execute
             result.afterConversation?.let { afterConversation = it }
-            answerTool(item.optString("call_id"), result.output)
+            val project = toolbox.activeProject()
+            val output = if (result.handedOff && project != null) {
+                ProjectCall.waitingNote(project, ProjectCall.saidWait(transcript.turns()))
+            } else {
+                result.output
+            }
+            answerTool(item.optString("call_id"), output)
         }
     }
 
@@ -222,6 +243,37 @@ class RealtimeConversation(
         if (afterConversation != null) finishAfterNextResponse = true
     }
 
+    /** Once her voice has played out: working while a check runs, else listening. */
+    private fun listenWhenQuiet() {
+        if (ended || worker.isShutdown) return
+        runCatching {
+            quietTimer?.cancel(false)
+            quietTimer = worker.schedule({
+                when {
+                    ended -> Unit
+                    !audio.isIdle() || responses.isActive() -> listenWhenQuiet()
+                    isChecking() -> listener.onState(CarmenSession.State.THINKING)
+                    else -> listener.onState(CarmenSession.State.LISTENING)
+                }
+            }, QUIET_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** Whether the brain or a project is still working on a request. */
+    private fun isChecking() = brainPending.get() > 0 || projectWait.isWaiting()
+
+    /** Saves what the user asked to remember; she speaks of it only when the save failed. */
+    private fun rememberIfAsked(spoken: String) {
+        if (ended) return
+        val turns = transcript.turns()
+        // On its own thread: a goodbye right after the request must not cut the save off.
+        thread(name = "carmen-remember") {
+            val note = toolbox.rememberIfAsked(spoken, turns) ?: return@thread
+            send(ProjectCall.realtimeMessage(note.text, role = if (note.spoken) "user" else "system"))
+            if (note.spoken && responses.requestCreate()) requestResponse()
+        }
+    }
+
     /** Lets Carmen's last words play out, ends the conversation, then dials or starts the media. */
     private fun finishForPhoneAction(waitedMs: Long = 0) {
         if (ended) return
@@ -238,7 +290,7 @@ class RealtimeConversation(
     }
 
     /**
-     * Every [ProjectReplies.POLL_MS] once the call has a conversation: a project's answer is
+     * Every [ProjectWait.pollMs] once the call has a conversation: a project's answer is
      * shown and handed to Carmen to read aloud, and kept in the transcript (aios#1671).
      */
     private fun pollProjectReplies() {
@@ -252,16 +304,17 @@ class RealtimeConversation(
                         ?.forEach(::speakProjectReply)
                 }
                 pollProjectReplies()
-            }, ProjectReplies.POLL_MS, TimeUnit.MILLISECONDS)
+            }, projectWait.pollMs(), TimeUnit.MILLISECONDS)
         }
     }
 
     private fun speakProjectReply(reply: ProjectReply) {
         if (ended) return
+        if (reply.label !in toolbox.passedTo) projectWait.answered()
         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
         transcript.carmen(reply.content)
         listener.onTranscript(reply.content)
-        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.activeProject())))
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.activeProject(), toolbox.passedTo)))
         if (responses.requestCreate()) requestResponse()
         resetIdleTimer()
     }
@@ -293,7 +346,7 @@ class RealtimeConversation(
         idleTimer?.cancel(false)
         if (ended || worker.isShutdown) return
         // A long brain call is not silence: wait for its answer before counting idle time.
-        idleTimer = worker.schedule({ if (toolRunning) resetIdleTimer() else end("idle") }, IDLE_MS, TimeUnit.MILLISECONDS)
+        idleTimer = worker.schedule({ if (toolRunning || isChecking()) resetIdleTimer() else end("idle") }, IDLE_MS, TimeUnit.MILLISECONDS)
     }
 
     @Synchronized
@@ -301,6 +354,7 @@ class RealtimeConversation(
         if (ended) return
         ended = true
         idleTimer?.cancel(false)
+        quietTimer?.cancel(false)
         audio.stop()
         socket?.close(1000, null)
         worker.shutdown()
@@ -313,6 +367,7 @@ class RealtimeConversation(
     private companion object {
         const val IDLE_MS = 45_000L
         const val POLL_MS = 200L
+        const val QUIET_MS = 600L
         const val MAX_LAST_LINE_MS = 6_000L
         const val PLAYBACK_TAIL_MS = 700L
         const val MAX_TOOL_OUTPUT = 8_000
@@ -336,6 +391,10 @@ class ResponseGate {
     fun onCreated() {
         active = true
     }
+
+    /** Whether a response is being generated now. */
+    @Synchronized
+    fun isActive(): Boolean = active
 
     /** Returns true when a queued `response.create` should be sent now. */
     @Synchronized

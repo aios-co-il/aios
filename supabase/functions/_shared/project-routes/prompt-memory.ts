@@ -53,7 +53,7 @@ function memoryLines(items: ReadonlyArray<SharedMemoryItem>): {
 }
 
 /** "10.12 08:00" in Israel time. */
-function jerusalemTime(iso: string): string {
+export function jerusalemTime(iso: string): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jerusalem",
     day: "numeric",

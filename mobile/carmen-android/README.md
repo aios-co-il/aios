@@ -70,6 +70,9 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Call audio (echo cancellation, speaker/headset routing)            | `ConversationAudio.kt`                         |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
+| Typing heard while a call checks something                         | `WaitingSound.kt`                              |
+| "תזכרי …" saved to the shared memory by the app itself             | `SpokenRemember.kt`, `SharedMemory.kt`         |
+| "תעבירי לפיתוח" in a project call goes to that project             | `ProjectHandOver.kt`                           |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
 | Launcher entry: sign-in or the chat                                | `MainActivity.kt`                              |
 | Bottom tabs: chat, tasks, recordings, settings                     | `AppTabs.kt`, `layout/app_tabs.xml`            |

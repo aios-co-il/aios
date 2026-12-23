@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The tools Carmen can call during a live conversation, whichever voice provider runs it:
@@ -9,7 +10,7 @@ import org.json.JSONObject
  */
 class ConversationTools(
     context: Context,
-    account: AiosAccount,
+    private val account: AiosAccount,
     private val log: EventLog,
     /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
     projectWord: String? = null,
@@ -18,7 +19,18 @@ class ConversationTools(
     /** The call's project; naming Carmen ("כרמן, …") hands the rest of the call to her. */
     private var projectWord: String? = projectWord
 
+    /** The user's projects, read once per call when the first question goes out. */
+    private val routes: List<ProjectRoute> by lazy {
+        runCatching { account.projectRoutes() }
+            .onFailure { log.record(EventLog.Event.ERROR, "Project routes: ${it.message.orEmpty().take(160)}") }
+            .getOrDefault(emptyList())
+    }
+
+    /** The labels of the projects this call passed a request to, besides its own. */
+    val passedTo: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     val brain = CarmenBrain(account)
+    private val sharedMemory = SharedMemory(account, log)
     private val pronunciations = Pronunciations(account)
     private val whatsApp = WhatsAppSend(account)
     private val phone = PhoneTools(context)
@@ -43,13 +55,18 @@ class ConversationTools(
             // Every later question names her too, so the server hands the chat to her even if
             // this one fails before it arrives.
             if (toCarmen) projectWord = CARMEN
-            val question = projectQuestion(projectWord, asked)
+            val other = activeProject()?.let { handedTo(it, asked, turns, routes) }
+            val question = if (other == null) projectQuestion(projectWord, asked) else projectQuestion(other.word, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
             val answer = brain.ask(question, turns)
             val project = activeProject()
             when {
                 // First, so the voice model's cut of a long answer keeps it.
                 toCarmen -> PhoneTools.Result("${ProjectCall.CARMEN_TAKES_OVER}\n$answer")
+                other != null && ChatHandOff.projectOf(answer) != null -> {
+                    passedTo += other.label
+                    PhoneTools.Result(ProjectCall.passedOnNote(other.label))
+                }
                 project != null -> projectResult(project, answer)
                 else -> PhoneTools.Result(answer)
             }
@@ -89,13 +106,38 @@ class ConversationTools(
         }
     }
 
+    /**
+     * Blocking. Saves what the user asked to remember in [spoken] to the shared memory. Returns
+     * the note for the voice model, or null when nothing was asked.
+     */
+    fun rememberIfAsked(spoken: String, turns: List<Pair<String, String>>): SharedMemory.Note? =
+        SpokenRemember.words(spoken, turns)?.let { sharedMemory.save(it) }
+
     companion object {
         const val ASK_CARMEN = "ask_carmen"
+
+        /**
+         * The project besides [project] that [question] is for: the one it opens with, or the one
+         * the user asked, here or in their last words, to pass it to. Null keeps it in the call's own.
+         */
+        fun handedTo(
+            project: String,
+            question: String,
+            turns: List<Pair<String, String>>,
+            routes: List<ProjectRoute>,
+        ): ProjectRoute? {
+            if (addressesCarmen(question)) return null
+            val others = routes.filterNot { it.answersTo(project) }
+            val lastWords = turns.lastOrNull { it.first == "user" }?.second.orEmpty()
+            return ProjectHandOver.opening(question, others)
+                ?: ProjectHandOver.asked(question, others)
+                ?: ProjectHandOver.asked(lastWords, others)
+        }
 
         /** The result of a question sent to [project]: on its way, or the brain's own [answer] (an error). */
         fun projectResult(project: String, answer: String): PhoneTools.Result =
             if (ChatHandOff.projectOf(answer) != null) {
-                PhoneTools.Result(ProjectCall.waitingNote(project), handedOff = true)
+                PhoneTools.Result(ProjectCall.waitingNote(project, saidWait = false), handedOff = true)
             } else {
                 PhoneTools.Result(ProjectCall.handedOffNote(project, answer))
             }

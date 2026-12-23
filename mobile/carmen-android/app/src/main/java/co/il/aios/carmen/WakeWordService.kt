@@ -167,7 +167,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         if (pick == null || !pick.usesElevenLabs) return openAiConversation(activatedAt, pick?.id)
         lateinit var elevenLabs: ElevenLabsConversation
         elevenLabs = ElevenLabsConversation(
-            this, account, log, conversationListener, activatedAt, pick.id, callProject,
+            this, account, log, callListener(), activatedAt, pick.id, callProject,
             onUnavailable = {
                 handler.post {
                     // Only if this activation is still waiting on that conversation.
@@ -181,7 +181,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     }
 
     private fun openAiConversation(activatedAt: Long, voice: String?) =
-        RealtimeConversation(this, account, log, conversationListener, activatedAt, voice, callProject)
+        RealtimeConversation(this, account, log, callListener(), activatedAt, voice, callProject)
+
+    /** Typing is heard while the call checks something. */
+    private fun callListener(): LiveConversation.Listener = WaitingSound(this, conversationListener)
 
     private val conversationListener = object : LiveConversation.Listener {
         override fun onState(state: CarmenSession.State) {
