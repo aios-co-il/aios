@@ -7,13 +7,16 @@ package co.il.aios.carmen
  */
 object SpokenRemember {
     private const val START = "(?<!\\p{L})"
+
+    /** "אל תזכרי את זה" asks for the opposite. */
+    private const val NOT_DENIED = "(?<!(?<!\\p{L})אל\\s)"
     private const val END = "(?!\\p{L})"
 
     /** Asks to remember on their own. */
-    private val REMEMBER = Regex("$START(?:ו|ש)?(?:תזכרי|תזכור|זכרי|תזכרו)$END")
+    private val REMEMBER = Regex("$START$NOT_DENIED(?:ו|ש)?(?:תזכרי|תזכור|זכרי|תזכרו)$END")
 
     /** Ask to remember only together with [MEMORY]: "תרשמי ביומן" is a calendar request. */
-    private val WRITE = Regex("$START(?:ו|ש)?(?:תרשמי|רשמי|תרשום|תשמרי|שמרי|תשמור|תשימי|שימי|תכניסי|הכניסי|תוסיפי)$END")
+    private val WRITE = Regex("$START$NOT_DENIED(?:ו|ש)?(?:תרשמי|רשמי|תרשום|תשמרי|שמרי|תשמור|תשימי|שימי|תכניסי|הכניסי|תוסיפי)$END")
     private val MEMORY = Regex("$START(?:[בל]זי?כרון|לעצמך|אצלך)$END")
 
     /** Words that say nothing about what to remember. */

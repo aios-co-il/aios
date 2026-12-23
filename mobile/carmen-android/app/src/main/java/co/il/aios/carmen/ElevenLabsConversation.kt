@@ -86,7 +86,9 @@ class ElevenLabsConversation(
 
     /** The session, or null after handing an unavailable ElevenLabs to [onUnavailable]. */
     private fun mintSession(): ElevenLabsSession? {
-        val body = LiveConversation.sessionRequest(account.session().tenantId, voice, LiveConversation.ELEVENLABS)
+        val owner = account.session()
+        toolbox.owner = owner
+        val body = LiveConversation.sessionRequest(owner.tenantId, voice, LiveConversation.ELEVENLABS)
         return account.callFunction("carmen-realtime-session", body).use { response ->
             val json = JSONObject(response.body?.string() ?: "{}")
             when {
@@ -206,8 +208,18 @@ class ElevenLabsConversation(
     private fun listenWhenQuiet() {
         quietTimer?.cancel(false)
         quietTimer = schedule(QUIET_MS) {
-            if (audio.isIdle() && !toolRunning) listener.onState(quietState()) else listenWhenQuiet()
+            if (audio.isIdle() && !toolRunning) {
+                listener.onState(quietState())
+                if (isChecking()) listenOnceChecked()
+            } else {
+                listenWhenQuiet()
+            }
         }
+    }
+
+    /** The typing stops also when a wait runs out with no answer. */
+    private fun listenOnceChecked() {
+        quietTimer = schedule(QUIET_MS) { if (isChecking()) listenOnceChecked() else listenWhenQuiet() }
     }
 
     /** While a check runs in the background she is shown working, else listening (AIO-543). */
@@ -284,7 +296,7 @@ class ElevenLabsConversation(
             if (result.getOrNull()?.handedOff == true) projectWait.sent()
             brainPending.decrementAndGet()
             if (ended) return@execute
-            if (audio.isIdle()) listener.onState(quietState())
+            if (audio.isIdle()) listenWhenQuiet()
             if (epoch != brainEpoch.get()) return@execute
             // Nothing to say yet: the project's own answer is read aloud when it arrives.
             if (result.getOrNull()?.handedOff == true) return@execute

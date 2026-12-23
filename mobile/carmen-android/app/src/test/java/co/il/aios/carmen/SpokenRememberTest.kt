@@ -17,6 +17,7 @@ class SpokenRememberTest {
             "תזכרי שאורי זה אורי ולא אוריה",
             "אז תרשמי לעצמך שהוא מקבל הודעות מהקו שלו",
             "ותשמרי בזיכרון שהפגישה עברה ליום שלישי",
+            "תזכרי שלא מתקשרים ללקוח בערב",
         )) {
             assertEquals(asked, asked, SpokenRemember.words(" $asked ", emptyList()))
         }
@@ -30,6 +31,8 @@ class SpokenRememberTest {
             "את זוכרת איך קוראים לו?",
             "תשימי לב שהוא לא ענה",
             "מה יש לך בזיכרון?",
+            "אל תזכרי את זה",
+            "אל תשמרי בזיכרון את מה שאמרתי עכשיו",
         )) {
             assertNull(other, SpokenRemember.words(other, emptyList()))
         }

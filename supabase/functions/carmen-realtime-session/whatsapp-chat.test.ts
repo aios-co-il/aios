@@ -8,25 +8,26 @@ const USER = "22222222-2222-4222-8222-222222222222";
 
 type Answer = { data: unknown; error: { message: string } | null };
 
-/** A client whose reads return `answers` by table; it records each read's columns and filters. */
+/** A client whose reads return `answers` by table; it records each read's filters. */
 function client(answers: Record<string, Answer>) {
-  const reads: Array<{ table: string; columns: string; filters: string }> = [];
+  const reads: Array<{ table: string; filters: string }> = [];
   const db = {
     from(table: string) {
-      const read = { table, columns: "", filters: "" };
+      const read = { table, filters: "" };
       reads.push(read);
       const query = {
-        select(columns: string) {
-          read.columns = columns;
-          return query;
-        },
+        select: () => query,
         eq(column: string, value: unknown) {
           read.filters += `${column}=${value};`;
           return query;
         },
-        gte: () => query,
+        gte(column: string, value: string) {
+          read.filters += `${column}>=${value};`;
+          return query;
+        },
         order: () => query,
-        limit: () => query,
+        // The messages are awaited after `limit`, the request after `maybeSingle`.
+        limit: () => Object.assign(Promise.resolve(answers[table]), query),
         maybeSingle: () => Promise.resolve(answers[table]),
       };
       return query;
@@ -40,17 +41,21 @@ Deno.test(
   async () => {
     const { db, reads } = client({
       carmen_project_requests: { data: { conversation_id: "c1" }, error: null },
-      ai_conversations: {
-        data: {
-          t1: { role: "assistant", content: "הגוגל אדס לא שלנו" },
-          t2: { role: "user", content: "מה עם הלקוח?" },
-          t3: null,
-        },
+      ai_conversation_messages: {
+        data: [
+          { role: "assistant", content: "הגוגל אדס לא שלנו" },
+          { role: "user", content: "מה עם הלקוח?" },
+        ],
         error: null,
       },
     });
 
-    const chat = await loadWhatsAppChat(db, USER, TENANT);
+    const chat = await loadWhatsAppChat(
+      db,
+      USER,
+      TENANT,
+      new Date("2026-12-23T12:00:00Z"),
+    );
 
     assertEquals(chat, {
       conversationId: "c1",
@@ -60,11 +65,17 @@ Deno.test(
       ],
     });
     assertStringIncludes(reads[0].filters, "reply_whatsapp->>is_group=false;");
+    assertStringIncludes(reads[0].filters, `user_id=${USER};`);
+    // Not a group's messages, which share the conversation, nor older ones.
+    assertStringIncludes(reads[1].filters, "conversation_id=c1;");
+    assertStringIncludes(reads[1].filters, "metadata->>private_chat=true;");
     for (const read of reads) {
       assertStringIncludes(read.filters, `tenant_id=${TENANT};`);
-      assertStringIncludes(read.filters, `user_id=${USER};`);
+      assertStringIncludes(
+        read.filters,
+        "created_at>=2026-12-20T12:00:00.000Z;",
+      );
     }
-    assertStringIncludes(reads[1].columns, "t1:messages->-1, t2:messages->-2");
     assertStringIncludes(
       chat ? whatsAppChatInstructions(chat) : "",
       "- את: הגוגל אדס לא",

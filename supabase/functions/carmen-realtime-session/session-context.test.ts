@@ -61,10 +61,12 @@ Deno.test("sessionInstructions", async (t) => {
         pronunciations: [],
         orgBrief: null,
         lastConversation: {
+          id: "c1",
           title: "פ.ד פסגות",
           updatedAt: "2026-11-08T17:19:09Z",
           turns: [{ role: "user", content: "מה העלות לליד במטא?" }],
         },
+        whatsAppChat: null,
         pulseBrief: null,
         projectRoutes: [],
         sharedMemory: [],

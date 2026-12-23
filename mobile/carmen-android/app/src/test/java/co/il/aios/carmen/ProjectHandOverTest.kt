@@ -16,8 +16,7 @@ class ProjectHandOverTest {
     private fun route(word: String, vararg aliases: String) =
         ProjectRoute(id = word, word = word, aliases = aliases.toList(), label = word, emoji = null, isDefault = word == "לילו")
 
-    private fun handedTo(question: String, lastWords: String = question) =
-        ConversationTools.handedTo("לילו", question, listOf("user" to lastWords, "assistant" to "רגע"), routes)
+    private fun handedTo(question: String) = ConversationTools.handedTo("לילו", question, routes)
 
     @Test
     fun `a request passed on goes to the named project`() {
@@ -30,8 +29,17 @@ class ProjectHandOverTest {
     }
 
     @Test
-    fun `the user's own words count when the model left them out`() {
-        assertEquals(cto, handedTo("לשפר את צליל ההמתנה", "תשפרי את הצליל ותעבירי לפיתוח"))
+    fun `a report or a refusal passes nothing on`() {
+        assertNull(handedTo("תבדקי אם שלחנו לפיתוח את הדוח"))
+        assertNull(handedTo("אורי העביר לפיתוח את הדוח?"))
+        assertNull(handedTo("אל תעבירי לפיתוח את הדוח"))
+        assertEquals(cto, handedTo("תשפרי את הצליל ותעבירי לפיתוח"))
+    }
+
+    @Test
+    fun `a project whose name only begins the same is another one`() {
+        assertNull(handedTo("תעבירי ל-CTO2 את הדוח"))
+        assertEquals(cto, handedTo("תעבירי ל-CTO את הדוח"))
     }
 
     @Test

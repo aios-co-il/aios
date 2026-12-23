@@ -11,17 +11,12 @@ export type WhatsAppChat = {
 };
 
 const RECENT_TURNS = 10;
-// The chat's conversation holds every message ever sent, so only its last ones are read.
-const TURN_COLUMNS = Array.from(
-  { length: RECENT_TURNS },
-  (_, i) => `t${i + 1}:messages->-${i + 1}`,
-).join(", ");
 const RECALL_WINDOW_MS = 72 * 60 * 60 * 1000;
 
 /**
  * What the caller and their projects last wrote to each other in the private WhatsApp chat,
- * within three days, so a call goes on from it (one Lilo on every channel). A group's messages
- * are left out. Never throws: on a failed read, none.
+ * within three days, so a call goes on from it (one Lilo on every channel). A bound group's
+ * messages are kept in the same conversation, so only those marked private are read. Never throws: on a failed read, none.
  */
 export async function loadWhatsAppChat(
   db: DbClient,
@@ -29,6 +24,7 @@ export async function loadWhatsAppChat(
   tenantId: string,
   now: Date = new Date(),
 ): Promise<WhatsAppChat | null> {
+  const since = new Date(now.getTime() - RECALL_WINDOW_MS).toISOString();
   const { data: request, error } = await db
     .from("carmen_project_requests")
     .select("conversation_id")
@@ -36,7 +32,7 @@ export async function loadWhatsAppChat(
     .eq("user_id", userId)
     .eq("channel", "whatsapp")
     .eq("reply_whatsapp->>is_group", "false")
-    .gte("created_at", new Date(now.getTime() - RECALL_WINDOW_MS).toISOString())
+    .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -47,17 +43,18 @@ export async function loadWhatsAppChat(
     return null;
   }
 
-  const { data: chat, error: chatError } = await db
-    .from("ai_conversations")
-    .select(TURN_COLUMNS)
-    .eq("id", request.conversation_id)
+  const { data: newestFirst, error: chatError } = await db
+    .from("ai_conversation_messages")
+    .select("role, content")
     .eq("tenant_id", tenantId)
-    .eq("user_id", userId)
-    .maybeSingle();
+    .eq("conversation_id", request.conversation_id)
+    .eq("metadata->>private_chat", "true")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(RECENT_TURNS);
   if (chatError) {
     return unread(chatError.message);
   }
-  const newestFirst = Object.values(chat ?? {});
   const turns = conversationTurns(newestFirst.reverse());
   return turns.length > 0
     ? { conversationId: request.conversation_id, turns }

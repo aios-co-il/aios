@@ -55,6 +55,9 @@ class RealtimeConversation(
     private val brainPending = AtomicInteger(0)
     @Volatile private var heardCarmen = false
 
+    /** The user is talking now: no typing sound over them. */
+    @Volatile private var userSpeaking = false
+
     /** A call or media start waiting for Carmen's last line, then the end of the conversation. */
     @Volatile private var afterConversation: (() -> Unit)? = null
     @Volatile private var finishAfterNextResponse = false
@@ -82,7 +85,9 @@ class RealtimeConversation(
     override fun stop(reason: String) = end(reason)
 
     private fun mintSession(): Pair<String, String> {
-        val body = LiveConversation.sessionRequest(account.session().tenantId, voice)
+        val owner = account.session()
+        toolbox.owner = owner
+        val body = LiveConversation.sessionRequest(owner.tenantId, voice)
         return account.callFunction("carmen-realtime-session", body).use { response ->
             val json = JSONObject(response.body?.string() ?: "{}")
             if (!response.isSuccessful) {
@@ -128,7 +133,9 @@ class RealtimeConversation(
 
     private fun handle(event: JSONObject) {
         when (event.optString("type")) {
+            "input_audio_buffer.speech_stopped" -> userSpeaking = false
             "input_audio_buffer.speech_started" -> {
+                userSpeaking = true
                 audio.interrupt()
                 listener.onState(CarmenSession.State.LISTENING)
                 resetIdleTimer()
@@ -251,12 +258,20 @@ class RealtimeConversation(
             quietTimer = worker.schedule({
                 when {
                     ended -> Unit
-                    !audio.isIdle() || responses.isActive() -> listenWhenQuiet()
-                    isChecking() -> listener.onState(CarmenSession.State.THINKING)
+                    userSpeaking || !audio.isIdle() || responses.isActive() -> listenWhenQuiet()
+                    isChecking() -> {
+                        listener.onState(CarmenSession.State.THINKING)
+                        listenOnceChecked()
+                    }
                     else -> listener.onState(CarmenSession.State.LISTENING)
                 }
             }, QUIET_MS, TimeUnit.MILLISECONDS)
         }
+    }
+
+    /** The typing stops also when a wait runs out with no answer. */
+    private fun listenOnceChecked() {
+        quietTimer = worker.schedule({ if (isChecking()) listenOnceChecked() else listenWhenQuiet() }, QUIET_MS, TimeUnit.MILLISECONDS)
     }
 
     /** Whether the brain or a project is still working on a request. */

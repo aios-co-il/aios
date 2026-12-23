@@ -8,10 +8,15 @@ import org.json.JSONObject
  */
 class SharedMemory(private val account: AiosAccount, private val log: EventLog) {
 
-    /** Blocking. Returns the note for the voice model, or null when there is nothing to tell it. Never throws. */
-    fun save(words: String): Note? {
+    /**
+     * Blocking. Saves [words] for the call's [owner], also when the app has moved on to another
+     * organization or user since. Returns the note for the voice model, or null when there is
+     * nothing to tell it. Never throws.
+     */
+    fun save(words: String, owner: AiosAccount.Session): Note? {
         val answer = runCatching {
-            val body = JSONObject().put("tenant_id", account.session().tenantId).put("remember", words)
+            check(account.session().userId == owner.userId) { "another user signed in" }
+            val body = JSONObject().put("tenant_id", owner.tenantId).put("remember", words)
             account.callFunction("carmen-realtime-session", body).use { response ->
                 JSONObject(response.body?.string().orEmpty().ifEmpty { "{}" })
             }

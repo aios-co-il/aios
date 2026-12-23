@@ -55,18 +55,21 @@ class ConversationTools(
             // Every later question names her too, so the server hands the chat to her even if
             // this one fails before it arrives.
             if (toCarmen) projectWord = CARMEN
-            val other = activeProject()?.let { handedTo(it, asked, turns, routes) }
+            val other = activeProject()?.let { handedTo(it, asked, routes) }
             val question = if (other == null) projectQuestion(projectWord, asked) else projectQuestion(other.word, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
+            // Known before it is sent, so an answer that comes at once is read as that project's.
+            val newlyPassed = other != null && passedTo.add(other.label)
             val answer = brain.ask(question, turns)
+            val passedOn = other != null && ChatHandOff.projectOf(answer) != null
+            if (other != null && newlyPassed && !passedOn) passedTo -= other.label
             val project = activeProject()
             when {
                 // First, so the voice model's cut of a long answer keeps it.
                 toCarmen -> PhoneTools.Result("${ProjectCall.CARMEN_TAKES_OVER}\n$answer")
-                other != null && ChatHandOff.projectOf(answer) != null -> {
-                    passedTo += other.label
-                    PhoneTools.Result(ProjectCall.passedOnNote(other.label))
-                }
+                other != null -> PhoneTools.Result(
+                    if (passedOn) ProjectCall.passedOnNote(other.label) else ProjectCall.handedOffNote(other.label, answer),
+                )
                 project != null -> projectResult(project, answer)
                 else -> PhoneTools.Result(answer)
             }
@@ -106,32 +109,28 @@ class ConversationTools(
         }
     }
 
+    /** The user and organization this call was opened for: what they ask to remember is kept there. */
+    @Volatile var owner: AiosAccount.Session? = null
+
     /**
      * Blocking. Saves what the user asked to remember in [spoken] to the shared memory. Returns
      * the note for the voice model, or null when nothing was asked.
      */
     fun rememberIfAsked(spoken: String, turns: List<Pair<String, String>>): SharedMemory.Note? =
-        SpokenRemember.words(spoken, turns)?.let { sharedMemory.save(it) }
+        owner?.let { owner -> SpokenRemember.words(spoken, turns)?.let { sharedMemory.save(it, owner) } }
 
     companion object {
         const val ASK_CARMEN = "ask_carmen"
 
         /**
-         * The project besides [project] that [question] is for: the one it opens with, or the one
-         * the user asked, here or in their last words, to pass it to. Null keeps it in the call's own.
+         * The project besides [project] that [question] is for: the one it opens with, or the one it
+         * asks to pass the request to. Null keeps it in the call's own. Only the question counts: the
+         * user's last words may already be about something else, and a sent request can't be taken back.
          */
-        fun handedTo(
-            project: String,
-            question: String,
-            turns: List<Pair<String, String>>,
-            routes: List<ProjectRoute>,
-        ): ProjectRoute? {
+        fun handedTo(project: String, question: String, routes: List<ProjectRoute>): ProjectRoute? {
             if (addressesCarmen(question)) return null
             val others = routes.filterNot { it.answersTo(project) }
-            val lastWords = turns.lastOrNull { it.first == "user" }?.second.orEmpty()
-            return ProjectHandOver.opening(question, others)
-                ?: ProjectHandOver.asked(question, others)
-                ?: ProjectHandOver.asked(lastWords, others)
+            return ProjectHandOver.opening(question, others) ?: ProjectHandOver.asked(question, others)
         }
 
         /** The result of a question sent to [project]: on its way, or the brain's own [answer] (an error). */

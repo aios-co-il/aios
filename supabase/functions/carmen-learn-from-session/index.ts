@@ -10,7 +10,8 @@ import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { analysisKey } from "./analysis-key.ts";
 import { normalizeTaskType } from "./task-type.ts";
-import { shareConversation } from "./call-memory.ts";
+import { getCaller } from "../_shared/userKey.ts";
+import { isShareDue, shareConversation } from "./call-memory.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -191,12 +192,9 @@ Deno.serve(async (req) => {
   try {
     const { session_id, ai_conversation_id, force } = await req.json();
     if (!session_id && !ai_conversation_id) {
-      return new Response(
-        JSON.stringify({ error: "session_id or ai_conversation_id required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+      return Response.json(
+        { error: "session_id or ai_conversation_id required" },
+        { status: 400, headers: corsHeaders },
       );
     }
 
@@ -259,12 +257,17 @@ Deno.serve(async (req) => {
       .eq("tenant_id", session.tenant_id)
       .eq("session_ref", session.id)
       .maybeSingle();
-    if (existing && !force) {
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "already_learned" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+    // The row's own org and user, never the request's.
+    const owner = { tenantId: session.tenant_id, userId: session.user_id };
+    const talk = { id: session.id, endedAt: session.last_message_at };
+    const caller = await getCaller(req.headers.get("Authorization") ?? "");
+    const shareDue =
+      sourceTable === "ai_conversations" &&
+      (await isShareDue(serviceClient(), caller?.id ?? null, owner, talk));
+    if (existing && !force && !shareDue) {
+      return Response.json(
+        { skipped: true, reason: "already_learned" },
+        { headers: corsHeaders },
       );
     }
 
@@ -272,11 +275,9 @@ Deno.serve(async (req) => {
       ? session.conversation_history
       : [];
     if (history.length < 2) {
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "too_short" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+      return Response.json(
+        { skipped: true, reason: "too_short" },
+        { headers: corsHeaders },
       );
     }
 
@@ -295,6 +296,16 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    const shared = shareDue
+      ? await shareConversation(serviceClient(), owner, talk, insight)
+      : null;
+    if (existing && !force) {
+      return Response.json(
+        { learned: false, shared },
+        { headers: corsHeaders },
+      );
     }
 
     const tenant_id = session.tenant_id;
@@ -354,17 +365,6 @@ Deno.serve(async (req) => {
       retention_score: 1.0,
       ref_date,
     });
-
-    // The row's own org and user, never the request's.
-    const shared =
-      sourceTable === "ai_conversations" && session.user_id
-        ? await shareConversation(
-            serviceClient(),
-            { tenantId: tenant_id, userId: session.user_id },
-            { id: session.id, endedAt: ref_date },
-            insight,
-          )
-        : null;
 
     // 2. Pointers — facts
     let facts = 0,

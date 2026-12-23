@@ -6,7 +6,12 @@ package co.il.aios.carmen
  */
 object ProjectHandOver {
     private const val START = "(?<!\\p{L})"
-    private const val PASS = "$START(?:ו|ש|ל)?(?:תעביר|העביר|תעבר|תשלח|שלח|שלוח|תגיד|תבקש|תכתב|תפנ|תפני)\\p{L}{0,2}(?!\\p{L})"
+    private const val END = "(?![\\p{L}\\p{N}])"
+
+    /** A request to pass something on, not a report that it was ("שלחנו לפיתוח") nor a refusal ("אל תעבירי"). */
+    private const val PASS = "$START(?<!(?<!\\p{L})אל\\s)(?:ו|ש)?(?:" +
+        "תעביר[יו]?|תעבר[יו]|העבירי|תשלח[יו]?|שלחי|תגיד[יו]?|תבקש[יו]?|תכתוב|תכתב[יו]|תפני|תפנה|תפנו|" +
+        "ל(?:העביר|שלוח|הגיד|בקש|כתוב|פנות))$END"
     private const val SEPARATOR = "[\\s,:.!?\\-–—]"
 
     /** The project [question] opens with, or null. */
@@ -17,7 +22,7 @@ object ProjectHandOver {
     fun asked(text: String, routes: List<ProjectRoute>): ProjectRoute? =
         routes.firstOrNull { route ->
             route.names().any { name ->
-                Regex("$PASS[^.!?\\n]{0,60}?${START}ל[-־–\\s]?(?:צוות\\s+)?ה?$name(?!\\p{L})", RegexOption.IGNORE_CASE)
+                Regex("$PASS[^.!?\\n]{0,60}?${START}ל[-־–\\s]?(?:צוות\\s+)?ה?$name$END", RegexOption.IGNORE_CASE)
                     .containsMatchIn(text)
             }
         }
