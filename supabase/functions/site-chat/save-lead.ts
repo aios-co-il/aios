@@ -9,8 +9,8 @@ import { claimLead, finishLead, loadMessages } from "./store.ts";
  * Creates the conversation's lead the first time Lilo's answer carries a usable one, and alerts
  * the owner while the org is under its daily alert cap. A refused claim (repeat phone, too many
  * from one IP) is logged; a failed send frees the claim so the next turn retries; a failed alert
- * is logged. Returns the new lead's id; for a phone the chat already sent, the lead it made then,
- * so the visitor can still start the onboarding; null when no lead came of this turn.
+ * is logged. Returns the new lead's id; for a phone the chat already sent from the same network, the
+ * lead it made then, so the visitor can still start the onboarding; null when no lead came of this turn.
  */
 export async function saveLeadOnce(
   db: DbClient,
@@ -26,7 +26,7 @@ export async function saveLeadOnce(
   const claim = await claimLead(db, tenantId, sessionId, lead.phone);
   if (claim.status === "duplicate") {
     console.warn(`site-chat lead duplicate session=${sessionId}`);
-    return await earlierLeadId(db, tenantId, lead.phone);
+    return await earlierLeadId(db, tenantId, sessionId, lead.phone);
   }
   if (claim.status !== "ok") {
     if (claim.status !== "already") {
@@ -69,17 +69,35 @@ export async function saveLeadOnce(
   return leadId ?? "";
 }
 
-/** The lead an earlier conversation of this org sent for `phone`, newest first; null when none. */
+/**
+ * The lead an earlier conversation of this org sent for `phone` from the same visitor network
+ * (same ip_hash as this session), newest first; null when none. Someone typing another person's
+ * phone from elsewhere gets no link, so they can't add answers to that person's lead.
+ */
 async function earlierLeadId(
   db: DbClient,
   tenantId: string,
+  sessionId: string,
   phone: string,
 ): Promise<string | null> {
+  const { data: session, error: sessionError } = await db
+    .from("site_chat_sessions")
+    .select("ip_hash")
+    .eq("tenant_id", tenantId)
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (sessionError || !session?.ip_hash) {
+    console.error(
+      `site-chat session lookup failed: ${sessionError?.message ?? "no session"}`,
+    );
+    return null;
+  }
   const { data, error } = await db
     .from("site_chat_sessions")
     .select("lead_id")
     .eq("tenant_id", tenantId)
     .eq("lead_phone", phone)
+    .eq("ip_hash", session.ip_hash)
     .not("lead_id", "is", null)
     .order("lead_claimed_at", { ascending: false })
     .limit(1)
