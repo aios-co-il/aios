@@ -7,6 +7,7 @@ type Row = Record<string, unknown>;
 /** A PostgREST stand-in: filters rows by eq/in and records inserts and RPCs. */
 export function fakeSystemSendDb(seed: {
   clients?: Array<Row>;
+  leads?: Array<Row>;
   whatsapp_groups?: Array<Row>;
   loggingOn?: unknown;
   flagError?: unknown;
@@ -19,6 +20,7 @@ export function fakeSystemSendDb(seed: {
   const queries: Array<string> = [];
   const tables: Record<string, Array<Row>> = {
     clients: seed.clients ?? [],
+    leads: seed.leads ?? [],
     whatsapp_groups: seed.whatsapp_groups ?? [],
   };
   function builder(table: string) {
