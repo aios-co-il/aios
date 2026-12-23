@@ -9,7 +9,7 @@ object SpokenRemember {
     private const val START = "(?<!\\p{L})"
 
     /** "אל תזכרי את זה" asks for the opposite. */
-    private const val NOT_DENIED = "(?<!(?<!\\p{L})אל\\s)"
+    private const val NOT_DENIED = "(?<!(?<!\\p{L})[וש]?אל\\s)"
     private const val END = "(?!\\p{L})"
 
     /** Asks to remember on their own. */

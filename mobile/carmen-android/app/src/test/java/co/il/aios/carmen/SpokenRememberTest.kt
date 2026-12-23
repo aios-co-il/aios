@@ -32,6 +32,7 @@ class SpokenRememberTest {
             "תשימי לב שהוא לא ענה",
             "מה יש לך בזיכרון?",
             "אל תזכרי את זה",
+            "ואל תזכרי את זה",
             "אל תשמרי בזיכרון את מה שאמרתי עכשיו",
         )) {
             assertNull(other, SpokenRemember.words(other, emptyList()))

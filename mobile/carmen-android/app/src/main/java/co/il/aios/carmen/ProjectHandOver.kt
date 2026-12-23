@@ -9,7 +9,7 @@ object ProjectHandOver {
     private const val END = "(?![\\p{L}\\p{N}_])"
 
     /** A request to pass something on, not a report that it was ("שלחנו לפיתוח") nor a refusal ("אל תעבירי"). */
-    private const val PASS = "$START(?<!(?<!\\p{L})אל\\s)(?:ו|ש)?(?:" +
+    private const val PASS = "$START(?<!(?<!\\p{L})[וש]?אל\\s)(?:ו|ש)?(?:" +
         "תעביר[יו]?|תעבר[יו]|העבירי|תשלח[יו]?|שלחי|תגיד[יו]?|תבקש[יו]?|תכתוב|תכתב[יו]|תפני|תפנה|תפנו|" +
         "ל(?:העביר|שלוח|הגיד|בקש|כתוב|פנות))$END"
     private const val SEPARATOR = "[\\s,:.!?\\-–—]"

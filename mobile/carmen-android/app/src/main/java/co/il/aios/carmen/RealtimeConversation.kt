@@ -58,6 +58,9 @@ class RealtimeConversation(
     /** The user is talking now: no typing sound over them. */
     @Volatile private var userSpeaking = false
 
+    /** Held while the state follows [userSpeaking], so typing never starts over the user's words. */
+    private val speechLock = Any()
+
     /** A call or media start waiting for Carmen's last line, then the end of the conversation. */
     @Volatile private var afterConversation: (() -> Unit)? = null
     @Volatile private var finishAfterNextResponse = false
@@ -135,9 +138,11 @@ class RealtimeConversation(
         when (event.optString("type")) {
             "input_audio_buffer.speech_stopped" -> userSpeaking = false
             "input_audio_buffer.speech_started" -> {
-                userSpeaking = true
                 audio.interrupt()
-                listener.onState(CarmenSession.State.LISTENING)
+                synchronized(speechLock) {
+                    userSpeaking = true
+                    listener.onState(CarmenSession.State.LISTENING)
+                }
                 resetIdleTimer()
             }
             "response.created" -> {
@@ -256,14 +261,16 @@ class RealtimeConversation(
         runCatching {
             quietTimer?.cancel(false)
             quietTimer = worker.schedule({
-                when {
-                    ended -> Unit
-                    userSpeaking || !audio.isIdle() || responses.isActive() -> listenWhenQuiet()
-                    isChecking() -> {
-                        listener.onState(CarmenSession.State.THINKING)
-                        listenOnceChecked()
+                synchronized(speechLock) {
+                    when {
+                        ended -> Unit
+                        userSpeaking || !audio.isIdle() || responses.isActive() -> listenWhenQuiet()
+                        isChecking() -> {
+                            listener.onState(CarmenSession.State.THINKING)
+                            listenOnceChecked()
+                        }
+                        else -> listener.onState(CarmenSession.State.LISTENING)
                     }
-                    else -> listener.onState(CarmenSession.State.LISTENING)
                 }
             }, QUIET_MS, TimeUnit.MILLISECONDS)
         }

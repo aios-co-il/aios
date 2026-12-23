@@ -33,6 +33,7 @@ class ProjectHandOverTest {
         assertNull(handedTo("תבדקי אם שלחנו לפיתוח את הדוח"))
         assertNull(handedTo("אורי העביר לפיתוח את הדוח?"))
         assertNull(handedTo("אל תעבירי לפיתוח את הדוח"))
+        assertNull(handedTo("ואל תעבירי לפיתוח את הדוח"))
         assertEquals(cto, handedTo("תשפרי את הצליל ותעבירי לפיתוח"))
     }
 
