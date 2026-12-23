@@ -149,6 +149,20 @@ describe("planMeetingDetailsUpdate", () => {
     );
     assertEquals(plan.client, null);
   });
+
+  it("keeps a team with a member added when the guess repeats an id", () => {
+    const plan = planMeetingDetailsUpdate(
+      {
+        ...UNASSIGNED,
+        campaigner_ids: ["t-1", "t-2"],
+        summary_scope: "campaigner",
+      },
+      { title: "בילבי — היכרות", clientId: "c-bilbi" },
+      CLIENTS,
+      { ...AUTO, guessedCampaignerIds: ["t-1", "t-1"] },
+    );
+    assertEquals(plan.client, null);
+  });
 });
 
 describe("parseMeetingDetails", () => {

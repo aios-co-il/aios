@@ -113,10 +113,12 @@ function isSameTeam(
   current: Array<string> | null,
   guessed: Array<string> | undefined,
 ): boolean {
+  const team = new Set(current);
+  const guess = new Set(guessed);
   return (
-    !!guessed?.length &&
-    current?.length === guessed.length &&
-    guessed.every((id) => current.includes(id))
+    guess.size > 0 &&
+    team.size === guess.size &&
+    [...guess].every((id) => team.has(id))
   );
 }
 
