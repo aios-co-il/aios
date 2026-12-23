@@ -64,8 +64,9 @@ export async function finishOnboarding(
   }
 
   const content = answersText(set, answers, link.known);
-  if (link.clientId) {
-    await saveClientCard(db, link, content);
+  const clientId = link.clientId ?? (await convertedClientId(db, link));
+  if (clientId) {
+    await saveClientCard(db, link, clientId, content);
   } else if (link.leadId) {
     await saveLeadCard(db, link, content);
   }
@@ -78,13 +79,37 @@ export async function finishOnboarding(
   return true;
 }
 
+/**
+ * The client a lead's link belongs to now: a lead that became a client while the link was open
+ * gets its answers on the client's card. Null for a client's link or a lead that is still a lead.
+ */
+async function convertedClientId(
+  db: DbClient,
+  link: OnboardingLink,
+): Promise<string | null> {
+  if (!link.leadId) {
+    return null;
+  }
+  const { data, error } = await db
+    .from("leads")
+    .select("client_id")
+    .eq("tenant_id", link.tenantId)
+    .eq("id", link.leadId)
+    .maybeSingle();
+  if (error) {
+    console.error(`onboarding-chat lead lookup failed: ${error.message}`);
+    return null;
+  }
+  return data?.client_id ?? null;
+}
+
 /** The answers on the client's card, and a marketing work item with them as its brief. */
 async function saveClientCard(
   db: DbClient,
   link: OnboardingLink,
+  clientId: string,
   content: string,
 ): Promise<void> {
-  const clientId = link.clientId as string;
   const { error } = await db.from("client_updates").insert({
     tenant_id: link.tenantId,
     client_id: clientId,
