@@ -24,8 +24,10 @@ const ENGINE_USD_PER_HOUR: Record<AudioEngine, number> = {
   openai: 0.27,
 };
 
+export const AUDIO_ENGINES = Object.keys(ENGINE_MODELS) as Array<AudioEngine>;
+
 export function isAudioEngine(value: unknown): value is AudioEngine {
-  return value === "elevenlabs" || value === "openai";
+  return AUDIO_ENGINES.some((engine) => engine === value);
 }
 
 export function engineCostUsd(engine: AudioEngine, seconds: number): number {

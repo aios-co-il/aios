@@ -9,9 +9,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EngineColumn } from "./EngineColumn";
-import { AUDIO_ENGINES, costLabel, ENGINE_LABELS } from "./engineLabels";
+import { AUDIO_ENGINES } from "../../../../../supabase/functions/_shared/transcription-engines/engines.ts";
+import { costLabel, ENGINE_LABELS, failureLabel } from "./engineLabels";
 import { OrgEngineSelect } from "./OrgEngineSelect";
 import {
+  isRunning,
   useApplyTranscript,
   useRecordingTranscripts,
   useRunEngine,
@@ -23,6 +25,7 @@ interface TranscriptEnginesProps {
   /** Every row of the meeting, so grouped files keep the same transcript. */
   recordingIds: Array<string>;
   transcript: string;
+  onApplied: (transcript: string) => void;
 }
 
 /** Transcribes the meeting again with another engine and compares the results side by side. */
@@ -51,7 +54,6 @@ export function TranscriptEngines(props: TranscriptEnginesProps) {
 }
 
 function EngineComparison(props: TranscriptEnginesProps) {
-  const [current, setCurrent] = useState(props.transcript);
   const { data: rows = [], isError } = useRecordingTranscripts(
     props.tenantId,
     props.recordingId,
@@ -60,7 +62,7 @@ function EngineComparison(props: TranscriptEnginesProps) {
   const apply = useApplyTranscript(
     props.tenantId,
     props.recordingIds,
-    setCurrent,
+    props.onApplied,
   );
 
   if (isError) {
@@ -76,24 +78,27 @@ function EngineComparison(props: TranscriptEnginesProps) {
         note=""
         transcript={original || null}
         running={false}
-        isCurrent={isSame(original, current)}
+        isCurrent={isSame(original, props.transcript)}
         applying={apply.isPending}
         onApply={(transcript) => apply.mutate(transcript)}
       />
       {AUDIO_ENGINES.map((engine) => {
         const row = rows.find((r) => r.engine === engine);
-        const failed = row?.status === "failed";
         return (
           <EngineColumn
             key={engine}
             title={ENGINE_LABELS[engine]}
-            note={failed ? "התמלול נכשל" : costLabel(row?.cost_usd ?? null)}
+            note={
+              row?.status === "failed"
+                ? failureLabel(row.error)
+                : costLabel(row?.cost_usd ?? null)
+            }
             transcript={row?.transcript ?? null}
             running={
-              row?.status === "processing" ||
+              (!!row && isRunning(row)) ||
               (run.isPending && run.variables === engine)
             }
-            isCurrent={isSame(row?.transcript, current)}
+            isCurrent={isSame(row?.transcript, props.transcript)}
             applying={apply.isPending}
             onRun={() => run.mutate(engine)}
             onApply={(transcript) => apply.mutate(transcript)}

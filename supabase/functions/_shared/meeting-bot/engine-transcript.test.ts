@@ -55,8 +55,8 @@ describe("transcribeMeetingWithEngine", () => {
         row.transcript,
       ]),
       [
-        ["original", RECALL],
         ["elevenlabs", text],
+        ["original", RECALL],
       ],
     );
   });
@@ -66,5 +66,18 @@ describe("transcribeMeetingWithEngine", () => {
 
     assertEquals(text, null);
     assertEquals(db.tables.zoom_recordings[0].transcription, RECALL);
+  });
+
+  it("does not pay again when finalize runs twice", async () => {
+    const words = [{ text: "חדש", start: 0, end: 1, speaker_id: "speaker_0" }];
+    const first = await run(Response.json({ words }));
+    db.tables.zoom_recordings[0].transcription = RECALL;
+
+    const second = await run(
+      new Response("must not be asked", { status: 500 }),
+    );
+
+    assertEquals(second, first);
+    assertEquals(db.tables.zoom_recordings[0].transcription, first);
   });
 });

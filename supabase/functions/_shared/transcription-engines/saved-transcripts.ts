@@ -10,6 +10,25 @@ interface RecordingKey {
   tenant_id: string;
 }
 
+/** One engine's row for the recording, or null when that engine never ran on it. */
+export async function loadEngineRun(
+  admin: DbClient,
+  recording: RecordingKey,
+  engine: AudioEngine | "original",
+): Promise<{ status: string; transcript: string | null } | null> {
+  const { data, error } = await admin
+    .from("recording_transcripts")
+    .select("status, transcript")
+    .eq("tenant_id", recording.tenant_id)
+    .eq("recording_id", recording.id)
+    .eq("engine", engine)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`load engine run failed: ${error.message}`);
+  }
+  return data;
+}
+
 /** Keeps the transcript the recording had before the first engine ran; later calls change nothing. */
 export async function saveOriginalTranscript(
   admin: DbClient,
@@ -26,7 +45,7 @@ export async function saveOriginalTranscript(
       engine: "original",
       transcript,
     },
-    { onConflict: "recording_id,engine", ignoreDuplicates: true },
+    { onConflict: "tenant_id,recording_id,engine", ignoreDuplicates: true },
   );
   if (error) {
     throw new Error(`save original transcript failed: ${error.message}`);
@@ -48,7 +67,7 @@ export async function claimEngineRun(
         engine,
         status: "processing",
       },
-      { onConflict: "recording_id,engine", ignoreDuplicates: true },
+      { onConflict: "tenant_id,recording_id,engine", ignoreDuplicates: true },
     )
     .select("id");
   if (error) {
@@ -91,7 +110,7 @@ export async function saveEngineTranscript(
       cost_usd: result.costUsd,
       error: null,
     },
-    { onConflict: "recording_id,engine" },
+    { onConflict: "tenant_id,recording_id,engine" },
   );
   if (error) {
     throw new Error(`save engine transcript failed: ${error.message}`);

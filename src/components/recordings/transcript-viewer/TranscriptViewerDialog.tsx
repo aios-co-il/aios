@@ -1,6 +1,6 @@
 /** A recording's full transcript, with copy, download and re-summary. */
 import { copyToClipboard } from "@/lib/copyToClipboard";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Mic } from "lucide-react";
 import {
   Dialog,
@@ -39,7 +39,9 @@ export function TranscriptViewerDialog({
   recordingIds,
   onSummarized,
 }: TranscriptViewerDialogProps) {
-  const transcript = recording.transcription?.trim() || "";
+  // The list behind the dialog keeps its copy until it is loaded again.
+  const [picked, setPicked] = useState<string | null>(null);
+  const transcript = (picked ?? recording.transcription)?.trim() || "";
   const ids = recordingIds?.length
     ? recordingIds
     : recording.id
@@ -92,6 +94,7 @@ export function TranscriptViewerDialog({
             recordingId={recording.id}
             recordingIds={ids}
             transcript={transcript}
+            onApplied={setPicked}
           />
         )}
 

@@ -8,6 +8,7 @@ import { transcribeWithOpenAI } from "./openai-engine.ts";
 import { transcribeWithScribe } from "./scribe-engine.ts";
 import { parseTranscriptLines } from "./transcript-lines.ts";
 
+// Leaves room inside the edge function's 400 seconds to save the result.
 const ENGINE_TIMEOUT_MS = 300_000;
 
 export interface EngineTranscript {
@@ -30,13 +31,14 @@ export async function runTranscriptionEngine(
     audioUrl: string;
     seconds: number;
     reference: string | null;
+    timeoutMs?: number;
   },
 ): Promise<EngineTranscript> {
   const reference = parseTranscriptLines(input.reference);
   const request = {
     audioUrl: input.audioUrl,
     hints: await loadNameHints(admin, input.recording, input.reference),
-    signal: AbortSignal.timeout(ENGINE_TIMEOUT_MS),
+    signal: AbortSignal.timeout(input.timeoutMs ?? ENGINE_TIMEOUT_MS),
   };
 
   let result;

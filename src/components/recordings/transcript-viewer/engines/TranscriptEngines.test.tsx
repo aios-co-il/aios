@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   update: vi.fn(),
   invoke: vi.fn(),
   toastError: vi.fn(),
+  applied: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
@@ -52,6 +53,7 @@ async function openComparison() {
         recordingId="rec-1"
         recordingIds={["rec-1", "rec-2"]}
         transcript="ישן"
+        onApplied={db.applied}
       />,
     ),
   );
@@ -96,6 +98,7 @@ describe("TranscriptEngines", () => {
         "rec-2",
       ]),
     );
+    expect(db.applied).toHaveBeenCalledWith("חדש");
   });
 
   it("says so when the user may not change the recording", async () => {

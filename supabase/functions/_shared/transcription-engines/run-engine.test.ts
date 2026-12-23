@@ -38,7 +38,17 @@ describe("runTranscriptionEngine", () => {
   function serve(answers: Array<Response>): void {
     globalThis.fetch = (url, init) => {
       if (String(url) === AUDIO_URL) {
-        return Promise.resolve(new Response(new Uint8Array(1000)));
+        const range = new Headers(init?.headers).get("range") ?? "";
+        const [first, last] = range
+          .replace("bytes=", "")
+          .split("-")
+          .map(Number);
+        return Promise.resolve(
+          new Response(new Uint8Array(last - first + 1), {
+            status: 206,
+            headers: { "content-range": `${range}/1000` },
+          }),
+        );
       }
       forms.push(init?.body as FormData);
       return Promise.resolve(answers[forms.length - 1]);
@@ -58,7 +68,10 @@ describe("runTranscriptionEngine", () => {
   it("asks Scribe for Hebrew with this org's names and names the speakers", async () => {
     serve([
       Response.json({
-        words: [{ text: "שלום", start: 0, end: 3600, speaker_id: "speaker_0" }],
+        words: [
+          { text: "שלום", start: 0, end: 1, speaker_id: "speaker_0" },
+          { text: "המחיר", start: 480, end: 3600, speaker_id: "speaker_1" },
+        ],
       }),
     ]);
 
@@ -72,7 +85,7 @@ describe("runTranscriptionEngine", () => {
       "רון",
       "לקוח שלנו",
     ]);
-    assertEquals(result.text, "[00:00] דנה: שלום");
+    assertEquals(result.text, "[00:00] דנה: שלום\n[08:00] אבי: המחיר");
     assertEquals(result.costUsd, 0.25);
   });
 
@@ -108,6 +121,29 @@ describe("runTranscriptionEngine", () => {
       () => runTranscriptionEngine(admin, "elevenlabs", input),
       Error,
       "empty transcript",
+    );
+  });
+
+  it("refuses a video for OpenAI with a reason the screen explains", async () => {
+    globalThis.fetch = () =>
+      Promise.resolve(
+        new Response("", {
+          status: 206,
+          headers: {
+            "content-type": "video/mp4",
+            "content-range": "bytes 0-0/9",
+          },
+        }),
+      );
+
+    await assertRejects(
+      () =>
+        runTranscriptionEngine(admin, "openai", {
+          ...input,
+          audioUrl: "https://media.test/meeting.mp4",
+        }),
+      Error,
+      "needs_mp3",
     );
   });
 });

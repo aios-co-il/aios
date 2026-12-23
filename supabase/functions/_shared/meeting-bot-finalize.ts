@@ -189,7 +189,9 @@ export async function finalizeMeetingBotSession(
     source: "meeting_bot",
     recording_url: videoUrl,
   };
-  if (transcription) {
+  // A summarized recording may already carry the engine's transcript, or one
+  // someone picked; a re-run must not put Recall's back.
+  if (transcription && !alreadySummarized(existing)) {
     fields.transcription = transcription;
     fields.transcription_status = "completed";
   }

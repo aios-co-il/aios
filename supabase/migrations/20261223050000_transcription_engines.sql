@@ -36,14 +36,14 @@ create table if not exists public.recording_transcripts (
   error text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (recording_id, engine)
+  unique (tenant_id, recording_id, engine)
 );
 
 comment on table public.recording_transcripts is
   'Transcripts of a recording per engine; `original` is the one it had before the first engine ran.';
 
-create index if not exists recording_transcripts_tenant_idx
-  on public.recording_transcripts (tenant_id);
+create index if not exists recording_transcripts_recording_idx
+  on public.recording_transcripts (recording_id);
 
 -- Keep updated_at current on every change.
 drop trigger if exists trg_tenant_transcription_settings_updated_at

@@ -20,7 +20,13 @@ export function OrgEngineSelect({ tenantId }: { tenantId: string }) {
   const engine = useOrgEngine(tenantId);
   const save = useSaveOrgEngine(tenantId);
 
-  if (!(isOwner || isAgencyOwner || isSuperAdmin) || !engine.data) {
+  if (!(isOwner || isAgencyOwner || isSuperAdmin)) {
+    return null;
+  }
+  if (engine.isError) {
+    return <p className="text-sm text-destructive">מנוע הארגון לא נטען.</p>;
+  }
+  if (!engine.data) {
     return null;
   }
   return (

@@ -11,6 +11,7 @@ interface PlacedWord {
  * Gives plain text (an engine without timestamps or speakers) the times and
  * speakers of a reference transcript of the same audio. Words both transcripts
  * share anchor the text; the words between two anchors belong to the earlier one.
+ * Empty when they share no word.
  */
 export function placeTextOnReference(
   text: string,
@@ -28,8 +29,12 @@ export function placeTextOnReference(
   }
 
   const matches = matchWords(words, anchors);
+  const first = matches.find((index) => index >= 0);
+  if (first === undefined) {
+    return [];
+  }
   const segments: Array<DiarizedSegment> = [];
-  let place = anchors[matches.find((index) => index >= 0) ?? 0];
+  let place = anchors[first];
   words.forEach((word, i) => {
     if (matches[i] >= 0) {
       place = anchors[matches[i]];

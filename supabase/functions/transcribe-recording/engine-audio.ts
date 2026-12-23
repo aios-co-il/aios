@@ -1,5 +1,8 @@
-import type { DbClient } from "../supabase-clients.ts";
-import { extractRecallDownloads, retrieveRecallBot } from "../recall.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import {
+  extractRecallDownloads,
+  retrieveRecallBot,
+} from "../_shared/recall.ts";
 
 export interface EngineRecording {
   id: string;
@@ -8,6 +11,8 @@ export interface EngineRecording {
   meeting_id: string;
   client_id: string | null;
   audio_file_path: string | null;
+  audio_file_paths: Array<string> | null;
+  duration: number | null;
   file_path: string | null;
   transcription: string | null;
 }
@@ -17,12 +22,16 @@ const SIGNED_URL_SECONDS = 60 * 60;
 /**
  * A temporary https address of the recording's audio: our stored audio, else the
  * meeting bot's mixed audio (Recall keeps it about a week), else the stored
- * file, which can be a video. Null when none is left.
+ * file, which can be a video. Null when no single file holds the meeting.
  */
 export async function recordingAudioUrl(
   admin: DbClient,
   recording: EngineRecording,
 ): Promise<string | null> {
+  // An extension recording's parts are separate files; one of them is not the meeting.
+  if (recording.audio_file_paths?.length) {
+    return null;
+  }
   if (recording.audio_file_path) {
     return await signedUrl(admin, recording.audio_file_path);
   }

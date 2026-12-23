@@ -74,6 +74,8 @@ USING (
 - ✅ tenant_inactive_members
 - ✅ carmen_user_choices
 - ✅ carmen_device_actions
+- ✅ tenant_transcription_settings: חברי הארגון קוראים, רק בעלים כותבים
+- ✅ recording_transcripts: קורא מי שרואה את ההקלטה עצמה, רק ה-service role כותב
 
 ### 5. טבלאות גלובליות (ללא tenant_id)
 

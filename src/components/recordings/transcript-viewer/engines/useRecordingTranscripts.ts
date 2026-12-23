@@ -9,6 +9,16 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AudioEngine } from "../../../../../supabase/functions/_shared/transcription-engines/engines.ts";
 
 const POLL_WHILE_RUNNING_MS = 5_000;
+// As claimEngineRun: a run this old died, and can be started again.
+const STALE_RUN_MS = 10 * 60 * 1000;
+
+/** Whether an engine is transcribing right now. */
+export function isRunning(row: { status: string; updated_at: string }) {
+  return (
+    row.status === "processing" &&
+    Date.now() - new Date(row.updated_at).getTime() < STALE_RUN_MS
+  );
+}
 
 function transcriptsKey(recordingId: string) {
   return ["recording-transcripts", recordingId];
@@ -23,7 +33,9 @@ export function useRecordingTranscripts(tenantId: string, recordingId: string) {
         ? async () => {
             const { data, error } = await supabase
               .from("recording_transcripts")
-              .select("id, engine, status, transcript, cost_usd, error")
+              .select(
+                "id, engine, status, transcript, cost_usd, error, updated_at",
+              )
               .eq("tenant_id", tenantId)
               .eq("recording_id", recordingId);
             if (error) {
@@ -33,9 +45,7 @@ export function useRecordingTranscripts(tenantId: string, recordingId: string) {
           }
         : skipToken,
     refetchInterval: (query) =>
-      query.state.data?.some((row) => row.status === "processing")
-        ? POLL_WHILE_RUNNING_MS
-        : false,
+      query.state.data?.some(isRunning) ? POLL_WHILE_RUNNING_MS : false,
   });
 }
 
