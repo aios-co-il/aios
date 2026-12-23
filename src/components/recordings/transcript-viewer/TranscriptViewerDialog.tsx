@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useRegenerateRecordingSummary } from "@/hooks/useRegenerateRecordingSummary";
+import { TranscriptEngines } from "./engines/TranscriptEngines";
 import { TranscriptActions } from "./TranscriptActions";
 import { downloadTranscript, transcriptStats } from "./transcriptText";
 
@@ -85,6 +86,14 @@ export function TranscriptViewerDialog({
           }
           onSummarize={() => regenerateMutation.mutate()}
         />
+        {tenantId && recording.id && (
+          <TranscriptEngines
+            tenantId={tenantId}
+            recordingId={recording.id}
+            recordingIds={ids}
+            transcript={transcript}
+          />
+        )}
 
         <div
           className="flex-1 min-h-0 overflow-y-auto rounded-lg border bg-card p-5"

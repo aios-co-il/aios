@@ -36,16 +36,9 @@ export async function maybeWaitForMeetingBotVideoCopy(
     transcription: string | null;
     videoUrl: string | null;
     fallbackDone: boolean;
-    preferScribeRetranscribe: boolean;
-    audioUrl: string | null;
   },
 ): Promise<void> {
-  if (
-    opts.transcription ||
-    !opts.videoUrl ||
-    opts.fallbackDone ||
-    (opts.audioUrl && opts.preferScribeRetranscribe)
-  ) {
+  if (opts.transcription || !opts.videoUrl || opts.fallbackDone) {
     return;
   }
   await waitForMeetingBotVideoCopy(admin, tenantId, recordingId, opts.videoUrl);

@@ -65,7 +65,8 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - **Embeddings:** OpenAI `text-embedding-3-small`, **1536 dims** — must match the `summary_embedding` vector columns on `carmen_memory_pointers` / `agent_memory`.
 - **Image gen:** OpenAI Images `gpt-image-2.5-sunburst` (`gpt-image-1` was shut down on 2026-10-23) (`/v1/images/generations`, returns base64 PNG).
 - Per-tenant LLM keys for the main agent live in the `llm` row of `tenant_integrations` (see `resolveLLMTarget` in `run-ai-agent`).
-- **Transcription:** OpenAI Whisper (`whisper-1`). **TTS:** OpenAI (`gpt-4o-mini-tts`). Helpers `aiTranscribe`/`aiSpeak` in `_shared/ai.ts`.
+- **Meeting transcripts:** the org picks the engine for new meetings (`tenant_transcription_settings`; no row = Recall's own transcript). ElevenLabs Scribe (`scribe_v3`) and OpenAI (`gpt-transcribe`) read the mixed audio again with Hebrew and the names of the participants, team and client as hints, and take speaker names from Recall's transcript; when one fails, Recall's transcript stays (`_shared/transcription-engines/`). A recording can be transcribed again with either engine from the transcript screen: `transcribe-recording` with `engine` saves the result and its cost in `recording_transcripts`, and the recording changes only when someone picks it.
+- **Transcription:** OpenAI Whisper (`whisper-1`; OpenAI shuts it down on 2027-02-26). **TTS:** OpenAI (`gpt-4o-mini-tts`). Helpers `aiTranscribe`/`aiSpeak` in `_shared/ai.ts`.
 - **Telegram:** direct Telegram Bot API via the `TELEGRAM_BOT_TOKEN` secret (no connector).
 - ✅ Lovable removal COMPLETE — zero `lovable` references in app code. Required secrets: `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN`. TikTok (`tiktok-connect`/`sync-tiktok-content`) is gated on `TIKTOK_ACCESS_TOKEN` and needs a proper direct TikTok integration to re-enable.
 
