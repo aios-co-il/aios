@@ -9,7 +9,8 @@ import { claimLead, finishLead, loadMessages } from "./store.ts";
  * Creates the conversation's lead the first time Lilo's answer carries a usable one, and alerts
  * the owner while the org is under its daily alert cap. A refused claim (repeat phone, too many
  * from one IP) is logged; a failed send frees the claim so the next turn retries; a failed alert
- * is logged. Returns the new lead's id, or null when no lead was created on this turn.
+ * is logged. Returns the new lead's id; null when (a repeat phone gets no onboarding link, so nobody can add
+ * answers to another visitor's lead) no lead came of this turn.
  */
 export async function saveLeadOnce(
   db: DbClient,
@@ -23,6 +24,10 @@ export async function saveLeadOnce(
     return null;
   }
   const claim = await claimLead(db, tenantId, sessionId, lead.phone);
+  if (claim.status === "duplicate") {
+    console.warn(`site-chat lead duplicate session=${sessionId}`);
+    return null;
+  }
   if (claim.status !== "ok") {
     if (claim.status !== "already") {
       console.warn(`site-chat lead ${claim.status} session=${sessionId}`);

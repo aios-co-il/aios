@@ -5,4 +5,4 @@
  * with the new value when the folder changes.
  */
 export const SITE_SCHEMA_HASH =
-  "24ee4c3958d0af7bde76846b821341024a6b4f34be4ffab2b009dd5437f630c1";
+  "d4f50182b35ce8af3c7aa722b362d648035e8f6c1c2955b4a5fcfc89c956094a";

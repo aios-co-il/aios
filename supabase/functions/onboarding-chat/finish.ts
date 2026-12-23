@@ -1,15 +1,26 @@
 import { createMarketingWorkItem } from "../_shared/marketing-work-item.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { QuestionSet } from "./config.ts";
+import { KNOWN_LABELS } from "./prompt.ts";
 import { handOffToMarketing } from "./handoff.ts";
 import type { OnboardingLink } from "./store.ts";
 
-/** The answers as text for the client's or lead's card: each question, then its answer. */
+/**
+ * The answers as text for the client's or lead's card: what he told Lilo on the site first (so a
+ * question the bot skipped because of it isn't lost), then each question and its answer.
+ */
 export function answersText(
   set: QuestionSet,
   answers: Record<string, string>,
+  known: Record<string, string> = {},
 ): string {
   const lines = ["שיחת אונבורדינג: תשובות בעל העסק", ""];
+  const knownLines = Object.entries(KNOWN_LABELS)
+    .filter(([key]) => known[key]?.trim())
+    .map(([key, label]) => `${label}: ${known[key].trim()}`);
+  if (knownLines.length > 0) {
+    lines.push("## מה שסיפר לפני השיחה", ...knownLines, "");
+  }
   let section = "";
   for (const q of set.questions) {
     if (q.section && q.section !== section) {
@@ -52,7 +63,7 @@ export async function finishOnboarding(
     return false;
   }
 
-  const content = answersText(set, answers);
+  const content = answersText(set, answers, link.known);
   if (link.clientId) {
     await saveClientCard(db, link, content);
   } else if (link.leadId) {
