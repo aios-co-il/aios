@@ -60,7 +60,10 @@ export function systemGeminiKey(): Promise<string> {
 export function systemOpenRouterKey(): Promise<string> {
   return cached("openrouter", async () => {
     try {
-      return await tenantOpenRouterKey(serviceClient(), SYSTEM_AI_TENANT_ID);
+      // tenantOpenRouterKey answers "" both for no connection and for a failed read, so an
+      // empty key is not cached either.
+      const key = await tenantOpenRouterKey(serviceClient(), SYSTEM_AI_TENANT_ID);
+      return key || null;
     } catch (e) {
       console.error("[ai-chain] system org OpenRouter key lookup failed", e);
       return null;
