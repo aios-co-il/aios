@@ -1,4 +1,4 @@
--- AI usage summary (20261223140000_ai_usage_summary): an org admin sees only their org's
+-- AI usage summary (20261223160000_ai_usage_summary): an org admin sees only their org's
 -- usage, Carmen's agent turns included; a plain member is refused; a super admin sees every
 -- org and the rows without a tenant. Synthetic users and orgs in one rolled-back transaction.
 BEGIN;
