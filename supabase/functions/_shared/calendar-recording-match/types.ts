@@ -28,6 +28,8 @@ export interface CalendarRecording {
   meeting_topic?: string | null;
   topic_set_manually?: boolean;
   source?: string | null;
+  /** The link the meeting bot joined; unset until it is looked up. */
+  meeting_url?: string | null;
   start_time: string | null;
   duration?: number | null;
   host_email?: string | null;

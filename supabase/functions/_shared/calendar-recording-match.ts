@@ -16,6 +16,7 @@ export {
   matchClientFromCalendarTitle,
   normalizeCalendarMatchText,
 } from "./calendar-recording-match/match-text.ts";
+export { withBotMeetingUrls } from "./calendar-recording-match/bot-meeting-url.ts";
 export { chooseCalendarRecordingMatch } from "./calendar-recording-match/choose-match.ts";
 export { loadCalendarMatchContext } from "./calendar-recording-match/context.ts";
 export { enrichRecordingFromCalendar } from "./calendar-recording-match/enrich.ts";
