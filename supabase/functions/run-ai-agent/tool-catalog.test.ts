@@ -9,7 +9,7 @@ import { siteTools } from "./tool-schemas/site.ts";
 Deno.test(
   "catalog preserves every schema and its develop ordering",
   async () => {
-    assertEquals(ALL_TOOLS.length, 273);
+    assertEquals(ALL_TOOLS.length, 274);
     // Captured from the original develop catalog before extraction (2fe5ef954), then recaptured
     // when the landing page kind added its two tools and its kind to workshop_start_project
     // (AIO-607), then workshop_import_landing_page, when workshop_import_file let a direct
@@ -28,7 +28,8 @@ Deno.test(
     // added the task_status enum to status (aios#1584), and when update_client
     // gained start_date and end_date with null-clearing descriptions, and when the pulse
     // tools named a client with no running campaign inactive, and when
-    // create_meeting_summary_link followed the report-schedule tools.
+    // create_meeting_summary_link followed the report-schedule tools, and when
+    // transcribe_recording followed it.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -39,7 +40,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "a2bcdc8ac57a1924881ff584e1b8f9a1eee5e620943d4d07fa5c5a3d63e3c4da",
+      "1ef1db275075bcfd0cb47c0771a527cf6a4e39c6b11ca18740f9efaba07b7c18",
     );
   },
 );
