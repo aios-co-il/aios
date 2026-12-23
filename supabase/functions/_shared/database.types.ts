@@ -20654,10 +20654,6 @@ export type Database = {
         Args: { p_session_id: string; p_tenant_id: string }
         Returns: Json
       }
-      claude_onboarding_attach: {
-        Args: { p_session_id: string; p_tenant_id: string }
-        Returns: Json
-      }
       claude_meeting_transcript: {
         Args: { p_request_id: string }
         Returns: Json
@@ -20689,6 +20685,10 @@ export type Database = {
       claude_oauth_grant_revoke: {
         Args: { p_grant_id: string }
         Returns: boolean
+      }
+      claude_onboarding_attach: {
+        Args: { p_session_id: string; p_tenant_id: string }
+        Returns: Json
       }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }
