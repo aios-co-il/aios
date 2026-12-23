@@ -50,17 +50,23 @@ object SpokenCancel {
 }
 
 /**
- * Whether the user ended the call ("סיימנו", "ביי", "תודה, להתראות"). Only a short sentence made
- * of nothing but goodbye words counts, so "סיימנו עם פסגות?" goes on as a question.
+ * Whether the user ended the call ("סיימנו", "אוקיי, סיימנו להיום", "תודה, להתראות"). Only a
+ * sentence made of nothing but goodbye words counts, so "סיימנו עם פסגות?" goes on as a question.
  */
 object SpokenGoodbye {
-    private val END = setOf("סיימנו", "ביי", "להתראות", "נתקי", "תנתקי", "bye", "goodbye")
+    private val END = setOf("סיימנו", "ביי", "להתראות", "נתקי", "תנתקי", "נתק", "תנתק", "bye", "goodbye")
     private val PHRASES = listOf("סיימי את השיחה", "תסיימי את השיחה", "סגרי את השיחה", "תסגרי את השיחה")
-    private val POLITE = setOf("תודה", "רבה", "טוב", "אוקיי", "אוקי", "יאללה", "זהו", "לילו", "כרמן", "קאמון", "לילה", "ok")
+
+    /** What people add around a goodbye; on their own they end nothing. */
+    private val AROUND = setOf(
+        "תודה", "רבה", "לך", "טוב", "אוקיי", "אוקי", "יאללה", "זהו", "סבבה", "בסדר", "מעולה", "אז", "אמרתי",
+        "להיום", "בינתיים", "לעכשיו", "כרגע", "לילה", "יום", "נדבר", "אחר", "כך", "מחר",
+        "תפסיקי", "תסגרי", "תפסיק", "תסגור", "לילו", "כרמן", "מיני", "מי", "קאמון", "ok",
+    )
 
     fun matches(spoken: String): Boolean {
         val words = spoken.lowercase().split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
         val text = words.joinToString(" ")
-        return PHRASES.any { text == it } || (words.any { it in END } && words.all { it in END || it in POLITE })
+        return PHRASES.any { text == it } || (words.any { it in END } && words.all { it in END || it in AROUND })
     }
 }

@@ -41,10 +41,10 @@ class SpokenApprovalTest {
 
     @Test
     fun `a goodbye ends the call and a question about finishing does not`() {
-        for (goodbye in listOf("סיימנו, קאמון, סיימנו.", "תודה רבה, ביי", "להתראות לילו", "תסגרי את השיחה")) {
+        for (goodbye in listOf("סיימנו, קאמון, סיימנו.", "תודה רבה, ביי", "להתראות לילו", "תסגרי את השיחה", "אוקיי, אז סיימנו להיום", "אמרתי סיימנו, תפסיקי")) {
             assertEquals(goodbye, true, SpokenGoodbye.matches(goodbye))
         }
-        for (other in listOf("סיימנו עם פסגות?", "תודה רבה", "ביי הקמפיין", "כן", "...")) {
+        for (other in listOf("סיימנו עם פסגות?", "תודה רבה", "ביי הקמפיין", "כן", "...", "סיימנו עם זה?", "תפסיקי")) {
             assertEquals(other, false, SpokenGoodbye.matches(other))
         }
     }

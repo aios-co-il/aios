@@ -17,7 +17,8 @@ import androidx.core.content.ContextCompat
 
 /**
  * Microphone foreground service: keeps the wake word engine running with the app in the
- * background or the screen locked, and activates Carmen when the phrase is heard.
+ * background or the screen locked, and activates Carmen when the phrase is heard. With the wake
+ * word off ([ListeningPrefs]) it runs only for the length of a call opened by a tap.
  */
 class WakeWordService : Service(), WakeWordEngine.Listener {
 
@@ -64,7 +65,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             ACTION_SESSION_ENDED -> endSession("closed")
             ACTION_APP_MIC -> lendMicrophoneToApp(true)
             ACTION_APP_MIC_DONE -> lendMicrophoneToApp(false)
-            else -> startListening()
+            else -> {
+                ListeningPrefs.setEnabled(this, true)
+                startListening()
+            }
         }
         return START_NOT_STICKY
     }
@@ -84,7 +88,6 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             stopSelf()
             return
         }
-        ListeningPrefs.setEnabled(this, true)
         acquireWakeLock()
         status = Status.STARTING
         engine = VoskWakeWordEngine(this).also { it.start(this) }
@@ -97,20 +100,20 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         handler.post(sampleBattery)
         if (talkWhenReady) {
             talkWhenReady = false
-            activate("manual", talkProject)
+            activate("manual", talkProject, tapped = true)
         }
     }
 
     /** The chat's live button: the same activation as the wake word, by tap, with [projectWord]'s project if any. */
     private fun talk(projectWord: String?) {
-        if (engine == null) {
+        if (engine == null || status == Status.STARTING) {
             talkWhenReady = true
             talkProject = projectWord
             startListening()
         } else {
             // IDLE only while the Command Center holds the microphone; a running session stays as is.
             if (gate.state == ActivationGate.State.IDLE) gate.arm()
-            activate("manual", projectWord)
+            activate("manual", projectWord, tapped = true)
         }
     }
 
@@ -118,8 +121,8 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         activate(words.joinToString(" ") { "${it.word}:${"%.2f".format(it.confidence)}" }, wake.projectWord)
     }
 
-    private fun activate(detail: String, projectWord: String? = null) {
-        if (!gate.tryActivate(System.currentTimeMillis())) {
+    private fun activate(detail: String, projectWord: String? = null, tapped: Boolean = false) {
+        if (!gate.tryActivate(System.currentTimeMillis(), tapped)) {
             log.record(EventLog.Event.WAKE_IGNORED, detail)
             return
         }
@@ -219,10 +222,16 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         handler.removeCallbacks(endSessionOnTimeout)
         CarmenSession.setState(CarmenSession.State.ENDED)
         getSystemService(NotificationManager::class.java).cancel(Notifications.WAKE_ID)
-        gate.endSession()
+        gate.endSession(System.currentTimeMillis())
+        log.record(EventLog.Event.SESSION_ENDED, reason)
+        if (!ListeningPrefs.isEnabled(this)) {
+            // A call opened by a tap while the wake word is off: the microphone closes with it.
+            status = Status.STOPPED
+            stopSelf()
+            return
+        }
         engine?.setPaused(false)
         status = Status.ARMED
-        log.record(EventLog.Event.SESSION_ENDED, reason)
     }
 
     /**
@@ -300,8 +309,15 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         fun intent(context: Context, action: String): Intent =
             Intent(context, WakeWordService::class.java).setAction(action)
 
+        /** Turns wake word listening on. */
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, intent(context, ACTION_START))
+        }
+
+        /** Turns wake word listening off, also when the service is not running. */
+        fun turnOff(context: Context) {
+            ListeningPrefs.setEnabled(context, false)
+            send(context, ACTION_STOP)
         }
 
         /** Resumes listening after a reboot or a refused background start, once the app is visible. */
@@ -313,7 +329,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
 
         /**
          * Opens a conversation now, with [projectWord]'s project or with Carmen herself, starting
-         * the microphone service first if it is off.
+         * the microphone service first if it is off. The wake word stays on or off as it was.
          */
         fun talk(context: Context, projectWord: String?) {
             val intent = intent(context, ACTION_TALK).putExtra(EXTRA_PROJECT, projectWord)
