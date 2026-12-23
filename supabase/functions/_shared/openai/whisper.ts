@@ -96,4 +96,18 @@ async function reportWhisperFailure(r: Response, bytes: number): Promise<void> {
   }
 }
 
+/** Whisper's plain transcript on a caller's own key, or null. */
+export async function whisperText(
+  key: string,
+  audio: Blob,
+  opts: { language?: string; filename?: string; prompt?: string },
+): Promise<string | null> {
+  const j = await requestWhisper(key, audio, opts.filename || "audio.ogg", {
+    model: "whisper-1",
+    language: opts.language || "he",
+    ...(opts.prompt ? { prompt: opts.prompt } : {}),
+  });
+  return (j?.text ?? "").toString().trim() || null;
+}
+
 export { logScribeFailure, logScribeHttpError } from "../fetch-error-log.ts";

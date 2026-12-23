@@ -8,9 +8,9 @@ const ENV = {
 
 Deno.test("aiChat", async (t) => {
   await t.step(
-    "logs the usage under the caller's tenant and source and reports its cost",
+    "runs on Gemini, logs the usage under the caller's tenant and source and reports its cost",
     async () => {
-      const restoreEnv = setEnv(ENV);
+      const restoreEnv = setEnv({ ...ENV, GEMINI_API_KEY: "gemini-test" });
       const realFetch = globalThis.fetch;
       const posts: Array<{ url: string; body: unknown }> = [];
       globalThis.fetch = (input, init) => {
@@ -37,15 +37,19 @@ Deno.test("aiChat", async (t) => {
         });
         const log = posts.find((post) => post.url.endsWith("/ai_usage_log"));
         assertEquals(text, '{"ok":true}');
-        assertEquals(costs, [0.00045]);
+        assertEquals(costs, [0.0003]);
         assertEquals(log?.body, {
           source: "manager_round:chat",
-          model: "gpt-4o-mini",
+          model: "google/gemini-2.5-flash-lite",
           tokens_in: 1_000,
           tokens_out: 500,
-          cost_usd: 0.00045,
+          cost_usd: 0.0003,
           tenant_id: "tenant-1",
         });
+        assertEquals(
+          posts.filter((post) => post.url.includes("api.openai.com")),
+          [],
+        );
       } finally {
         globalThis.fetch = realFetch;
         restoreEnv();
@@ -56,19 +60,20 @@ Deno.test("aiChat", async (t) => {
 
 Deno.test("aiTranscribe", async (t) => {
   await t.step(
-    "sends Hebrew language to Whisper without code-switch hint",
+    "sends Hebrew to ElevenLabs Scribe and never to OpenAI",
     async () => {
-      const restoreEnv = setEnv(ENV);
+      const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });
       const realFetch = globalThis.fetch;
-      let whisperBody: FormData | null = null;
+      const urls: Array<string> = [];
+      let scribeBody: FormData | undefined;
       globalThis.fetch = (input, init) => {
         const url = new URL(input instanceof Request ? input.url : input).href;
-        if (
-          url.endsWith("/audio/transcriptions") &&
-          init?.body instanceof FormData
-        ) {
-          whisperBody = init.body;
-          return Promise.resolve(Response.json({ text: "שלום" }));
+        urls.push(url);
+        if (url.endsWith("/speech-to-text") && init?.body instanceof FormData) {
+          scribeBody = init.body;
+          return Promise.resolve(
+            Response.json({ text: "שלום", words: [{ end: 2 }] }),
+          );
         }
         return Promise.resolve(new Response(null, { status: 204 }));
       };
@@ -78,8 +83,12 @@ Deno.test("aiTranscribe", async (t) => {
           language: "he",
         });
         assertEquals(text, "שלום");
-        assertEquals(whisperBody?.get("language"), "he");
-        assertEquals(whisperBody?.get("prompt"), null);
+        assertEquals(scribeBody?.get("language_code"), "he");
+        assertEquals(scribeBody?.get("model_id"), "scribe_v2");
+        assertEquals(
+          urls.filter((url) => url.includes("openai.com")),
+          [],
+        );
       } finally {
         globalThis.fetch = realFetch;
         restoreEnv();
@@ -88,7 +97,7 @@ Deno.test("aiTranscribe", async (t) => {
   );
 
   await t.step(
-    "logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
+    "on the caller's own key, logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
     async () => {
       const restoreEnv = setEnv(ENV);
       const realFetch = globalThis.fetch;
@@ -120,7 +129,10 @@ Deno.test("aiTranscribe", async (t) => {
       try {
         const { aiTranscribe } = await import("./ai.ts");
 
-        const text = await aiTranscribe(new Blob([new Uint8Array(10)]));
+        // The caller's own OpenAI key keeps Whisper, billed to that caller.
+        const text = await aiTranscribe(new Blob([new Uint8Array(10)]), {
+          key: "sk-test",
+        });
 
         const notify = posts.find((post) =>
           post.url.endsWith("/rpc/claude_notify_david"),

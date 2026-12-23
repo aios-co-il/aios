@@ -1,0 +1,63 @@
+// AIOS's own Gemini and OpenRouter keys, the providers that replace OpenAI for internal AI
+// work. Like the OpenAI key, they come from an edge-function secret or from AIOS's own system
+// org only; another org's key is never borrowed.
+import { tenantOpenRouterKey } from "../creative/openrouterImage.ts";
+import { SYSTEM_AI_TENANT_ID } from "../openai/resolve-key.ts";
+import { serviceClient } from "../supabase-clients.ts";
+
+// A replaced or revoked key is picked up within this time, without a restart.
+const KEY_TTL_MS = 5 * 60_000;
+
+type CachedKey = { key: string; at: number };
+const cache = new Map<string, CachedKey>();
+
+async function cached(
+  name: string,
+  load: () => Promise<string>,
+): Promise<string> {
+  const hit = cache.get(name);
+  if (hit && Date.now() - hit.at < KEY_TTL_MS) {
+    return hit.key;
+  }
+  const key = (await load()).trim();
+  cache.set(name, { key, at: Date.now() });
+  return key;
+}
+
+/** The Gemini key: the GEMINI_API_KEY secret, else the system org's `llm` google_api_key. */
+export function systemGeminiKey(): Promise<string> {
+  const secret = Deno.env.get("GEMINI_API_KEY")?.trim();
+  if (secret) {
+    return Promise.resolve(secret);
+  }
+  return cached("gemini", async () => {
+    const { data, error } = await serviceClient()
+      .from("tenant_integrations")
+      .select("settings")
+      .eq("tenant_id", SYSTEM_AI_TENANT_ID)
+      .eq("integration_type", "llm")
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) {
+      console.error("[ai-chain] system org Gemini key lookup failed", error);
+      return "";
+    }
+    const settings = data?.settings as Record<string, unknown> | null;
+    const key = settings?.google_api_key;
+    return typeof key === "string" ? key : "";
+  });
+}
+
+/** The OpenRouter key of the system org's OpenRouter brain, or "". */
+export function systemOpenRouterKey(): Promise<string> {
+  return cached("openrouter", async () => {
+    try {
+      return await tenantOpenRouterKey(serviceClient(), SYSTEM_AI_TENANT_ID);
+    } catch (e) {
+      console.error("[ai-chain] system org OpenRouter key lookup failed", e);
+      return "";
+    }
+  });
+}

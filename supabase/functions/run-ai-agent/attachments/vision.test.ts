@@ -46,12 +46,12 @@ Deno.test("targetCanSee", async (t) => {
     );
   });
 
-  // Why a picture turn is pinned off the fast lane, and why failover strips image parts.
+  // Without the OpenAI link, every model of the fast lane and the failover chain sees.
   await t.step(
-    "the fast lane and the failover chain hold a blind model",
+    "the fast lane and the failover chain hold only models that see",
     () => {
-      assert(FAST_LANE_MODELS.some((label) => !targetCanSee({ label })));
-      assert(LLM_FALLBACK_ORDER.some((label) => !targetCanSee({ label })));
+      assert(FAST_LANE_MODELS.every((label) => targetCanSee({ label })));
+      assert(LLM_FALLBACK_ORDER.every((label) => targetCanSee({ label })));
       assert(targetCanSee({ label: LLM_FALLBACK_ORDER[0] }));
     },
   );
