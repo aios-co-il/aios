@@ -1,4 +1,4 @@
--- Transcription engines (20261223050000_transcription_engines): only owners pick
+-- Transcription engines (20261223100000_transcription_engines): only owners pick
 -- the org's engine, and a recording's transcripts are visible exactly to who sees
 -- the recording. Synthetic users and tenants in one transaction, rolled back.
 BEGIN;
