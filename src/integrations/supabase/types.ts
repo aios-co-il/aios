@@ -12342,6 +12342,7 @@ export type Database = {
           status: string
           tenant_id: string
           token_hash: string
+          transcriptions: number
           turns: number
           work_item_id: string | null
         }
@@ -12358,6 +12359,7 @@ export type Database = {
           status?: string
           tenant_id: string
           token_hash: string
+          transcriptions?: number
           turns?: number
           work_item_id?: string | null
         }
@@ -12374,6 +12376,7 @@ export type Database = {
           status?: string
           tenant_id?: string
           token_hash?: string
+          transcriptions?: number
           turns?: number
           work_item_id?: string | null
         }
@@ -20697,6 +20700,10 @@ export type Database = {
         Args: { p_grant_id: string }
         Returns: boolean
       }
+      claude_onboarding_attach: {
+        Args: { p_session_id: string; p_tenant_id: string }
+        Returns: Json
+      }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
@@ -21648,6 +21655,10 @@ export type Database = {
           account_deleted: boolean
           remaining_tenants: number
         }[]
+      }
+      onboarding_claim_transcription: {
+        Args: { p_max: number; p_token_hash: string }
+        Returns: Json
       }
       onboarding_claim_turn: {
         Args: { p_content: string; p_max_turns: number; p_token_hash: string }

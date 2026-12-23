@@ -1,6 +1,7 @@
 import { createMarketingWorkItem } from "../_shared/marketing-work-item.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { QuestionSet } from "./config.ts";
+import { handOffToMarketing } from "./handoff.ts";
 import type { OnboardingLink } from "./store.ts";
 
 /** The answers as text for the client's or lead's card: each question, then its answer. */
@@ -27,7 +28,9 @@ const MARKETING_INSTRUCTIONS =
 /**
  * Marks the link done once (only the call that flips it open → done goes on), then writes the
  * answers to the client's or lead's card and, for a client, opens a marketing work item for the
- * copy department. Every id comes from the link row. Returns false when another turn finished it.
+ * copy department. Then, in the background, the whole conversation goes to the org's marketing
+ * onboarding thread, so the visitor's last reply never waits on it. Every id comes from the link
+ * row. Returns false when another turn finished it.
  */
 export async function finishOnboarding(
   db: DbClient,
@@ -54,6 +57,12 @@ export async function finishOnboarding(
     await saveClientCard(db, link, content);
   } else if (link.leadId) {
     await saveLeadCard(db, link, content);
+  }
+  const handoff = handOffToMarketing(db, link, content);
+  if (typeof EdgeRuntime !== "undefined" && EdgeRuntime.waitUntil) {
+    EdgeRuntime.waitUntil(handoff);
+  } else {
+    await handoff;
   }
   return true;
 }

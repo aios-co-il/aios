@@ -9,10 +9,12 @@ export interface OnboardingQuestion {
   hint: string;
 }
 
-/** The questions and how Lilo should sound while asking them. */
+/** The questions, how the bot should sound while asking them, and what else it may tell. */
 export interface QuestionSet {
   intro: string;
   tone: string;
+  /** The org's own public facts the bot may give, beside AIOS_PUBLIC_FACTS; may be empty. */
+  knowledge: string;
   questions: Array<OnboardingQuestion>;
 }
 
@@ -45,6 +47,7 @@ export function parseQuestionSet(config: unknown): QuestionSet | null {
   return {
     intro: text(value.intro, 600),
     tone: text(value.tone, 2000),
+    knowledge: text(value.knowledge, 4000),
     questions,
   };
 }
