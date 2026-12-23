@@ -110,6 +110,7 @@ export async function withSpokenAnswer(
  */
 export function spokenText(content: string): string {
   const text = content
+    .replace(/\r\n?/g, "\n")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/[*_~`#>]/g, "")
     .replace(/^[ \t]*(?:[-•·]|\d{1,2}[.)])[ \t]+/gm, "")

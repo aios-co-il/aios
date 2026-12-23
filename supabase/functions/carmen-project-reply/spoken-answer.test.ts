@@ -155,6 +155,7 @@ Deno.test("carmen-project-reply spoken answers", async (t) => {
         ),
         "שלושה דברים:\nלידים חדשים.\nפגישה מחר.\nעוד משהו!\nסוף",
       );
+      assertEquals(spokenText("ראשון\r\nשני"), "ראשון.\nשני");
     },
   );
 });
