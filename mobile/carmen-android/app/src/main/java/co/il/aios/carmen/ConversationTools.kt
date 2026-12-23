@@ -47,14 +47,12 @@ class ConversationTools(
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
             val answer = brain.ask(question, turns)
             val project = activeProject()
-            PhoneTools.Result(
-                when {
-                    // First, so the voice model's cut of a long answer keeps it.
-                    toCarmen -> "${ProjectCall.CARMEN_TAKES_OVER}\n$answer"
-                    project != null -> ProjectCall.handedOffNote(project, answer)
-                    else -> answer
-                },
-            )
+            when {
+                // First, so the voice model's cut of a long answer keeps it.
+                toCarmen -> PhoneTools.Result("${ProjectCall.CARMEN_TAKES_OVER}\n$answer")
+                project != null -> projectResult(project, answer)
+                else -> PhoneTools.Result(answer)
+            }
         }
         Pronunciations.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
@@ -93,6 +91,14 @@ class ConversationTools(
 
     companion object {
         const val ASK_CARMEN = "ask_carmen"
+
+        /** The result of a question sent to [project]: on its way, or the brain's own [answer] (an error). */
+        fun projectResult(project: String, answer: String): PhoneTools.Result =
+            if (ChatHandOff.projectOf(answer) != null) {
+                PhoneTools.Result(ProjectCall.waitingNote(project), handedOff = true)
+            } else {
+                PhoneTools.Result(ProjectCall.handedOffNote(project, answer))
+            }
 
         /**
          * The question as the brain gets it: in a project call it opens with the project word, so

@@ -15,3 +15,9 @@ export const MODEL_TIMEOUT_MS = 45_000;
 
 /** USD per million input and output tokens of ONBOARDING_MODEL, for ai_usage_log. */
 export const ONBOARDING_USD_PER_M: [number, number] = [0.75, 4.5];
+
+/** Voice answers per link: each is paid, and the chat is public. */
+export const MAX_TRANSCRIPTIONS = 40;
+
+/** Largest recording accepted, in bytes: about three minutes of browser opus. */
+export const MAX_AUDIO_BYTES = 3 * 1024 * 1024;

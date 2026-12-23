@@ -19,6 +19,26 @@ export function normalizeChatThreadPhone(phone) {
   return local.length >= 9 ? local.slice(-9) : "";
 }
 
+/**
+ * The exact `sender_phone` values one phone is stored under, for writes: an
+ * exact match uses the (tenant_id, sender_phone) index, the suffix match of
+ * `buildChatThreadFilter` cannot. Empty for anything that is not a phone.
+ */
+export function chatThreadPhoneVariants(phone) {
+  const local = normalizeChatThreadPhone(phone);
+  if (!local) {
+    return [];
+  }
+
+  const digits = String(phone).replace(/\D/g, "").replace(/^00/, "");
+  const variants = [digits, `+${digits}`];
+  const isIsraeli = /^(972|0)/.test(digits) || digits.length === 9;
+  if (isIsraeli) {
+    variants.push(`972${local}`, `+972${local}`, `0${local}`, local);
+  }
+  return [...new Set(variants)];
+}
+
 export function buildChatThreadFilter({ contactId, contactType, phone }) {
   if (contactType === "group") {
     return `group_id.eq.${contactId}`;

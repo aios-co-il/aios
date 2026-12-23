@@ -15,7 +15,7 @@ Deno.test("a saved lead gets a link to the org's onboarding chat", async () => {
   const offer = await offerOnboarding(db as unknown as Db, "org-1", "lead-1");
 
   assertEquals(offer.onboarding_offer, ONBOARDING_OFFER);
-  assert(/\/onboarding\/[0-9a-f]{64}$/.test(offer.onboarding_url ?? ""));
+  assert(/\/onboarding\/[A-Za-z0-9_-]{22}$/.test(offer.onboarding_url ?? ""));
   const insert = db.inserts.find((i) => i.table === "onboarding_links");
   assertEquals(insert?.rows[0].tenant_id, "org-1");
   assertEquals(insert?.rows[0].lead_id, "lead-1");
@@ -48,3 +48,25 @@ Deno.test("no question set or a failed insert offers nothing", async () => {
     {},
   );
 });
+
+Deno.test(
+  "the link keeps what the visitor told Lilo, trimmed, and nothing else",
+  async () => {
+    const db = fakeSupabase({
+      onboarding_question_sets: [
+        { id: "set-1", tenant_id: "org-1", key: "default" },
+      ],
+    });
+    await offerOnboarding(db as unknown as Db, "org-1", "lead-1", {
+      name: "  דוד  ",
+      business: "x".repeat(400),
+      need: "",
+      phone: "0501234567",
+    } as Parameters<typeof offerOnboarding>[3]);
+    const insert = db.inserts.find((i) => i.table === "onboarding_links");
+    assertEquals(insert?.rows[0].known, {
+      name: "דוד",
+      business: "x".repeat(300),
+    });
+  },
+);

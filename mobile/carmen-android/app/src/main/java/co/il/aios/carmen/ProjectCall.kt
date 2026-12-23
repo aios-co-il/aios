@@ -14,14 +14,19 @@ object ProjectCall {
 
     /**
      * The standing instruction of a call opened for [projectWord]: the model speaks as the
-     * project itself, never as someone who hands requests on (aios#1749).
+     * project itself, never as someone who hands requests on (aios#1749). It answers at once from
+     * what its session already holds (shared memory, campaign pulse, earlier talks) and checks
+     * only what it does not know or what may have changed.
      */
     fun instruction(projectWord: String): String =
         "[הודעת מערכת, לא מהמשתמש] בשיחה הזו את \"$projectWord\" עצמה, והמשתמש מדבר איתך ישירות. " +
             "דברי בגוף ראשון בשם $projectWord. אל תזכירי העברה, את כרמן או פרויקט אחר. " +
-            "על כל בקשה: אמרי במילה אחת \"בודקת\" ושלחי אותה כמו שהיא ל-ask_carmen. " +
-            "בזמן הבדיקה המשתמש יכול להמשיך לדבר ולבקש עוד דברים; שלחי גם אותם. " +
-            "אל תעני בעצמך מידע שלא הגיע בתשובה, גם לא על שאלה קטנה. " +
+            "הכללים האלה גוברים על כל הנחיה אחרת לגבי פרויקטים. " +
+            "על שיחה רגילה, ועל מה שכבר כתוב לך בהנחיות (הזיכרון המשותף, דופק הקמפיינים, השיחות הקודמות), " +
+            "עני מיד בעצמך, בלי ask_carmen. " +
+            "פעולה, מידע שאין לך, או שאלה מה פתוח, מה המצב או אם משהו הסתיים: אמרי \"בודקת\" ושלחי את הבקשה כמו שהיא ל-ask_carmen. " +
+            "אל תמציאי מידע שאין לך, ואל תציגי מידע ישן כאילו נבדק עכשיו. " +
+            "בזמן הבדיקה המשיכי לדבר עם המשתמש כרגיל; אם יבקש עוד דבר, שלחי גם אותו. " +
             "כשתגיע התשובה בהודעת מערכת, אמרי אותה כתשובה שלך. " +
             "רק אם המשתמש פונה לכרמן בשמה (\"כרמן...\"), העבירי את הבקשה ל-ask_carmen כשהיא מתחילה בשמה."
 
@@ -32,26 +37,29 @@ object ProjectCall {
 
     /**
      * What the call's model hears once a question went to [projectWord] and its answer is not in
-     * yet: one word ("בודקת"), never "מעבירה ל..." (aios#1749).
+     * yet: what it already knows, with its age, so the wait is not silence and "בודקת" is not
+     * said twice; never "מעבירה ל..." (aios#1749).
      */
     fun waitingNote(projectWord: String): String =
-        "[הודעת מערכת, לא מהמשתמש] הבדיקה רצה. אם עוד לא אמרת, אמרי במילה אחת \"בודקת\", " +
-            "ואפשר להמשיך לדבר בינתיים. אל תזכירי העברה. התשובה שלך, $projectWord, תגיע בהודעת מערכת."
+        "[הודעת מערכת, לא מהמשתמש] הבדיקה רצה. אל תגידי שוב \"בודקת\" ואל תזכירי העברה. " +
+            "אם בזיכרון המשותף או בדופק יש כבר משהו על זה, אמרי אותו עכשיו במשפט אחד עם הזמן שבו עודכן. " +
+            "אם אין, אמרי רק \"רגע\". אל תשאלי שאלת הבהרה. התשובה שלך, $projectWord, תגיע בהודעת מערכת."
 
     /**
-     * The brain's [answer] to a question sent to [projectWord]: when it only says the request was
-     * passed on, the model stays quiet; anything else (an error, a refusal) is said in short.
+     * What the model hears of the brain's [answer] to a question sent to [projectWord] when it is
+     * not the plain hand-off line, which the model never hears (seen in Production: told to stay
+     * quiet about it, she still said "העברתי את הבדיקה"): an error or a refusal, said in short.
      */
     fun handedOffNote(projectWord: String, answer: String): String =
         "[הודעת מערכת, לא מהמשתמש] כך ענתה המערכת לבקשה ל-\"$projectWord\":\n$answer\n" +
-            "אם זה רק אישור שהבקשה הועברה, אל תגידי כלום: התשובה שלך תגיע בהודעת מערכת. " +
-            "אחרת (שגיאה או סירוב), אמרי את השורה התחתונה במשפט אחד."
+            "אמרי את השורה התחתונה במשפט אחד."
 
     /** What the model is told when [reply] arrives in a call with [projectWord]: its own answer. */
     fun ownReplyNote(projectWord: String, reply: String): String =
         "[הודעת מערכת, לא מהמשתמש] זו התשובה שלך, $projectWord, לבקשה האחרונה:\n$reply\n" +
-            "אמרי אותה עכשיו בקול כתשובה שלך, בגוף ראשון, בלי לומר שהיא הגיעה ממישהו " +
-            "ובלי לקרוא שוב ל-ask_carmen."
+            "אמרי עכשיו בקול את השורה התחתונה, עד שלושה משפטים קצרים בגוף ראשון, בלי קישורים ומספרי PR, " +
+            "ושאלי אם לפרט. אם המשתמש ביקש רשימה או פירוט, עברי על הכול. " +
+            "אל תגידי שהתשובה הגיעה ממישהו, ואל תקראי שוב ל-ask_carmen."
 
     /** A system item for an OpenAI Realtime call with [instruction] for [projectWord]. */
     fun realtimeNote(projectWord: String): JSONObject = item("system", instruction(projectWord))

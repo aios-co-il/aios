@@ -48,3 +48,19 @@ object SpokenCancel {
         return words.any { it in WORDS } || PHRASES.any { it in text }
     }
 }
+
+/**
+ * Whether the user ended the call ("סיימנו", "ביי", "תודה, להתראות"). Only a short sentence made
+ * of nothing but goodbye words counts, so "סיימנו עם פסגות?" goes on as a question.
+ */
+object SpokenGoodbye {
+    private val END = setOf("סיימנו", "ביי", "להתראות", "נתקי", "תנתקי", "bye", "goodbye")
+    private val PHRASES = listOf("סיימי את השיחה", "תסיימי את השיחה", "סגרי את השיחה", "תסגרי את השיחה")
+    private val POLITE = setOf("תודה", "רבה", "טוב", "אוקיי", "אוקי", "יאללה", "זהו", "לילו", "כרמן", "קאמון", "לילה", "ok")
+
+    fun matches(spoken: String): Boolean {
+        val words = spoken.lowercase().split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+        val text = words.joinToString(" ")
+        return PHRASES.any { text == it } || (words.any { it in END } && words.all { it in END || it in POLITE })
+    }
+}

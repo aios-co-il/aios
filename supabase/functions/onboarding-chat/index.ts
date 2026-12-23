@@ -2,14 +2,17 @@
 // questions (onboarding_question_sets) one at a time. Public, so the token is the only key: its
 // hash finds one link, and that row gives the org, the client or lead and the questions. When all
 // are answered, the answers go on the card and, for a client, to marketing as a work item.
-import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { isToken, sha256Hex } from "../_shared/onboarding/token.ts";
+import { answerOrWait } from "../_shared/public-chat/answer-or-wait.ts";
+import { publicChatProviders } from "../_shared/public-chat/providers.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { openQuestionKeys, parseQuestionSet } from "./config.ts";
 import { finishOnboarding } from "./finish.ts";
-import { MAX_MESSAGE_CHARS, MAX_TURNS } from "./limits.ts";
+import { MAX_MESSAGE_CHARS, MAX_TURNS, ONBOARDING_MODEL } from "./limits.ts";
 import { askOnboarding } from "./llm.ts";
+import { greeting } from "./prompt.ts";
+import { voiceResponse } from "./voice.ts";
 import {
   claimTurn,
   loadLink,
@@ -21,6 +24,8 @@ import {
 const DONE_REPLY = "תודה! קיבלנו את כל התשובות, והצוות כבר עובד עליהן.";
 const LIMIT_REPLY = "השיחה ארוכה מאוד. הצוות יחזור אליך להשלים את מה שחסר.";
 const ERROR_REPLY = "משהו השתבש אצלי. נסה לשלוח שוב בעוד רגע.";
+const WAIT_REPLY =
+  "רגע, יש לי עיכוב קטן בצד שלי. מה שכתבת נשמר, ואני חוזרת אליך עוד רגע. אפשר לשלוח שוב בעוד דקה.";
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
@@ -32,9 +37,15 @@ Deno.serve(async (request) => {
   const body = (await request.json().catch(() => null)) as {
     token?: unknown;
     message?: unknown;
+    audio?: unknown;
+    mime_type?: unknown;
   } | null;
   if (!isToken(body?.token)) {
     return reply({ error: "not_found" }, 404);
+  }
+  if (typeof body.audio === "string") {
+    const voice = await voiceResponse(body.token, body.audio, body.mime_type);
+    return reply(voice.body, voice.status);
   }
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (message.length > MAX_MESSAGE_CHARS) {
@@ -66,19 +77,21 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
   if (!message) {
     let messages = await loadMessages(db, link.tenantId, link.id);
     if (messages.length === 0 && set.intro) {
-      await saveReply(db, link.tenantId, link.id, set.intro);
-      messages = [{ role: "lilo", content: set.intro }];
+      const intro = greeting(link.known.name) + set.intro;
+      await saveReply(db, link.tenantId, link.id, intro);
+      messages = [{ role: "lilo", content: intro }];
     }
     return reply({
       messages,
       done: link.status === "done",
+      closing: set.closing,
       progress: progress(set, link.answers),
     });
   }
 
   const claim = await claimTurn(db, tokenHash, message, MAX_TURNS);
   if (claim.status === "done") {
-    return reply({ reply: DONE_REPLY, done: true });
+    return reply({ reply: DONE_REPLY, done: true, closing: set.closing });
   }
   if (claim.status === "turn_limit") {
     return reply({ error: "turn_limit", reply: LIMIT_REPLY }, 429);
@@ -90,18 +103,25 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
     );
   }
 
-  const apiKey = await resolveOpenAIKey();
-  if (!apiKey) {
-    console.error("onboarding-chat not_configured model_key=false");
-    return reply({ error: "not_configured", reply: ERROR_REPLY }, 503);
-  }
-  const answer = await askOnboarding(
-    apiKey,
-    set,
-    link.answers,
-    await loadMessages(db, link.tenantId, link.id),
-    link.tenantId,
+  const providers = await publicChatProviders(db, ONBOARDING_MODEL);
+  const history = await loadMessages(db, link.tenantId, link.id);
+  const answer = await answerOrWait(db, link.tenantId, "onboarding-chat", () =>
+    askOnboarding(
+      providers,
+      set,
+      link.answers,
+      link.known,
+      history,
+      link.tenantId,
+    ),
   );
+  if (!answer) {
+    return reply({
+      reply: WAIT_REPLY,
+      retry: true,
+      progress: progress(set, link.answers),
+    });
+  }
   const answers = { ...link.answers, ...answer.answers };
   if (Object.keys(answer.answers).length > 0) {
     await saveAnswers(db, link.tenantId, link.id, answers);
@@ -112,7 +132,12 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
   const done =
     (answer.done || allAnswered) &&
     (await finishOnboarding(db, link, set, answers));
-  return reply({ reply: answer.reply, done, progress: progress(set, answers) });
+  return reply({
+    reply: answer.reply,
+    done,
+    closing: set.closing,
+    progress: progress(set, answers),
+  });
 }
 
 /** Answered questions out of all, for the progress bar. */

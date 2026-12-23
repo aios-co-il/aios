@@ -12337,11 +12337,13 @@ export type Database = {
           created_by: string | null
           expires_at: string
           id: string
+          known: Json
           lead_id: string | null
           question_set_id: string
           status: string
           tenant_id: string
           token_hash: string
+          transcriptions: number
           turns: number
           work_item_id: string | null
         }
@@ -12353,11 +12355,13 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          known?: Json
           lead_id?: string | null
           question_set_id: string
           status?: string
           tenant_id: string
           token_hash: string
+          transcriptions?: number
           turns?: number
           work_item_id?: string | null
         }
@@ -12369,11 +12373,13 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          known?: Json
           lead_id?: string | null
           question_set_id?: string
           status?: string
           tenant_id?: string
           token_hash?: string
+          transcriptions?: number
           turns?: number
           work_item_id?: string | null
         }
@@ -13646,6 +13652,66 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "recording_folders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recording_transcripts: {
+        Row: {
+          audio_seconds: number | null
+          cost_usd: number | null
+          created_at: string
+          engine: string
+          error: string | null
+          id: string
+          model: string | null
+          recording_id: string
+          status: string
+          tenant_id: string
+          transcript: string | null
+          updated_at: string
+        }
+        Insert: {
+          audio_seconds?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          engine: string
+          error?: string | null
+          id?: string
+          model?: string | null
+          recording_id: string
+          status?: string
+          tenant_id: string
+          transcript?: string | null
+          updated_at?: string
+        }
+        Update: {
+          audio_seconds?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          engine?: string
+          error?: string | null
+          id?: string
+          model?: string | null
+          recording_id?: string
+          status?: string
+          tenant_id?: string
+          transcript?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_transcripts_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recording_transcripts_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -17498,6 +17564,7 @@ export type Database = {
           created_at: string
           expires_at: string
           fire_log_id: string | null
+          follow_up_ended_at: string | null
           id: string
           integration_id: string
           replied_at: string | null
@@ -17512,6 +17579,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           fire_log_id?: string | null
+          follow_up_ended_at?: string | null
           id?: string
           integration_id: string
           replied_at?: string | null
@@ -17526,6 +17594,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           fire_log_id?: string | null
+          follow_up_ended_at?: string | null
           id?: string
           integration_id?: string
           replied_at?: string | null
@@ -18069,6 +18138,35 @@ export type Database = {
             foreignKeyName: "tenant_terminology_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_transcription_settings: {
+        Row: {
+          created_at: string
+          engine: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          engine?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          engine?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_transcription_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -20466,6 +20564,17 @@ export type Database = {
         Args: { p_integration: string; p_phone: string; p_tenant: string }
         Returns: Json
       }
+      carmen_shared_memory_finish: {
+        Args: {
+          p_key: string
+          p_outcome: string
+          p_source_label: string
+          p_source_route_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       carmen_user_choices_grok_secret_delete: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: undefined
@@ -20683,8 +20792,16 @@ export type Database = {
         Args: { p_grant_id: string }
         Returns: boolean
       }
+      claude_onboarding_attach: {
+        Args: { p_session_id: string; p_tenant_id: string }
+        Returns: Json
+      }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }
+        Returns: Json
+      }
+      claude_project_finish: {
+        Args: { p_key: string; p_outcome: string; p_project_id: string }
         Returns: Json
       }
       claude_project_follow: {
@@ -21631,6 +21748,10 @@ export type Database = {
           remaining_tenants: number
         }[]
       }
+      onboarding_claim_transcription: {
+        Args: { p_max: number; p_token_hash: string }
+        Returns: Json
+      }
       onboarding_claim_turn: {
         Args: { p_content: string; p_max_turns: number; p_token_hash: string }
         Returns: Json
@@ -22257,6 +22378,16 @@ export type Database = {
       sync_lead_origin_tags_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined
+      }
+      team_memory_finish: {
+        Args: {
+          p_key: string
+          p_outcome: string
+          p_source_label: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       team_memory_read: {
         Args: {

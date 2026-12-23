@@ -4,9 +4,11 @@ import {
   logTranscribeRecording,
   logTranscribeResponse,
 } from "../_shared/meeting-pipeline-log.ts";
+import { isAudioEngine } from "../_shared/transcription-engines/engines.ts";
 import { callerMayUseRecording } from "./caller-access.ts";
 import { setTranscriptionStatus } from "./recording-status.ts";
 import { respondWithChannelParts } from "./respond-channel-parts.ts";
+import { respondWithEngine } from "./respond-engine.ts";
 import { respondWithSingleFile } from "./respond-single-file.ts";
 import { corsHeaders, json } from "./respond.ts";
 import { serviceClient } from "./service-client.ts";
@@ -17,7 +19,7 @@ export async function handleTranscribe(req: Request): Promise<Response> {
   }
 
   try {
-    const { recording_id } = await req.json();
+    const { recording_id, engine } = await req.json();
     if (!recording_id) {
       logTranscribeRecording(
         null,
@@ -28,6 +30,9 @@ export async function handleTranscribe(req: Request): Promise<Response> {
         "error",
       );
       return json({ error: "recording_id is required" }, 400);
+    }
+    if (engine !== undefined && !isAudioEngine(engine)) {
+      return json({ error: "engine must be elevenlabs or openai" }, 400);
     }
     // The service-role client below reads any tenant's recording: only the
     // pipeline or a user who can see the recording may start a transcription.
@@ -69,6 +74,15 @@ export async function handleTranscribe(req: Request): Promise<Response> {
       "load",
       "ok",
     );
+    if (engine) {
+      return await logTranscribeResponse(
+        recording_id,
+        recording.tenant_id,
+        source,
+        `engine_${engine}`,
+        () => respondWithEngine(recording, engine),
+      );
+    }
     await setTranscriptionStatus(supabase, recording_id, "processing");
 
     const audioParts: Array<string> = Array.isArray(recording.audio_file_paths)

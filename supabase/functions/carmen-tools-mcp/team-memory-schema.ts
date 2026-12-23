@@ -38,7 +38,16 @@ export type TeamMemoryWriteResult = {
   expires_at: string | null;
 };
 
+export type TeamMemoryFinishResult = {
+  finished: true;
+  key: string;
+  /** False when no open item had this subject; the outcome is saved either way. */
+  closed_open_item: boolean;
+};
+
 export type TeamBriefResult = {
+  open: Array<TeamMemoryItem>;
+  recently_done: Array<TeamMemoryItem>;
   standing_rules: Array<TeamMemoryItem>;
   medium: Array<TeamMemoryItem>;
   short: Array<TeamMemoryItem>;
@@ -47,7 +56,11 @@ export type TeamBriefResult = {
 };
 
 export type TeamMemoryToolDefinition = {
-  name: "team_memory_read" | "team_memory_write" | "team_brief";
+  name:
+    | "team_memory_read"
+    | "team_memory_write"
+    | "team_memory_finish"
+    | "team_brief";
   description: string;
   inputSchema: Record<string, unknown>;
 };
@@ -124,23 +137,25 @@ export function parseRequiredScope(value: unknown): TeamMemoryScope {
 }
 
 /** Validates a required key argument matching the DB check constraint. */
-export function parseRequiredKey(value: unknown): string {
+export function parseRequiredKey(
+  value: unknown,
+  tool = "team_memory_write",
+): string {
   const key = typeof value === "string" ? value.trim() : "";
   if (!KEY_PATTERN.test(key)) {
-    throw new Error(
-      `team_memory_write: key ${key} must be 1-64 of a-z 0-9 _ . / -`,
-    );
+    throw new Error(`${tool}: key ${key} must be 1-64 of a-z 0-9 _ . / -`);
   }
   return key;
 }
 
 /** Validates a required content argument matching the DB check constraint. */
-export function parseRequiredContent(value: unknown): string {
+export function parseRequiredContent(
+  value: unknown,
+  label = "team_memory_write: content",
+): string {
   const content = typeof value === "string" ? value.trim() : "";
   if (content.length < 1 || content.length > MAX_CONTENT_CHARS) {
-    throw new Error(
-      `team_memory_write: content must be 1-${MAX_CONTENT_CHARS} characters`,
-    );
+    throw new Error(`${label} must be 1-${MAX_CONTENT_CHARS} characters`);
   }
   return content;
 }

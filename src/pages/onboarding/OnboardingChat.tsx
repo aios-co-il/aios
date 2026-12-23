@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useOnboardingChat, type OnboardingState } from "./useOnboardingChat";
+import { useVoiceAnswer } from "./useVoiceAnswer";
+import { VoiceButton, VoiceNote } from "./VoiceButton";
+import { OnboardingDone } from "./OnboardingDone";
 
 const LILO = "/brand/minime-packs/lilo/marketing_manager.webp";
 
@@ -24,11 +27,16 @@ export default function OnboardingChat() {
   const embed = params.get("embed") === "1";
   const chat = useOnboardingChat(token);
   const [draft, setDraft] = useState("");
+  const voice = useVoiceAnswer(token, (text) =>
+    setDraft((current) =>
+      current.trim() ? `${current.trim()} ${text}` : text,
+    ),
+  );
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat.messages.length, chat.sending]);
+  }, [chat.messages.length, chat.sending, chat.done]);
 
   function submit() {
     const text = draft;
@@ -98,6 +106,7 @@ export default function OnboardingChat() {
               כותבת…
             </div>
           )}
+          {chat.done && <OnboardingDone closing={chat.closing} />}
           <div ref={endRef} />
         </div>
       </main>
@@ -125,6 +134,7 @@ export default function OnboardingChat() {
               rows={2}
               className="min-h-[44px] flex-1 resize-none"
             />
+            <VoiceButton voice={voice} />
             <Button
               type="submit"
               size="icon"
@@ -133,6 +143,7 @@ export default function OnboardingChat() {
               <Send className="h-4 w-4" />
             </Button>
           </form>
+          <VoiceNote state={voice.state} />
         </footer>
       )}
     </div>

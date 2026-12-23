@@ -83,18 +83,16 @@ Deno.test(
 );
 
 Deno.test(
-  "elevenLabsBody asks v3 at Natural stability, and marks Hebrew text as Hebrew",
+  "elevenLabsBody asks v4 for a quick, casual pace, and marks Hebrew text as Hebrew",
   () => {
     assertEquals(elevenLabsBody("שלום דוד"), {
-      text: "שלום דוד",
-      model_id: "eleven_v3",
-      voice_settings: { stability: 0.5 },
+      text: "[fast-paced, casual, warm] שלום דוד",
+      model_id: "eleven_v4",
       language_code: "he",
     });
     assertEquals(elevenLabsBody("Hello"), {
-      text: "Hello",
-      model_id: "eleven_v3",
-      voice_settings: { stability: 0.5 },
+      text: "[fast-paced, casual, warm] Hello",
+      model_id: "eleven_v4",
     });
   },
 );
