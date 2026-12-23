@@ -43,6 +43,25 @@
             android:exported="false" />
 
         <activity
+            android:name=".RecordingsActivity"
+            android:exported="false" />
+
+        <!-- "Share" in WhatsApp, the recorder or a file manager offers the app for a recording. -->
+        <activity
+            android:name=".ShareRecordingActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/recordings_share_label"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".CommandCenterActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"

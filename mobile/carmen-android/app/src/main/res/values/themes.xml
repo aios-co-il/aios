@@ -56,7 +56,7 @@
         <item name="textAllCaps">false</item>
     </style>
 
-    <!-- One look for the three tabbed screens (chat, tasks, settings): the same top bar,
+    <!-- One look for the four tabbed screens (chat, tasks, recordings, settings): the same top bar,
          section titles, grouped rows, chips and bottom tabs. -->
     <style name="Carmen.TopBar" parent="">
         <item name="android:layout_width">match_parent</item>

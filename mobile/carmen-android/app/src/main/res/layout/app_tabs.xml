@@ -21,6 +21,12 @@
         app:drawableTopCompat="@drawable/ic_tab_tasks" />
 
     <TextView
+        android:id="@+id/tab_recordings"
+        style="@style/Carmen.Tab"
+        android:text="@string/tab_recordings"
+        app:drawableTopCompat="@drawable/ic_tab_recordings" />
+
+    <TextView
         android:id="@+id/tab_settings"
         style="@style/Carmen.Tab"
         android:text="@string/tab_settings"
