@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase Edge client is dynamically imported. */
+import { withBotMeetingUrls } from "./bot-meeting-url.ts";
 import { chooseCalendarRecordingMatch } from "./choose-match.ts";
 import { loadCalendarMatchContext } from "./context.ts";
 import type {
@@ -43,9 +44,13 @@ export async function enrichRecordingFromCalendar(
       hostEmail: recording.host_email,
     }));
 
+  const [linked] =
+    recording.meeting_url === undefined
+      ? await withBotMeetingUrls(admin, recording.tenant_id, [recording])
+      : [recording];
   const match = recording.calendar_event_id
-    ? matchFromExistingCalendarEvent(recording, context)
-    : chooseCalendarRecordingMatch(recording, context.events, context.clients);
+    ? matchFromExistingCalendarEvent(linked, context)
+    : chooseCalendarRecordingMatch(linked, context.events, context.clients);
   if (!match) {
     return null;
   }
