@@ -47,36 +47,16 @@ const ANSWER = {
 const TURN = {} as ChatTurn;
 const PHONE = "0501234567";
 
-Deno.test(
-  "a repeat phone from the same network gets the earlier lead",
-  async () => {
-    const db = duplicateDb([
-      { id: "now", tenant_id: "t1", ip_hash: "net-a" },
-      {
-        id: "old",
-        tenant_id: "t1",
-        ip_hash: "net-a",
-        lead_phone: PHONE,
-        lead_id: "lead-1",
-      },
-    ]);
-    assertEquals(await saveLeadOnce(db, "t1", "now", TURN, ANSWER), "lead-1");
-  },
-);
-
-Deno.test(
-  "a repeat phone from another network gets no lead to add answers to",
-  async () => {
-    const db = duplicateDb([
-      { id: "now", tenant_id: "t1", ip_hash: "net-b" },
-      {
-        id: "old",
-        tenant_id: "t1",
-        ip_hash: "net-a",
-        lead_phone: PHONE,
-        lead_id: "lead-1",
-      },
-    ]);
-    assertEquals(await saveLeadOnce(db, "t1", "now", TURN, ANSWER), null);
-  },
-);
+Deno.test("a repeat phone gets no lead, so no onboarding link", async () => {
+  const db = duplicateDb([
+    { id: "now", tenant_id: "t1", ip_hash: "net-a" },
+    {
+      id: "old",
+      tenant_id: "t1",
+      ip_hash: "net-a",
+      lead_phone: PHONE,
+      lead_id: "lead-1",
+    },
+  ]);
+  assertEquals(await saveLeadOnce(db, "t1", "now", TURN, ANSWER), null);
+});

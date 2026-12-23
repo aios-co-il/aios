@@ -80,6 +80,8 @@ Deno.test("parseAnswer reads the reply and a lead", () => {
   });
   assertThrows(() => parseAnswer('{"reply":""}'));
   assertThrows(() => parseAnswer("not json"));
+  assertThrows(() => parseAnswer('{"reply":"היי","lead":{"name":"דוד"}}'));
+  assertThrows(() => parseAnswer('{"reply":"היי","lead":"דוד"}'));
 });
 
 Deno.test("readyLead needs a name and an Israeli phone", () => {

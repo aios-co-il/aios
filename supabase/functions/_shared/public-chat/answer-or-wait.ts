@@ -1,5 +1,6 @@
 // The models' answer, or null when none could answer: the visitor then gets a polite "back in a
-// moment" reply (their message is already saved), and the org's owner gets a throttled alert.
+// moment" reply (their message is already saved), and the org's owner gets a throttled alert,
+// sent in the background so the reply is not held up by WhatsApp.
 import type { DbClient } from "../supabase-clients.ts";
 import { ModelsUnavailable } from "./json-chat.ts";
 import { alertModelOutage } from "./outage-alert.ts";
@@ -19,7 +20,19 @@ export async function answerOrWait<T>(
       throw error;
     }
     console.error(`[public-chat] ${source}: ${error.message}`);
-    await alert(db, tenantId, source, error.failures);
+    await inBackground(alert(db, tenantId, source, error.failures));
     return null;
   }
+}
+
+/** Runs `task` after the response when the edge runtime allows it, else waits for it. */
+function inBackground(task: Promise<void>): Promise<void> | void {
+  const runtime = (
+    globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }
+  ).EdgeRuntime;
+  if (runtime?.waitUntil) {
+    runtime.waitUntil(task);
+    return;
+  }
+  return task;
 }

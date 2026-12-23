@@ -78,7 +78,7 @@ export async function askOnboarding(
 
 /**
  * Lilo's answer from the model's JSON text, keeping only answers to questions of the set. Throws
- * when it has no reply.
+ * when it has no reply or is out of shape, so the next model is tried.
  */
 export function parseAnswer(
   content: unknown,
@@ -89,9 +89,12 @@ export function parseAnswer(
   if (!reply) {
     throw new Error("model answer has no reply");
   }
+  if (!Array.isArray(parsed.answers) || typeof parsed.done !== "boolean") {
+    throw new Error("model answer is out of shape");
+  }
   const keys = new Set(set.questions.map((q) => q.key));
   const answers: Record<string, string> = {};
-  for (const item of Array.isArray(parsed.answers) ? parsed.answers : []) {
+  for (const item of parsed.answers) {
     const key = typeof item?.key === "string" ? item.key : "";
     const answer = typeof item?.answer === "string" ? item.answer.trim() : "";
     if (keys.has(key) && answer) {

@@ -79,7 +79,10 @@ export async function askLilo(
   return value;
 }
 
-/** Lilo's answer from the model's JSON text; throws when it has no reply. */
+/**
+ * Lilo's answer from the model's JSON text; throws when it has no reply or its lead is out of
+ * shape, so the next model is tried.
+ */
 export function parseAnswer(content: unknown): LiloAnswer {
   const parsed = JSON.parse(typeof content === "string" ? content : "");
   const reply = typeof parsed?.reply === "string" ? parsed.reply.trim() : "";
@@ -87,8 +90,15 @@ export function parseAnswer(content: unknown): LiloAnswer {
     throw new Error("model answer has no reply");
   }
   const lead = parsed.lead;
-  if (!lead || typeof lead !== "object") {
+  if (lead === null || lead === undefined) {
     return { reply, lead: null };
+  }
+  const keys = ["name", "phone", "business", "need"];
+  if (
+    typeof lead !== "object" ||
+    keys.some((k) => typeof lead[k] !== "string")
+  ) {
+    throw new Error("model lead is out of shape");
   }
   return {
     reply,

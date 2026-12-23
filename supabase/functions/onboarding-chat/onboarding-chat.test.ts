@@ -57,6 +57,10 @@ Deno.test("model answer keeps only the set's keys", () => {
   assertEquals(answer.done, false);
   assertThrows(() => parseAnswer('{"reply":""}', SET));
   assertThrows(() => parseAnswer("not json", SET));
+  assertThrows(() =>
+    parseAnswer('{"reply":"היי","answers":"x","done":false}', SET),
+  );
+  assertThrows(() => parseAnswer('{"reply":"היי","answers":[]}', SET));
 });
 
 Deno.test("prompt shows each question's status", () => {
