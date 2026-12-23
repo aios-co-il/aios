@@ -7,6 +7,7 @@ import {
 } from "../tool-input-schemas.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
 import { recurringScheduleFor } from "./recurring-schedule.ts";
+import { reminderKind } from "./reminder-kind.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertLinkedRecordInTenants } from "./task-linked-ids.ts";
@@ -59,9 +60,9 @@ export async function executeCreateAgentTask(
   const skillsArr = input.task_skills ?? [];
   const titleStr = input.title;
   const descStr = input.description ?? "";
+  // A brief with a condition or a record id is work for the agent, not text to send as is.
   const looksLikeReminder =
-    skillsArr.includes("reminder") ||
-    /תזכור|reminder|להזכיר|תזכר/i.test(titleStr + " " + descStr);
+    reminderKind(titleStr, descStr, skillsArr) === "plain";
   const { buildCampaignShutdownJobFromBrief } =
     await import("../../_shared/client-campaign-shutdown.ts");
   const shutdownJob = buildCampaignShutdownJobFromBrief(titleStr, descStr);
