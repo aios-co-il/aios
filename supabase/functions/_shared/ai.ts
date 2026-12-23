@@ -11,6 +11,8 @@
 // row and used one org's key for all orgs, so org A's text reached org B's OpenAI account.
 // Callers that want a tenant's own key read that tenant's row themselves (run-ai-agent's
 // resolveLLMTarget).
+import { logAiUsage } from "./ai-usage-log.ts";
+export { logAiUsage };
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
 import { chainChat } from "./ai-chain/chat-chain.ts";
 import { transcribeAudio } from "./ai-chain/transcribe-chain.ts";
@@ -22,8 +24,6 @@ import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 export { resolveOpenAIKey };
 
 const OPENAI_BASE = "https://api.openai.com/v1";
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 // Lightweight default for internal tasks (summaries, extraction, classification).
 export const AI_CHAT_MODEL = "gpt-4o-mini";
@@ -143,34 +143,6 @@ export function estimateOpenAICostUSD(
     return null;
   }
   return +((tokensIn * price[0] + tokensOut * price[1]) / 1e6).toFixed(6);
-}
-
-export function logAiUsage(row: {
-  source: string;
-  model?: string | null;
-  tokens_in?: number | null;
-  tokens_out?: number | null;
-  cost_usd?: number | null;
-  tenant_id?: string | null;
-  meta?: Record<string, unknown>;
-}): void {
-  try {
-    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-      return;
-    }
-    fetch(`${SUPABASE_URL}/rest/v1/ai_usage_log`, {
-      method: "POST",
-      headers: {
-        apikey: SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify(row),
-    }).catch(() => {});
-  } catch {
-    /* never break the caller */
-  }
 }
 
 /** Single-prompt chat completion → raw assistant string, or null. */
