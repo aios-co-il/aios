@@ -50,6 +50,9 @@ class ElevenLabsConversation(
     private val brainQueue = Executors.newSingleThreadExecutor()
     private val brainPending = AtomicInteger(0)
 
+    /** Requests a project is working on now; its answers arrive through [pollProjectReplies]. */
+    private val projectWait = ProjectWait()
+
     /** Bumped when the user calls off the checks; queued questions from before it are skipped. */
     private val brainEpoch = AtomicInteger(0)
     private val audio = ConversationAudio(context, ConversationAudio.ELEVENLABS_SAMPLE_RATE) { pcm -> sendAudio(pcm) }
@@ -128,6 +131,7 @@ class ElevenLabsConversation(
                 listener.onState(CarmenSession.State.LISTENING)
                 answerPendingSend(event.text)
                 cancelChecksIfAsked(event.text)
+                endIfAsked(event.text)
                 resetIdleTimer()
             }
             ElevenLabsEvent.Interrupted -> {
@@ -158,17 +162,18 @@ class ElevenLabsConversation(
     }
 
     /**
-     * Every [ProjectReplies.POLL_MS] once the call has a conversation: a project's answer is
+     * Every [ProjectWait.pollMs] once the call has a conversation: a project's answer is
      * shown and handed to Carmen to read aloud once she is quiet, and kept in the transcript
      * (aios#1671).
      */
     private fun pollProjectReplies() {
-        schedule(ProjectReplies.POLL_MS) {
+        schedule(projectWait.pollMs()) {
             toolbox.brain.conversation?.let { conversation ->
                 runCatching { projectReplies.poll(conversation) }
                     .onFailure { log.record(EventLog.Event.ERROR, "Project replies: ${it.message.orEmpty().take(160)}") }
                     .getOrNull()
                     ?.forEach { reply ->
+                        projectWait.answered()
                         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
                         transcript.carmen(reply.content)
                         listener.onTranscript(reply.content)
@@ -200,9 +205,11 @@ class ElevenLabsConversation(
         }
     }
 
-    /** While brain checks run in the background she is shown working, else listening (AIO-543). */
-    private fun quietState() =
-        if (brainPending.get() > 0) CarmenSession.State.THINKING else CarmenSession.State.LISTENING
+    /** While a check runs in the background she is shown working, else listening (AIO-543). */
+    private fun quietState() = if (isChecking()) CarmenSession.State.THINKING else CarmenSession.State.LISTENING
+
+    /** Whether the brain or a project is still working on a request. */
+    private fun isChecking() = brainPending.get() > 0 || projectWait.isWaiting()
 
     private fun onCarmenSaid(text: String) {
         // Only Carmen's words are shown; the user's words are kept for memory, not displayed.
@@ -267,12 +274,15 @@ class ElevenLabsConversation(
                 return@execute
             }
             val result = runCatching { toolbox.run(call.name, call.args, transcript.turns()) }
+            if (result.getOrNull()?.handedOff == true) projectWait.sent()
             brainPending.decrementAndGet()
             if (ended) return@execute
             if (audio.isIdle()) listener.onState(quietState())
             if (epoch != brainEpoch.get()) return@execute
+            // Nothing to say yet: the project's own answer is read aloud when it arrives.
+            if (result.getOrNull()?.handedOff == true) return@execute
             val answer = result.getOrNull()?.output ?: "הבדיקה נכשלה: ${result.exceptionOrNull()?.message.orEmpty().take(120)}"
-            // A project call's answer already says whether to speak (ProjectCall.handedOffNote).
+            // A project call's answer already says how to speak it (ProjectCall.handedOffNote).
             val tail = if (toolbox.activeProject() != null) "" else "\nמסרי למשתמש עכשיו את השורה התחתונה בקצרה, לפי כללי האורך."
             deliver(
                 "[תשובה מ-ask_carmen לשאלה \"${question.take(160)}\"]\n${answer.take(MAX_TOOL_OUTPUT)}$tail",
@@ -295,6 +305,18 @@ class ElevenLabsConversation(
                     "אמרי במשפט אחד שעצרת, ואם משהו כבר בוצע לפני העצירה, אל תמציאי: אמרי שתבדקי.",
             )
         }
+    }
+
+    /**
+     * The user said goodbye ("סיימנו", "ביי"): the call ends after her next line, or after
+     * [MAX_WAIT_FOR_LAST_LINE_MS] without one. A call or media start already waiting stays.
+     */
+    private fun endIfAsked(spoken: String) {
+        if (ended || afterConversation != null || !SpokenGoodbye.matches(spoken)) return
+        log.record(EventLog.Event.PHONE_TOOL, "call ended by voice")
+        afterConversation = {}
+        finishAfterNextLine = true
+        schedule(MAX_WAIT_FOR_LAST_LINE_MS) { finishForPhoneAction() }
     }
 
     /** A spoken yes or no to a WhatsApp message waiting for approval; the app acts on it itself. */
@@ -370,7 +392,7 @@ class ElevenLabsConversation(
         idleTimer?.cancel(false)
         // A long brain call is not silence: wait for its answer before counting idle time.
         idleTimer = schedule(IDLE_MS) {
-            if (toolRunning || brainPending.get() > 0) resetIdleTimer() else end("idle")
+            if (toolRunning || isChecking()) resetIdleTimer() else end("idle")
         }
     }
 
