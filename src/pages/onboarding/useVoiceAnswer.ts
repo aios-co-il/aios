@@ -1,8 +1,21 @@
 import { useCallback, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-/** Where a recorded answer is: idle, recording, being transcribed, or failed. */
-export type VoiceState = "idle" | "recording" | "transcribing" | "error";
+/**
+ * Where a recorded answer is: idle, recording, being transcribed, refused the microphone, or
+ * failed. "unsupported" is a browser without recording, where the button is hidden.
+ */
+export type VoiceState =
+  "idle" | "recording" | "transcribing" | "denied" | "error" | "unsupported";
+
+/** Whether this browser can record at all (old Safari and some in-app browsers cannot). */
+function canRecord(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.MediaRecorder === "function" &&
+    !!navigator.mediaDevices?.getUserMedia
+  );
+}
 
 /** Longest recording, in milliseconds; the server refuses bigger files anyway. */
 const MAX_RECORDING_MS = 3 * 60_000;
@@ -16,12 +29,19 @@ export function useVoiceAnswer(
   token: string | undefined,
   onText: (text: string) => void,
 ) {
-  const [state, setState] = useState<VoiceState>("idle");
+  const [state, setState] = useState<VoiceState>(() =>
+    canRecord() ? "idle" : "unsupported",
+  );
   const recorder = useRef<MediaRecorder | null>(null);
   const stopTimer = useRef<number | null>(null);
 
   const start = useCallback(async () => {
-    if (!token || state === "recording" || state === "transcribing") {
+    if (
+      !token ||
+      state === "recording" ||
+      state === "transcribing" ||
+      state === "unsupported"
+    ) {
       return;
     }
     try {
@@ -54,7 +74,11 @@ export function useVoiceAnswer(
       );
     } catch (error) {
       console.error("onboarding voice: microphone failed", error);
-      setState("error");
+      setState(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "denied"
+          : "error",
+      );
     }
   }, [token, state, onText]);
 

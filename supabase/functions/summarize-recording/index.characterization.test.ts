@@ -12,7 +12,7 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const DIGEST =
-  "0021b97fc3d1dedf2b308a399145036150a7a45d64197a921762eeaa3cc58a49";
+  "4d69505d2f327b980234d6be2abbb5b014e340be2412de6cb0b247faab3ad8f0";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

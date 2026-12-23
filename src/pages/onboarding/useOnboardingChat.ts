@@ -11,10 +11,18 @@ export interface OnboardingProgress {
   total: number;
 }
 
+/** The finish screen the org set: a thank-you, its home page and a phone, which may be empty. */
+export interface OnboardingClosing {
+  text: string;
+  homeUrl: string;
+  phone: string;
+}
+
 type ChatResponse = {
   messages?: Array<OnboardingMessage>;
   reply?: string;
   done?: boolean;
+  closing?: OnboardingClosing;
   progress?: OnboardingProgress;
   error?: string;
 };
@@ -47,6 +55,7 @@ export function useOnboardingChat(token: string | undefined) {
   const [messages, setMessages] = useState<Array<OnboardingMessage>>([]);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [done, setDone] = useState(false);
+  const [closing, setClosing] = useState<OnboardingClosing | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -66,6 +75,7 @@ export function useOnboardingChat(token: string | undefined) {
       setMessages(data.messages ?? []);
       setProgress(data.progress ?? null);
       setDone(!!data.done);
+      setClosing(data.closing ?? null);
       setState("ready");
     });
   }, [token]);
@@ -87,6 +97,7 @@ export function useOnboardingChat(token: string | undefined) {
         }
         if (data.done) {
           setDone(true);
+          setClosing(data.closing ?? null);
         }
       } finally {
         setSending(false);
@@ -95,5 +106,5 @@ export function useOnboardingChat(token: string | undefined) {
     [token, sending],
   );
 
-  return { state, messages, progress, done, sending, send };
+  return { state, messages, progress, done, closing, sending, send };
 }
