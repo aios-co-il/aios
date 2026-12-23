@@ -1,0 +1,72 @@
+import {
+  Megaphone,
+  UserCheck,
+  Target,
+  TrendingUp,
+  Package,
+  PenLine,
+} from "lucide-react";
+import type { HomeCategory } from "./homeTypes";
+
+export const salesCategory: HomeCategory = {
+  id: "sales",
+  label: "ניהול מכירות",
+  icon: TrendingUp,
+  color: "from-emerald-500/20 to-emerald-600/10 border-emerald-500/30",
+  modules: [
+    {
+      key: "sales-dashboard",
+      label: "דשבורד מכירות",
+      description: "סקירה כללית של ביצועי המכירות",
+      route: "/sales-dashboard",
+      icon: TrendingUp,
+      permission: "sales_dashboard",
+      color: "bg-emerald-500/10 text-emerald-600",
+    },
+    {
+      key: "leads",
+      label: "לידים",
+      description: "ניהול לידים ומעקב אחר תהליך המכירה",
+      route: "/leads",
+      icon: Target,
+      permission: "leads",
+      color: "bg-emerald-500/10 text-emerald-600",
+    },
+    {
+      key: "sales-people",
+      label: "אנשי מכירות",
+      description: "ניהול צוות המכירות",
+      route: "/sales-people",
+      icon: UserCheck,
+      permission: "sales_people",
+      color: "bg-emerald-500/10 text-emerald-600",
+    },
+    {
+      key: "campaigners",
+      label: "קמפיינרים",
+      description: "ניהול קמפיינרים וסוכנויות",
+      route: "/campaigners",
+      icon: Megaphone,
+      permission: "campaigners",
+      color: "bg-emerald-500/10 text-emerald-600",
+    },
+    {
+      key: "products",
+      label: "מוצרים ושירותים",
+      description: "קטלוג מוצרים ומחירים",
+      route: "/products",
+      icon: Package,
+      permission: "leads",
+      color: "bg-emerald-500/10 text-emerald-600",
+    },
+    {
+      key: "signatures",
+      label: "חתימות",
+      description: "ניהול חתימות דיגיטליות",
+      route: "/signatures",
+      icon: PenLine,
+      permission: "signatures",
+      color: "bg-emerald-500/10 text-emerald-600",
+    },
+  ],
+};

@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => ({
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@functions": path.resolve(__dirname, "./supabase/functions"),
+      "npm:zod@3.25.76": path.resolve(__dirname, "node_modules/zod"),
     },
     dedupe: ["react", "react-dom"],
   },

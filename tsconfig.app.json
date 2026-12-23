@@ -14,7 +14,8 @@
     "noUnusedParameters": false,
     "paths": {
       "@/*": ["./src/*"],
-      "@functions/*": ["./supabase/functions/*"]
+      "@functions/*": ["./supabase/functions/*"],
+      "npm:zod@3.25.76": ["./node_modules/zod"]
     },
     "skipLibCheck": true,
     "strict": true,
