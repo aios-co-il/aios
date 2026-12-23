@@ -35,4 +35,5 @@ export type CursorSummaryArgs = {
   createdBy?: string | null;
   manual?: boolean;
   assignClientFromSummary?: boolean;
+  guessedCampaignerIds?: Array<string>;
 };

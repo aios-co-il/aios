@@ -24,10 +24,14 @@ export async function assignRecordingScope(
   campaignerIds: Array<string>;
   agencyId: string | null;
   summaryScope: NonNullable<RecordingRow["summary_scope"]>;
+  /** Nobody chose this scope, so the summary may still assign a client. */
   unrecognized: boolean;
+  /** The team an automatic guess filed the meeting under; empty when there was no guess. */
+  guessedCampaignerIds: Array<string>;
 }> {
   let { clientId, campaignerIds, agencyId, summaryScope = "auto" } = opts;
   const leadId = opts.leadId;
+  let guessedCampaignerIds: Array<string> = [];
 
   if (
     opts.openaiKey &&
@@ -77,6 +81,7 @@ export async function assignRecordingScope(
       match.campaignerIds.length > 0
     ) {
       campaignerIds = match.campaignerIds;
+      guessedCampaignerIds = match.campaignerIds;
       summaryScope = "campaigner";
       await admin
         .from("zoom_recordings")
@@ -128,6 +133,8 @@ export async function assignRecordingScope(
     campaignerIds,
     agencyId,
     summaryScope: summaryScope || "auto",
-    unrecognized,
+    // The guess reads only the start of the transcript, so a client the summary names wins.
+    unrecognized: unrecognized || guessedCampaignerIds.length > 0,
+    guessedCampaignerIds,
   };
 }
