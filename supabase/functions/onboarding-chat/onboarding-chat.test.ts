@@ -203,3 +203,44 @@ Deno.test(
     assert(!answersText(SET, {}).includes("מה שסיפר"));
   },
 );
+
+Deno.test(
+  "the closing screen keeps only an https home page and a plain phone",
+  () => {
+    const questions = [{ key: "pain", text: "מה הכאב?" }];
+    const fallback = closingOf({ questions });
+    assertEquals(fallback.homeUrl, "https://aios.co.il");
+    assertEquals(fallback.phone, "");
+    assert(fallback.text.length > 0);
+
+    const closing = closingOf({
+      questions,
+      closing: {
+        phone: "050-123 4567",
+        home_url: "https://x.co.il",
+        text: "תודה",
+      },
+    });
+    assertEquals(closing, {
+      text: "תודה",
+      homeUrl: "https://x.co.il",
+      phone: "0501234567",
+    });
+
+    const bad = closingOf({
+      questions,
+      closing: { phone: "call me", home_url: "javascript:alert(1)" },
+    });
+    assertEquals(bad.phone, "");
+    assertEquals(bad.homeUrl, "https://aios.co.il");
+  },
+);
+
+/** The closing screen of a set that must parse. */
+function closingOf(config: unknown) {
+  const set = parseQuestionSet(config);
+  if (!set) {
+    throw new Error("the set did not parse");
+  }
+  return set.closing;
+}
