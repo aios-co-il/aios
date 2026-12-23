@@ -4,9 +4,8 @@
 // that should no longer run (automation off, delay step removed, lead left the
 // guarded status) and asks trigger-automation to run the steps after the delay. A wait resumes at most once: a failed resume is
 // recorded as failed and never retried, so a lead is never mailed twice.
-import { bearerToken } from "../_shared/automation-run-auth.ts";
 import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
-import { isServiceKey } from "../_shared/timing-safe-equal.ts";
+import { workerCallerAllowed } from "./caller.ts";
 import { resumeDueRuns } from "./drain.ts";
 import { resumeDeps } from "./resume-deps.ts";
 import { waitStore } from "./wait-store.ts";
@@ -20,10 +19,7 @@ const MAX_RUN_MS = 90_000;
 const STALE_CLAIM_MS = 15 * 60_000;
 
 Deno.serve(async (req) => {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (
-    !isServiceKey(bearerToken(req.headers.get("Authorization")), serviceKey)
-  ) {
+  if (!workerCallerAllowed(req)) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: JSON_HEADERS,
