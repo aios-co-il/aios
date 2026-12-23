@@ -2,7 +2,7 @@ import { appOrigin } from "../carmen/skin-gallery.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { newToken, sha256Hex } from "./token.ts";
 
-/** Which card an onboarding link is for. */
+/** Which card an onboarding link is for; null for an open link that the chat binds to a new lead. */
 export type OnboardingTarget = { kind: "client" | "lead"; id: string };
 
 /** What the owner already told before the link was made, so the chat does not ask it again. */
@@ -13,15 +13,15 @@ export type OnboardingKnown = {
 };
 
 /**
- * Creates an onboarding chat link for a client or lead of `tenantId` with the org's default
- * question set, and returns its token (shown once; only its SHA-256 is stored). Null when the org
+ * Creates an onboarding chat link for a client or lead of `tenantId` (or for no card yet, when
+ * `target` is null) with the org's default question set, and returns its token (shown once; only its SHA-256 is stored). Null when the org
  * has no question set. The caller has already established that the card belongs to the org.
  * `known` comes from the conversation that made the link, never from another card.
  */
 export async function createOnboardingLink(
   db: DbClient,
   tenantId: string,
-  target: OnboardingTarget,
+  target: OnboardingTarget | null,
   createdBy: string | null,
   known: OnboardingKnown = {},
 ): Promise<string | null> {
@@ -42,8 +42,8 @@ export async function createOnboardingLink(
   const token = newToken();
   const { error: insertError } = await db.from("onboarding_links").insert({
     tenant_id: tenantId,
-    client_id: target.kind === "client" ? target.id : null,
-    lead_id: target.kind === "lead" ? target.id : null,
+    client_id: target?.kind === "client" ? target.id : null,
+    lead_id: target?.kind === "lead" ? target.id : null,
     question_set_id: set.id,
     token_hash: await sha256Hex(token),
     created_by: createdBy,
