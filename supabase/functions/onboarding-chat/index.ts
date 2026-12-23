@@ -10,6 +10,7 @@ import { openQuestionKeys, parseQuestionSet } from "./config.ts";
 import { finishOnboarding } from "./finish.ts";
 import { MAX_MESSAGE_CHARS, MAX_TURNS } from "./limits.ts";
 import { askOnboarding } from "./llm.ts";
+import { voiceResponse } from "./voice.ts";
 import {
   claimTurn,
   loadLink,
@@ -32,9 +33,15 @@ Deno.serve(async (request) => {
   const body = (await request.json().catch(() => null)) as {
     token?: unknown;
     message?: unknown;
+    audio?: unknown;
+    mime_type?: unknown;
   } | null;
   if (!isToken(body?.token)) {
     return reply({ error: "not_found" }, 404);
+  }
+  if (typeof body.audio === "string") {
+    const voice = await voiceResponse(body.token, body.audio, body.mime_type);
+    return reply(voice.body, voice.status);
   }
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (message.length > MAX_MESSAGE_CHARS) {
