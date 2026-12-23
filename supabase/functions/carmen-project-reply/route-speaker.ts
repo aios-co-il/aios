@@ -10,22 +10,19 @@ import { ELEVENLABS_VOICES } from "../_shared/carmen/voices/elevenlabs-voices.ts
 import type { Speaker } from "./spoken-answer.ts";
 
 const ELEVENLABS_FORMAT = "opus_48000_64";
-// Multilingual v2 has no Hebrew and reads it as gibberish; v3 speaks it (as voice-sample.ts).
-const ELEVENLABS_MODEL = "eleven_v3";
+// Multilingual v2 has no Hebrew; v4 speaks it, faster and more naturally than v3 (23.12, David
+// asked for quicker, flowing speech). Its defaults are what David heard in the samples.
+const ELEVENLABS_MODEL = "eleven_v4";
 const HEBREW_LETTER = /[\u05D0-\u05EA]/;
 /**
- * v3's "Natural" stability: livelier than the default, steadier than "Creative" (0.0). v3 takes
- * no speed setting (only v2 and Flash do, up to 1.2).
+ * v4 has no speed setting, so an audio tag asks for the pace instead: in the samples it spoke
+ * the same sentence about 15% quicker. The tag is direction, never read aloud.
  */
-const V3_VOICE_SETTINGS = { stability: 0.5 };
+const DELIVERY_TAG = "[fast-paced, casual, warm]";
 
-/** The ElevenLabs request body: Hebrew text is marked as Hebrew so v3 never guesses. */
+/** The ElevenLabs request body: Hebrew text is marked as Hebrew so the model never guesses. */
 export function elevenLabsBody(text: string): Record<string, unknown> {
-  const body = {
-    text,
-    model_id: ELEVENLABS_MODEL,
-    voice_settings: V3_VOICE_SETTINGS,
-  };
+  const body = { text: `${DELIVERY_TAG} ${text}`, model_id: ELEVENLABS_MODEL };
   return HEBREW_LETTER.test(text) ? { ...body, language_code: "he" } : body;
 }
 
