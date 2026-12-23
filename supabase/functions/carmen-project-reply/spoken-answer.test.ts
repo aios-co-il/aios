@@ -145,4 +145,16 @@ Deno.test("carmen-project-reply spoken answers", async (t) => {
   await t.step("links and marks are not read aloud", () => {
     assertEquals(spokenText("ראה _כאן_ https://x.co/a ותודה"), "ראה כאן ותודה");
   });
+
+  await t.step(
+    "list bullets and numbers drop, and each line ends as a sentence",
+    () => {
+      assertEquals(
+        spokenText(
+          "*שלושה דברים:*\n\n• לידים חדשים\n- פגישה מחר\n2. עוד משהו!\nסוף",
+        ),
+        "שלושה דברים:\nלידים חדשים.\nפגישה מחר.\nעוד משהו!\nסוף",
+      );
+    },
+  );
 });

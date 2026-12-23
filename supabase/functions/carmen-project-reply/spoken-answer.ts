@@ -103,14 +103,19 @@ export async function withSpokenAnswer(
 }
 
 /**
- * The answer as it is read aloud: without links and WhatsApp/Markdown marks. A long answer is
+ * The answer as it is read aloud: without links, WhatsApp/Markdown marks and list bullets or
+ * numbers, and a line without its own stop ends as a sentence so the voice pauses there instead
+ * of running the lines together. A long answer is
  * cut at the last sentence end before MAX_SPOKEN_CHARS and says the rest is in the text.
  */
 export function spokenText(content: string): string {
   const text = content
     .replace(/https?:\/\/\S+/g, "")
     .replace(/[*_~`#>]/g, "")
+    .replace(/^[ \t]*(?:[-•·]|\d{1,2}[.)])[ \t]+/gm, "")
     .replace(/[ \t]+/g, " ")
+    .replace(/([^\s.!?:,;])[ \t]*\n/g, "$1.\n")
+    .replace(/\n{2,}/g, "\n")
     .trim();
   if (text.length <= MAX_SPOKEN_CHARS) {
     return text;
