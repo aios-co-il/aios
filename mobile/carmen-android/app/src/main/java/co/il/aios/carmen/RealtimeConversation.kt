@@ -91,7 +91,7 @@ class RealtimeConversation(
         val owner = account.session()
         toolbox.owner = owner
         val body = LiveConversation.sessionRequest(owner.tenantId, voice)
-        return account.callFunction("carmen-realtime-session", body).use { response ->
+        return account.callFunction("carmen-realtime-session", body, session = owner).use { response ->
             val json = JSONObject(response.body?.string() ?: "{}")
             if (!response.isSuccessful) {
                 throw IOException(json.optString("message").ifEmpty { json.optString("error", "HTTP ${response.code}") })

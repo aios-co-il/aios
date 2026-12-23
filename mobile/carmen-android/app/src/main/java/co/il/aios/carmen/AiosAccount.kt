@@ -410,7 +410,8 @@ class AiosAccount(context: Context) {
         }
     }
 
-    private fun saveTokens(json: JSONObject, email: String) {
+    /** Under the lock [session] reads with, so it never pairs one user's token with another's id. */
+    private fun saveTokens(json: JSONObject, email: String) = synchronized(REFRESH_LOCK) {
         prefs.edit {
             putString(KEY_ACCESS, json.getString("access_token"))
             putString(KEY_REFRESH, json.getString("refresh_token"))

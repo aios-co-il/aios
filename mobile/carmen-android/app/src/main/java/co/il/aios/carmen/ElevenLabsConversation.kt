@@ -89,7 +89,7 @@ class ElevenLabsConversation(
         val owner = account.session()
         toolbox.owner = owner
         val body = LiveConversation.sessionRequest(owner.tenantId, voice, LiveConversation.ELEVENLABS)
-        return account.callFunction("carmen-realtime-session", body).use { response ->
+        return account.callFunction("carmen-realtime-session", body, session = owner).use { response ->
             val json = JSONObject(response.body?.string() ?: "{}")
             when {
                 response.isSuccessful -> ElevenLabsSession.from(json)
