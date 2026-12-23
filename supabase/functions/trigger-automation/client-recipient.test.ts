@@ -2,11 +2,11 @@ import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 
 import { fakeSystemSendDb } from "../_shared/client-card/fake-system-send-db.ts";
 import {
-  automationCandidateClientIds,
+  automationCandidateIds,
   findAutomationClientRecipient,
   findMetaStepClientRecipient,
-  matchClientByPhone,
-  recipientClientIds,
+  matchContactByPhone,
+  recipientContactIds,
 } from "./client-recipient.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
@@ -19,19 +19,22 @@ const clientRow = { id: CLIENT, tenant_id: TENANT, phone: "050-123-4567" };
 
 Deno.test("candidate client ids are distinct non-empty strings", () => {
   assertEquals(
-    automationCandidateClientIds([CLIENT, null, "", " ", CLIENT, 7, LEAD]),
+    automationCandidateIds([CLIENT, null, "", " ", CLIENT, 7, LEAD]),
     [CLIENT, LEAD],
   );
   assertEquals(
-    recipientClientIds([
-      { type: "contact_lookup", entity: "client", id: CLIENT },
-      { type: "contact_lookup", entity: "lead", id: LEAD },
-      { type: "phone_field", field: "client_phone" },
-      null,
-    ]),
+    recipientContactIds(
+      [
+        { type: "contact_lookup", entity: "client", id: CLIENT },
+        { type: "contact_lookup", entity: "lead", id: LEAD },
+        { type: "phone_field", field: "client_phone" },
+        null,
+      ],
+      "client",
+    ),
     [CLIENT],
   );
-  assertEquals(recipientClientIds("nope"), []);
+  assertEquals(recipientContactIds("nope", "client"), []);
 });
 
 Deno.test(
@@ -45,19 +48,19 @@ Deno.test(
       "0501234567",
     ]) {
       assertStrictEquals(
-        matchClientByPhone(destination, clients),
+        matchContactByPhone(destination, clients),
         CLIENT,
         destination,
       );
     }
     // A lead's or a team member's phone is not the client.
-    assertStrictEquals(matchClientByPhone("972541112233", clients), null);
+    assertStrictEquals(matchContactByPhone("972541112233", clients), null);
     // A group is never matched by phone; an unusable number neither.
-    assertStrictEquals(matchClientByPhone("123@g.us", clients), null);
-    assertStrictEquals(matchClientByPhone("12", clients), null);
+    assertStrictEquals(matchContactByPhone("123@g.us", clients), null);
+    assertStrictEquals(matchContactByPhone("12", clients), null);
     // Two clients with the same phone: ambiguous, not logged.
     assertStrictEquals(
-      matchClientByPhone("0501234567", [
+      matchContactByPhone("0501234567", [
         clientRow,
         { id: CLIENT_B, phone: "+972501234567" },
       ]),
