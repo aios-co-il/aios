@@ -187,3 +187,19 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "the brief keeps what he told Lilo even when the bot skipped that question",
+  () => {
+    const text = answersText(
+      SET,
+      { budget: "5000" },
+      { business: "מאפייה", name: "דוד" },
+    );
+    assert(text.includes("## מה שסיפר לפני השיחה"));
+    assert(text.includes("שם: דוד"));
+    assert(text.includes("העסק: מאפייה"));
+    assert(text.includes("מה הכאב?\n(לא נענתה)"));
+    assert(!answersText(SET, {}).includes("מה שסיפר"));
+  },
+);

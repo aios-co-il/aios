@@ -56,7 +56,8 @@ ${questions}
 answers מכיל רק תשובות חדשות או מעודכנות מההודעה האחרונה של הלקוח, או רשימה ריקה.`;
 }
 
-const KNOWN_LABELS: Record<string, string> = {
+/** The details site chat can pass on, with their Hebrew labels. */
+export const KNOWN_LABELS: Record<string, string> = {
   name: "שם",
   business: "העסק",
   need: "מה הוא צריך",
