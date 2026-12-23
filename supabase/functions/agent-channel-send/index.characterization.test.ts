@@ -23,8 +23,9 @@ import { request } from "./handler-request.test-fixture.ts";
 
 const RUNS = 4000;
 // Digest updated for Hebrew-first default brain route seeds.
+// Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const EXPECTED =
-  "f91a14500bd9b0ff931da37a5148cf3cf49de5732629bbc476f91e1617bbdd9b";
+  "88917a8b46573af856bf87ce0029cca2bec873b1ab9ab3faa58d25d7c22158f2";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",

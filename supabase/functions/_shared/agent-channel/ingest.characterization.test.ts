@@ -13,8 +13,9 @@ import type { CallbackPayload } from "./types.ts";
 
 const RUNS = 2000;
 // Digest updated for Hebrew-first brain route labels and outbound formatting.
+// Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const EXPECTED =
-  "2df6d26965b4e0b286b1b81ebb62dba449043256c851a8aca39e340345a926cb";
+  "89ae0057917e7bdf1c4f72113124177520581dce6c14dff37f8e8daab1c88969";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {

@@ -14,8 +14,9 @@ import { stamped, withoutOpenAI } from "./parliament-network.test-fixture.ts";
 
 const RUNS = 1200;
 // Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
+// Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const EXPECTED =
-  "53acbb7345c4261cb68cfcaf803f756aa3225e97f683ec2dfb3033567dbbf4db";
+  "f870aa0d61baa6a295128b7680add746d32ded597d6e4e9fe5b271b70ffe0271";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

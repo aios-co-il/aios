@@ -13,8 +13,9 @@ import { scenario } from "./store-scenarios.test-fixture.ts";
 import { runStore } from "./store-runs.test-fixture.ts";
 
 const RUNS = 1500;
+// Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const EXPECTED =
-  "12a2cf3aa7a610083510d3250279e033918fe5b60db2a377c6be98eaed7d645e";
+  "85a0d56bd2547f3db2a21147653a77275f0c4a00a094b953603ed88129e022d7";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {
