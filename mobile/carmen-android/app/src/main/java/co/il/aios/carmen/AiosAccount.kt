@@ -310,12 +310,17 @@ class AiosAccount(context: Context) {
         )
     }
 
-    /** POSTs JSON to an AIOS edge function as the signed-in user. */
-    fun callFunction(name: String, body: JSONObject, client: OkHttpClient = http): okhttp3.Response {
+    /** POSTs JSON to an AIOS edge function as the signed-in user, or as the [session] the caller already checked. */
+    fun callFunction(
+        name: String,
+        body: JSONObject,
+        client: OkHttpClient = http,
+        session: Session = session(),
+    ): okhttp3.Response {
         val request = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/functions/v1/$name")
             .header("apikey", BuildConfig.SUPABASE_KEY)
-            .header("Authorization", "Bearer ${session().accessToken}")
+            .header("Authorization", "Bearer ${session.accessToken}")
             .post(body.toString().toRequestBody(JSON))
             .build()
         return client.newCall(request).execute()
@@ -405,7 +410,8 @@ class AiosAccount(context: Context) {
         }
     }
 
-    private fun saveTokens(json: JSONObject, email: String) {
+    /** Under the lock [session] reads with, so it never pairs one user's token with another's id. */
+    private fun saveTokens(json: JSONObject, email: String) = synchronized(REFRESH_LOCK) {
         prefs.edit {
             putString(KEY_ACCESS, json.getString("access_token"))
             putString(KEY_REFRESH, json.getString("refresh_token"))

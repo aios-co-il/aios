@@ -102,6 +102,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
       agentId: args.agentId,
       route: args.route,
       content: args.content,
+      chat: args.replyWhatsapp,
     }));
   const result = await sendToProject(sb, {
     route: args.route,
