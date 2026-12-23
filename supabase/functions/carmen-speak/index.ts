@@ -7,6 +7,7 @@
 import { aiSpeak } from "../_shared/ai.ts";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
 import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
+import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { SPEECH_VOICES } from "../_shared/carmen/voices/voice-choice.ts";
 
 // Style steering for gpt-4o-mini-tts — native-sounding Israeli Hebrew.
@@ -115,16 +116,17 @@ Deno.serve(async (req) => {
           : HEBREW_STEERING,
       ...(userKey ? { key: userKey } : {}),
     };
+    const said = await speakable(clean);
     let audio: Uint8Array | null = null;
     if (provider === "elevenlabs" && !userKey) {
-      audio = await elevenSpeak(clean);
+      audio = await elevenSpeak(said);
     }
     if (!audio) {
-      audio = await aiSpeak(clean, { ...ttsOpts, voice: selectedVoice });
+      audio = await aiSpeak(said, { ...ttsOpts, voice: selectedVoice });
     }
     if (!audio && selectedVoice === "marin") {
       console.warn("[carmen-speak] marin failed, falling back to shimmer");
-      audio = await aiSpeak(clean, { ...ttsOpts, voice: "shimmer" });
+      audio = await aiSpeak(said, { ...ttsOpts, voice: "shimmer" });
     }
     if (!audio) {
       return new Response(
