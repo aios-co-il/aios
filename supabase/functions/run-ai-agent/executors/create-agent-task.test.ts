@@ -157,3 +157,35 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "a brief that checks a task first is agent work, never a reminder sent as is",
+  async () => {
+    const notify: ToolWhatsAppNotify = {
+      surface: "whatsapp",
+      chat_id: "972500000000@c.us",
+      connection_user_id: "owner",
+      integration_id: "line",
+    };
+    const fixture = executorClient(
+      [{ id: "task", title: "t", status: "pending", schedule_type: "once" }],
+      200,
+      {
+        agentId: "agent",
+        actorUserId: "22222222-2222-4222-8222-222222222222",
+        callerPhone: "+972500000000",
+        waNotify: notify,
+      },
+    );
+    const description =
+      "לבדוק משימה 9c3a0695-20fc-435b-abc9-5990a801ea7d. אם היא עדיין פתוחה — לשלוח תזכורת בוואטסאפ לשאנאיה.";
+    const result = await executeCreateAgentTask(
+      { title: "תזכורת לשאנאיה פעם ביומיים", description },
+      fixture.context,
+    );
+    const body = fixture.calls[0].body as Record<string, unknown>;
+    assertEquals(body.result, null);
+    assertEquals(body.description, description);
+    assertEquals(result.reminder_phone ?? null, null);
+  },
+);
