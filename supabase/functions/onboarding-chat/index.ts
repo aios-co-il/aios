@@ -11,7 +11,7 @@ import { openQuestionKeys, parseQuestionSet } from "./config.ts";
 import { finishOnboarding } from "./finish.ts";
 import { MAX_MESSAGE_CHARS, MAX_TURNS, ONBOARDING_MODEL } from "./limits.ts";
 import { askOnboarding } from "./llm.ts";
-import { greeting } from "./prompt.ts";
+import { greetedIntro } from "./prompt.ts";
 import { voiceResponse } from "./voice.ts";
 import {
   claimTurn,
@@ -77,7 +77,7 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
   if (!message) {
     let messages = await loadMessages(db, link.tenantId, link.id);
     if (messages.length === 0 && set.intro) {
-      const intro = greeting(link.known.name) + set.intro;
+      const intro = greetedIntro(link.known.name, set.intro);
       await saveReply(db, link.tenantId, link.id, intro);
       messages = [{ role: "lilo", content: intro }];
     }
