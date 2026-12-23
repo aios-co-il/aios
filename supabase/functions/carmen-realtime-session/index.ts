@@ -25,24 +25,13 @@ import {
 } from "./session-context.ts";
 import { personaReply } from "./persona-reply.ts";
 import { resolveOpenAIKey } from "./openai-key.ts";
+import { REALTIME_MODEL, TURN_DETECTION } from "./realtime-config.ts";
+import { logAiUsage } from "../_shared/ai.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
-};
-
-const REALTIME_MODEL = "gpt-realtime";
-
-// When Carmen answers: after 350 ms of silence (the default waits longer and felt slow,
-// David 5 Nov), keeping speech that started 300 ms earlier; she can still be interrupted.
-const TURN_DETECTION = {
-  type: "server_vad",
-  threshold: 0.5,
-  prefix_padding_ms: 300,
-  silence_duration_ms: 350,
-  create_response: true,
-  interrupt_response: true,
 };
 
 Deno.serve(async (req) => {
@@ -190,6 +179,13 @@ Deno.serve(async (req) => {
     if (!secret) {
       return json(502, { error: "No client secret in OpenAI response" });
     }
+    // Realtime bills per audio minute when the call ends, so the row counts the session, not its cost.
+    logAiUsage({
+      source: "carmen-realtime",
+      model: REALTIME_MODEL,
+      tenant_id: context.agent?.tenantId ?? null,
+      meta: { key: userKey ? "personal" : "org" },
+    });
     // The app says this line first, so ElevenLabs and OpenAI greet from the same list.
     return json(200, {
       client_secret: secret,
