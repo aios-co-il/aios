@@ -13656,6 +13656,66 @@ export type Database = {
           },
         ]
       }
+      recording_transcripts: {
+        Row: {
+          audio_seconds: number | null
+          cost_usd: number | null
+          created_at: string
+          engine: string
+          error: string | null
+          id: string
+          model: string | null
+          recording_id: string
+          status: string
+          tenant_id: string
+          transcript: string | null
+          updated_at: string
+        }
+        Insert: {
+          audio_seconds?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          engine: string
+          error?: string | null
+          id?: string
+          model?: string | null
+          recording_id: string
+          status?: string
+          tenant_id: string
+          transcript?: string | null
+          updated_at?: string
+        }
+        Update: {
+          audio_seconds?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          engine?: string
+          error?: string | null
+          id?: string
+          model?: string | null
+          recording_id?: string
+          status?: string
+          tenant_id?: string
+          transcript?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_transcripts_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recording_transcripts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_alerts: {
         Row: {
           comparison_type: string
@@ -18075,6 +18135,35 @@ export type Database = {
             foreignKeyName: "tenant_terminology_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_transcription_settings: {
+        Row: {
+          created_at: string
+          engine: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          engine?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          engine?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_transcription_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },

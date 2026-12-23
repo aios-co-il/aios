@@ -22,6 +22,15 @@ export type WhisperResponse = {
   duration?: number;
 };
 
+export type WhisperRequestOptions = {
+  meetingCodeSwitch?: boolean;
+  /** Spoken languages for gpt-transcribe, which takes this list in place of `language`. */
+  languages?: Array<string>;
+  /** Names and terms gpt-transcribe should spell right. */
+  keywords?: Array<string>;
+  signal?: AbortSignal;
+};
+
 /**
  * Posts `audio` to Whisper with `fields` (model, language, response_format…)
  * and returns the parsed JSON, or null after logging why it failed.
@@ -31,20 +40,28 @@ export async function requestWhisper(
   audio: Blob,
   filename: string,
   fields: Record<string, string>,
-  opts?: { meetingCodeSwitch?: boolean },
+  opts?: WhisperRequestOptions,
 ): Promise<WhisperResponse | null> {
   try {
     const form = new FormData();
     form.append("file", audio, filename);
-    for (const [name, value] of Object.entries(
-      withWhisperHebrewHints(fields, opts),
-    )) {
+    const textFields = opts?.languages
+      ? fields
+      : withWhisperHebrewHints(fields, opts);
+    for (const [name, value] of Object.entries(textFields)) {
       form.append(name, value);
+    }
+    for (const language of opts?.languages ?? []) {
+      form.append("languages[]", language);
+    }
+    for (const keyword of opts?.keywords ?? []) {
+      form.append("keywords[]", keyword);
     }
     const r = await fetch(WHISPER_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}` }, // fetch sets the multipart boundary
       body: form,
+      signal: opts?.signal,
     });
     if (!r.ok) {
       await reportWhisperFailure(r, audio.size);

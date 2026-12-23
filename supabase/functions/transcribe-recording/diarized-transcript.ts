@@ -1,8 +1,12 @@
 import type { DiarizedSegment } from "../_shared/ai.ts";
 
+// Ids an engine gives a voice it cannot name.
+const ANONYMOUS_SPEAKER = /^(speaker_\d+|unknown)$/;
+
 /**
  * Formats Scribe's diarized segments as one line per speaker turn,
- * `[mm:ss] דובר N: text`, numbering speakers by first appearance. Text is kept
+ * `[mm:ss] דובר N: text`, numbering unnamed speakers by first appearance and
+ * keeping a real name when the segment has one. Text is kept
  * exactly as Scribe returned it: the transcript must stay verbatim.
  */
 export function formatDiarizedTranscript(
@@ -12,11 +16,15 @@ export function formatDiarizedTranscript(
 
   return segments
     .map((segment) => {
+      const at = formatClock(segment.start);
+      if (!ANONYMOUS_SPEAKER.test(segment.speaker)) {
+        return `[${at}] ${segment.speaker}: ${segment.text}`;
+      }
       if (!speakerNumbers.has(segment.speaker)) {
         speakerNumbers.set(segment.speaker, speakerNumbers.size + 1);
       }
       const label = `דובר ${speakerNumbers.get(segment.speaker)}`;
-      return `[${formatClock(segment.start)}] ${label}: ${segment.text}`;
+      return `[${at}] ${label}: ${segment.text}`;
     })
     .join("\n");
 }
