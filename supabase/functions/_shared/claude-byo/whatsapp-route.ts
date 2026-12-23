@@ -1,21 +1,24 @@
 /**
  * AIOS × Claude stage 1: a private WhatsApp message on an org's own line, from a phone its route
- * allows and opening with the route's wake word, fires that org's own Claude routine
- * (tenant_claude_whatsapp_fire). The routine answers with claude-byo-mcp's whatsapp_reply,
- * which reaches only this chat on this line. Routes and lines come from the message's own org
- * only, so one org's message never reaches another org's Claude.
+ * allows and opening with the route's wake word (typed or spoken, a greeting is read past),
+ * fires that org's own Claude routine (tenant_claude_whatsapp_fire). The chat's next messages
+ * follow without the word (follow-up.ts), and each fire carries what the chat just said
+ * (chat-history.ts). The routine answers with claude-byo-mcp's whatsapp_reply, which reaches
+ * only this chat on this line. Routes and lines come from the message's own org only, so one
+ * org's message never reaches another org's Claude.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import { phoneListed } from "../project-routes/phones.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import type { DirectMessage } from "../agent-channel/whatsapp-direct-types.ts";
-
-/** A routine route of the org, as tenant_claude_routes holds it. */
-export type TenantClaudeRoute = {
-  id: string;
-  wake_word: string;
-  allowed_phones: Array<string>;
-};
+import {
+  type InboundMessage,
+  markSeen,
+  REACTION,
+} from "../project-routes/inbound.ts";
+import { isVoiceNoteText } from "../project-routes/match.ts";
+import { withRecentChat } from "./chat-history.ts";
+import { followedRoute } from "./follow-up.ts";
+import { matchTenantClaudeRoute } from "./wake-word.ts";
 
 /** The message for a routine route, as the webhook resolved it. */
 export type TenantClaudeMessage = {
@@ -25,6 +28,10 @@ export type TenantClaudeMessage = {
   senderName?: string | null;
   messageText: string;
   outgoing: boolean;
+  /** The message's picture, which a fire cannot carry: such a follow-up stays with Carmen. */
+  picture?: unknown;
+  /** The message on the line, for its 👀; null when unknown. */
+  inbound?: InboundMessage | null;
 };
 
 /** What happened: not for an org Claude, fired, or matched but the fire failed. */
@@ -32,35 +39,6 @@ export type TenantClaudeOutcome =
   | { matched: false }
   | { matched: true; fired: true; requestId: string }
   | { matched: true; fired: false; error: string };
-
-const WORD_END = /^[\s,.:;!?،-]/;
-
-/**
- * The route the message wakes and the message without its wake word, or null. The sender must
- * be one of the route's phones and the text must open with its word, whatever its case.
- */
-export function matchTenantClaudeRoute(
-  routes: ReadonlyArray<TenantClaudeRoute>,
-  senderPhone: string,
-  text: string,
-): { route: TenantClaudeRoute; message: string } | null {
-  const trimmed = text.trim();
-  for (const route of routes) {
-    const word = route.wake_word.trim();
-    if (!word || !phoneListed(senderPhone, route.allowed_phones)) {
-      continue;
-    }
-    const head = trimmed.slice(0, word.length);
-    const rest = trimmed.slice(word.length);
-    if (
-      head.toLowerCase() === word.toLowerCase() &&
-      (!rest || WORD_END.test(rest))
-    ) {
-      return { route, message: rest.replace(/^[\s,.:;!?،-]+/, "").trim() };
-    }
-  }
-  return null;
-}
 
 /** Fires the org's own Claude when the message is for it. Never throws. */
 export async function routeToTenantClaude(
@@ -88,13 +66,14 @@ export async function routeToTenantClaude(
     if (error) {
       throw new Error(error.message);
     }
-    const hit = matchTenantClaudeRoute(
-      routes ?? [],
-      msg.senderPhone,
-      msg.messageText,
-    );
+    const hit =
+      matchTenantClaudeRoute(routes ?? [], msg.senderPhone, msg.messageText) ??
+      (await followedRoute(sb, msg, routes ?? []));
     if (!hit) {
       return { matched: false };
+    }
+    if (msg.inbound && !msg.inbound.seen) {
+      markSeen(msg.inbound);
     }
 
     const { data: requestId, error: fireError } = await sb.rpc(
@@ -103,7 +82,7 @@ export async function routeToTenantClaude(
         p_route_id: hit.route.id,
         p_integration_id: msg.integrationId,
         p_chat_phone: msg.senderPhone,
-        p_message: hit.message || msg.messageText.trim(),
+        p_message: await withRecentChat(sb, msg, firedText(msg, hit.message)),
         p_sender_name: msg.senderName ?? undefined,
       },
     );
@@ -124,6 +103,14 @@ export async function routeToTenantClaude(
   }
 }
 
+/** What the person asked, marked when it is a transcript that may hold misheard words. */
+function firedText(msg: TenantClaudeMessage, message: string): string {
+  const text = message || msg.messageText.trim();
+  return isVoiceNoteText(msg.messageText)
+    ? `(תמלול של הודעה קולית) ${text}`
+    : text;
+}
+
 /**
  * Private-chat routing (project-routes/private.ts) after the project routes: the org's own
  * Claude when its wake word and an allowed phone match, else Claude Direct's words. A matched
@@ -134,7 +121,8 @@ export async function routeOrgClaudeOrDirect(
   sb: DbClient,
   msg: TenantClaudeMessage & DirectMessage,
 ): Promise<
-  { handled: false } | { handled: true; provider: string; ack: string }
+  | { handled: false }
+  | { handled: true; provider: string; ack: string; reaction?: string }
 > {
   const outcome = await routeToTenantClaude(sb, msg);
   if (!outcome.matched) {
@@ -145,6 +133,7 @@ export async function routeOrgClaudeOrDirect(
     : {
         handled: true,
         provider: "tenant_claude_failed",
+        reaction: REACTION.failed,
         ack: "❌ לא הצלחתי להעביר את ההודעה ל-Claude של הארגון. נסו שוב בעוד רגע.",
       };
 }

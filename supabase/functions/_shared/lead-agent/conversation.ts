@@ -52,11 +52,12 @@ export async function loadConversation(
     : { ...conversation, hold: conversation.hold ?? "too_many_replies" };
 }
 
-/** The stored messages of that chat, in no order; throws when the read fails. */
+/** The chat's stored messages of the last [historyMs], in no order; throws when the read fails. */
 export async function loadMessages(
   db: DbClient,
   chat: Chat,
   now: number,
+  historyMs = HISTORY_DAYS * DAY_MS,
 ): Promise<Array<MessageRow>> {
   const gatewayPhone = toGatewayPhone(chat.phone);
   // Sorted here: an ORDER BY makes the planner walk every message by date instead of this phone's.
@@ -67,7 +68,7 @@ export async function loadMessages(
     .eq("integration_id", chat.integrationId)
     .in("sender_phone", [gatewayPhone, `0${gatewayPhone.slice(3)}`])
     .is("group_id", null)
-    .gte("created_at", new Date(now - HISTORY_DAYS * DAY_MS).toISOString())
+    .gte("created_at", new Date(now - historyMs).toISOString())
     .limit(MAX_ROWS);
   if (error) {
     throw new Error(`lead agent: chat: ${error.message}`);
