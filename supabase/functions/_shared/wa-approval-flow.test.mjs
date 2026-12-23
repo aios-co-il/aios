@@ -130,6 +130,19 @@ Deno.test(
   },
 );
 
+Deno.test("a sent message the chat lacks is told in the reply", () => {
+  const result = { sent: true, error: "sent_but_not_saved_in_chat" };
+  for (const already_executed of [false, true]) {
+    assertMatch(
+      formatApprovalExecutionReply(
+        { success: true, already_executed, result },
+        { title: "הודעה לליד" },
+      ),
+      /^בוצע: הודעה לליד.*אין לשלוח אותה שוב\.$/,
+    );
+  }
+});
+
 Deno.test("isMetaApprovalTool covers duplicate variants", () => {
   assertStrictEquals(isMetaApprovalTool("fb_duplicate_ad_variants"), true);
   assertStrictEquals(isMetaApprovalTool("list_clients"), false);

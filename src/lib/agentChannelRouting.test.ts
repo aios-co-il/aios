@@ -42,9 +42,9 @@ test("speaker labels distinguish channels", () => {
   expect(groupLabel("direct_channel")).toBe("ערוץ ישיר");
 });
 
-test("default brain is Carmen Direct; first paint opens solo HUD not knights table", () => {
-  expect(DEFAULT_BRAIN_SLUG).toBe("cursor");
-  expect(pickDefaultRoute(FALLBACK_BRAIN_ROUTES).slug).toBe("cursor");
+test("a message sent before the brain list loads goes to the main agent; first paint opens solo HUD not knights table", () => {
+  expect(DEFAULT_BRAIN_SLUG).toBe("internal");
+  expect(pickDefaultRoute(FALLBACK_BRAIN_ROUTES).slug).toBe("internal");
   expect(pickDefaultRoute(FALLBACK_BRAIN_ROUTES, "grok").slug).toBe("grok");
   expect(
     hudStage({
@@ -53,7 +53,7 @@ test("default brain is Carmen Direct; first paint opens solo HUD not knights tab
   ).toBe("direct");
 });
 
-test("restored chat keeps its own brain; empty session stays on Carmen Direct", () => {
+test("restored chat keeps its own brain; empty session stays on the main agent", () => {
   const routes = FALLBACK_BRAIN_ROUTES;
   expect(
     routeForRestoredChat(routes, { routing_mode: "parliament" }).slug,
@@ -64,7 +64,7 @@ test("restored chat keeps its own brain; empty session stays on Carmen Direct", 
       brain_route_id: "fallback-cursor",
     }).slug,
   ).toBe("cursor");
-  expect(routeForRestoredChat(routes, null).slug).toBe("cursor");
+  expect(routeForRestoredChat(routes, null).slug).toBe("internal");
 });
 
 test("HUD is solo for Direct Chat tabs, table only for Knights Round Table", () => {

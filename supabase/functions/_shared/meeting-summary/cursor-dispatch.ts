@@ -7,6 +7,7 @@ import {
   resolveCarmenAgent,
 } from "../agent-channel/store.ts";
 import { claimSummarySend } from "./cursor-claim.ts";
+import { summaryConversationTitle } from "./conversation-title.ts";
 import {
   buildMeetingSummaryCursorTask,
   meetingSummaryIdempotencyKey,
@@ -43,13 +44,12 @@ export async function dispatchMeetingSummaryToCursor(
   const carmen = route.agent_id
     ? { id: route.agent_id }
     : await resolveCarmenAgent(admin, args.tenantId);
-  const title = `סיכום פגישה · ${args.targetName}`.slice(0, 60);
   const conversation = await ensureConversation(admin, {
     tenantId: args.tenantId,
     userId,
     agentId: carmen?.id ?? route.agent_id,
     route,
-    title,
+    title: summaryConversationTitle(args.targetName),
   });
 
   const job = buildMeetingSummaryJob({

@@ -5,12 +5,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { OnboardingLinkButton } from "@/components/onboarding/OnboardingLinkButton";
 
-/** The dialog title with the optional duplicate button. */
+/** The dialog title with the onboarding link and optional duplicate buttons. */
 export function EditClientHeader({
+  clientId,
   clientName,
   onDuplicate,
 }: {
+  clientId: string;
   clientName: string;
   onDuplicate?: () => void;
 }) {
@@ -23,6 +26,7 @@ export function EditClientHeader({
             עדכן את פרטי הלקוח, צפה במשימות והוסף הערות
           </DialogDescription>
         </div>
+        <OnboardingLinkButton clientId={clientId} />
         {onDuplicate && (
           <Button
             type="button"

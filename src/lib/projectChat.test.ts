@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import {
+  type ChatProjectRoute,
+  expectedProject,
   handOffView,
   projectInFocus,
   projectOf,
@@ -66,4 +68,81 @@ test("handOffView shows the hand-off as typing until an answer follows", () => {
     state: "hidden",
   });
   expect(handOffView([lilo], 0)).toBeNull();
+});
+
+/** One of the user's project routes. */
+function route(over: Partial<ChatProjectRoute>): ChatProjectRoute {
+  return {
+    id: "r",
+    tenant_id: "t",
+    owner_user_id: "u",
+    trigger_word: "לילו",
+    aliases: [],
+    label: "לילו",
+    description: null,
+    cloud_session_id: "session_1",
+    allowed_phones: [],
+    emoji: "🐙",
+    is_default: false,
+    engine: "claude",
+    grok_webhook_url: null,
+    grok_webhook_auth: null,
+    grok_webhook_signature_header: null,
+    active: true,
+    purpose: "chat",
+    ...over,
+  };
+}
+
+test("expectedProject names who will answer before the hand-off, as the server routes it", () => {
+  const lilo = route({ is_default: true });
+  const cto = route({
+    id: "c",
+    trigger_word: "CTO",
+    label: "CTO",
+    emoji: "🛠️",
+  });
+  const routes = [lilo, cto];
+  const ask = (content: string) => ({ role: "user", content });
+
+  expect(expectedProject([ask("מה בלוז?")], routes)).toEqual(LILO);
+  expect(expectedProject([ask("לילו מה בלוז?")], routes)).toEqual(LILO);
+  expect(expectedProject([ask("CTO מה בלוז?")], routes)?.label).toBe("CTO");
+  // The chat's project wins over the default.
+  const fromCto = {
+    role: "assistant",
+    content: "בוצע",
+    project: { label: "CTO", emoji: "🛠️" },
+  };
+  expect(expectedProject([fromCto, ask("תודה")], routes)?.label).toBe("CTO");
+});
+
+test("expectedProject is silent when Carmen answers or nothing waits", () => {
+  const lilo = route({ is_default: true });
+  const ask = { role: "user", content: "מה בלוז?" };
+
+  expect(
+    expectedProject([{ role: "user", content: "כרמן, מה בלוז?" }], [lilo]),
+  ).toBeNull();
+  expect(
+    expectedProject([{ role: "user", content: "קרסר תבדוק" }], [lilo]),
+  ).toBeNull();
+  expect(expectedProject([ask], [])).toBeNull();
+  expect(expectedProject([ask], [route({})])).toBeNull();
+  expect(
+    expectedProject([ask], [route({ is_default: true, active: false })]),
+  ).toBeNull();
+  expect(
+    expectedProject(
+      [ask],
+      [route({ is_default: true, purpose: "meeting_summary" })],
+    ),
+  ).toBeNull();
+  expect(
+    expectedProject([ask, { role: "assistant", content: "היי" }], [lilo]),
+  ).toBeNull();
+  // An earlier hand-off still shows as typing.
+  expect(
+    expectedProject([{ role: "assistant", content: SENT }, ask], [lilo]),
+  ).toBeNull();
 });

@@ -10738,6 +10738,9 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id: string | null
+          agent_first_message_at: string | null
+          agent_follow_up_step: number
+          agent_meeting_reminder_for: string | null
           archived_at: string | null
           archived_by: string | null
           attachments: Json
@@ -10792,6 +10795,9 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id?: string | null
+          agent_first_message_at?: string | null
+          agent_follow_up_step?: number
+          agent_meeting_reminder_for?: string | null
           archived_at?: string | null
           archived_by?: string | null
           attachments?: Json
@@ -10846,6 +10852,9 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id?: string | null
+          agent_first_message_at?: string | null
+          agent_follow_up_step?: number
+          agent_meeting_reminder_for?: string | null
           archived_at?: string | null
           archived_by?: string | null
           attachments?: Json
@@ -12315,6 +12324,156 @@ export type Database = {
             columns: ["integration_id"]
             isOneToOne: true
             referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_links: {
+        Row: {
+          answers: Json
+          client_id: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          lead_id: string | null
+          question_set_id: string
+          status: string
+          tenant_id: string
+          token_hash: string
+          turns: number
+          work_item_id: string | null
+        }
+        Insert: {
+          answers?: Json
+          client_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          question_set_id: string
+          status?: string
+          tenant_id: string
+          token_hash: string
+          turns?: number
+          work_item_id?: string | null
+        }
+        Update: {
+          answers?: Json
+          client_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          question_set_id?: string
+          status?: string
+          tenant_id?: string
+          token_hash?: string
+          turns?: number
+          work_item_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_links_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_links_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_links_question_set_fkey"
+            columns: ["question_set_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_question_sets"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "onboarding_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: number
+          link_id: string
+          role: string
+          tenant_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: never
+          link_id: string
+          role: string
+          tenant_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: never
+          link_id?: string
+          role?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_messages_link_fkey"
+            columns: ["link_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_links"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      onboarding_question_sets: {
+        Row: {
+          config: Json
+          created_at: string
+          id: string
+          key: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          id?: string
+          key?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          id?: string
+          key?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_question_sets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -20995,6 +21154,9 @@ export type Database = {
             | Database["public"]["Enums"]["chat_provider"]
             | null
           agency_id: string | null
+          agent_first_message_at: string | null
+          agent_follow_up_step: number
+          agent_meeting_reminder_for: string | null
           archived_at: string | null
           archived_by: string | null
           attachments: Json
@@ -21468,6 +21630,10 @@ export type Database = {
           account_deleted: boolean
           remaining_tenants: number
         }[]
+      }
+      onboarding_claim_turn: {
+        Args: { p_content: string; p_max_turns: number; p_token_hash: string }
+        Returns: Json
       }
       patch_marketing_work_item: {
         Args: {

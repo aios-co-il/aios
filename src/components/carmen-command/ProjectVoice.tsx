@@ -37,14 +37,17 @@ export function ProjectTyping({
   );
 }
 
-/** The top of the chat while it is with a project, and how to come back to Carmen. */
+/**
+ * The top of the chat while it is with a project, and how to come back to Carmen. Hidden when
+ * the project is the org's assistant herself (לילו in לילו's chat): there is no other to return to.
+ */
 export function ProjectFocusBanner({
   project,
 }: {
   project: ProjectVoice | null;
 }) {
   const { name } = useCarmenIdentity();
-  if (!project) {
+  if (!project || project.label === name) {
     return null;
   }
   return (

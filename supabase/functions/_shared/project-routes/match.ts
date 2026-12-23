@@ -3,7 +3,7 @@
  * stage, Carmen's contact_project tool and the WhatsApp private-chat hand-off share it.
  */
 
-import type { ProjectRoute } from "./route.ts";
+import type { ProjectRoute } from "./route-type.ts";
 
 export type { ProjectRoute };
 

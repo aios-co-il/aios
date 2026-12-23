@@ -301,6 +301,11 @@ entrypoint = "./functions/project-reply-watchdog/entry.ts"
 verify_jwt = true
 
 # Called from pg_cron with the service-role key; the handler checks it.
+[functions.lead-agent-follow-ups]
+entrypoint = "./functions/lead-agent-follow-ups/entry.ts"
+verify_jwt = true
+
+# Called from pg_cron with the service-role key; the handler checks it.
 [functions.cursor-handoff-sweep]
 entrypoint = "./functions/cursor-handoff-sweep/entry.ts"
 verify_jwt = true
@@ -1400,3 +1405,12 @@ verify_jwt = true
 [functions.meta-data-deletion]
 entrypoint = "./functions/meta-data-deletion/entry.ts"
 verify_jwt = false
+
+# Public onboarding chat: the link token in the body is the only key (hash looked up server side).
+[functions.onboarding-chat]
+entrypoint = "./functions/onboarding-chat/entry.ts"
+verify_jwt = false
+
+[functions.onboarding-link]
+entrypoint = "./functions/onboarding-link/entry.ts"
+verify_jwt = true

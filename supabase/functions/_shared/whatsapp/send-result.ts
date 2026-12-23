@@ -41,6 +41,8 @@ export type WaSendOutcome = {
   error: string | null;
   providerMessageId: string | null;
   httpStatus: number | null;
+  /** Set when the message went out but the sender could not save it in chat_messages. */
+  notInChat?: true;
 };
 
 /** POSTs one send to a sender edge function as the service role and returns its real outcome; a network error is delivery_unknown. */
@@ -167,6 +169,7 @@ function interpretSuccessBody(
     error: null,
     providerMessageId: str(b.messageId) ?? str(b.idMessage),
     httpStatus,
+    ...(b.chatSaved === false ? { notInChat: true as const } : {}),
   };
 }
 

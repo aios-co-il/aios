@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CarmenFieldProps } from "./types";
 
-/** Which source the agent answers: everything, groups, phones or private chats. */
+/** Which source the agent answers: everything, groups, phones, the org's leads or private chats. */
 export function CarmenScopeModeSelect({
   scopeMode,
   onConfigChange,
@@ -28,6 +28,7 @@ export function CarmenScopeModeSelect({
           <SelectItem value="all">כל ההודעות (ללא הגבלה)</SelectItem>
           <SelectItem value="specific_group">קבוצות ספציפיות בלבד</SelectItem>
           <SelectItem value="specific_phone">מספר טלפון ספציפי בלבד</SelectItem>
+          <SelectItem value="tenant_leads">רק הלידים של הארגון</SelectItem>
           <SelectItem value="private_only">
             שיחות פרטיות בלבד (לא קבוצות)
           </SelectItem>

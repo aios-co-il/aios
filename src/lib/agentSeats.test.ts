@@ -1,14 +1,17 @@
 import { expect, test } from "vitest";
+import { summaryConversationTitle } from "../../supabase/functions/_shared/meeting-summary/conversation-title.ts";
 import { FALLBACK_BRAIN_ROUTES } from "./agentChannelRouting.ts";
 import {
-  conversationMatchesRoute,
-  conversationsForRoute,
   filterMessagesForRoute,
   messageSpeakerKey,
   seatKeyFromRoute,
   topicAgentLabel,
   topicAgentSprite,
 } from "./agentSeats.ts";
+import {
+  conversationMatchesRoute,
+  conversationsForRoute,
+} from "./seatConversations.ts";
 
 test("seat key maps parliament to shared and cursor to direct", () => {
   const parliament = FALLBACK_BRAIN_ROUTES.find(
@@ -138,4 +141,37 @@ test("Carmen's seat keeps a Claude project's reply in her thread", () => {
     "לילו מה בלוז?",
     "b",
   ]);
+});
+
+test("a chat with the main agent alone keeps earlier brains' chats readable", () => {
+  const main = {
+    ...FALLBACK_BRAIN_ROUTES.find((r) => r.slug === "internal")!,
+    id: "route-main",
+  };
+  const items = [
+    { id: "1", updated_at: "2026-01-01", brain_route_id: "route-main" },
+    {
+      id: "2",
+      title: "תבדוק את הקמפיין",
+      updated_at: "2026-01-02",
+      routing_mode: "direct_channel",
+      brain_route_id: "route-cursor",
+    },
+    {
+      id: "3",
+      title: summaryConversationTitle("לקוח"),
+      updated_at: "2026-01-03",
+      routing_mode: "direct_channel",
+      brain_route_id: "route-cursor",
+    },
+  ];
+  expect(
+    conversationsForRoute(items, main, [main]).map((c) => c.id),
+  ).toStrictEqual(["1", "2"]);
+
+  const msgs = [
+    { role: "user", content: "ask", channel: "cursor" },
+    { role: "assistant", speaker: "cursor", channel: "cursor", content: "a" },
+  ];
+  expect(filterMessagesForRoute(msgs, main, [main])).toHaveLength(2);
 });

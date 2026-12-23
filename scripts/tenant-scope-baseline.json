@@ -931,10 +931,6 @@
     "unscoped": 0,
     "tenantList": 2
   },
-  "supabase/functions/run-ai-agent/executors/create-marketing-work-item.ts": {
-    "unscoped": 2,
-    "tenantList": 0
-  },
   "supabase/functions/run-ai-agent/executors/create-task.ts": {
     "unscoped": 2,
     "tenantList": 2
