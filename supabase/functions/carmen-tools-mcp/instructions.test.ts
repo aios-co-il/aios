@@ -38,6 +38,15 @@ Deno.test("the instructions name the meeting summary link tool", async () => {
 });
 
 Deno.test(
+  "the instructions name the recording transcription tool",
+  async () => {
+    const { transcribeRecordingTools } =
+      await import("../run-ai-agent/tool-schemas/transcribe-recording.ts");
+    assertStringIncludes(SERVER_INSTRUCTIONS, transcribeRecordingTools[0].name);
+  },
+);
+
+Deno.test(
   "the instructions name the shared memory tools and the live check",
   () => {
     const names = TEAM_MEMORY_TOOLS.map((tool) => tool.name).join(",");
