@@ -9,9 +9,10 @@
     <string name="google_opening">ממשיכים ב-Google…</string>
     <string name="google_failed">ההתחברות עם Google נכשלה: %1$s</string>
     <string name="env_label">סביבה: %1$s</string>
-    <!-- The bottom tabs (AppTabs) and the three screens' own lines. -->
+    <!-- The bottom tabs (AppTabs) and the screens' own lines. -->
     <string name="tab_chat">שיחה</string>
     <string name="tab_tasks">משימות</string>
+    <string name="tab_recordings">הקלטות</string>
     <string name="tab_settings">הגדרות</string>
     <string name="chat_live">שיחה חיה</string>
     <string name="chat_call_mark">שיחה חיה</string>
@@ -31,6 +32,34 @@
     <string name="tasks_mark_open">החזרה לפתוחה</string>
     <string name="tasks_marked_done">כל הכבוד, המשימה הושלמה</string>
     <string name="tasks_update_failed">המשימה לא עודכנה. נסו שוב.</string>
+    <string name="recordings_share_label">תמלול הקלטה</string>
+    <string name="recordings_upload">העלאת הקלטה לתמלול</string>
+    <string name="recordings_preparing">מכינים את הקובץ…</string>
+    <string name="recordings_confirm">הקובץ %1$s יעלה לארגון %2$s ויתומלל.</string>
+    <string name="recordings_topic_hint">שם ההקלטה (לא חובה)</string>
+    <string name="recordings_send">העלאה</string>
+    <string name="recordings_cancel">ביטול</string>
+    <string name="recordings_loading">טוענים הקלטות…</string>
+    <string name="recordings_load_failed">לא הצלחתי לטעון את ההקלטות. בדקו את החיבור ונסו שוב.</string>
+    <string name="recordings_none">עוד אין כאן הקלטות. אפשר להעלות קובץ מהטלפון, או לשתף לכאן הודעה קולית מוואטסאפ.</string>
+    <string name="recordings_uploading">מעלים… %1$d%%</string>
+    <string name="recordings_upload_failed">ההעלאה נכשלה. הקישו לניסיון נוסף.</string>
+    <string name="recordings_upload_failed_ask">ההקלטה לא עלתה. לנסות שוב?</string>
+    <string name="recordings_retry">ניסיון נוסף</string>
+    <string name="recordings_drop">הסרה</string>
+    <string name="recordings_transcribing">מתמללים…</string>
+    <string name="recordings_ready">התמלול מוכן</string>
+    <string name="recordings_failed">אין תמלול. הקישו לניסיון נוסף</string>
+    <string name="recordings_retrying">מתחילים את התמלול מחדש…</string>
+    <string name="recordings_retry_failed">התמלול לא התחיל. נסו שוב.</string>
+    <string name="recordings_transcript_failed">לא הצלחתי לפתוח את התמלול. נסו שוב.</string>
+    <string name="recordings_copy">העתקה</string>
+    <string name="recordings_copied">התמלול הועתק</string>
+    <string name="recordings_share">שיתוף</string>
+    <string name="recordings_not_a_recording">אפשר להעלות רק קובץ קול או וידאו</string>
+    <string name="recordings_too_large">הקובץ גדול מדי. אפשר להעלות עד 150MB.</string>
+    <string name="recordings_unreadable">לא הצלחתי לקרוא את הקובץ</string>
+    <string name="recordings_sign_in">כדי להעלות הקלטה צריך קודם להתחבר ל-AIOS</string>
     <string name="settings_listening">האזנה</string>
     <string name="settings_account">חשבון וארגון</string>
     <string name="settings_device">טלפון ובדיקות</string>

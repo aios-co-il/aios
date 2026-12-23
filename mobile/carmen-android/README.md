@@ -2,13 +2,14 @@
 
 A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
-through the same Realtime session the web Command Center uses. The app has three screens behind
+through the same Realtime session the web Command Center uses. The app has four screens behind
 bottom tabs (`AppTabs.kt`), all in one look (`values/themes.xml`): **שיחה**, the home, one
 conversation with Carmen in the organization's style (the glass orb by default, the Mini Me, or her
 approved character, set on the web under Settings → Branding → סגנון כרמן) whose composer types,
 dictates (mic) or starts a live conversation (the wave button, shown while nothing is typed), and
 which shows a live conversation's transcript when it ends; **משימות**, the user's AIOS tasks in the
-app's organization; and **הגדרות**, with the wake word listening switch and a link to the system's
+app's organization; **הקלטות**, which uploads a recording from the phone (or one shared from another
+app, such as a WhatsApp voice note) and shows its transcript; and **הגדרות**, with the wake word listening switch and a link to the system's
 Command Center in a web view. Sign-in (email or Google) and settings use the AIOS
 look of the web app's `/auth`. Test report and Go/No-Go:
 [`docs/wake-word-test-report.md`](docs/wake-word-test-report.md).
@@ -70,12 +71,15 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
 | Launcher entry: sign-in or the chat                                | `MainActivity.kt`                              |
-| Bottom tabs: chat, tasks, settings                                 | `AppTabs.kt`, `layout/app_tabs.xml`            |
+| Bottom tabs: chat, tasks, recordings, settings                     | `AppTabs.kt`, `layout/app_tabs.xml`            |
 | Chat tab: typing, dictation, live call button, call transcripts    | `ChatActivity.kt`, `LivePermissions.kt`        |
 | Conversations of the chat tab, one per Claude project              | `CarmenChat.kt`, `ChatThread.kt`               |
 | The user's Claude projects (`carmen_project_routes`)               | `ProjectRoutes.kt`                             |
 | Project answers joining the chat, conversations kept on the phone  | `ProjectInbox.kt`, `ChatArchive.kt`            |
 | Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
+| Recordings tab: upload, transcription status, transcript           | `RecordingsActivity.kt`, `RecordingUploads.kt` |
+| Requests and rows of the recordings tab                            | `RecordingList.kt`, `ProgressBody.kt`          |
+| A recording shared from another app                                | `ShareRecordingActivity.kt`                    |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
