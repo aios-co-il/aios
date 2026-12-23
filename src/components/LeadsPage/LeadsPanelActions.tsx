@@ -14,6 +14,7 @@ import { ChatTagsManager } from "@/components/chat/ChatTagsManager";
 import { ImportLeadsWithMapping } from "@/components/forms/ImportLeadsWithMapping";
 import { ManageLeadStatusesDialog } from "@/components/forms/ManageLeadStatusesDialog";
 import { LeadTableColumnsDialog } from "@/components/leads/LeadTableColumnsDialog";
+import { OpenOnboardingLinkItem } from "@/components/onboarding/OpenOnboardingLinkItem";
 import { useModuleSidePanel } from "@/components/shared/ModuleSidePanel/moduleSidePanelContext";
 import { ModuleSidePanelItem } from "@/components/shared/ModuleSidePanel/ModuleSidePanelItem";
 import { PanelTooltip } from "@/components/shared/ModuleSidePanel/PanelTooltip";
@@ -30,7 +31,7 @@ export interface LeadsPanelToolsProps {
   isExporting: boolean;
 }
 
-/** The list's settings tools: columns, statuses, tags and Excel export. */
+/** The list's settings tools: columns, statuses, tags, Excel export and an open onboarding link. */
 export function LeadsPanelTools({
   canManageColumns,
   onExport,
@@ -59,6 +60,7 @@ export function LeadsPanelTools({
         onClick={onExport}
         disabled={isExporting}
       />
+      <OpenOnboardingLinkItem />
     </>
   );
 }
