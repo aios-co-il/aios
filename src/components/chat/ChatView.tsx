@@ -25,6 +25,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { buildChatThreadFilter } from "@/lib/chatThreadIdentity.mjs";
+import { useMarkChatRead } from "./useMarkChatRead";
 
 interface Message {
   id: string;
@@ -316,117 +317,13 @@ export default function ChatView({
     }
   };
 
-  // Mark messages as read mutation + remove "unread" tag
-  const markAsReadMutation = useMutation({
-    mutationFn: async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) {
-        return;
-      }
-
-      // Mark messages as read
-      if (!effectiveTenantId || !threadFilter) {
-        return;
-      }
-      const { error } = await supabase
-        .from("chat_messages")
-        .update({ read_at: new Date().toISOString() })
-        .eq("tenant_id", effectiveTenantId)
-        .or(threadFilter)
-        .eq("direction", "inbound")
-        .is("read_at", null);
-      if (error) {
-        throw error;
-      }
-
-      // Remove "unread" tag (by name matching)
-      if (tenantId) {
-        // Find the "unread" tag by name patterns
-        const { data: unreadTag } = await supabase
-          .from("chat_tags")
-          .select("id")
-          .eq("tenant_id", tenantId)
-          .or("name.ilike.%לא נקרא%,name.ilike.%unread%")
-          .maybeSingle();
-
-        if (unreadTag) {
-          // Delete the tag association for this contact (for ANY user in this tenant)
-          let deleteQuery = supabase
-            .from("chat_contact_tags")
-            .delete()
-            .eq("tag_id", unreadTag.id)
-            .eq("tenant_id", tenantId);
-
-          if (contactType === "client") {
-            deleteQuery = deleteQuery.eq("client_id", contactId);
-          } else if (contactType === "lead") {
-            deleteQuery = deleteQuery.eq("lead_id", contactId);
-          } else if (contactType === "group") {
-            deleteQuery = deleteQuery.eq("group_id", contactId);
-          } else if (contactType === "unknown" && senderPhone) {
-            deleteQuery = deleteQuery.eq("sender_phone", senderPhone);
-          }
-
-          await deleteQuery;
-        }
-      }
-    },
-    onMutate: async () => {
-      // Cancel and update both active-chats and unknown-contacts queries for instant UI update
-      await queryClient.cancelQueries({ queryKey: ["active-chats"] });
-      await queryClient.cancelQueries({ queryKey: ["unknown-contacts"] });
-
-      const previousActiveChats = queryClient.getQueryData(["active-chats"]);
-      const previousUnknownContacts = queryClient.getQueryData([
-        "unknown-contacts",
-      ]);
-
-      // Optimistically update active-chats
-      queryClient.setQueryData(["active-chats"], (old: any) => {
-        if (!old) {
-          return old;
-        }
-        return old.map((contact: any) =>
-          contact.id === contactId && contact.contact_type === contactType
-            ? { ...contact, unread_count: 0 }
-            : contact,
-        );
-      });
-
-      // Optimistically update unknown-contacts
-      queryClient.setQueryData(["unknown-contacts"], (old: any) => {
-        if (!old) {
-          return old;
-        }
-        return old.map((contact: any) =>
-          contact.id === contactId || contact.sender_phone === senderPhone
-            ? { ...contact, unread_count: 0 }
-            : contact,
-        );
-      });
-
-      return { previousActiveChats, previousUnknownContacts };
-    },
-    onError: (err, variables, context: any) => {
-      if (context?.previousActiveChats) {
-        queryClient.setQueryData(["active-chats"], context.previousActiveChats);
-      }
-      if (context?.previousUnknownContacts) {
-        queryClient.setQueryData(
-          ["unknown-contacts"],
-          context.previousUnknownContacts,
-        );
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["active-chats", tenantId] });
-      queryClient.invalidateQueries({
-        queryKey: ["unknown-contacts", tenantId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["contact-tags-for-list", tenantId],
-      });
-    },
+  const markChatRead = useMarkChatRead({
+    contactId,
+    contactType,
+    senderPhone,
+    threadPhone,
+    messagesTenantId: effectiveTenantId,
+    tenantId,
   });
 
   // Block contact mutation - works for all contact types
@@ -617,7 +514,7 @@ export default function ChatView({
         throw error;
       }
 
-      markAsReadMutation.mutate();
+      markChatRead(data ?? []);
 
       return data?.reverse() || [];
     },
