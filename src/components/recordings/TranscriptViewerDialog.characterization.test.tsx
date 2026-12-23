@@ -20,6 +20,10 @@ vi.mock("@/hooks/useRegenerateRecordingSummary", async () => ({
     await import("./transcript-viewer/transcriptWorld.test-fixture")
   ).fakeUseRegenerate,
 }));
+// Has its own test; it reads the engines' transcripts from the database.
+vi.mock("./transcript-viewer/engines/TranscriptEngines", () => ({
+  TranscriptEngines: () => null,
+}));
 vi.mock("@/lib/copyToClipboard", async () => {
   const w = await import("./transcript-viewer/transcriptWorld.test-fixture");
   return {
