@@ -6,7 +6,7 @@ export type { ProjectRoute };
 
 /** The columns a ProjectRoute is read with. */
 export const PROJECT_ROUTE_COLUMNS =
-  "id, tenant_id, owner_user_id, trigger_word, aliases, label, description, cloud_session_id, allowed_phones, emoji, is_default, engine, grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header";
+  "id, tenant_id, owner_user_id, trigger_word, aliases, label, description, cloud_session_id, claude_project_id, allowed_phones, emoji, is_default, engine, grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header";
 
 /**
  * The worker did not send into the route's session: claude.ai replaced the project's

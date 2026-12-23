@@ -20,13 +20,26 @@ export type SharedMemoryItem = {
 const MAX_ITEMS = 60;
 const MAX_PROMPT_CHARS = 6000;
 
-const SCOPE_ORDER: Record<SharedMemoryItem["scope"], number> = {
-  long: 0,
-  medium: 1,
-  short: 2,
+/** Key prefix of work that is open: saved when it starts or waits, removed when it ends. */
+export const OPEN_KEY_PREFIX = "open.";
+/** Key prefix of work finished in the last 36 hours (carmen_shared_memory_finish). */
+export const DONE_KEY_PREFIX = "done.";
+
+/** What an item is to its reader: open work, finished work, or its horizon. */
+export type SharedMemoryGroup = "open" | "done" | SharedMemoryItem["scope"];
+
+// Work status comes first, so a long memory never cuts it off.
+const GROUP_ORDER: Record<SharedMemoryGroup, number> = {
+  open: 0,
+  done: 1,
+  long: 2,
+  medium: 3,
+  short: 4,
 };
 
-const SCOPE_TITLES: Record<SharedMemoryItem["scope"], string> = {
+const GROUP_TITLES: Record<SharedMemoryGroup, string> = {
+  open: "פתוח (לפי העדכון האחרון של מי שמטפל)",
+  done: "הסתיים ביממה וחצי האחרונות",
   long: "קבוע (העדפות, אנשים, כללים)",
   medium: "בינוני (פרויקטים פעילים, החלטות, ממתין לטיפול)",
   short: "עכשווי (תמונת מצב של היום)",
@@ -35,7 +48,7 @@ const SCOPE_TITLES: Record<SharedMemoryItem["scope"], string> = {
 const LOG = "[carmen-shared-memory]";
 
 /**
- * The user's live items in this org, lasting ones first. Never throws: a failed read is logged
+ * The user's live items in this org, open work first. Never throws: a failed read is logged
  * and leaves Carmen without the memory, so the turn still runs.
  */
 export async function loadSharedMemory(
@@ -60,13 +73,27 @@ export async function loadSharedMemory(
     return [];
   }
   return (data ?? [])
-    .filter((row): row is SharedMemoryItem => row.scope in SCOPE_ORDER)
-    .sort((a, b) => SCOPE_ORDER[a.scope] - SCOPE_ORDER[b.scope]);
+    .filter((row): row is SharedMemoryItem => row.scope in GROUP_ORDER)
+    .sort((a, b) => GROUP_ORDER[groupOf(a)] - GROUP_ORDER[groupOf(b)]);
+}
+
+/** The group an item belongs to: its key tells open and finished work apart. */
+export function groupOf(
+  item: Pick<SharedMemoryItem, "key" | "scope">,
+): SharedMemoryGroup {
+  if (item.key.startsWith(OPEN_KEY_PREFIX)) {
+    return "open";
+  }
+  if (item.key.startsWith(DONE_KEY_PREFIX)) {
+    return "done";
+  }
+  return item.scope;
 }
 
 /**
- * The prompt section with the items, grouped by horizon and capped in length, or "" when there
- * are none. Short items carry their age, so Carmen can say how fresh an answer is.
+ * The prompt section with the items, open work first and capped in length, or "" when there are
+ * none. Everything but the lasting items carries its age, so Carmen can say how fresh an answer
+ * is. A question about what is open is never answered from memory alone.
  */
 export function sharedMemoryPromptSection(
   items: Array<SharedMemoryItem>,
@@ -78,25 +105,26 @@ export function sharedMemoryPromptSection(
 
   const lines = ["🧠 זיכרון משותף שהפרויקטים של המשתמש שמרו בשבילך:"];
   let used = lines[0].length;
-  let scope: SharedMemoryItem["scope"] | null = null;
+  let shown: SharedMemoryGroup | null = null;
   for (const item of items) {
-    const heading = item.scope === scope ? "" : `${SCOPE_TITLES[item.scope]}:`;
-    const age =
-      item.scope === "short" ? ` (${ageText(item.updated_at, now)})` : "";
+    const group = groupOf(item);
+    const heading = group === shown ? "" : `${GROUP_TITLES[group]}:`;
+    const age = group === "long" ? "" : ` (${ageText(item.updated_at, now)})`;
     const line = `- [${item.source_label}] ${item.content}${age}`;
     if (used + heading.length + line.length > MAX_PROMPT_CHARS) {
       break;
     }
     if (heading) {
       lines.push(heading);
-      scope = item.scope;
+      shown = group;
     }
     lines.push(line);
     used += heading.length + line.length;
   }
 
   lines.push(
-    "כששואלים אותך, עני מהזיכרון הזה ישירות במקום להעביר לפרויקט. העבירי לפרויקט רק בקשה לפעולה, שאלה שאין לה תשובה כאן, או הודעה שהמשתמש פנה בה לפרויקט בשמו. כשהתשובה נשענת על פריט עכשווי, אמרי ממתי הוא.",
+    "כששואלים אותך, עני מהזיכרון הזה ישירות במקום להעביר לפרויקט. העבירי לפרויקט רק בקשה לפעולה, שאלה שאין לה תשובה כאן, או הודעה שהמשתמש פנה בה לפרויקט בשמו. כשהתשובה נשענת על פריט עם שעת עדכון, אמרי ממתי הוא.",
+    "חריג: על שאלה מה פתוח, מה המצב או אם משהו הסתיים, הזיכרון הוא רק נקודת פתיחה. בדקי את המצב החי לפני שאת עונה (בשיחה קולית דרך ask_carmen, ובינתיים אמרי מה ידוע וממתי). אל תציגי פריט ישן כאילו נבדק עכשיו.",
   );
   return lines.join("\n");
 }
@@ -110,5 +138,9 @@ function ageText(updatedAt: string, now: Date): string {
   if (minutes < 60) {
     return `עודכן לפני ${minutes} דק'`;
   }
-  return `עודכן לפני ${Math.round(minutes / 60)} שע'`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) {
+    return `עודכן לפני ${hours} שע'`;
+  }
+  return `עודכן לפני ${Math.round(hours / 24)} ימים`;
 }
