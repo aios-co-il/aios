@@ -102,3 +102,49 @@ Deno.test("opaque provider fields keep their original JSON values", () => {
   assertStrictEquals(product.images, images);
   assertEquals(order.customer_email, "buyer@example.com");
 });
+
+Deno.test("amounts reject nonnumeric and nonfinite nonempty text", () => {
+  for (const value of ["bad", "NaN", "Infinity", "-Infinity", "1e999"]) {
+    assertThrows(() =>
+      mapOrderRow("tenant", "site", { id: 1, discount_total: value }),
+    );
+    assertThrows(() =>
+      mapProductRow("tenant", "site", { id: 1, price: value }),
+    );
+    assertThrows(() =>
+      mapCustomerRow("tenant", "site", { id: 1, total_spent: value }),
+    );
+  }
+});
+
+Deno.test("amounts retain empty defaults and numeric-prefix parsing", () => {
+  for (const value of [null, undefined, "", "   "]) {
+    assertEquals(
+      mapOrderRow("tenant", "site", { id: 1, total: value }).total,
+      0,
+    );
+    assertEquals(
+      mapProductRow("tenant", "site", { id: 1, price: value }).price,
+      null,
+    );
+    assertEquals(
+      mapCustomerRow("tenant", "site", { id: 1, total_spent: value })
+        .total_spent,
+      0,
+    );
+  }
+
+  assertEquals(
+    mapOrderRow("tenant", "site", { id: 1, total: "12.5USD" }).total,
+    12.5,
+  );
+  assertEquals(
+    mapProductRow("tenant", "site", { id: 1, price: "12.5USD" }).price,
+    12.5,
+  );
+  assertEquals(
+    mapCustomerRow("tenant", "site", { id: 1, total_spent: "12.5USD" })
+      .total_spent,
+    12.5,
+  );
+});

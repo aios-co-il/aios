@@ -22,14 +22,12 @@ const orderSchema = z.object({
   date_paid: z.string().nullish(),
 });
 
-const billingFields = z
-  .object({
-    email: z.string().optional().catch(undefined),
-    first_name: z.string().optional().catch(undefined),
-    last_name: z.string().optional().catch(undefined),
-    phone: z.string().optional().catch(undefined),
-  })
-  .catch({});
+const billingFields = z.object({
+  email: z.string().nullish(),
+  first_name: z.string().nullish(),
+  last_name: z.string().nullish(),
+  phone: z.string().nullish(),
+});
 
 const metadataFields = z
   .array(
@@ -47,7 +45,7 @@ export function mapOrderRow(tenant_id: string, siteId: string, value: Json) {
   }
 
   const order = orderSchema.parse(value);
-  const billing = billingFields.parse(value.billing);
+  const billing = billingFields.parse(value.billing ?? {});
   const metadata = metadataFields.parse(value.meta_data);
 
   return {

@@ -14,7 +14,7 @@ const order = {
   subtotal: "100",
   total_tax: "20.50",
   shipping_total: "0.00",
-  discount_total: "bad",
+  discount_total: "0.00",
   customer_id: 0,
   billing: { email: "a@b.co", first_name: "Dana", phone: "050" },
   line_items: [{ id: 1 }],
@@ -86,5 +86,36 @@ Deno.test(
     assertEquals(row.total, 0);
     assertEquals(row.line_items, []);
     assertEquals(row.attribution, null);
+  },
+);
+
+Deno.test(
+  "consumed billing fields accept nulls and reject malformed text",
+  () => {
+    for (const field of ["email", "first_name", "last_name", "phone"]) {
+      assertThrows(() =>
+        mapOrderRow("tenant", "site", { id: 1, billing: { [field]: 7 } }),
+      );
+    }
+
+    const billing = {
+      email: null,
+      first_name: null,
+      last_name: null,
+      phone: null,
+      extension: { retained: true },
+    };
+    const row = mapOrderRow("tenant", "site", { id: 1, billing });
+
+    assertEquals(
+      [
+        row.customer_email,
+        row.customer_first_name,
+        row.customer_last_name,
+        row.customer_phone,
+      ],
+      [null, null, null, null],
+    );
+    assertStrictEquals(row.billing, billing);
   },
 );
