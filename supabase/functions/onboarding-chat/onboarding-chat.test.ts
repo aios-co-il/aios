@@ -133,3 +133,21 @@ Deno.test("an org without an onboarding route skips the hand-off", async () => {
   );
   assertEquals(result, "skipped");
 });
+
+Deno.test(
+  "a long transcript is cut from the start to fit a session message",
+  () => {
+    const long = Array.from({ length: 300 }, (_, i) => ({
+      role: "visitor" as const,
+      content: `${i} ${"א".repeat(400)}`,
+    }));
+    const prompt = buildHandoffPrompt(
+      { kind: "client", id: "c1", name: null, linkId: "k1" },
+      "תשובות",
+      long,
+    );
+    assert(new TextEncoder().encode(prompt).length < 100_000);
+    assert(prompt.includes("(תחילת השיחה קוצרה)"));
+    assert(prompt.includes("בעל העסק: 299 "));
+  },
+);

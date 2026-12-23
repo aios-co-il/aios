@@ -6,6 +6,9 @@
  */
 import type { ChatMessage } from "./llm.ts";
 
+/** Stays under the session message cap (100 KB) with room for the header and the answers. */
+const TRANSCRIPT_BYTES = 80_000;
+
 /** Who finished the conversation, as the link row names them. */
 export type HandoffSubject = {
   kind: "lead" | "client";
@@ -22,8 +25,10 @@ export function buildHandoffPrompt(
 ): string {
   const who = subject.kind === "lead" ? "ליד" : "לקוח";
   const name = subject.name?.trim() || "(בלי שם)";
-  const lines = transcript.map(
-    (m) => `${m.role === "visitor" ? "בעל העסק" : "הבוט"}: ${m.content}`,
+  const lines = fitTranscript(
+    transcript.map(
+      (m) => `${m.role === "visitor" ? "בעל העסק" : "הבוט"}: ${m.content}`,
+    ),
   );
   return [
     `שיחת אונבורדינג הסתיימה: ${who} ${name}`,
@@ -43,4 +48,19 @@ export function buildHandoffPrompt(
     ...lines,
     "=== סוף ===",
   ].join("\n");
+}
+
+/** The newest lines that fit TRANSCRIPT_BYTES; a cut start says so. The answers carry the rest. */
+function fitTranscript(lines: Array<string>): Array<string> {
+  const encoder = new TextEncoder();
+  const kept: Array<string> = [];
+  let bytes = 0;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    bytes += encoder.encode(lines[i]).length + 1;
+    if (bytes > TRANSCRIPT_BYTES) {
+      return ["(תחילת השיחה קוצרה)", ...kept];
+    }
+    kept.unshift(lines[i]);
+  }
+  return kept;
 }
