@@ -97,6 +97,11 @@ function unreadMessage(id: string, senderPhone = "972507677613") {
   };
 }
 
+/** The same message once the mark reached it. */
+function readMessage(id: string) {
+  return { ...unreadMessage(id), read_at: "2026-12-23T07:00:00Z" };
+}
+
 /** Mounts the hook on a chat with its own query cache. */
 function openChat(chat: Parameters<typeof useMarkChatRead>[0] = clientChat) {
   const { wrapper } = createTestQueryHarness();
@@ -199,6 +204,20 @@ describe("useMarkChatRead", () => {
     ]);
   });
 
+  it("tries again on coming back to a chat, even if the other one loaded nothing", async () => {
+    backend.updateError = new Error("canceling statement due to timeout");
+    const { result, rerender } = openChat();
+    result.current([unreadMessage("m1")]);
+    await waitFor(() => expect(console.error).toHaveBeenCalled());
+
+    backend.updateError = null;
+    rerender({ ...clientChat, contactId: "client-2" });
+    rerender(clientChat);
+    result.current([unreadMessage("m1")]);
+
+    await waitFor(() => expect(messageUpdates()).toHaveLength(3));
+  });
+
   it("takes the unread tag off again on a later load, since the tag can land after the message", async () => {
     const { result } = openChat();
 
@@ -219,9 +238,9 @@ describe("useMarkChatRead", () => {
     backend.isTagKept = true;
     const { result } = openChat();
 
-    result.current([]);
+    result.current([unreadMessage("m1")]);
     await waitFor(() => expect(console.error).toHaveBeenCalledTimes(1));
-    result.current([]);
+    result.current([readMessage("m1")]);
     await settle();
 
     expect(tagRemovals()).toHaveLength(1);

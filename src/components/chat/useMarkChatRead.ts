@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { markChatMessagesRead, type ChatThread } from "./markChatMessagesRead";
@@ -20,14 +20,13 @@ interface OpenChat {
 interface LoadedMessage {
   id: string;
   direction: string;
-  read_at: string | null;
   sender_phone: string | null;
 }
 
-/** One mark of a thread, known by its newest unread message. */
+/** One mark of a thread, known by its newest inbound message, read or not. */
 interface MarkAttempt {
   thread: string;
-  unreadId: string | undefined;
+  newestInboundId: string | undefined;
   shownPhones: ChatThread["shownPhones"];
 }
 
@@ -42,11 +41,17 @@ export function useMarkChatRead(chat: OpenChat) {
   const { contactId, contactType, messagesTenantId } = chat;
   const unfinished = useRef<MarkAttempt | null>(null);
   const { mutate } = useMarkReadMutation(chat);
+  const thread = `${messagesTenantId}:${contactType}:${contactId}`;
+
+  // Coming back to a chat tries again, even if no other chat loaded in between.
+  useEffect(() => {
+    unfinished.current = null;
+  }, [thread]);
 
   return (messages: Array<LoadedMessage>) => {
     const attempt: MarkAttempt = {
-      thread: `${messagesTenantId}:${contactType}:${contactId}`,
-      unreadId: messages.find(isUnread)?.id,
+      thread,
+      newestInboundId: messages.find(isInbound)?.id,
       shownPhones: messages.map((message) => message.sender_phone),
     };
     if (isSameMark(unfinished.current, attempt)) {
@@ -126,14 +131,15 @@ async function removeUnreadTag(tenantId: string, chat: OpenChat) {
   }
 }
 
-/** Whether the message came in and nobody read it yet. */
-function isUnread(message: LoadedMessage) {
-  return message.direction === "inbound" && !message.read_at;
+/** Whether the contact sent the message. */
+function isInbound(message: LoadedMessage) {
+  return message.direction === "inbound";
 }
 
-/** Whether both marks are for the same thread with no newer unread message. */
+/** Whether both marks are for the same thread with no newer inbound message. */
 function isSameMark(previous: MarkAttempt | null, next: MarkAttempt) {
   return (
-    previous?.thread === next.thread && previous.unreadId === next.unreadId
+    previous?.thread === next.thread &&
+    previous.newestInboundId === next.newestInboundId
   );
 }
