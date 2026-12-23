@@ -33,7 +33,7 @@ export async function recordingAudioUrl(
     return null;
   }
   if (recording.audio_file_path) {
-    return await signedUrl(admin, recording.audio_file_path);
+    return await signedRecordingUrl(admin, recording.audio_file_path);
   }
   if (recording.source === "meeting_bot") {
     const url = await recallAudioUrl(recording.meeting_id);
@@ -42,7 +42,7 @@ export async function recordingAudioUrl(
     }
   }
   return recording.file_path
-    ? await signedUrl(admin, recording.file_path)
+    ? await signedRecordingUrl(admin, recording.file_path)
     : null;
 }
 
@@ -59,7 +59,11 @@ async function recallAudioUrl(botId: string): Promise<string | null> {
   }
 }
 
-async function signedUrl(admin: DbClient, path: string): Promise<string> {
+/** A temporary https address of a file in the private recordings bucket. */
+export async function signedRecordingUrl(
+  admin: DbClient,
+  path: string,
+): Promise<string> {
   const { data, error } = await admin.storage
     .from("recordings")
     .createSignedUrl(path, SIGNED_URL_SECONDS);
