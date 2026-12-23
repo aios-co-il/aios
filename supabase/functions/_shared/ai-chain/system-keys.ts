@@ -11,15 +11,21 @@ const KEY_TTL_MS = 5 * 60_000;
 type CachedKey = { key: string; at: number };
 const cache = new Map<string, CachedKey>();
 
+// A loader returns null when the lookup itself failed: that is not cached, so the next call
+// retries at once instead of going without a key until the TTL ends.
 async function cached(
   name: string,
-  load: () => Promise<string>,
+  load: () => Promise<string | null>,
 ): Promise<string> {
   const hit = cache.get(name);
   if (hit && Date.now() - hit.at < KEY_TTL_MS) {
     return hit.key;
   }
-  const key = (await load()).trim();
+  const loaded = await load();
+  if (loaded === null) {
+    return "";
+  }
+  const key = loaded.trim();
   cache.set(name, { key, at: Date.now() });
   return key;
 }
@@ -42,7 +48,7 @@ export function systemGeminiKey(): Promise<string> {
       .maybeSingle();
     if (error) {
       console.error("[ai-chain] system org Gemini key lookup failed", error);
-      return "";
+      return null;
     }
     const settings = data?.settings as Record<string, unknown> | null;
     const key = settings?.google_api_key;
@@ -57,7 +63,7 @@ export function systemOpenRouterKey(): Promise<string> {
       return await tenantOpenRouterKey(serviceClient(), SYSTEM_AI_TENANT_ID);
     } catch (e) {
       console.error("[ai-chain] system org OpenRouter key lookup failed", e);
-      return "";
+      return null;
     }
   });
 }

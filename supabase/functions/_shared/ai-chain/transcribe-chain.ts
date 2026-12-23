@@ -11,6 +11,8 @@ const GEMINI_AUDIO_MODEL = "gemini-2.5-flash";
 const GEMINI_USD_PER_AUDIO_SECOND = (32 * 1.0) / 1e6;
 // Voice notes are Opus, about 12 KB a second.
 const OPUS_BYTES_PER_SECOND = 12 * 1024;
+// Each engine gets this long, response body included, so a stalled one hands over to the next.
+const ENGINE_TIMEOUT_MS = 60_000;
 
 export type Transcript = { text: string; model: string; costUsd: number };
 
@@ -21,6 +23,8 @@ export type TranscribeChainOptions = {
   fetchImpl?: typeof fetch;
   elevenLabsKey?: string;
   geminiKey?: () => Promise<string>;
+  /** Per-engine deadline in ms (default 60 s). */
+  timeoutMs?: number;
 };
 
 /** The transcript of the first engine that answers, or null when both fail. */
@@ -49,6 +53,7 @@ async function scribe(
       method: "POST",
       headers: { "xi-api-key": key },
       body: form,
+      signal: AbortSignal.timeout(opts.timeoutMs ?? ENGINE_TIMEOUT_MS),
     });
     if (!r.ok) {
       console.error(
@@ -115,6 +120,7 @@ async function gemini(
         method: "POST",
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? ENGINE_TIMEOUT_MS),
       },
     );
     if (!r.ok) {
