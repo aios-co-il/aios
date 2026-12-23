@@ -20555,6 +20555,17 @@ export type Database = {
         Args: { p_integration: string; p_phone: string; p_tenant: string }
         Returns: Json
       }
+      carmen_shared_memory_finish: {
+        Args: {
+          p_key: string
+          p_outcome: string
+          p_source_label: string
+          p_source_route_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       carmen_user_choices_grok_secret_delete: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: undefined
@@ -20774,6 +20785,10 @@ export type Database = {
       }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }
+        Returns: Json
+      }
+      claude_project_finish: {
+        Args: { p_key: string; p_outcome: string; p_project_id: string }
         Returns: Json
       }
       claude_project_follow: {
@@ -22346,6 +22361,16 @@ export type Database = {
       sync_lead_origin_tags_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined
+      }
+      team_memory_finish: {
+        Args: {
+          p_key: string
+          p_outcome: string
+          p_source_label: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       team_memory_read: {
         Args: {
