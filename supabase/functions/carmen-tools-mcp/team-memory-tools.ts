@@ -20,7 +20,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_memory_write",
     description:
-      "Write or update a shared team memory item for the authenticated owner (short=36h, medium=30d, long=permanent; max 60 live items).",
+      "Write or update a shared team memory item for the authenticated owner (short=36h, medium=30d, long=permanent; max 60 live items). Work that is open goes under the key open.<subject> with scope medium: what it is, who has it, what it waits for, a link.",
     inputSchema: {
       type: "object",
       required: ["scope", "key", "content"],
@@ -32,9 +32,28 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
     },
   },
   {
+    name: "team_memory_finish",
+    description:
+      "Close work for every agent the moment it is finished or found already finished: removes the open.<subject> item and keeps its outcome under done.<subject> for 36 hours.",
+    inputSchema: {
+      type: "object",
+      required: ["key", "outcome"],
+      properties: {
+        key: {
+          type: "string",
+          description: "The subject, with or without open.",
+        },
+        outcome: {
+          type: "string",
+          description: "What came of it, with a link",
+        },
+      },
+    },
+  },
+  {
     name: "team_brief",
     description:
-      "Return the authenticated owner's standing rules (long scope) plus the latest medium and short shared memory items.",
+      "Return the authenticated owner's open work, work finished in the last 36 hours, standing rules (long scope) and the latest medium and short shared memory items. Open items say where to look: check the live source before reporting one.",
     inputSchema: { type: "object", properties: {} },
   },
 ];

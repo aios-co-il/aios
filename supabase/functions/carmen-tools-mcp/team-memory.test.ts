@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   buildTeamBrief,
   executeTeamMemoryTool,
+  finishTeamMemory,
   MAX_ITEMS_PER_OWNER,
   readTeamMemory,
   resolveSourceTag,
@@ -187,3 +188,44 @@ Deno.test(
     assertEquals(brief.count, 3);
   },
 );
+
+Deno.test(
+  "team_memory_finish closes the caller's open item and keeps its outcome",
+  async () => {
+    const { db } = createFakeMemoryDb([], NOW);
+    const open = { scope: "medium", key: "open.pr-12", content: "PR 12" };
+    await writeTeamMemory(db, TENANT_A_CTX, open);
+    await writeTeamMemory(db, TENANT_B_CTX, open);
+
+    const result = await executeTeamMemoryTool(
+      db,
+      TENANT_A_CTX,
+      "team_memory_finish",
+      { key: "open.pr-12", outcome: "מוזג", tenant_id: "tenant-b" },
+      NOW,
+    );
+
+    assertEquals(result, {
+      finished: true,
+      key: "done.pr-12",
+      closed_open_item: true,
+    });
+    const mine = await buildTeamBrief(db, TENANT_A_CTX, NOW);
+    assertEquals(mine.open.length, 0);
+    assertEquals(mine.recently_done[0].content, "מוזג");
+    assertEquals(mine.short.length, 0);
+    const other = await buildTeamBrief(db, TENANT_B_CTX, NOW);
+    assertEquals(other.open.length, 1);
+  },
+);
+
+Deno.test("team_memory_finish refuses a missing outcome by name", async () => {
+  const { db, rows } = createFakeMemoryDb([], NOW);
+
+  await assertRejects(
+    () => finishTeamMemory(db, TENANT_A_CTX, { key: "pr-12" }),
+    Error,
+    "team_memory_finish: outcome must be",
+  );
+  assertEquals(rows.length, 0);
+});
