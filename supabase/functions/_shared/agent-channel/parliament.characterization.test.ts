@@ -16,7 +16,7 @@ const RUNS = 1200;
 // Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const EXPECTED =
-  "f870aa0d61baa6a295128b7680add746d32ded597d6e4e9fe5b271b70ffe0271";
+  "83796ca2daa3602693d14f34316f47e5461531feb0e2a04ea42270a95f92e1d8";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
