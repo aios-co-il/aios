@@ -57,6 +57,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var voice: AssistantVoice
     private lateinit var organizationPicker: OrganizationPicker
     private val live = LivePermissions(this)
+    private val wakeWord = WakeWordSwitch(this, live)
     private val inbox = ProjectInbox()
     private lateinit var account: AiosAccount
 
@@ -101,6 +102,7 @@ class ChatActivity : AppCompatActivity() {
         mic.setOnClickListener { onMicTapped() }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
+        wakeWord.bind(findViewById(R.id.chat_wake_switch))
         bindTabs(AppTab.CHAT)
         // Back from the home leaves the app as it is, the other tabs included.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
@@ -135,6 +137,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         WakeWordService.resumeIfEnabled(this)
+        wakeWord.start()
         organizationPicker.render()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
         OrganizationPicker.refreshFor(this, account, ::showLook) {}
@@ -145,6 +148,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        wakeWord.stop()
         inbox.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
         super.onPause()

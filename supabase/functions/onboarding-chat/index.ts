@@ -1,17 +1,19 @@
 // The onboarding chat: a business owner opens /onboarding/<token> and a separate bot asks the org's
 // questions (onboarding_question_sets) one at a time. Public, so the token is the only key: its
-// hash finds one link, and that row gives the org, the client or lead and the questions. When all
-// are answered, the answers go on the card and, for a client, to marketing as a work item.
+// hash finds one link, and that row gives the org, the client or lead and the questions. An open
+// link first asks the visitor's details and binds itself to the lead they make (contact.ts). When
+// all are answered, the answers go on the card and, for a client, to marketing as a work item.
 import { corsHeaders } from "../_shared/cors.ts";
 import { isToken, sha256Hex } from "../_shared/onboarding/token.ts";
 import { answerOrWait } from "../_shared/public-chat/answer-or-wait.ts";
 import { publicChatProviders } from "../_shared/public-chat/providers.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import { openQuestionKeys, parseQuestionSet } from "./config.ts";
+import { openQuestionKeys, type QuestionSet } from "./config.ts";
+import { bindOpenLink, dropBadPhone, linkQuestions } from "./contact.ts";
 import { finishOnboarding } from "./finish.ts";
 import { MAX_MESSAGE_CHARS, MAX_TURNS, ONBOARDING_MODEL } from "./limits.ts";
 import { askOnboarding } from "./llm.ts";
-import { greeting } from "./prompt.ts";
+import { greetedIntro } from "./prompt.ts";
 import { voiceResponse } from "./voice.ts";
 import {
   claimTurn,
@@ -66,7 +68,7 @@ Deno.serve(async (request) => {
 async function handle(tokenHash: string, message: string): Promise<Response> {
   const db = serviceClient();
   const link = await loadLink(db, tokenHash);
-  const set = link ? parseQuestionSet(link.questionSet) : null;
+  const set = link ? linkQuestions(link) : null;
   if (!link || !set) {
     return reply({ error: "not_found" }, 404);
   }
@@ -77,7 +79,7 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
   if (!message) {
     let messages = await loadMessages(db, link.tenantId, link.id);
     if (messages.length === 0 && set.intro) {
-      const intro = greeting(link.known.name) + set.intro;
+      const intro = greetedIntro(link.known.name, set.intro);
       await saveReply(db, link.tenantId, link.id, intro);
       messages = [{ role: "lilo", content: intro }];
     }
@@ -122,16 +124,18 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
       progress: progress(set, link.answers),
     });
   }
-  const answers = { ...link.answers, ...answer.answers };
+  const answers = dropBadPhone({ ...link.answers, ...answer.answers });
   if (Object.keys(answer.answers).length > 0) {
     await saveAnswers(db, link.tenantId, link.id, answers);
   }
   await saveReply(db, link.tenantId, link.id, answer.reply);
 
+  const bound = await bindOpenLink(db, link, answers);
   const allAnswered = openQuestionKeys(set, answers).length === 0;
   const done =
     (answer.done || allAnswered) &&
-    (await finishOnboarding(db, link, set, answers));
+    (bound.clientId ?? bound.leadId) !== null &&
+    (await finishOnboarding(db, bound, set, answers));
   return reply({
     reply: answer.reply,
     done,
@@ -141,10 +145,7 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
 }
 
 /** Answered questions out of all, for the progress bar. */
-function progress(
-  set: ReturnType<typeof parseQuestionSet> & object,
-  answers: Record<string, string>,
-) {
+function progress(set: QuestionSet, answers: Record<string, string>) {
   const total = set.questions.length;
   return { answered: total - openQuestionKeys(set, answers).length, total };
 }

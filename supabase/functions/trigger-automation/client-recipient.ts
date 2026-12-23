@@ -1,7 +1,7 @@
 // An automation send is logged on a client's card only when the message went
 // to the client itself: the client's own phone, or a WhatsApp group that
-// belongs to exactly one client. A message to a lead, a team member or a
-// manual number is never logged, even though its trigger payload often
+// belongs to exactly one client. A message to a lead (see lead-send.ts), a team
+// member or a manual number is never logged there, even though its trigger payload often
 // carries that client's id (a lead_created payload carries the routed
 // client's client_id; a follow-up reminder to a team member carries the
 // client it is about).
@@ -11,7 +11,11 @@ import { isRecord } from "../_shared/client-card/is-record.ts";
 import { phoneMatchKey } from "../_shared/telephony/phone.ts";
 
 /** The trigger payload fields that can name the client a step writes to. */
-export type StepPayload = { client_id?: unknown; id?: unknown } | null;
+export type StepPayload = {
+  client_id?: unknown;
+  lead_id?: unknown;
+  id?: unknown;
+} | null;
 
 /**
  * The candidate client (from the trigger payload) whose phone the message went
@@ -25,7 +29,7 @@ export async function findAutomationClientRecipient(
     candidateClientIds: Array<unknown>;
   },
 ): Promise<string | null> {
-  const ids = automationCandidateClientIds(input.candidateClientIds);
+  const ids = automationCandidateIds(input.candidateClientIds);
   if (
     !input.tenantId ||
     ids.length === 0 ||
@@ -48,7 +52,7 @@ export async function findAutomationClientRecipient(
       return null;
     }
     return Array.isArray(data)
-      ? matchClientByPhone(input.destination, data)
+      ? matchContactByPhone(input.destination, data)
       : null;
   } catch (err) {
     console.error("[trigger-automation] client recipient lookup failed", {
@@ -83,16 +87,19 @@ export function findMetaStepClientRecipient(
   });
 }
 
-/** Client ids a multi-recipient step names (a contact_lookup of a client). */
-export function recipientClientIds(recipients: unknown): Array<string> {
+/** Ids of the clients, or leads, a multi-recipient step names in a contact_lookup. */
+export function recipientContactIds(
+  recipients: unknown,
+  entity: "client" | "lead",
+): Array<string> {
   if (!Array.isArray(recipients)) {
     return [];
   }
-  return automationCandidateClientIds(
+  return automationCandidateIds(
     recipients.map((recipient) =>
       isRecord(recipient) &&
       recipient.type === "contact_lookup" &&
-      recipient.entity === "client"
+      recipient.entity === entity
         ? recipient.id
         : null,
     ),
@@ -100,9 +107,7 @@ export function recipientClientIds(recipients: unknown): Array<string> {
 }
 
 /** Distinct non-empty string ids, in the order given. */
-export function automationCandidateClientIds(
-  values: Array<unknown>,
-): Array<string> {
+export function automationCandidateIds(values: Array<unknown>): Array<string> {
   const ids: Array<string> = [];
   for (const value of values) {
     if (typeof value !== "string") {
@@ -117,12 +122,12 @@ export function automationCandidateClientIds(
 }
 
 /**
- * The one client whose phone is the destination (a phone number or a 1:1
+ * The one client or lead whose phone is the destination (a phone number or a 1:1
  * chat id). Null for a group, an unusable number, no match or several matches.
  */
-export function matchClientByPhone(
+export function matchContactByPhone(
   destination: string,
-  clients: ReadonlyArray<{ id?: unknown; phone?: unknown }>,
+  contacts: ReadonlyArray<{ id?: unknown; phone?: unknown }>,
 ): string | null {
   if (isGroupChatId(destination)) {
     return null;
@@ -132,9 +137,12 @@ export function matchClientByPhone(
     return null;
   }
   const matches = new Set<string>();
-  for (const client of clients) {
-    if (typeof client.id === "string" && phoneMatchKey(client.phone) === key) {
-      matches.add(client.id);
+  for (const contact of contacts) {
+    if (
+      typeof contact.id === "string" &&
+      phoneMatchKey(contact.phone) === key
+    ) {
+      matches.add(contact.id);
     }
   }
   return matches.size === 1 ? [...matches][0] : null;

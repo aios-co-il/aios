@@ -49,6 +49,8 @@ export type VoiceNoteDeps = {
   ) => Promise<VoiceLine | null>;
   /** The voice the line speaks (chooseLineVoice). */
   lineVoice: (line: VoiceLine) => Promise<string>;
+  /** The text as it is said (speakable), with the pronunciations of the line's tenant. */
+  spoken: (text: string, tenantId: string) => Promise<string>;
   speak: (text: string, voice: string) => Promise<Uint8Array | null>;
   /** Stores the audio and returns the URL the gateway fetches it from. */
   storeAudio: (tenantId: string, audio: Uint8Array) => Promise<string>;
@@ -119,7 +121,11 @@ async function sendVoiceNote(
     return json({ success: true });
   }
 
-  const audio = await speakInLineVoice(deps, line, request.text);
+  const audio = await speakInLineVoice(
+    deps,
+    line,
+    await deps.spoken(request.text, line.tenantId),
+  );
   if (!audio) {
     console.error(
       `[send-manus-wa-voice] no voice note: text-to-speech failed (line ${line.id})`,

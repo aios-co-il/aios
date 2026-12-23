@@ -7,14 +7,15 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * The app's three screens and the bottom tabs between them (`layout/app_tabs.xml`): the chat,
- * where Carmen is written to, dictated to or called live; the tasks; and the settings. A tab
- * brings its screen to the front as it was left, without an animation, so the three read as one
- * screen with three faces.
+ * The app's four screens and the bottom tabs between them (`layout/app_tabs.xml`): the chat,
+ * where Carmen is written to, dictated to or called live; the tasks; the recordings; and the settings. A tab
+ * brings its screen to the front as it was left, without an animation, so the four read as one
+ * screen with four faces.
  */
 enum class AppTab(val tabId: Int, val screen: Class<out Activity>) {
     CHAT(R.id.tab_chat, ChatActivity::class.java),
     TASKS(R.id.tab_tasks, TasksActivity::class.java),
+    RECORDINGS(R.id.tab_recordings, RecordingsActivity::class.java),
     SETTINGS(R.id.tab_settings, SettingsActivity::class.java),
 }
 
@@ -33,7 +34,7 @@ fun Activity.openTab(tab: AppTab) {
     )
 }
 
-/** Back on the tasks or settings screen returns to the chat, the app's home. */
+/** Back on any other tab returns to the chat, the app's home. */
 fun AppCompatActivity.backToChat() {
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() = openTab(AppTab.CHAT)

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LeadTagSelector } from "@/components/leads/LeadTagSelector";
 import { FollowUpDatePicker } from "@/components/leads/FollowUpDatePicker";
+import { OnboardingLinkButton } from "@/components/onboarding/OnboardingLinkButton";
 import { LeadAvatar } from "./LeadAvatar";
 import { LeadContactActions } from "./LeadContactActions";
 import { StageAndStatusSelects } from "./StageAndStatusSelects";
@@ -90,6 +91,7 @@ export function LeadDetailToolbar(props: ToolbarProps) {
           currentDate={lead.follow_up_date}
           onOptimisticUpdate={props.onFollowUpDateUpdate}
         />
+        <OnboardingLinkButton leadId={lead.id} />
         <LeadContactActions
           lead={lead}
           onCall={props.onCall}

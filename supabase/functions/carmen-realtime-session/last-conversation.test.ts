@@ -39,6 +39,7 @@ Deno.test("only the last turns are kept, each shortened", () => {
 
 Deno.test("the recall section lists the turns and when to use them", () => {
   const text = lastConversationInstructions({
+    id: "c1",
     title: "קמפיין פ.ד פסגות",
     updatedAt: "2026-11-08T17:19:09Z",
     turns: [

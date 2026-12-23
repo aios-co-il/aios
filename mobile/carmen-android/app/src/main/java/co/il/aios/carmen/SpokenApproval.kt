@@ -50,17 +50,30 @@ object SpokenCancel {
 }
 
 /**
- * Whether the user ended the call ("סיימנו", "ביי", "תודה, להתראות"). Only a short sentence made
- * of nothing but goodbye words counts, so "סיימנו עם פסגות?" goes on as a question.
+ * Whether the user ended the call ("סיימנו", "אוקיי, סיימנו להיום", "זהו, סיימנו, את יכולה
+ * לנתק עכשיו?"). Only a sentence made of nothing but goodbye words counts, so "סיימנו עם פסגות?"
+ * goes on as a question. "לא סיימנו" does not end it, "לא, סיימנו" does. A cut-off syllable ("ס-- סיימנו") is skipped.
  */
 object SpokenGoodbye {
-    private val END = setOf("סיימנו", "ביי", "להתראות", "נתקי", "תנתקי", "bye", "goodbye")
+    private val END = setOf(
+        "סיימנו", "ביי", "להתראות", "נתקי", "תנתקי", "נתק", "תנתק", "לנתק", "bye", "goodbye",
+    )
     private val PHRASES = listOf("סיימי את השיחה", "תסיימי את השיחה", "סגרי את השיחה", "תסגרי את השיחה")
-    private val POLITE = setOf("תודה", "רבה", "טוב", "אוקיי", "אוקי", "יאללה", "זהו", "לילו", "כרמן", "קאמון", "לילה", "ok")
+    private val NOT_YET = Regex("(?:^|[^\\p{L}])לא\\s+(?:${END.joinToString("|")})")
+
+    /** What people add around a goodbye; on their own they end nothing. */
+    private val AROUND = setOf(
+        "תודה", "רבה", "לך", "טוב", "אוקיי", "אוקי", "יאללה", "זהו", "סבבה", "בסדר", "מעולה", "אז", "אמרתי",
+        "להיום", "בינתיים", "לעכשיו", "עכשיו", "כרגע", "לילה", "יום", "נדבר", "אחר", "כך", "מחר",
+        "תפסיקי", "תסגרי", "תפסיק", "תסגור", "את", "אתה", "יכולה", "יכול", "אפשר", "בבקשה", "לא",
+        "אה", "אהה", "אממ", "אמ", "לילו", "כרמן", "מיני", "מי", "קאמון", "ok",
+    )
 
     fun matches(spoken: String): Boolean {
-        val words = spoken.lowercase().split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+        if (NOT_YET.containsMatchIn(spoken)) return false
+        val words = spoken.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 1 }
         val text = words.joinToString(" ")
-        return PHRASES.any { text == it } || (words.any { it in END } && words.all { it in END || it in POLITE })
+        return PHRASES.any { text == it } ||
+            (words.any { it in END } && words.all { it in END || it in AROUND })
     }
 }
