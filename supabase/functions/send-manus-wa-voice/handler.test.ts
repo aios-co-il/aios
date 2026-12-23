@@ -204,6 +204,21 @@ Deno.test("send-manus-wa-voice receiving line (AIO-654)", async (t) => {
 });
 
 Deno.test("send-manus-wa-voice voice (AIO-654)", async (t) => {
+  await t.step("speaks the text as it is said in the line's org", async () => {
+    const said: Array<string> = [];
+    const { deps } = fakeDeps({
+      spoken: (text, tenantId) => Promise.resolve(`${tenantId}: ${text}`),
+      speak: (text) => {
+        said.push(text);
+        return Promise.resolve(new Uint8Array([1]));
+      },
+    });
+
+    await createVoiceNoteHandler(deps)(voiceRequest(`Bearer ${SERVICE_KEY}`));
+
+    assertEquals(said, [`${TENANT}: שלום`]);
+  });
+
   await t.step("speaks the line's voice; a body voice is ignored", async () => {
     const spoken: Array<string> = [];
     const lines: Array<VoiceLine> = [];
