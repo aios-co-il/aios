@@ -13,6 +13,8 @@ const backend = vi.hoisted(() => ({
   sent: [] as Array<SentQuery>,
   /** The error every `chat_messages` update answers with. */
   updateError: null as Error | null,
+  /** Whether RLS keeps the contact's tag: the delete answers no rows. */
+  isTagKept: false,
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -45,23 +47,35 @@ function recordedQuery(table: string) {
   }
 
   const query = {
-    select: action("select"),
+    select: () => query,
     update: action("update"),
     delete: action("delete"),
     eq: filter("eq"),
     is: filter("is"),
     in: filter("in"),
+    limit: () => query,
     or: filter("or"),
     maybeSingle: () => query,
     then: <T>(resolve: (result: unknown) => T) => {
       backend.sent.push(sent);
       return Promise.resolve({
-        data: table === "chat_tags" ? { id: "unread-tag" } : null,
+        data: answerOf(sent),
         error: table === "chat_messages" ? backend.updateError : null,
       }).then(resolve);
     },
   };
   return query;
+}
+
+/** The rows a query answers with. */
+function answerOf({ table, action }: SentQuery) {
+  if (table === "chat_tags") {
+    return { id: "unread-tag" };
+  }
+  if (table === "chat_contact_tags") {
+    return (action === "delete") === backend.isTagKept ? [] : [{ id: "link" }];
+  }
+  return null;
 }
 
 const clientChat = {
@@ -99,7 +113,9 @@ function messageUpdates() {
 
 /** The removals of a contact's tag sent so far. */
 function tagRemovals() {
-  return backend.sent.filter((query) => query.table === "chat_contact_tags");
+  return backend.sent.filter(
+    (query) => query.table === "chat_contact_tags" && query.action === "delete",
+  );
 }
 
 /** Lets a mark that should not have been sent reach the fake database. */
@@ -110,6 +126,7 @@ function settle() {
 beforeEach(() => {
   backend.sent = [];
   backend.updateError = null;
+  backend.isTagKept = false;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -192,10 +209,23 @@ describe("useMarkChatRead", () => {
 
     await waitFor(() => expect(tagRemovals()).toHaveLength(2));
     expect(tagRemovals()[1].filters).toEqual([
-      ["eq", "tag_id", "unread-tag"],
       ["eq", "tenant_id", "tenant-1"],
+      ["eq", "tag_id", "unread-tag"],
       ["eq", "client_id", "client-1"],
     ]);
+  });
+
+  it("reports a tag RLS kept once, without repeating the mark", async () => {
+    backend.isTagKept = true;
+    const { result } = openChat();
+
+    result.current([]);
+    await waitFor(() => expect(console.error).toHaveBeenCalledTimes(1));
+    result.current([]);
+    await settle();
+
+    expect(tagRemovals()).toHaveLength(1);
+    expect(messageUpdates()).toHaveLength(2);
   });
 
   it("marks a group by its id alone and an unlinked chat by its phone alone", async () => {

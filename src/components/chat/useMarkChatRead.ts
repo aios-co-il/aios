@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { markChatMessagesRead, type ChatThread } from "./markChatMessagesRead";
+import { removeContactTag } from "./removeContactTag";
 
 /** The open chat, as `ChatView` knows it. */
 interface OpenChat {
@@ -100,6 +101,13 @@ function useMarkReadMutation(chat: OpenChat) {
 
 /** Takes the tenant's "unread" tag (found by name) off the contact, for every user. */
 async function removeUnreadTag(tenantId: string, chat: OpenChat) {
+  const { contactId, contactType, senderPhone } = chat;
+  if (
+    contactType === "telegram" ||
+    (contactType === "unknown" && !senderPhone)
+  ) {
+    return;
+  }
   const { data: unreadTag, error } = await supabase
     .from("chat_tags")
     .select("id")
@@ -109,35 +117,12 @@ async function removeUnreadTag(tenantId: string, chat: OpenChat) {
   if (error) {
     throw error;
   }
-  const contact = taggedContact(chat);
-  if (!unreadTag || !contact) {
-    return;
-  }
-
-  const { error: deleteError } = await supabase
-    .from("chat_contact_tags")
-    .delete()
-    .eq("tag_id", unreadTag.id)
-    .eq("tenant_id", tenantId)
-    .eq(contact.column, contact.value);
-  if (deleteError) {
-    throw deleteError;
-  }
-}
-
-/** Where `chat_contact_tags` keeps this contact; null when nothing identifies it. */
-function taggedContact({ contactId, contactType, senderPhone }: OpenChat) {
-  switch (contactType) {
-    case "client":
-      return { column: "client_id", value: contactId } as const;
-    case "lead":
-      return { column: "lead_id", value: contactId } as const;
-    case "group":
-      return { column: "group_id", value: contactId } as const;
-    default:
-      return senderPhone
-        ? ({ column: "sender_phone", value: senderPhone } as const)
-        : null;
+  if (unreadTag) {
+    await removeContactTag(supabase, tenantId, unreadTag.id, {
+      type: contactType,
+      id: contactId,
+      senderPhone,
+    });
   }
 }
 
