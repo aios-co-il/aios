@@ -41,6 +41,7 @@ export async function recordingForCaller(
     return null;
   }
 
+  // tenant-scope: only organizations the caller is a member of, read above as the caller.
   const uploaded = await admin
     .from("zoom_recordings")
     .select(COLUMNS)
