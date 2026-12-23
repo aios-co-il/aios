@@ -13,6 +13,8 @@ export interface MeetingSummaryJob {
   brief_source: string;
   /** The recording was unrecognized, so its summary may assign a client (AIO-563). */
   assign_client_from_summary: boolean;
+  /** The team an automatic guess filed the meeting under, which a client may replace. */
+  guessed_campaigner_ids?: Array<string>;
 }
 
 const SUMMARY_TARGET_TYPES = new Set<MeetingSummaryTargetType>([
@@ -21,6 +23,16 @@ const SUMMARY_TARGET_TYPES = new Set<MeetingSummaryTargetType>([
   "campaigner",
   "agency",
 ]);
+
+/** The job field for a guessed team; no field when nothing was guessed. */
+export function guessedCampaignersField(
+  ids: unknown,
+): Pick<MeetingSummaryJob, "guessed_campaigner_ids"> {
+  const guessed = Array.isArray(ids)
+    ? ids.filter((id): id is string => typeof id === "string" && id !== "")
+    : [];
+  return guessed.length > 0 ? { guessed_campaigner_ids: guessed } : {};
+}
 
 export function meetingSummaryJobFromMetadata(
   metadata: unknown,
@@ -55,5 +67,6 @@ export function meetingSummaryJobFromMetadata(
       ? String(meta.brief_source)
       : "zoom_meeting",
     assign_client_from_summary: meta.assign_client_from_summary === true,
+    ...guessedCampaignersField(meta.guessed_campaigner_ids),
   };
 }

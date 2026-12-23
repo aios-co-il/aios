@@ -61,6 +61,7 @@ export async function persistMeetingSummaryReply(
     recording_id: job.recording_id,
     created_by: job.created_by,
     assign_client_from_summary: job.assign_client_from_summary,
+    guessed_campaigner_ids: job.guessed_campaigner_ids,
     extras: resolvedExtras,
   });
 

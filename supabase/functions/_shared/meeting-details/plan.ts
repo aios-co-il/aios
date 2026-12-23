@@ -25,6 +25,8 @@ export interface MeetingDetailsPolicy {
   assignClient: boolean;
   /** False keeps the current name, for names that predate topic_set_manually. */
   renameMeeting: boolean;
+  /** The team an automatic guess filed the meeting under; a client may replace exactly this team. */
+  guessedCampaignerIds?: Array<string>;
 }
 
 export interface RecordingAssignment {
@@ -41,14 +43,14 @@ export interface RecordingAssignment {
  * What to write for these details: the name unless a person typed one or the
  * caller keeps it (`renameMeeting`), and the client only when the caller says
  * the recording was unrecognized (`assignClient`) and it has no client, lead or
- * team-member assignment. An agency scope a person chose is never reclassified
- * as a client meeting.
+ * team-member assignment, apart from a team that was only guessed. An agency
+ * scope a person chose is never reclassified as a client meeting.
  */
 export function planMeetingDetailsUpdate(
   recording: RecordingAssignment,
   details: MeetingDetails,
   clients: Array<ClientOption>,
-  { assignClient, renameMeeting }: MeetingDetailsPolicy,
+  { assignClient, renameMeeting, guessedCampaignerIds }: MeetingDetailsPolicy,
 ): {
   topic: string | null;
   client: {
@@ -56,16 +58,22 @@ export function planMeetingDetailsUpdate(
     agency_id: string | null;
     summary_scope: "client";
     suggested_client_id: null;
+    campaigner_ids?: Array<string>;
   } | null;
 } {
   const summaryTitle = details.title?.trim() || null;
   const client = clients.find((c) => c.id === details.clientId) ?? null;
+  const teamIsGuess = isSameTeam(
+    recording.campaigner_ids,
+    guessedCampaignerIds,
+  );
   const unassigned =
     assignClient &&
     !recording.client_id &&
     !recording.lead_id &&
-    !recording.campaigner_ids?.length &&
-    recording.summary_scope !== "campaigner" &&
+    (teamIsGuess ||
+      (!recording.campaigner_ids?.length &&
+        recording.summary_scope !== "campaigner")) &&
     recording.summary_scope !== "lead";
   const resolvedClientId =
     client && unassigned ? client.id : recording.client_id || details.clientId;
@@ -94,9 +102,22 @@ export function planMeetingDetailsUpdate(
             agency_id: client.agency_id,
             summary_scope: "client",
             suggested_client_id: null,
+            ...(teamIsGuess ? { campaigner_ids: [] } : {}),
           }
         : null,
   };
+}
+
+/** Whether the recording still has the guessed team; false once a person changed it. */
+function isSameTeam(
+  current: Array<string> | null,
+  guessed: Array<string> | undefined,
+): boolean {
+  return (
+    !!guessed?.length &&
+    current?.length === guessed.length &&
+    guessed.every((id) => current.includes(id))
+  );
 }
 
 /** Validates the model's JSON: a short name, and a client id from the list only. */

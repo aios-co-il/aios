@@ -10,6 +10,7 @@ import {
 } from "../meeting-summary-cursor.ts";
 import type { MeetingSummaryJob } from "../meeting-summary-prompts.ts";
 import { dispatchMeetingSummaryToClaude } from "./claude-route.ts";
+import { guessedCampaignersField } from "./job.ts";
 import {
   meetingSummarySkipCursorThreshold,
   shouldSkipCursorDispatch,
@@ -105,5 +106,6 @@ function summaryJob(args: SummaryDispatchArgs): MeetingSummaryJob {
       args.clientId ?? (args.targetType === "client" ? args.targetId : null),
     brief_source: args.briefSource || "zoom_meeting",
     assign_client_from_summary: !!args.assignClientFromSummary,
+    ...guessedCampaignersField(args.guessedCampaignerIds),
   };
 }
