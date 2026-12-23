@@ -310,12 +310,17 @@ class AiosAccount(context: Context) {
         )
     }
 
-    /** POSTs JSON to an AIOS edge function as the signed-in user. */
-    fun callFunction(name: String, body: JSONObject, client: OkHttpClient = http): okhttp3.Response {
+    /** POSTs JSON to an AIOS edge function as the signed-in user, or as the [session] the caller already checked. */
+    fun callFunction(
+        name: String,
+        body: JSONObject,
+        client: OkHttpClient = http,
+        session: Session = session(),
+    ): okhttp3.Response {
         val request = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/functions/v1/$name")
             .header("apikey", BuildConfig.SUPABASE_KEY)
-            .header("Authorization", "Bearer ${session().accessToken}")
+            .header("Authorization", "Bearer ${session.accessToken}")
             .post(body.toString().toRequestBody(JSON))
             .build()
         return client.newCall(request).execute()

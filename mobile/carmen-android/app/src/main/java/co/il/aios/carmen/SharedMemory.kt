@@ -15,9 +15,11 @@ class SharedMemory(private val account: AiosAccount, private val log: EventLog) 
      */
     fun save(words: String, owner: AiosAccount.Session): Note? {
         val answer = runCatching {
-            check(account.session().userId == owner.userId) { "another user signed in" }
+            // The request goes out with the session checked here, not with one read again later.
+            val session = account.session()
+            check(session.userId == owner.userId) { "another user signed in" }
             val body = JSONObject().put("tenant_id", owner.tenantId).put("remember", words)
-            account.callFunction("carmen-realtime-session", body).use { response ->
+            account.callFunction("carmen-realtime-session", body, session = session).use { response ->
                 JSONObject(response.body?.string().orEmpty().ifEmpty { "{}" })
             }
         }.onFailure { log.record(EventLog.Event.ERROR, "Remember: ${it.message.orEmpty().take(160)}") }.getOrDefault(JSONObject())

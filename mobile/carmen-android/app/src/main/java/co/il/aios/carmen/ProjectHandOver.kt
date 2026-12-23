@@ -6,7 +6,7 @@ package co.il.aios.carmen
  */
 object ProjectHandOver {
     private const val START = "(?<!\\p{L})"
-    private const val END = "(?![\\p{L}\\p{N}])"
+    private const val END = "(?![\\p{L}\\p{N}_])"
 
     /** A request to pass something on, not a report that it was ("שלחנו לפיתוח") nor a refusal ("אל תעבירי"). */
     private const val PASS = "$START(?<!(?<!\\p{L})אל\\s)(?:ו|ש)?(?:" +

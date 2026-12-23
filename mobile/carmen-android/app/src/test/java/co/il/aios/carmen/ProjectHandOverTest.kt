@@ -39,6 +39,7 @@ class ProjectHandOverTest {
     @Test
     fun `a project whose name only begins the same is another one`() {
         assertNull(handedTo("תעבירי ל-CTO2 את הדוח"))
+        assertNull(handedTo("תעבירי ל-CTO_dev את הדוח"))
         assertEquals(cto, handedTo("תעבירי ל-CTO את הדוח"))
     }
 
