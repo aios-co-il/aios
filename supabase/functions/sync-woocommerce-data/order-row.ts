@@ -45,7 +45,11 @@ export function mapOrderRow(tenant_id: string, siteId: string, value: Json) {
   }
 
   const order = orderSchema.parse(value);
-  const billing = billingFields.parse(value.billing ?? {});
+  const billing = billingFields.parse(
+    Array.isArray(value.billing) && value.billing.length === 0
+      ? {}
+      : (value.billing ?? {}),
+  );
   const metadata = metadataFields.parse(value.meta_data);
 
   return {

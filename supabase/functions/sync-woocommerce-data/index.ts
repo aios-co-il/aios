@@ -5,14 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { mapOrderRow, mergeOrdersById } from "./order-row.ts";
 
-interface SiteSummary {
-  site_id: string;
-  site_url?: string;
-  error?: string;
-  orders_synced?: number;
-  products_synced?: number;
-  customers_synced?: number;
-}
+import type { SiteSummary } from "../_shared/woocommerce/sync-result.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

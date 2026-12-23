@@ -119,3 +119,28 @@ Deno.test(
     assertStrictEquals(row.billing, billing);
   },
 );
+
+Deno.test(
+  "empty billing arrays retain raw billing and null consumed text",
+  () => {
+    const billing: [] = [];
+    const row = mapOrderRow("tenant", "site", { id: 1, billing });
+
+    assertStrictEquals(row.billing, billing);
+    assertEquals(
+      [
+        row.customer_email,
+        row.customer_first_name,
+        row.customer_last_name,
+        row.customer_phone,
+      ],
+      [null, null, null, null],
+    );
+    assertThrows(() =>
+      mapOrderRow("tenant", "site", { id: 1, billing: ["bad"] }),
+    );
+    assertThrows(() =>
+      mapOrderRow("tenant", "site", { id: 1, billing: "bad" }),
+    );
+  },
+);
