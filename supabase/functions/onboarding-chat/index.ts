@@ -84,13 +84,14 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
     return reply({
       messages,
       done: link.status === "done",
+      closing: set.closing,
       progress: progress(set, link.answers),
     });
   }
 
   const claim = await claimTurn(db, tokenHash, message, MAX_TURNS);
   if (claim.status === "done") {
-    return reply({ reply: DONE_REPLY, done: true });
+    return reply({ reply: DONE_REPLY, done: true, closing: set.closing });
   }
   if (claim.status === "turn_limit") {
     return reply({ error: "turn_limit", reply: LIMIT_REPLY }, 429);
@@ -131,7 +132,12 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
   const done =
     (answer.done || allAnswered) &&
     (await finishOnboarding(db, link, set, answers));
-  return reply({ reply: answer.reply, done, progress: progress(set, answers) });
+  return reply({
+    reply: answer.reply,
+    done,
+    closing: set.closing,
+    progress: progress(set, answers),
+  });
 }
 
 /** Answered questions out of all, for the progress bar. */

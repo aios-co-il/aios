@@ -6,7 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useOnboardingChat, type OnboardingState } from "./useOnboardingChat";
 import { useVoiceAnswer } from "./useVoiceAnswer";
-import { VoiceButton } from "./VoiceButton";
+import { VoiceButton, VoiceNote } from "./VoiceButton";
+import { OnboardingDone } from "./OnboardingDone";
 
 const LILO = "/brand/minime-packs/lilo/marketing_manager.webp";
 
@@ -35,7 +36,7 @@ export default function OnboardingChat() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat.messages.length, chat.sending]);
+  }, [chat.messages.length, chat.sending, chat.done]);
 
   function submit() {
     const text = draft;
@@ -105,6 +106,7 @@ export default function OnboardingChat() {
               כותבת…
             </div>
           )}
+          {chat.done && <OnboardingDone closing={chat.closing} />}
           <div ref={endRef} />
         </div>
       </main>
@@ -141,11 +143,7 @@ export default function OnboardingChat() {
               <Send className="h-4 w-4" />
             </Button>
           </form>
-          {voice.state === "error" && (
-            <p className="mx-auto mt-1 max-w-2xl text-xs text-destructive">
-              ההקלטה לא תומללה. אפשר לנסות שוב או לכתוב.
-            </p>
-          )}
+          <VoiceNote state={voice.state} />
         </footer>
       )}
     </div>
