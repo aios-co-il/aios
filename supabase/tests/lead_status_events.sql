@@ -1,8 +1,9 @@
 -- Lead stage and response-status history (20261224160000_lead_status_events):
 -- every change of leads.status or leads.response_status leaves a dated row with
--- the old and new value, their names and who made it; nobody but service_role
--- reads the table, and only the trigger writes it. Synthetic users, tenants and
--- leads in one rolled-back transaction.
+-- the old and new value, their names and who made it; only the trigger writes it.
+-- A signed-in user reads the history of exactly the leads they see
+-- (20261224170000_lead_status_events_read). Synthetic users, tenants and leads
+-- in one rolled-back transaction.
 BEGIN;
 
 -- The lead's history as one line per row, oldest first.
@@ -18,18 +19,26 @@ DO $test$
 DECLARE
   v_tag text := replace(gen_random_uuid()::text, '-', '');
   v_owner uuid := gen_random_uuid();
+  v_other_owner uuid := gen_random_uuid();
+  v_sales uuid := gen_random_uuid();
   v_tenant uuid;
   v_other uuid;
   v_lead uuid;
   v_other_lead uuid;
+  v_reader uuid;
+  v_own_rows bigint;
+  v_other_rows bigint;
   v_count bigint;
   v_role text;
   v_row public.lead_status_events;
 BEGIN
-  -- Access: closed to API roles, read-only for service_role.
+  -- Access: closed to anon, read-only for authenticated and service_role.
+  IF has_table_privilege('anon', 'public.lead_status_events', 'SELECT') THEN
+    RAISE EXCEPTION 'anon must not read lead_status_events';
+  END IF;
   FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
-    IF has_table_privilege(v_role, 'public.lead_status_events', 'SELECT, INSERT, UPDATE, DELETE') THEN
-      RAISE EXCEPTION '% must have no access to lead_status_events', v_role;
+    IF has_table_privilege(v_role, 'public.lead_status_events', 'INSERT, UPDATE, DELETE, TRUNCATE') THEN
+      RAISE EXCEPTION '% must not write lead_status_events', v_role;
     END IF;
     IF has_function_privilege(v_role, 'public.leads_record_status_events()', 'EXECUTE')
        OR has_function_privilege(v_role, 'public.lead_status_label(uuid, text, text)', 'EXECUTE') THEN
@@ -120,7 +129,33 @@ BEGIN
     RAISE EXCEPTION 'other tenant: expected 2 rows with its own names, got %', v_count;
   END IF;
 
-  -- 7. A lead moved to another tenant starts over there: its current values with
+  -- 7. Each signed-in user reads the history of the leads they see: the owner
+  --    all of their tenant's and none of another's, the other owner the
+  --    reverse, and a sales person not assigned to a lead none.
+  INSERT INTO auth.users (id, email) VALUES
+    (v_other_owner, 'qa-status-events-' || v_other_owner || '@example.invalid'),
+    (v_sales, 'qa-status-events-' || v_sales || '@example.invalid');
+  INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
+    (v_other, v_other_owner, 'owner'), (v_tenant, v_sales, 'sales_person');
+  INSERT INTO public.user_roles (user_id, role, tenant_id) VALUES
+    (v_other_owner, 'owner', v_other), (v_sales, 'sales_person', v_tenant);
+
+  FOREACH v_reader IN ARRAY ARRAY[v_owner, v_other_owner, v_sales] LOOP
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_reader, 'role', 'authenticated')::text, true);
+    SET LOCAL ROLE authenticated;
+    SELECT count(*) FILTER (WHERE lead_id = v_lead), count(*) FILTER (WHERE lead_id = v_other_lead)
+    INTO v_own_rows, v_other_rows FROM public.lead_status_events;
+    RESET ROLE;
+    PERFORM set_config('request.jwt.claims', '', true);
+    IF (v_own_rows > 0) IS DISTINCT FROM (v_reader = v_owner)
+       OR (v_other_rows > 0) IS DISTINCT FROM (v_reader = v_other_owner) THEN
+      RAISE EXCEPTION 'reader % (owner %, other owner %, sales %) sees % and % rows',
+        v_reader, v_owner, v_other_owner, v_sales, v_own_rows, v_other_rows;
+    END IF;
+  END LOOP;
+
+  -- 8. A lead moved to another tenant starts over there: its current values with
   --    the new tenant's names, and nothing of what the other tenant recorded.
   UPDATE public.leads SET tenant_id = v_tenant, agency_id = NULL WHERE id = v_other_lead;
   SELECT count(*) INTO v_count FROM public.lead_status_events
@@ -134,13 +169,29 @@ BEGIN
       (SELECT jsonb_agg(to_jsonb(e)) FROM public.lead_status_events e WHERE lead_id = v_other_lead);
   END IF;
 
-  -- 8. A deleted lead takes its history with it.
+  -- 9. After the move the first tenant's owner reads none of its history, and the
+  --    new tenant's owner reads only what started there.
+  FOREACH v_reader IN ARRAY ARRAY[v_owner, v_other_owner] LOOP
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_reader, 'role', 'authenticated')::text, true);
+    SET LOCAL ROLE authenticated;
+    SELECT count(*) FILTER (WHERE tenant_id = v_tenant), count(*) FILTER (WHERE tenant_id <> v_tenant)
+    INTO v_own_rows, v_other_rows FROM public.lead_status_events WHERE lead_id = v_other_lead;
+    RESET ROLE;
+    PERFORM set_config('request.jwt.claims', '', true);
+    IF v_other_rows <> 0 OR v_own_rows <> (CASE WHEN v_reader = v_owner THEN 2 ELSE 0 END) THEN
+      RAISE EXCEPTION 'moved lead: reader % (owner %, other owner %) sees % new and % old rows',
+        v_reader, v_owner, v_other_owner, v_own_rows, v_other_rows;
+    END IF;
+  END LOOP;
+
+  -- 10. A deleted lead takes its history with it.
   DELETE FROM public.leads WHERE id = v_other_lead;
   IF EXISTS (SELECT 1 FROM public.lead_status_events WHERE lead_id = v_other_lead) THEN
     RAISE EXCEPTION 'history must go with its lead';
   END IF;
 
-  RAISE NOTICE 'lead status events: access, create, change, actor, names, tenant and cascade passed';
+  RAISE NOTICE 'lead status events: access, create, change, actor, names, tenant, readers and cascade passed';
 END
 $test$;
 
