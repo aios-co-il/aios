@@ -18,9 +18,16 @@ export function pick<T>(r: () => number, items: Array<T>): T {
   return items[index] as T;
 }
 
-const SERVICES = [["seo"], ["ppc"], ["seo", "ppc"], []] as const;
-const STATUSES = ["up", "stable", "down", "sent", "pending", null] as const;
-const TIERS = ["A", "B", "C", null] as const;
+const SERVICES: Array<Array<string>> = [["seo"], ["ppc"], ["seo", "ppc"], []];
+const STATUSES: Array<string | null> = [
+  "up",
+  "stable",
+  "down",
+  "sent",
+  "pending",
+  null,
+];
+const TIERS: Array<string | null> = ["A", "B", "C", null];
 
 export function seededClients(
   r: () => number,
@@ -29,7 +36,7 @@ export function seededClients(
   return Array.from({ length: n }, (_, i) => ({
     id: `c${i}`,
     name: pick(r, ["אלפא", "בטא", "גמא", "דלתא"]) + i,
-    tier: pick(r, [...TIERS]),
+    tier: pick(r, TIERS),
     services: [...pick(r, SERVICES)],
   }));
 }
@@ -42,7 +49,7 @@ export function seededCommLogs(
     .filter(() => r() > 0.35)
     .map((c) => ({
       client_id: c.id,
-      status: pick(r, [...STATUSES]) as string | null,
+      status: pick(r, STATUSES),
       created_at: new Date(
         Date.now() - Math.floor(r() * 120) * 86400000,
       ).toISOString(),

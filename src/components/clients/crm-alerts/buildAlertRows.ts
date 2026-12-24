@@ -1,5 +1,9 @@
 import { differenceInDays } from "date-fns";
-import { calculateHealthScore, type FlagKey } from "@/lib/healthScore";
+import {
+  calculateHealthScore,
+  type FlagKey,
+  type HealthInput,
+} from "@/lib/healthScore";
 
 export interface CrmAlertsClientRow {
   id: string;
@@ -45,7 +49,8 @@ export function buildCrmAlertRows(
         .slice(0, 3)
         .map((s) => s.status as "up" | "stable" | "down");
       const result = calculateHealthScore({
-        communicationStatus: latestComm?.status ?? null,
+        communicationStatus: (latestComm?.status ??
+          null) as HealthInput["communicationStatus"],
         daysSinceLastCommunication: daysSinceComm,
         services: c.services ?? [],
         performanceChangePct: null,

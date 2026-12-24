@@ -12,7 +12,7 @@ import {
 
 export function useCrmAlertsData(): {
   alertRows: Array<CrmAlertRow>;
-  tenantId: string | undefined;
+  tenantId: string | null;
 } {
   const { tenantId } = useCurrentTenant();
 
