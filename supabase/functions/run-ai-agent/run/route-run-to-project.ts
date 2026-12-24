@@ -4,13 +4,12 @@ import {
   projectCallerOf,
   type ProjectCaller,
 } from "../project-routes/authorize.ts";
-import type { ProjectRoute } from "../../_shared/project-routes/match.ts";
 import { chatTarget } from "../../_shared/project-routes/focus.ts";
 import {
   conversationChatKey,
   focusOn,
 } from "../../_shared/project-routes/focus-store.ts";
-import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
+import { callerRoutes } from "./project-caller-routes.ts";
 import {
   carmenTakesOver,
   handOffOutcome,
@@ -22,13 +21,14 @@ import {
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { turnFiles } from "./project-turn-files.ts";
 import { routeRunToOrgClaude } from "./route-run-to-org-claude.ts";
+import { answerFastFirst } from "./fast-answer-first.ts";
 
 /**
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
  * straight to that Claude project, without Carmen's model (aios#1624), and so do the chat's next
  * messages until one names Carmen (focus.ts). In the app, a message with no project goes to the
- * owner's default route, else to the member's own Claude (route-run-to-org-claude.ts), and
- * Carmen answers what neither takes. Loads the caller's routes for contact_project either way.
+ * owner's default route after the fast lane (fast-answer-first.ts), else to the member's own
+ * Claude (route-run-to-org-claude.ts). Loads the caller's routes for contact_project either way.
  */
 export async function routeRunToProject(
   run: RunState,
@@ -63,6 +63,13 @@ export async function routeRunToProject(
     conversation && conversation.id !== run.conversation_id
       ? conversationChatKey(conversation.id)
       : null;
+  const fast =
+    trigger.byDefault && conversation
+      ? await answerFastFirst(run, caller, conversation)
+      : null;
+  if (fast) {
+    return fast;
+  }
   if (newChat) {
     await focusOn(
       run.supabase,
@@ -119,25 +126,6 @@ export async function routeRunToProject(
       },
     },
   );
-}
-
-/**
- * The caller's routes. A failed read is logged and leaves the turn to Carmen as if the caller
- * had none: projects are an extra, never a reason for her turn to fail.
- */
-async function callerRoutes(
-  run: RunState,
-  userId: string,
-): Promise<Array<ProjectRoute>> {
-  try {
-    return await loadProjectRoutes(run.supabase, run.resolvedTenantId, userId);
-  } catch (error) {
-    console.error(
-      "[project-routes] routes not read; the turn goes on without them:",
-      error instanceof Error ? error.message : String(error),
-    );
-    return [];
-  }
 }
 
 /**
