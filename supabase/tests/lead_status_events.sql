@@ -27,6 +27,7 @@ DECLARE
   v_other uuid;
   v_lead uuid;
   v_other_lead uuid;
+  v_unlogged_lead uuid;
   v_reader uuid;
   v_own_rows bigint;
   v_other_rows bigint;
@@ -207,13 +208,29 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- 10. A deleted lead takes its history with it.
+  -- 10. A history that can't be written never blocks a lead: the insert and the
+  --     update go through without rows, and recording resumes afterwards.
+  ALTER TABLE public.lead_status_events ADD CONSTRAINT qa_broken_history CHECK (false) NOT VALID;
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant, 'QA lead without history', 'new') RETURNING id INTO v_unlogged_lead;
+  UPDATE public.leads SET status = 'contacted' WHERE id = v_unlogged_lead;
+  ALTER TABLE public.lead_status_events DROP CONSTRAINT qa_broken_history;
+  IF (SELECT status FROM public.leads WHERE id = v_unlogged_lead) IS DISTINCT FROM 'contacted'
+     OR pg_temp.history(v_unlogged_lead) IS NOT NULL THEN
+    RAISE EXCEPTION 'broken history: lead must be saved without rows, got %', pg_temp.history(v_unlogged_lead);
+  END IF;
+  UPDATE public.leads SET status = 'qa_agreement' WHERE id = v_unlogged_lead;
+  IF pg_temp.history(v_unlogged_lead) IS DISTINCT FROM 'stage|changed|contacted|qa_agreement' THEN
+    RAISE EXCEPTION 'history must resume, got %', pg_temp.history(v_unlogged_lead);
+  END IF;
+
+  -- 11. A deleted lead takes its history with it.
   DELETE FROM public.leads WHERE id = v_other_lead;
   IF EXISTS (SELECT 1 FROM public.lead_status_events WHERE lead_id = v_other_lead) THEN
     RAISE EXCEPTION 'history must go with its lead';
   END IF;
 
-  RAISE NOTICE 'lead status events: access, create, change, actor, names, tenant, readers and cascade passed';
+  RAISE NOTICE 'lead status events: access, create, change, actor, names, tenant, readers, broken history and cascade passed';
 END
 $test$;
 

@@ -18,8 +18,8 @@ export function OrgClaudeSwitch({ tenantId }: { tenantId: string }) {
           <span className="block font-medium">חיבור Claude לארגון</span>
           <span className="block text-sm text-muted-foreground">
             כשהמתג דולק, כל חבר בארגון יכול לחבר את ה-Claude שלו לנתוני הארגון
-            ב-AIOS, ובעלי הארגון יכולים לחבר אותו לוואטסאפ. כיבוי עוצר מיד את כל
-            החיבורים של הארגון.
+            ב-AIOS, ולוואטסאפ מחברים מנהלי הארגון ומי שהם אישרו. כיבוי עוצר מיד
+            את כל החיבורים של הארגון.
           </span>
           {enabled.error && (
             <span className="block text-sm text-destructive">
