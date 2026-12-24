@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MyClaudeConnections } from "./MyClaudeConnections";
 import { OrgClaudeLineSelect } from "./OrgClaudeLineSelect";
 import {
   type OrgClaudeDraft,
@@ -97,6 +98,7 @@ export function OrgClaudeCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <MyClaudeConnections tenantId={tenantId} />
         <OrgClaudeLineSelect
           tenantId={tenantId}
           value={draft.lineId}

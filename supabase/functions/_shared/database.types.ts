@@ -22671,6 +22671,14 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_claude_link_move: {
+        Args: {
+          p_integration_id?: string
+          p_link_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       tenant_claude_link_save: {
         Args: {
           p_fire_token: string
@@ -22697,6 +22705,14 @@ export type Database = {
       tenant_claude_member_save: {
         Args: { p_phone: string; p_tenant_id: string; p_user_id: string }
         Returns: undefined
+      }
+      tenant_claude_my_connections: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          integration_id: string
+          link_id: string
+          wake_word: string
+        }[]
       }
       tenant_claude_request_reply: {
         Args: {
