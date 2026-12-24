@@ -85,6 +85,9 @@ SET search_path TO 'public'
 AS $$
 DECLARE
   v_kind text;
+  -- The tenant whose names the old keys carry; null when the update also moves
+  -- the lead to another tenant, so no name crosses tenants or is wrong.
+  v_old_tenant uuid;
   v_old_stage text;
   v_old_response text;
 BEGIN
@@ -97,6 +100,9 @@ BEGIN
     v_kind := 'created';
   ELSIF TG_OP = 'UPDATE' THEN
     v_kind := 'changed';
+    IF OLD.tenant_id = NEW.tenant_id THEN
+      v_old_tenant := OLD.tenant_id;
+    END IF;
     v_old_stage := OLD.status;
     v_old_response := lead_response_status_value(OLD.response_status);
   END IF;
@@ -105,7 +111,7 @@ BEGIN
     (lead_id, tenant_id, field, kind, old_value, new_value, old_label, new_label, changed_by)
   SELECT
     NEW.id, NEW.tenant_id, v.field, v_kind, v.old_value, v.new_value,
-    lead_status_label(NEW.tenant_id, v.field, v.old_value),
+    lead_status_label(v_old_tenant, v.field, v.old_value),
     lead_status_label(NEW.tenant_id, v.field, v.new_value),
     auth.uid()
   FROM (VALUES

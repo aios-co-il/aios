@@ -120,7 +120,17 @@ BEGIN
     RAISE EXCEPTION 'other tenant: expected 2 rows with its own names, got %', v_count;
   END IF;
 
-  -- 7. A deleted lead takes its history with it.
+  -- 7. A lead moved to another tenant with a new stage: the new tenant's name for
+  --    the new stage, and no name for the old key, which the other tenant named.
+  UPDATE public.leads SET tenant_id = v_tenant, agency_id = NULL, status = 'contacted' WHERE id = v_other_lead;
+  SELECT * INTO v_row FROM public.lead_status_events
+  WHERE lead_id = v_other_lead AND field = 'stage' ORDER BY changed_at DESC LIMIT 1;
+  IF v_row.old_value IS DISTINCT FROM 'new' OR v_row.old_label IS NOT NULL
+     OR v_row.new_label IS DISTINCT FROM 'QA Contacted' OR v_row.tenant_id <> v_tenant THEN
+    RAISE EXCEPTION 'moved lead: got %', to_jsonb(v_row);
+  END IF;
+
+  -- 8. A deleted lead takes its history with it.
   DELETE FROM public.leads WHERE id = v_other_lead;
   IF EXISTS (SELECT 1 FROM public.lead_status_events WHERE lead_id = v_other_lead) THEN
     RAISE EXCEPTION 'history must go with its lead';
