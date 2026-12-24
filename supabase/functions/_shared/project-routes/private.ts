@@ -25,7 +25,7 @@ import {
   settleReaction,
 } from "./inbound.ts";
 import { sharePicture } from "./files.ts";
-import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
+import { sendAck } from "./private-ack.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
 import { staysWithCarmen } from "./private-stays-with-carmen.ts";
@@ -52,7 +52,14 @@ export type PrivateMessage = {
 /** What the webhook does with the message: nothing, or send the ack and stop. */
 type PrivateRouting =
   | { handled: false }
-  | { handled: true; provider: string; ack: string; reaction?: string };
+  | {
+      handled: true;
+      provider: string;
+      ack: string;
+      reaction?: string;
+      /** Who sends the ack on a line that belongs to no user. */
+      ackSenderUserId?: string | null;
+    };
 
 /**
  * Routes the message to a project or a direct channel; unhandled goes on to Carmen. Never
@@ -74,29 +81,12 @@ export async function routePrivateMessage(
       await settleReaction(message.inbound, routed.reaction ?? REACTION.done);
     }
     if (routed.handled && routed.ack) {
-      await sendAck(message, routed.ack);
+      await sendAck(message, routed.ack, routed.ackSenderUserId ?? null);
     }
     return routed;
   } catch (error) {
     console.error("[project-routes] private routing failed:", error);
     return { handled: false };
-  }
-}
-
-/** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
-async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
-  // To the route's own listed phone, never a client: kept off client cards.
-  const outcome = await postManusWaSend("staff_alert", {
-    integrationId: message.integrationId,
-    tenantId: message.tenantId,
-    phoneNumber: message.senderPhone,
-    senderUserId: message.connectionUserId,
-    message: ack,
-  });
-  if (!senderAccepted(outcome)) {
-    console.error(
-      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
-    );
   }
 }
 

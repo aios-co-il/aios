@@ -4,8 +4,9 @@
  * fires that org's own Claude routine (tenant_claude_whatsapp_fire). The chat's next messages
  * follow without the word (follow-up.ts), and each fire carries what the chat just said
  * (chat-history.ts). The routine answers with claude-byo-mcp's whatsapp_reply, which reaches
- * only this chat on this line. Routes and lines come from the message's own org only, so one
- * org's message never reaches another org's Claude.
+ * only this chat on this line. A routine connected to one line answers only there; one connected
+ * to no line answers on every line of its org. Routes and lines come from the message's own org
+ * only, so one org's message never reaches another org's Claude.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
@@ -18,7 +19,7 @@ import {
 import { isVoiceNoteText } from "../project-routes/match.ts";
 import { withRecentChat } from "./chat-history.ts";
 import { followedRoute } from "./follow-up.ts";
-import { matchTenantClaudeRoute } from "./wake-word.ts";
+import { matchTenantClaudeRoute, routesOnLine } from "./wake-word.ts";
 
 /** The message for a routine route, as the webhook resolved it. */
 export type TenantClaudeMessage = {
@@ -38,7 +39,8 @@ export type TenantClaudeMessage = {
 export type TenantClaudeOutcome =
   | { matched: false }
   | { matched: true; fired: true; requestId: string }
-  | { matched: true; fired: false; error: string };
+  /** ownerUserId: who connected the routine; the failure is told in their name. */
+  | { matched: true; fired: false; error: string; ownerUserId: string | null };
 
 /** Fires the org's own Claude when the message is for it. Never throws. */
 export async function routeToTenantClaude(
@@ -59,16 +61,19 @@ export async function routeToTenantClaude(
     }
     const { data: routes, error } = await sb
       .from("tenant_claude_routes")
-      .select("id, wake_word, allowed_phones")
+      .select(
+        "id, wake_word, allowed_phones, link:tenant_claude_links(integration_id, user_id)",
+      )
       .eq("tenant_id", msg.tenantId)
       .eq("active", true)
       .eq("delivery", "routine_fire");
     if (error) {
       throw new Error(error.message);
     }
+    const onLine = routesOnLine(routes ?? [], msg.integrationId);
     const hit =
-      matchTenantClaudeRoute(routes ?? [], msg.senderPhone, msg.messageText) ??
-      (await followedRoute(sb, msg, routes ?? []));
+      matchTenantClaudeRoute(onLine, msg.senderPhone, msg.messageText) ??
+      (await followedRoute(sb, msg, onLine));
     if (!hit) {
       return { matched: false };
     }
@@ -91,7 +96,8 @@ export async function routeToTenantClaude(
       console.error(
         `[claude-byo] whatsapp fire failed for route ${hit.route.id}: ${reason}`,
       );
-      return { matched: true, fired: false, error: reason };
+      const ownerUserId = hit.route.link?.user_id ?? null;
+      return { matched: true, fired: false, error: reason, ownerUserId };
     }
     console.log(
       `[claude-byo] whatsapp fire ${requestId} route ${hit.route.id}`,
@@ -122,7 +128,13 @@ export async function routeOrgClaudeOrDirect(
   msg: TenantClaudeMessage & DirectMessage,
 ): Promise<
   | { handled: false }
-  | { handled: true; provider: string; ack: string; reaction?: string }
+  | {
+      handled: true;
+      provider: string;
+      ack: string;
+      reaction?: string;
+      ackSenderUserId?: string | null;
+    }
 > {
   const outcome = await routeToTenantClaude(sb, msg);
   if (!outcome.matched) {
@@ -134,6 +146,7 @@ export async function routeOrgClaudeOrDirect(
         handled: true,
         provider: "tenant_claude_failed",
         reaction: REACTION.failed,
+        ackSenderUserId: outcome.ownerUserId,
         ack: "❌ לא הצלחתי להעביר את ההודעה ל-Claude של הארגון. נסו שוב בעוד רגע.",
       };
 }
