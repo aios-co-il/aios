@@ -21,6 +21,7 @@ import {
 } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { turnFiles } from "./project-turn-files.ts";
+import { routeWorkshopToProject } from "./route-workshop-to-project.ts";
 
 /**
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
@@ -37,6 +38,11 @@ export async function routeRunToProject(
   const caller = runProjectCaller(run);
   if (!caller?.userId) {
     return;
+  }
+  // The workshop screen's chat has its own project session, when its owner set one up.
+  const workshop = await routeWorkshopToProject(run, caller);
+  if (workshop) {
+    return workshop;
   }
 
   const routes = (await callerRoutes(run, caller.userId)).filter((route) =>
