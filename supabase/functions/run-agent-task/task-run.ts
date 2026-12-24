@@ -1,9 +1,11 @@
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import type { Tables } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { CampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
+import type { Tables, TablesUpdate } from "../_shared/database.types.ts";
+import type { readTaskCheckpoint } from "./checkpoint-fields.ts";
 import { corsHeaders } from "./config.ts";
 
 /** Where a task's output goes back to, as Carmen stored it: the WhatsApp chat it was started from. */
-export interface TaskNotify {
+export type TaskNotify = {
   surface?: string;
   chat_id: string;
   is_group?: boolean;
@@ -13,21 +15,20 @@ export interface TaskNotify {
   phone_number?: string | null;
   /** Set on an own_claude reminder: AIOS itself saved it (_shared/claude-byo/reminder-proof.ts). */
   proof?: string;
-}
+};
 
 /** What earlier runs left on the task's result row. */
-export interface TaskCheckpoint {
-  conversation_history?: Array<unknown>;
-  total_tool_calls?: number;
-  tool_log?: Array<unknown>;
+export type TaskCheckpoint = Omit<
+  Partial<ReturnType<typeof readTaskCheckpoint>>,
+  "notify"
+> & {
   notify?: TaskNotify;
-  reminder_delivery?: { message?: unknown };
-  [key: string]: unknown;
-}
+  completed?: boolean;
+};
 
 /** One run of an agent_tasks row, after it was marked running. */
 export interface TaskRun {
-  supabase: SupabaseClient;
+  supabase: DbClient;
   task: Tables<"agent_tasks">;
   taskId: string;
   checkpoint: TaskCheckpoint;
@@ -47,7 +48,7 @@ export function respond(body: unknown, status = 200): Response {
 export async function requeueForRetry(
   run: TaskRun,
   error: string,
-  extra: Record<string, unknown> = {},
+  extra: { campaign_shutdown_job?: CampaignShutdownJob } = {},
 ): Promise<Response> {
   await run.supabase
     .from("agent_tasks")
@@ -60,7 +61,7 @@ export async function requeueForRetry(
         run_count: run.runCount,
         ...extra,
       },
-    })
+    } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", run.taskId);
   return respond({ success: false, error, retrying: true }, 502);
 }
@@ -70,9 +71,5 @@ export async function requeueForRetry(
  * final output can go back to the originating WhatsApp chat.
  */
 export function preservedNotify(run: TaskRun): TaskNotify | null {
-  return (
-    run.checkpoint?.notify ||
-    (run.task.result as { notify?: TaskNotify } | null)?.notify ||
-    null
-  );
+  return run.checkpoint.notify || null;
 }

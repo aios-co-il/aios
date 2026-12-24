@@ -1,3 +1,4 @@
+import type { TablesUpdate } from "../../_shared/database.types.ts";
 import { maybeSendBatchReport } from "../batch/send.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { selfInvoke } from "../self-invoke.ts";
@@ -26,7 +27,7 @@ export async function agentRunFailed(
           last_error: errText.substring(0, 500),
           run_count: runCount,
         },
-      })
+      } satisfies TablesUpdate<"agent_tasks">)
       .eq("id", taskId);
 
     // Self-invoke to retry after a delay
@@ -40,7 +41,7 @@ export async function agentRunFailed(
       status: "failed",
       result: { error: errText.substring(0, 1000), run_count: runCount },
       completed_at: new Date().toISOString(),
-    })
+    } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", taskId);
 
   await maybeAdvanceLane(supabase, task);

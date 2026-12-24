@@ -12,7 +12,7 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { bodyUuid } from "./body-id.ts";
 import { type RunAuth, runTenantDenied } from "./run-tenant-access.ts";
-import { isRecord } from "../is-record.ts";
+import type { TablesInsert } from "../database.types.ts";
 
 /** The refusal the handler sends back. */
 export type RunRequestRefusal = {
@@ -24,7 +24,9 @@ export type RunRequestRefusal = {
 /** A request whose caller may run in `tenantId` as `userId`. */
 export type OpenedRunRequest = {
   ok: true;
-  body: Record<string, unknown>;
+  body: Record<string, unknown> & {
+    context?: TablesInsert<"agent_runs">["context"];
+  };
   tenantId: string;
   /** The row the run starts from: the body's `source.field`. */
   sourceId: string;
@@ -50,7 +52,7 @@ export async function openRunRequest(
     return { ok: false, status: 401, error: "unauthorized" };
   }
 
-  const body = await jsonObject(req);
+  const body = await readRunRequestBody(req);
   const tenantId = bodyUuid(body?.tenant_id);
   const sourceId = bodyUuid(body?.[source.field]);
   if (!body || !tenantId || !sourceId) {
@@ -77,11 +79,19 @@ export async function openRunRequest(
 }
 
 /** The request's JSON object; null when the body is anything else. */
-async function jsonObject(
+export async function readRunRequestBody(
   req: Request,
-): Promise<Record<string, unknown> | null> {
+): Promise<OpenedRunRequest["body"] | null> {
   // A body that is not JSON is refused and logged by the caller, as no object.
-  const parsed: unknown = await req.json().catch(() => null);
+  const parsed:
+    | OpenedRunRequest["body"]
+    | Array<unknown>
+    | string
+    | number
+    | boolean
+    | null = await req.json().catch(() => null);
 
-  return isRecord(parsed) ? parsed : null;
+  return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed
+    : null;
 }

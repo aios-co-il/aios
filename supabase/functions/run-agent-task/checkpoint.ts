@@ -1,8 +1,11 @@
+import type { Tables } from "../_shared/database.types.ts";
 import { readTaskCheckpoint } from "./checkpoint-fields.ts";
 import type { TaskCheckpoint } from "./task-run.ts";
 
 /** Normalize persisted checkpoint fields before resuming; keep malformed WhatsApp targets on their refusal path. */
-export function normalizeCheckpoint(value: unknown): TaskCheckpoint {
+export function normalizeCheckpoint(
+  value: Tables<"agent_tasks">["result"] | undefined,
+): TaskCheckpoint {
   const checkpoint = readTaskCheckpoint(value);
 
   if (value && typeof value === "object") {

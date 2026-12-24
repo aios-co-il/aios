@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 
 import {
@@ -28,12 +29,63 @@ const TABLES = {
 };
 
 /** What run-ai-agent-v2 answers to one request. */
-function run(call: RunCall) {
-  return callRunFunction(new URL("./index.ts", import.meta.url), TABLES, call);
+async function run(call: RunCall) {
+  using time = new FakeTime();
+  void time;
+
+  return await callRunFunction(
+    new URL("./index.ts", import.meta.url),
+    TABLES,
+    call,
+  );
 }
 
 /** The run closed as failed because of its agent. */
 const closedAsForeign = { status: "failed", error_message: FOREIGN_AGENT };
+
+Deno.test(
+  "run-ai-agent-v2: malformed run fields never reach persistence",
+  async (t) => {
+    for (const fields of [
+      { max_steps: "12" },
+      { goal: { text: "weekly" } },
+      { agent_id: [AGENT_B] },
+      { conversation_id: 42 },
+      { parent_run_id: {} },
+    ]) {
+      await t.step(JSON.stringify(fields), async () => {
+        const result = await run({
+          token: SERVICE_KEY,
+          body: {
+            agent_id: AGENT_B,
+            tenant_id: TENANT_A,
+            goal: "weekly",
+            ...fields,
+          },
+        });
+
+        assertEquals(result.status, 400);
+        assertEquals(result.writes, []);
+      });
+    }
+  },
+);
+
+Deno.test(
+  "run-ai-agent-v2: opaque native context retains all stored keys",
+  async () => {
+    const context = JSON.parse(
+      '{"nested":{"__proto__":{"private":true}},"list":[null,1,"text"]}',
+    );
+    const result = await run({
+      token: SERVICE_KEY,
+      body: { agent_id: AGENT_B, tenant_id: TENANT_A, goal: "weekly", context },
+    });
+
+    assertEquals(result.status, 403);
+    assertObjectMatch(result.writes[0], ["POST", "agent_runs", { context }]);
+  },
+);
 
 Deno.test("run-ai-agent-v2: no valid caller", async (t) => {
   for (const [who, token] of [

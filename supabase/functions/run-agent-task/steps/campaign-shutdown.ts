@@ -1,3 +1,5 @@
+import type { TablesUpdate } from "../../_shared/database.types.ts";
+import { getErrorMessage } from "../../_shared/errors/error-message.ts";
 import type { extractCampaignShutdownJob } from "../../_shared/client-campaign-shutdown.ts";
 import { runClientCampaignShutdownJob } from "../../_shared/client-campaign-shutdown-runner.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "../config.ts";
@@ -27,10 +29,10 @@ export async function runCampaignShutdown(
         })
         .then(
           () => {},
-          (e: { message?: string }) =>
+          (e: unknown) =>
             console.error(
               "[run-agent-task] shutdown notify failed:",
-              e?.message,
+              getErrorMessage(e),
             ),
         );
     }
@@ -49,7 +51,7 @@ export async function runCampaignShutdown(
           run_count: runCount,
           notify_david_sent: shutdownJob.notify_david !== false,
         },
-      })
+      } satisfies TablesUpdate<"agent_tasks">)
       .eq("id", taskId);
     await maybeAdvanceLane(supabase, task);
     return respond({
@@ -69,7 +71,7 @@ async function shutdownFailed(
   e: unknown,
 ): Promise<Response> {
   const { supabase, task, taskId, checkpoint, runCount } = run;
-  const errMsg = (e as { message?: string } | null)?.message || String(e);
+  const errMsg = getErrorMessage(e);
   console.error("[run-agent-task] campaign_shutdown failed:", errMsg);
   if (runCount < 3) {
     return await requeueForRetry(run, errMsg, {
@@ -86,7 +88,7 @@ async function shutdownFailed(
         error: errMsg,
         campaign_shutdown_job: shutdownJob,
       },
-    })
+    } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", taskId);
   await supabase
     .rpc("claude_notify_david", {

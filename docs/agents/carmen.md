@@ -50,6 +50,10 @@ A group is opted in by a `specific_group` scope or by open-member-groups mode on
 
 Task resumes normalize stored histories, tool logs and notification fields through `supabase/functions/run-agent-task/checkpoint.ts` before the executor runs; incomplete WhatsApp destinations retain their originating-chat refusal path.
 
+Agent run writes use the existing database client and generated insert/update checks. `run-ai-agent-v2` validates consumed request and model fields before using them while retaining opaque native JSON context and provider metadata. Binary, multipart and streaming SDK tool results retain their previous empty-object JSON write representation.
+
+The supervisor discards malformed routing entries; missing, malformed or blank subgoals use the parent goal. A route with no valid children closes the parent as failed. Subagent creation refuses a null parent before attempting the non-nullable database insert, keeping the existing failure message.
+
 ## Persisted tool settings
 
 `run-ai-agent` validates report settings, configured Meta pages/form mappings and lead-trigger selectors before using them. The readers reuse account-ID and automation-editor schemas, preserve unrelated stored keys on writes, and retain the webhook's canonical `field_mappings` contract. Form binding validates both documents before writing and attempts to restore the trigger if the integration mapping write fails. A rollback failure raises an `AggregateError` with a redacted `message`; its `errors` array retains the original, potentially unredacted database errors. Operators must check for rollback failure because the trigger may remain changed.
@@ -99,6 +103,8 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - Always-injected layer is kept small (curated instructions/style + top `ai_memory`); everything else is retrieved on demand.
 
 ## Agents
+
+- Agent lifecycle catches use `getErrorMessage` from `_shared/errors/error-message.ts`: thrown strings and string-valued messages are retained; other values use its default fallback.
 
 - Automation status filtering follows `_shared/automation-status/filters.ts` (AIO-87).
 - Automation flow edits use `flow-editor/updateFlowNode.ts` to clear obsolete settings when the node kind changes; explicit new defaults survive. Merge handle bounds live in `flow-node/mergeInputCount.ts` (AIO-87).
