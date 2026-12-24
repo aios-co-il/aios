@@ -193,7 +193,7 @@ Deno.test(
 
     assertEquals(forbidden.status, 403);
     assertEquals(failed.status, 500);
-    assertEquals(await failed.json(), { error: "Unknown error" });
+    assertEquals(await failed.json(), { error: "CRM request failed" });
     assertEquals(scoped.writes, []);
   },
 );

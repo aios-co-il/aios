@@ -12,6 +12,8 @@ export type ClientScope = {
   clientIds: Array<string>;
   includeUnassigned: boolean;
   reason: string;
+  /** PostgREST `or` filters for tables whose rows follow another rule than client_id. */
+  tableFilters?: Record<string, string>;
 };
 
 /** The verified caller of one tool call, as executeTool receives it. */

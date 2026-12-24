@@ -3,6 +3,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { QuestionSet } from "./config.ts";
 import { KNOWN_LABELS } from "./prompt.ts";
 import { handOffToMarketing } from "./handoff.ts";
+import { openLeadWorkItem } from "./lead-work-item.ts";
 import type { OnboardingLink } from "./store.ts";
 
 /**
@@ -28,6 +29,18 @@ export function answersText(
       lines.push(`## ${section}`);
     }
     lines.push(`${q.text}\n${answers[q.key]?.trim() || "(לא נענתה)"}`, "");
+  }
+  // Answers to questions no longer in the set (a link open when the set changed) still reach the card.
+  const keys = new Set(set.questions.map((q) => q.key));
+  const earlier = Object.entries(answers).filter(
+    ([key, answer]) => !keys.has(key) && answer?.trim(),
+  );
+  if (earlier.length > 0) {
+    lines.push("## תשובות לשאלות קודמות");
+    lines.push(
+      ...earlier.map(([key, answer]) => `${key}: ${answer.trim()}`),
+      "",
+    );
   }
   return lines.join("\n").trim();
 }
@@ -144,7 +157,10 @@ async function saveClientCard(
     .eq("id", link.id);
 }
 
-/** The answers on the lead's card. The lead was found through the link, so it is the link's org. */
+/**
+ * The answers on the lead's card, and a marketing work item with them as its brief. The lead was
+ * found through the link, so it is the link's org.
+ */
 async function saveLeadCard(
   db: DbClient,
   link: OnboardingLink,
@@ -158,4 +174,5 @@ async function saveLeadCard(
   if (error) {
     throw new Error(`lead update failed: ${error.message}`);
   }
+  await openLeadWorkItem(db, link, content);
 }

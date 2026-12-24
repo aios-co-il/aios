@@ -7,7 +7,7 @@ import { loadDevEscalationTierFromDb } from "../../_shared/carmen-access-policy.
 import { getAccessibleTenantIds } from "./tenants.ts";
 import { guardedToolClient } from "./tenant-guard-scope.ts";
 import { loadTenantGuardScope } from "./tenant-guard-scope.ts";
-import { loadClientScope } from "./client-scope.ts";
+import { loadClientScope, type ClientScope } from "./client-scope.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { orgApprovalAnswer } from "../org-approval/gate.ts";
 import { SUPABASE_URL } from "../runtime.ts";
@@ -34,6 +34,7 @@ export async function executeTool({
   appLinkOrigin,
   humanRequesterUserId,
   findingDraftReply,
+  memberScope,
 }: ExecuteToolInput): Promise<unknown> {
   const prepared = await prepareToolDispatch(
     name,
@@ -58,15 +59,17 @@ export async function executeTool({
     return prepared.refusal;
   }
 
-  const clients = await loadClientScope(supabase, {
-    tenantId,
-    surface,
-    callerPhone,
-    callerCampaignerId,
-    callerRole,
-    callerManagedAgencyIds,
-    waNotify,
-  });
+  const clients =
+    memberScope ??
+    (await loadClientScope(supabase, {
+      tenantId,
+      surface,
+      callerPhone,
+      callerCampaignerId,
+      callerRole,
+      callerManagedAgencyIds,
+      waNotify,
+    }));
   if (clients) {
     console.log(
       `[client-scope] ${name}: ${clients.reason}, ${clients.clientIds.length} clients${clients.includeUnassigned ? " + unassigned rows" : ""}`,
@@ -131,4 +134,6 @@ export type ExecuteToolInput = {
   humanRequesterUserId?: string | null;
   // The "תעדי <code>" this run answers (confirm_finding_draft); omitted = none.
   findingDraftReply?: FindingDraftReply | null;
+  /** What the signed-in member may read (member-scope.ts); omitted = the phone caller's scope. */
+  memberScope?: ClientScope | null;
 };

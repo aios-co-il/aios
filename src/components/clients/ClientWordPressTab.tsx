@@ -1,3 +1,4 @@
+import { syncWooSite } from "@/lib/syncWooSite";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -121,16 +122,7 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
   const syncMutation = useMutation({
     mutationFn: async (siteId: string) => {
       setSyncingId(siteId);
-      const { data, error } = await supabase.functions.invoke(
-        "sync-woocommerce-data",
-        {
-          body: { site_id: siteId },
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      return data;
+      return await syncWooSite(siteId);
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({
