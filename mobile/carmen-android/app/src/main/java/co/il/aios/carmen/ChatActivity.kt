@@ -10,6 +10,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
@@ -27,6 +28,7 @@ import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
 
@@ -56,7 +58,7 @@ class ChatActivity : AppCompatActivity() {
     private val waiting = ArrayDeque<Pair<Outgoing, View>>()
     private var typing: TypingRow? = null
     private lateinit var voice: AssistantVoice
-    private lateinit var organizationPicker: OrganizationPicker
+    private lateinit var headerMotion: AvatarMotion
     private val live = LivePermissions(this)
     private val wakeWord = WakeWordSwitch(this, live)
     private val inbox = ProjectInbox()
@@ -111,12 +113,9 @@ class ChatActivity : AppCompatActivity() {
                 moveTaskToBack(true)
             }
         })
-        organizationPicker = OrganizationPicker(
-            this,
-            findViewById(R.id.chat_organization_button),
-            onLookChanged = ::showConversation,
-            nameOnly = true,
-        )
+        // The organization is picked in settings; the header is the assistant, who breathes.
+        headerMotion = AvatarMotion(findViewById(R.id.chat_avatar))
+        findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
         send.setOnClickListener { onSendTapped() }
         findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { onAttachTapped() }
         input.setOnEditorActionListener { _, action, _ ->
@@ -139,7 +138,7 @@ class ChatActivity : AppCompatActivity() {
         super.onResume()
         WakeWordService.resumeIfEnabled(this)
         wakeWord.start()
-        organizationPicker.render()
+        headerMotion.start()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
         OrganizationPicker.refreshFor(this, account, ::showLook) {}
         CarmenChat.onChanged = chatsChanged
@@ -149,6 +148,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        headerMotion.stop()
         wakeWord.stop()
         inbox.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
@@ -185,6 +185,21 @@ class ChatActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.chat_name).text = project?.label ?: voice.name
         input.hint = voice.copy(name = project?.label ?: voice.name).line(getString(R.string.chat_hint))
         showProjects()
+    }
+
+    /** A tap on לילו in the header: the skin she wears, or each project's own ([LiloSkins]). */
+    private fun pickLiloSkin() {
+        if (!CarmenLook.isLilo(this)) return
+        val skins = LiloSkins.Skin.entries
+        AlertDialog.Builder(this)
+            .setTitle(R.string.lilo_skin_title)
+            .setSingleChoiceItems(skins.map { getString(it.label) }.toTypedArray(), skins.indexOf(LiloSkins.chosen(this))) { dialog, which ->
+                dialog.dismiss()
+                LiloSkins.choose(this, skins[which])
+                findViewById<View>(R.id.chat_avatar).performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                showLook()
+            }
+            .show()
     }
 
     /** The whole conversation from the start, or its greeting when there is none yet. */
@@ -284,6 +299,8 @@ class ChatActivity : AppCompatActivity() {
             return
         }
         val pictures = CarmenChat.pending.take() ?: return showStillUploading()
+        // The question is felt as asked: a light tap in the hand.
+        send.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
 
         input.text.clear()
         showAttached()
@@ -505,8 +522,8 @@ class ChatActivity : AppCompatActivity() {
         val size = dp(44)
         val video = if (CarmenLook.isCharacter(this)) workingLoop() else null
         val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it, CarmenChat.current.project) }
-        // לילו and זומי show themselves at work instead of a "writing…" line.
-        val working = line == null && CarmenLook.isPicture(this)
+        // Every look shows itself at work (לילו, זומי, Carmen, the Mini Me, the orb) instead of a "writing…" line.
+        val working = line == null
         val bubble = bubbleView(if (working) WorkingDots.FRAMES.first() else line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
             maxWidth = resources.displayMetrics.widthPixels * 3 / 4
         }

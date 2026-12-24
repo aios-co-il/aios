@@ -22,6 +22,9 @@ object CarmenLook {
     /** Whether the organization chose the character over the orb, as last read. */
     fun isCharacter(context: Context): Boolean = stored(context).style == CHARACTER
 
+    /** Whether the look is לילו, who wears a skin per project or the one the user picked. */
+    fun isLilo(context: Context): Boolean = stored(context).style == LILO
+
     /** Whether the look is a still picture of its own (לילו, זומי), drawn without the orb. */
     fun isPicture(context: Context): Boolean = stored(context).style in PICTURE_STYLES
 
@@ -40,7 +43,7 @@ object CarmenLook {
      */
     fun showAvatar(view: ImageView, project: ProjectRoute? = null) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_character_icon)
-        LILO -> view.setImageResource(LiloSkins.forProject(project))
+        LILO -> view.setImageResource(LiloSkins.picture(view.context, project))
         ZUMI -> view.setImageResource(R.drawable.carmen_zumi)
         MINIME -> view.setImageDrawable(MiniMeDrawable.avatar(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_icon)

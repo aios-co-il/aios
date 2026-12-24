@@ -58,6 +58,7 @@ class ElevenLabsConversation(
     private val audio = ConversationAudio(context, ConversationAudio.ELEVENLABS_SAMPLE_RATE) { pcm -> sendAudio(pcm) }
     @Volatile private var socket: WebSocket? = null
     private var idleTimer: ScheduledFuture<*>? = null
+    private val heard = HeardVoice()
     private var quietTimer: ScheduledFuture<*>? = null
     @Volatile private var ended = false
     @Volatile private var toolRunning = false
@@ -409,6 +410,7 @@ class ElevenLabsConversation(
 
     private fun sendAudio(pcm: ByteArray) {
         if (CarmenSession.micMuted) return
+        heard.note(pcm)
         send(ElevenLabsProtocol.userAudio(Base64.getEncoder().encodeToString(pcm)))
     }
 
@@ -421,7 +423,8 @@ class ElevenLabsConversation(
         idleTimer?.cancel(false)
         // A long brain call is not silence: wait for its answer before counting idle time.
         idleTimer = schedule(IDLE_MS) {
-            if (toolRunning || isChecking()) resetIdleTimer() else end("idle")
+            // Nor is the user's own long turn: silence counts only once nobody speaks.
+            if (toolRunning || isChecking() || heard.within(IDLE_MS)) resetIdleTimer() else end("idle")
         }
     }
 

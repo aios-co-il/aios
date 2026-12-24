@@ -171,4 +171,19 @@
     <string name="not_configured">כתובת השרת לא הוגדרה בבנייה הזו (carmen.supabaseUrl)</string>
     <string name="resume_title">ההאזנה ל{name} הופסקה</string>
     <string name="resume_text">הקישו כדי להמשיך להאזין למילת ההפעלה</string>
+    <string name="lilo_skin_title">באיזה סקין לילו תופיע?</string>
+    <string name="lilo_skin_by_project">לפי הפרויקט</string>
+    <string name="lilo_skin_main">לילו</string>
+    <string name="lilo_skin_cto">CTO</string>
+    <string name="lilo_skin_automator">אוטומטור</string>
+    <string name="lilo_skin_marketing">מנהלת שיווק</string>
+    <string name="meeting_record">הקלט שיחה</string>
+    <string name="meeting_stop_with_time">עצור ותמלל (%1$s)</string>
+    <string name="meeting_recording_now">מקליט פגישה</string>
+    <string name="meeting_stop">עצור</string>
+    <string name="meeting_channel">הקלטת פגישה</string>
+    <string name="meeting_recording_name">פגישה %1$s</string>
+    <string name="meeting_started">ההקלטה התחילה. אפשר לכבות את המסך.</string>
+    <string name="meeting_mic_needed">כדי להקליט צריך הרשאת מיקרופון</string>
+    <string name="meeting_mic_failed">לא הצלחתי לפתוח את המיקרופון להקלטה</string>
 </resources>

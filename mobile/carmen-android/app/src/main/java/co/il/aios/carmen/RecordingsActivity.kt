@@ -39,6 +39,7 @@ class RecordingsActivity : AppCompatActivity() {
     private var loaded = false
     private var loading = 0
     private val poll = Runnable { load() }
+    private lateinit var meetingButton: MeetingRecordButton
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) prepare(uri)
@@ -60,6 +61,7 @@ class RecordingsActivity : AppCompatActivity() {
             nameOnly = true,
         )
         findViewById<Button>(R.id.recordings_upload).setOnClickListener { pick.launch(arrayOf("audio/*", "video/*")) }
+        meetingButton = MeetingRecordButton(this, findViewById(R.id.recordings_record_meeting), ::confirm)
         RecordingUploads.clearLeftovers(this)
         // A restored screen already asked about the file it was opened with.
         if (savedInstanceState == null) takeShared(intent)
@@ -74,12 +76,14 @@ class RecordingsActivity : AppCompatActivity() {
         super.onResume()
         organizationPicker.render()
         RecordingUploads.onChanged = { finished -> if (finished) load() else show() }
+        meetingButton.resume()
         show()
         load()
     }
 
     override fun onPause() {
         RecordingUploads.onChanged = null
+        meetingButton.pause()
         handler.removeCallbacks(poll)
         super.onPause()
     }
