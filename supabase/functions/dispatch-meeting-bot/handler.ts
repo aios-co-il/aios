@@ -29,6 +29,36 @@ async function settlePictureLoading(
   await picture.catch(() => null);
 }
 
+/**
+ * Whether this meeting's bot may speak: only when the caller asks (`voice_mode`) and the
+ * org's switch is on (tenants.meeting_voice_enabled); otherwise a silent recorder.
+ */
+async function resolveVoice(
+  admin: ReturnType<typeof createClient>,
+  tenantId: string,
+  requested: unknown,
+): Promise<{ mode: "off" | "turn"; webhookUrl: string | null } | Response> {
+  if (requested !== "turn") {
+    return { mode: "off", webhookUrl: null };
+  }
+  const { data } = await admin
+    .from("tenants")
+    .select("meeting_voice_enabled")
+    .eq("id", tenantId)
+    .maybeSingle();
+  if (!data?.meeting_voice_enabled) {
+    return json({
+      error: "Live meeting voice is not enabled for this organization",
+    }, 403);
+  }
+  return {
+    mode: "turn",
+    webhookUrl: `${
+      Deno.env.get("SUPABASE_URL")
+    }/functions/v1/meeting-voice-webhook`,
+  };
+}
+
 /** Sends the bot to the meeting and answers with the session and bot ids. */
 export async function handleDispatchMeetingBot(
   req: Request,
@@ -111,7 +141,14 @@ export async function handleDispatchMeetingBot(
       fetch,
     });
 
+    const voice = await resolveVoice(admin, tenantId, body.voice_mode);
+    if (voice instanceof Response) {
+      await settlePictureLoading(pictureLoading);
+      return voice;
+    }
+
     const sessionId = await insertSession(admin, {
+      voice_mode: voice.mode,
       tenant_id: tenantId,
       client_id: body.client_id || null,
       lead_id: body.lead_id || null,
@@ -120,8 +157,8 @@ export async function handleDispatchMeetingBot(
       summary_scope: target.summaryScope,
       meeting_url,
       platform,
-      meeting_topic:
-        body.meeting_topic || defaultMeetingBotTopic(platform, assistantName),
+      meeting_topic: body.meeting_topic ||
+        defaultMeetingBotTopic(platform, assistantName),
       status: "scheduled",
       scheduled_start: join_at || new Date().toISOString(),
       created_by: userId,
@@ -136,6 +173,7 @@ export async function handleDispatchMeetingBot(
       bot_name: botName,
       join_at: join_at || null,
       tenantId,
+      voice: voice.webhookUrl ? { webhookUrl: voice.webhookUrl } : null,
     });
     if (botId instanceof Response) {
       return botId;
@@ -148,7 +186,9 @@ export async function handleDispatchMeetingBot(
       platform,
       platform_label: platformLabel(platform),
       bot_name: botName,
-      message: `${assistantName} מצטרפת ל${platformLabel(platform)}. אשרו את "${botName}" בחדר ההמתנה אם נדרש.`,
+      message: `${assistantName} מצטרפת ל${
+        platformLabel(platform)
+      }. אשרו את "${botName}" בחדר ההמתנה אם נדרש.`,
     });
   } catch (error) {
     console.error("[dispatch-meeting-bot] error:", error);

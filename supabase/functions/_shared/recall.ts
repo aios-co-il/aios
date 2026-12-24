@@ -36,7 +36,9 @@ export function recallBillingDashboardUrl(region = recallRegion()): string {
 }
 
 export function recallCreditErrorMessage(region = recallRegion()): string {
-  return `נגמר הקרדיט ב-Recall — כרמן לא יכולה להצטרף לפגישות עד טעינה: ${recallBillingDashboardUrl(region)}`;
+  return `נגמר הקרדיט ב-Recall — כרמן לא יכולה להצטרף לפגישות עד טעינה: ${
+    recallBillingDashboardUrl(region)
+  }`;
 }
 
 export class RecallApiError extends Error {
@@ -54,9 +56,10 @@ export function isRecallCreditHttp(status: number, body = ""): boolean {
   if (status === 402) {
     return true;
   }
-  return /insufficient credit|insufficient_credit|credit balance|top up your/i.test(
-    body,
-  );
+  return /insufficient credit|insufficient_credit|credit balance|top up your/i
+    .test(
+      body,
+    );
 }
 
 export function isRecallCreditError(err: unknown): boolean {
@@ -146,7 +149,13 @@ export interface CreateRecallBotOpts {
   picture_jpeg_b64?: string | null;
   join_at?: string | null;
   metadata?: Record<string, string>;
+  /** Live voice: the bot may speak, and Recall streams the transcript to this URL. */
+  voice?: { webhookUrl: string } | null;
 }
+
+/** A 0.2 s silent MP3. Recall's output_audio endpoint only works on a bot created with an automatic clip. */
+const SILENT_MP3_B64 =
+  "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAACwAAAtAAVVVVVVVVVVVVZmZmZmZmZmZmd3d3d3d3d3d3iIiIiIiIiIiImZmZmZmZmZmZqqqqqqqqqqqqu7u7u7u7u7u7zMzMzMzMzMzM3d3d3d3d3d3d7u7u7u7u7u7u////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDwAAAAAAAAALQiLXPyQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//MkxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxCMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxEYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxGkAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxIwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxK8AAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNIAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
 
 export interface RecallBotResponse {
   id: string;
@@ -195,6 +204,20 @@ export async function createRecallBot(
 
   if (opts.join_at) {
     body.join_at = opts.join_at;
+  }
+
+  if (opts.voice) {
+    const cfg = body.recording_config as Record<string, unknown>;
+    cfg.realtime_endpoints = [
+      {
+        type: "webhook",
+        url: opts.voice.webhookUrl,
+        events: ["transcript.data"],
+      },
+    ];
+    body.automatic_audio_output = {
+      in_call_recording: { data: { kind: "mp3", b64_data: SILENT_MP3_B64 } },
+    };
   }
 
   if (opts.picture_jpeg_b64) {
@@ -265,7 +288,9 @@ export async function fetchRecallUsageSeconds(
     throw new Error("RECALL_API_KEY is not configured");
   }
 
-  const url = `${recallApiBase()}/billing/usage/?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
+  const url = `${recallApiBase()}/billing/usage/?start=${
+    encodeURIComponent(startIso)
+  }&end=${encodeURIComponent(endIso)}`;
   const res = await fetch(url, {
     headers: { Authorization: `Token ${key}`, Accept: "application/json" },
   });
@@ -369,7 +394,9 @@ export async function retrieveRecallBot(
   });
   if (!res.ok) {
     throw new Error(
-      `Recall retrieve bot failed (${res.status}): ${(await res.text()).slice(0, 200)}`,
+      `Recall retrieve bot failed (${res.status}): ${
+        (await res.text()).slice(0, 200)
+      }`,
     );
   }
   return await res.json();
@@ -448,8 +475,7 @@ function participantSegmentsToLines(
   const lines: Array<{ at: number; line: string }> = [];
 
   for (const seg of segments) {
-    const speaker =
-      seg.participant?.name ||
+    const speaker = seg.participant?.name ||
       nameById.get(seg.participant?.id ?? -1) ||
       "משתתף";
     const words = Array.isArray(seg.words) ? seg.words : [];
@@ -495,8 +521,8 @@ function participantSegmentsToLines(
 // deno-lint-ignore no-explicit-any
 export function recallTranscriptToText(data: any): string {
   const participants: Array<{ id?: number; name?: string }> = Array.isArray(
-    data?.participants,
-  )
+      data?.participants,
+    )
     ? data.participants
     : [];
   const nameById = new Map<number, string>();
@@ -521,8 +547,8 @@ export function recallTranscriptToText(data: any): string {
   if (Array.isArray(data?.utterances) && data.utterances.length > 0) {
     const lines: Array<{ at: number; line: string }> = [];
     for (const u of data.utterances) {
-      const speaker =
-        u.participant?.name || nameById.get(u.participant?.id) || "משתתף";
+      const speaker = u.participant?.name || nameById.get(u.participant?.id) ||
+        "משתתף";
       const text = (u.words || [])
         .map((w: { text?: string }) => w.text)
         .filter(Boolean)
@@ -558,8 +584,8 @@ export function recallTranscriptToText(data: any): string {
     null;
 
   for (const w of words) {
-    const speaker =
-      w.participant?.name || nameById.get(w.participant?.id ?? -1) || "משתתף";
+    const speaker = w.participant?.name ||
+      nameById.get(w.participant?.id ?? -1) || "משתתף";
     const at = w.start_timestamp?.relative ?? 0;
     if (!current || current.speaker !== speaker) {
       if (current) {
@@ -603,8 +629,7 @@ export async function verifyRecallWebhook(
   rawBody: string,
   headers: Headers,
 ): Promise<boolean> {
-  const secret =
-    Deno.env.get("RECALL_WORKSPACE_VERIFICATION_SECRET") ||
+  const secret = Deno.env.get("RECALL_WORKSPACE_VERIFICATION_SECRET") ||
     Deno.env.get("RECALL_SVIX_WEBHOOK_SECRET");
   if (!secret) {
     console.warn("[recall] webhook secret not set — skipping verification");
@@ -612,10 +637,10 @@ export async function verifyRecallWebhook(
   }
 
   const msgId = headers.get("webhook-id") ?? headers.get("svix-id");
-  const msgTimestamp =
-    headers.get("webhook-timestamp") ?? headers.get("svix-timestamp");
-  const msgSignature =
-    headers.get("webhook-signature") ?? headers.get("svix-signature");
+  const msgTimestamp = headers.get("webhook-timestamp") ??
+    headers.get("svix-timestamp");
+  const msgSignature = headers.get("webhook-signature") ??
+    headers.get("svix-signature");
   if (!msgId || !msgTimestamp || !msgSignature) {
     return false;
   }
@@ -687,5 +712,33 @@ export function mapRecallEventToStatus(event: string): string | null {
       return "failed";
     default:
       return null;
+  }
+}
+
+/** Plays an MP3 (base64) in the meeting through the bot (Recall output_audio). */
+export async function sendRecallAudio(
+  botId: string,
+  mp3Base64: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const key = recallApiKey();
+  if (!key) {
+    throw new Error("RECALL_API_KEY is not configured");
+  }
+  const res = await fetchImpl(`${recallApiBase()}/bot/${botId}/output_audio/`, {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ kind: "mp3", b64_data: mp3Base64 }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new RecallApiError(
+      res.status,
+      text,
+      `Recall output_audio ${res.status}`,
+    );
   }
 }
