@@ -6,7 +6,7 @@ import { answersText } from "./finish.ts";
 import { handOffToMarketing } from "./handoff.ts";
 import { buildHandoffPrompt } from "./handoff-prompt.ts";
 import { parseAnswer } from "./llm.ts";
-import { greeting, onboardingPrompt } from "./prompt.ts";
+import { greetedIntro, greeting, onboardingPrompt } from "./prompt.ts";
 import type { OnboardingLink } from "./store.ts";
 
 const SET = parseQuestionSet({
@@ -77,6 +77,11 @@ Deno.test("card text lists every question with its answer", () => {
   assert(text.includes("מה התקציב?\n(לא נענתה)"));
 });
 
+Deno.test("card text keeps answers to questions the set no longer has", () => {
+  const text = answersText(SET, { pain: "אין לידים", offering: "ייעוץ" });
+  assert(text.includes("## תשובות לשאלות קודמות\noffering: ייעוץ"));
+});
+
 Deno.test(
   "new tokens are 22 url-safe characters; old 64-hex links still work",
   async () => {
@@ -100,6 +105,11 @@ Deno.test("prompt gives the public facts and bans internal information", () => {
   assert(prompt.includes("מרקטינג קפטן"));
   assert(prompt.includes("לקוחות קיימים"));
   assert(prompt.includes("10x Is Easier Than 2x"));
+  assert(prompt.includes("בשאלת הפי 10 (x10_vision)"));
+  assert(prompt.includes("בשאלת החזון (vision_10y)"));
+  assert(
+    prompt.includes("רשמי את vision_10y ב-answers רק אחרי שענה על שני החלקים"),
+  );
 });
 
 Deno.test("an org's knowledge is added but never replaces the ban", () => {
@@ -168,6 +178,22 @@ Deno.test("greeting uses the first name only, and nothing without one", () => {
   assertEquals(greeting(undefined), "");
   assertEquals(greeting("  "), "");
 });
+
+Deno.test(
+  "the greeting replaces the intro's own hello, so it is said once",
+  () => {
+    assertEquals(
+      greetedIntro("דוד כהן", "היי 👋 אני העוזרת"),
+      "היי דוד! 👋 אני העוזרת",
+    );
+    assertEquals(greetedIntro("דוד", "שלום! מתחילים?"), "היי דוד! מתחילים?");
+    assertEquals(greetedIntro("דוד", "אני העוזרת"), "היי דוד! אני העוזרת");
+    assertEquals(
+      greetedIntro(undefined, "היי 👋 אני העוזרת"),
+      "היי 👋 אני העוזרת",
+    );
+  },
+);
 
 Deno.test(
   "the prompt lists what is known as data and says not to ask it again",

@@ -2,6 +2,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 
 /** The caller's most recent conversation with Carmen, as the voice session recalls it. */
 export type LastConversation = {
+  id: string;
   title: string;
   updatedAt: string;
   turns: Array<{ role: "user" | "assistant"; content: string }>;
@@ -25,7 +26,7 @@ export async function loadLastConversation(
 ): Promise<LastConversation | null> {
   const { data, error } = await db
     .from("ai_conversations")
-    .select("title, updated_at, messages")
+    .select("id, title, updated_at, messages")
     .eq("user_id", userId)
     .eq("tenant_id", tenantId)
     .gte("updated_at", new Date(now.getTime() - RECALL_WINDOW_MS).toISOString())
@@ -44,7 +45,12 @@ export async function loadLastConversation(
   }
   const turns = conversationTurns(data.messages);
   return turns.some((t) => t.role === "user")
-    ? { title: data.title ?? "", updatedAt: data.updated_at, turns }
+    ? {
+        id: data.id,
+        title: data.title ?? "",
+        updatedAt: data.updated_at,
+        turns,
+      }
     : null;
 }
 

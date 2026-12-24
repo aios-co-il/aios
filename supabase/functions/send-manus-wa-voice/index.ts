@@ -4,6 +4,7 @@
 // to the SPA catch-all). Flow: TTS (OpenAI, ogg/opus) → public wa-voice bucket
 // → gateway fetches by URL. The request rules are in handler.ts.
 import { aiSpeak } from "../_shared/ai.ts";
+import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
 import { createVoiceNoteHandler, type VoiceLine } from "./handler.ts";
 import { loadVoiceLine } from "./line.ts";
@@ -21,6 +22,7 @@ Deno.serve(
     loadLine: (tenantId, integrationId) =>
       loadVoiceLine(db, tenantId, integrationId),
     lineVoice: (line) => chooseLineVoice(line, voiceReads),
+    spoken: (text, tenantId) => speakable(text, { db: () => db, tenantId }),
     speak: (text, voice) => aiSpeak(text, { voice, format: "opus" }),
     storeAudio: (tenantId, audio) => storeAudio(db, tenantId, audio),
     sendFile,

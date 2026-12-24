@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DelayStepConfig } from "../DelayStepConfig";
 
 const DIGEST =
-  "bdc30059a1b856a6df9ca33bdddebe31e388b7ba0569b871f26865de24f01f32";
+  "97a5dce293d2160d0eb430c6307c066290b9df63aa3b97b112f4e3a066d1957b";
 
 const catalog: {
   activeStatuses: Array<{ status_key: string; label: string }>;
@@ -56,6 +56,7 @@ function configuration(r: () => number) {
       ["new", "x"],
     ]),
     delay_stop_if_lead_replied: pick(r, [undefined, true, false]),
+    delay_skip_shabbat: pick(r, [undefined, true, false]),
   };
 }
 

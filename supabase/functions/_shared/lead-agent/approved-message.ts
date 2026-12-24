@@ -2,7 +2,7 @@ import type { Json } from "../database.types.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import type { WaSendOutcome } from "../whatsapp/send-result.ts";
 import { findLeadAutomations } from "./automation.ts";
-import { loadMessages } from "./conversation.ts";
+import { loadLeadChat } from "./messages.ts";
 import {
   cardAllowsFollowUp,
   isNotRelevant,
@@ -87,7 +87,7 @@ async function outdated(
   if (draft.kind === "follow_up" || draft.kind === "first") {
     const { integrationId, phone } = draft;
     const chat = { tenantId, integrationId, phone };
-    if (someoneWrote(await loadMessages(db, chat, now))) {
+    if (someoneWrote(await loadLeadChat(db, chat, now))) {
       return "conversation_started";
     }
   }

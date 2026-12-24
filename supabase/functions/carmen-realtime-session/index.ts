@@ -3,12 +3,13 @@
 // the real OPENAI_API_KEY never reaches the frontend.
 //
 // POST body: { voice?: string, tenant_id?: string, provider?: "openai" | "elevenlabs",
-// list_voices?: boolean, persona?: boolean } — without a voice, Carmen's configured voice; without a tenant,
+// list_voices?: boolean, persona?: boolean, remember?: string } — without a voice, Carmen's configured voice; without a tenant,
 // the caller's active tenant. Her persona, tone and mood come from the same agent settings
 // as the text chat.
 // Response (OpenAI, the default for clients that send no provider): { client_secret, model }.
 // Response (ElevenLabs, AIO-505): ElevenLabsSession.
 // Response (list_voices, for a voice picker): { voices } from voice-list.ts, and no session.
+// Response (remember, what the user asked to keep during a call): RememberReply from remember-reply.ts.
 // Response (persona, to draw the caller's character): EffectivePersonaReply from persona-reply.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
@@ -16,6 +17,7 @@ import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
 import { chooseRealtimeVoice } from "../_shared/carmen/voices/voice-choice.ts";
 import { voiceListReply } from "./voice-list.ts";
 import { elevenLabsReply } from "./elevenlabs-reply.ts";
+import { ASK_CARMEN_TOOL } from "./ask-carmen-tool.ts";
 import { SAVE_PRONUNCIATION_TOOL } from "./pronunciations.ts";
 import {
   loadCallerAddress,
@@ -24,25 +26,15 @@ import {
   sessionInstructions,
 } from "./session-context.ts";
 import { personaReply } from "./persona-reply.ts";
+import { rememberReply } from "./remember-reply.ts";
 import { resolveOpenAIKey } from "./openai-key.ts";
+import { REALTIME_MODEL, TURN_DETECTION } from "./realtime-config.ts";
+import { logAiUsage } from "../_shared/ai.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
-};
-
-const REALTIME_MODEL = "gpt-realtime";
-
-// When Carmen answers: after 350 ms of silence (the default waits longer and felt slow,
-// David 5 Nov), keeping speech that started 300 ms earlier; she can still be interrupted.
-const TURN_DETECTION = {
-  type: "server_vad",
-  threshold: 0.5,
-  prefix_padding_ms: 300,
-  silence_duration_ms: 350,
-  create_response: true,
-  interrupt_response: true,
 };
 
 Deno.serve(async (req) => {
@@ -78,9 +70,8 @@ Deno.serve(async (req) => {
     if (!caller) {
       return json(401, { error: "Unauthorized" });
     }
-    const { voice, tenant_id, provider, list_voices, persona } = await req
-      .json()
-      .catch(() => ({}) as Record<string, unknown>);
+    const { voice, tenant_id, provider, list_voices, persona, remember } =
+      await req.json().catch(() => ({}) as Record<string, unknown>);
 
     // The voice list is the same for every caller: no tenant, key or provider access.
     if (list_voices === true) {
@@ -88,6 +79,11 @@ Deno.serve(async (req) => {
     }
     if (persona === true) {
       const reply = await personaReply(caller.id, tenant_id);
+      return json(reply.status, reply.body);
+    }
+
+    if (remember !== undefined) {
+      const reply = await rememberReply(caller.id, tenant_id, remember);
       return json(reply.status, reply.body);
     }
 
@@ -153,25 +149,7 @@ Deno.serve(async (req) => {
             },
             output: { voice: selectedVoice },
           },
-          tools: [
-            {
-              type: "function",
-              name: "ask_carmen",
-              description:
-                "המוח המלא של כרמן במערכת AIOS: שליפת נתונים (לקוחות, לידים, משימות, קמפיינים, דוחות, זיכרון) וביצוע פעולות. יש להעביר את בקשת המשתמש במלואה, בעברית.",
-              parameters: {
-                type: "object",
-                properties: {
-                  question: {
-                    type: "string",
-                    description: "הבקשה המלאה של המשתמש",
-                  },
-                },
-                required: ["question"],
-              },
-            },
-            SAVE_PRONUNCIATION_TOOL,
-          ],
+          tools: [ASK_CARMEN_TOOL, SAVE_PRONUNCIATION_TOOL],
           tool_choice: "auto",
         },
       }),
@@ -190,6 +168,13 @@ Deno.serve(async (req) => {
     if (!secret) {
       return json(502, { error: "No client secret in OpenAI response" });
     }
+    // Realtime bills per audio minute when the call ends, so the row counts the session, not its cost.
+    logAiUsage({
+      source: "carmen-realtime",
+      model: REALTIME_MODEL,
+      tenant_id: context.agent?.tenantId ?? null,
+      meta: { key: userKey ? "personal" : "org" },
+    });
     // The app says this line first, so ElevenLabs and OpenAI greet from the same list.
     return json(200, {
       client_secret: secret,

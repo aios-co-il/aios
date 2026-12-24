@@ -1,3 +1,4 @@
+import { readAgentExecution } from "../checkpoint-fields.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { sendTaskOutput } from "../notify/send-output.ts";
 import { selfInvoke } from "../self-invoke.ts";
@@ -31,7 +32,7 @@ export async function agentRunDone(
   elapsed: number,
 ): Promise<Response> {
   const { supabase, task, taskId, checkpoint, runCount } = run;
-  const result: AgentRunResult = await response.json();
+  const result = readAgentExecution(await response.json());
   console.log(
     `[run-agent-task] run-ai-agent completed in ${elapsed}ms, tools: ${result.tools_used?.length || 0}`,
   );

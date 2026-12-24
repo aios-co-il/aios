@@ -19969,6 +19969,18 @@ export type Database = {
         Args: { p_file_id: string; p_tenant_id: string }
         Returns: Json
       }
+      ai_usage_summary: {
+        Args: { p_days?: number }
+        Returns: {
+          calls: number
+          cost_usd: number
+          day: string
+          model: string
+          source: string
+          tokens_in: number
+          tokens_out: number
+        }[]
+      }
       aios_db_session_may_bypass_lead_guards: { Args: never; Returns: boolean }
       archive_leads: { Args: { p_lead_ids: string[] }; Returns: number }
       assign_role_by_email: {
@@ -20198,6 +20210,21 @@ export type Database = {
         }
         Returns: Json
       }
+      carmen_app_create_recording: {
+        Args: { p_file_path: string; p_tenant_id: string; p_topic?: string }
+        Returns: string
+      }
+      carmen_app_list_recordings: {
+        Args: { p_limit?: number; p_tenant_id: string }
+        Returns: {
+          created_at: string
+          has_transcript: boolean
+          id: string
+          topic: string
+          transcription_status: string
+          updated_at: string
+        }[]
+      }
       carmen_app_list_tasks: {
         Args: {
           p_filter?: string
@@ -20214,6 +20241,14 @@ export type Database = {
           title: string
           updated_at: string
         }[]
+      }
+      carmen_app_recording_transcript: {
+        Args: { p_recording_id: string; p_tenant_id: string }
+        Returns: string
+      }
+      carmen_app_recordings_folder: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
       }
       carmen_app_set_task_status: {
         Args: {
