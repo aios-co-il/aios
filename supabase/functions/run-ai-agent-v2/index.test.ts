@@ -1,5 +1,5 @@
 import { FakeTime } from "jsr:@std/testing@1/time";
-import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 
 import {
   ANON_KEY,
@@ -74,7 +74,7 @@ Deno.test(
 Deno.test(
   "run-ai-agent-v2: opaque native context retains all stored keys",
   async () => {
-    const context = JSON.parse(
+    const context: unknown = JSON.parse(
       '{"nested":{"__proto__":{"private":true}},"list":[null,1,"text"]}',
     );
     const result = await run({
@@ -83,7 +83,10 @@ Deno.test(
     });
 
     assertEquals(result.status, 403);
-    assertObjectMatch(result.writes[0], ["POST", "agent_runs", { context }]);
+    const [method, table, row] = result.writes[0];
+    assertEquals([method, table], ["POST", "agent_runs"]);
+    assert(row !== null && typeof row === "object" && "context" in row);
+    assertEquals(row.context, context);
   },
 );
 
