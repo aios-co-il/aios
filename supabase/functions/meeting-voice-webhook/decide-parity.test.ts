@@ -1,8 +1,8 @@
 // The live page's decide.js must give the same answers as decide.ts.
 import { assertEquals } from "jsr:@std/assert@1";
 import { decideVoiceAction, type VoiceState } from "./decide.ts";
-// @ts-ignore: a plain JavaScript file in public/
-import { decideVoiceAction as pageDecide } from "../../../public/meeting-live/decide.js";
+const pagePath = "../../../public/meeting-live/decide.js";
+const { decideVoiceAction: pageDecide } = await import(pagePath);
 
 const texts = [
   "לילו מה הסטטוס של הקמפיין",
