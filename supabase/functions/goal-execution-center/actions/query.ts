@@ -35,6 +35,7 @@ export async function handleGet(ctx: GoalExecutionContext): Promise<Response> {
     .from("goal_events")
     .select("*")
     .eq("goal_id", id)
+    .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(40);
   return json({ ...report, events: events || [] });
