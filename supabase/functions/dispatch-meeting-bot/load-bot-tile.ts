@@ -1,24 +1,23 @@
 /**
- * Which character the meeting bot shows: לילו's own tile when the sender's character is לילו
- * (their pick, else the org's Mini Me pack), else none here and the bot keeps its usual
+ * Which character the meeting bot shows: a character pack's own tile (לילו, זומי) when the
+ * sender's character draws with that pack (their pick, else the org's Mini Me pack), else none here and the bot keeps its usual
  * picture. Every read is keyed by the sender's org.
  */
 import { loadOrgAssistantName } from "../_shared/carmen/load-carmen-agent.ts";
 import {
-  LILO_MINIME_PACK,
   ORG_MINIME_PACK_SETTING_KEY,
   orgMinimePack,
   personaMinimePack,
 } from "../_shared/carmen/minime-packs.ts";
 import {
-  LILO_MEETING_BOT_TILE,
   type MeetingBotTile,
+  isCharacterTile,
 } from "../_shared/meeting-bot/bot-picture.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
 type Db = Pick<DbClient, "from">;
 
-/** לילו's tile when the sender's character draws with her pack, else null. A failed read is logged and read as null. */
+/** The pack's tile when the sender's character draws with לילו's or זומי's pack, else null. A failed read is logged and read as null. */
 export async function loadCharacterMeetingBotTile(
   db: Db,
   tenantId: string,
@@ -29,7 +28,7 @@ export async function loadCharacterMeetingBotTile(
       await loadPickedPersonaKey(db, tenantId, userId),
     );
     const pack = picked ?? (await loadOrgPack(db, tenantId));
-    return pack === LILO_MINIME_PACK ? LILO_MEETING_BOT_TILE : null;
+    return isCharacterTile(pack) ? pack : null;
   } catch (err) {
     console.error(
       "[dispatch-meeting-bot] character lookup failed, using the usual picture",

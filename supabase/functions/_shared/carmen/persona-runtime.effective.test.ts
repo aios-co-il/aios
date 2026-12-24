@@ -119,4 +119,43 @@ describe("resolveEffectivePersona", () => {
       null,
     );
   });
+
+  it("speaks as זומי in an organization that set no style and named its assistant זומי", async () => {
+    const client = db({
+      carmen_persona_choices: noPick,
+      tenant_settings: noPick,
+      ai_agents: {
+        data: [{ id: "a1", name: "זומי", is_carmen: true, metadata: {} }],
+        error: null,
+      },
+    });
+
+    assertEquals(await resolveEffectivePersona(client, "t1", "u1"), {
+      picked: {
+        key: "zumi",
+        persona: BUILTIN_PERSONAS.zumi,
+        chosenBy: "organization",
+      },
+      look: "minime",
+    });
+  });
+
+  it("keeps the organization's own style over its assistant's name", async () => {
+    const client = db({
+      carmen_persona_choices: noPick,
+      tenant_settings: {
+        data: { setting_value: { style: "character" } },
+        error: null,
+      },
+      ai_agents: {
+        data: [{ id: "a1", name: "זומי", is_carmen: true, metadata: {} }],
+        error: null,
+      },
+    });
+
+    assertEquals(await resolveEffectivePersona(client, "t1", "u1"), {
+      picked: null,
+      look: "character",
+    });
+  });
 });
