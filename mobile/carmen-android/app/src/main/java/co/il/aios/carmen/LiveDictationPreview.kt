@@ -69,7 +69,9 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
         }
         pipe = sound
         runCatching {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
+            val created = SpeechRecognizer.createSpeechRecognizer(context)
+            recognizer = created
+            created.apply {
                 setRecognitionListener(listener)
                 startListening(
                     baseIntent()
