@@ -22,8 +22,8 @@ interface Seen {
   updates: Array<{ row: unknown; filters: Array<string> }>;
 }
 
-/** A database whose work-item insert returns `item-1`, or fails when `fail` is set. */
-function fakeDb(seen: Seen, fail = false): DbClient {
+/** A database whose work-item insert returns `item-1` (fails when `fail`), and whose link update fails when `linkFails`. */
+function fakeDb(seen: Seen, fail = false, linkFails = false): DbClient {
   function from(table: string) {
     if (table === "marketing_work_items") {
       return {
@@ -51,7 +51,8 @@ function fakeDb(seen: Seen, fail = false): DbClient {
             filters.push(`${column}=${value}`);
             return chain;
           },
-          then: (resolve: (v: unknown) => void) => resolve({ error: null }),
+          then: (resolve: (v: unknown) => void) =>
+            resolve({ error: linkFails ? { message: "nope" } : null }),
         };
         return chain;
       },
@@ -81,4 +82,20 @@ Deno.test("a failed work-item insert leaves the link alone", async () => {
   const seen: Seen = { inserts: [], updates: [] };
   await openLeadWorkItem(fakeDb(seen, true), LEAD_LINK, "תשובות");
   assertEquals(seen.updates.length, 0);
+});
+
+Deno.test("a failed link update is logged and does not throw", async () => {
+  const seen: Seen = { inserts: [], updates: [] };
+  const logged: Array<string> = [];
+  const original = console.error;
+  console.error = (message: string) => logged.push(message);
+  try {
+    await openLeadWorkItem(fakeDb(seen, false, true), LEAD_LINK, "תשובות");
+  } finally {
+    console.error = original;
+  }
+  assertEquals(seen.inserts.length, 1);
+  assertEquals(logged, [
+    "onboarding-chat lead work item item-1 not linked: nope",
+  ]);
 });

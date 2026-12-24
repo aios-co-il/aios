@@ -30,6 +30,18 @@ export function answersText(
     }
     lines.push(`${q.text}\n${answers[q.key]?.trim() || "(לא נענתה)"}`, "");
   }
+  // Answers to questions no longer in the set (a link open when the set changed) still reach the card.
+  const keys = new Set(set.questions.map((q) => q.key));
+  const earlier = Object.entries(answers).filter(
+    ([key, answer]) => !keys.has(key) && answer?.trim(),
+  );
+  if (earlier.length > 0) {
+    lines.push("## תשובות לשאלות קודמות");
+    lines.push(
+      ...earlier.map(([key, answer]) => `${key}: ${answer.trim()}`),
+      "",
+    );
+  }
   return lines.join("\n").trim();
 }
 

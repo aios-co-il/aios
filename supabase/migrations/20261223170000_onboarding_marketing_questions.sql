@@ -1,8 +1,9 @@
 -- The onboarding bot collects a marketing brief, not business coaching (David, 23.12): nine
 -- questions on the business, its links and materials, the ideal customer, why clients choose it,
 -- competitors, past advertising, the goal, the monthly budget and the 10x question. The owner's
--- workday and team questions are gone. Only sets still holding the 22.12 seed (first question
--- 'offering') change, so an org that edited its own set keeps it; closing and knowledge stay.
+-- workday and team questions are gone. Only sets whose intro, tone and questions are still
+-- exactly the 22.12 seed (with 20261223090000's question 8) change, checked by the md5 of each
+-- value, so an org that edited any of them keeps its set; closing and knowledge always stay.
 UPDATE public.onboarding_question_sets AS s
 SET config = s.config || $json$
 {
@@ -23,4 +24,6 @@ SET config = s.config || $json$
 $json$::jsonb,
     updated_at = now()
 WHERE s.key = 'default'
-  AND s.config #>> '{questions,0,key}' = 'offering';
+  AND md5((s.config -> 'questions')::text) = 'e1db0d3b9d6041a93e3599653904d19f'
+  AND md5(s.config ->> 'tone') = '1922e80e5768a4125b734e116180e4aa'
+  AND md5(s.config ->> 'intro') = '1f8f81e7b18f18e994dbb903bb2e75fd';

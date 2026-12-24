@@ -47,9 +47,14 @@ export async function openLeadWorkItem(
     console.error(`onboarding-chat lead work item: ${error?.message}`);
     return;
   }
-  await db
+  const { error: linkError } = await db
     .from("onboarding_links")
     .update({ work_item_id: data.id })
     .eq("tenant_id", link.tenantId)
     .eq("id", link.id);
+  if (linkError) {
+    console.error(
+      `onboarding-chat lead work item ${data.id} not linked: ${linkError.message}`,
+    );
+  }
 }
