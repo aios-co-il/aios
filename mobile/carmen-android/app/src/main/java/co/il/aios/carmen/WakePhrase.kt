@@ -11,10 +11,10 @@ data class WakeName(val words: List<String>, val projectWord: String? = null)
 
 /**
  * Decides whether a final recognition result is a wake phrase: "היי כרמן" ("hey Carmen"),
- * "היי מיני מי" ("hey Mini Me") or "היי לילו" ("hey Lilo"), each after "hey" or "hi", with every
+ * "היי מיני מי" ("hey Mini Me"), "היי זומי" ("hey Zumi") or "היי לילו" ("hey Lilo"), each after "hey" or "hi", with every
  * word at [minConfidence]. The phrase must open the speech: right after other speech or noise it
  * is part of a sentence, not a call to her, so it wakes only after [MIN_SILENCE_BEFORE_S], and
- * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. Carmen and Mini Me wake
+ * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. Carmen, Mini Me and Zumi wake
  * whichever character the organization uses; Lilo opens a call whose questions go to the user's Claude project named "לילו" (aios#1671).
  *
  * The recognizer runs an English model restricted to [GRAMMAR]. The phrases sound the same in
@@ -65,12 +65,16 @@ class WakePhraseMatcher(private val minConfidence: Double = DEFAULT_MIN_CONFIDEN
             WakeName(listOf("mini", "me")),
             WakeName(listOf("lilo"), LILO_PROJECT_WORD),
             WakeName(listOf("lee", "low"), LILO_PROJECT_WORD),
+            // זומי, the assistant of organizations that pick him, answers himself like Carmen.
+            // "zoomie" may be missing from the small model too, so "zoo me" wakes him as well.
+            WakeName(listOf("zoomie")),
+            WakeName(listOf("zoo", "me")),
         )
 
         /** Look-alikes of the wake names, so similar speech lands somewhere other than a wake phrase. */
         private val DECOYS = listOf(
             "carmel", "karen", "many", "mommy", "money", "mimi", "meanie", "him",
-            "hello", "lily", "below", "lola",
+            "hello", "lily", "below", "lola", "zoom", "zombie", "sumi",
         )
 
         /** Each word alone too, so a phrase heard only in part does not land on a wake phrase. */
