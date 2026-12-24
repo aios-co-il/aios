@@ -1,13 +1,13 @@
 /**
- * Speaks a project's answer in its route's voice (carmen_project_routes.voice). A Carmen
+ * Speaks a WhatsApp voice note: a project's answer in its route's voice
+ * (carmen_project_routes.voice), a line's reply in the line's voice (send-manus-wa-voice). An
  * ElevenLabs voice asks ElevenLabs for Ogg/Opus and keeps the file only when it really is an
  * Ogg file, the container a WhatsApp voice note needs (AIO-654); otherwise, and for an OpenAI
  * voice or no voice, OpenAI text-to-speech speaks it (voice-choice.ts picks the voice).
  */
-import { aiSpeak } from "../_shared/openai/speech.ts";
-import { chooseSpeechVoice } from "../_shared/carmen/voices/voice-choice.ts";
-import { ELEVENLABS_VOICES } from "../_shared/carmen/voices/elevenlabs-voices.ts";
-import type { Speaker } from "./spoken-answer.ts";
+import { aiSpeak } from "../../openai/speech.ts";
+import { chooseSpeechVoice } from "./voice-choice.ts";
+import { ELEVENLABS_VOICES } from "./elevenlabs-voices.ts";
 
 const ELEVENLABS_FORMAT = "opus_48000_64";
 // Multilingual v2 has no Hebrew; v4 speaks it, faster and more naturally than v3 (23.12, David
@@ -46,9 +46,7 @@ export async function elevenLabsVoiceNote(
   fetchImpl: typeof fetch = fetch,
 ): Promise<Uint8Array | null> {
   if (!apiKey) {
-    console.error(
-      "[carmen-project-reply] ElevenLabs voice asked but no key is set",
-    );
+    console.error("[voice-note] ElevenLabs voice asked but no key is set");
     return null;
   }
   const res = await fetchImpl(
@@ -60,12 +58,12 @@ export async function elevenLabsVoiceNote(
       signal,
     },
   ).catch((e) => {
-    console.error("[carmen-project-reply] ElevenLabs request failed", e);
+    console.error("[voice-note] ElevenLabs request failed", e);
     return null;
   });
   if (!res?.ok) {
     console.error(
-      `[carmen-project-reply] ElevenLabs ${res?.status ?? "-"}: ${(await res?.text().catch(() => "")) ?? ""}`.slice(
+      `[voice-note] ElevenLabs ${res?.status ?? "-"}: ${(await res?.text().catch(() => "")) ?? ""}`.slice(
         0,
         300,
       ),
@@ -74,7 +72,7 @@ export async function elevenLabsVoiceNote(
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (!isOggFile(bytes)) {
-    console.error("[carmen-project-reply] ElevenLabs audio is not an Ogg file");
+    console.error("[voice-note] ElevenLabs audio is not an Ogg file");
     return null;
   }
   return bytes;
@@ -85,10 +83,17 @@ type SpeakerDeps = {
   openai: typeof aiSpeak;
 };
 
-/** The speaker for a route's voice; an unknown voice falls back to the default, logged. */
-export function routeSpeaker(
+/** Speaks text as ogg/opus in a voice id; null when neither service spoke it. */
+export type VoiceNoteSpeaker = (
+  text: string,
+  signal: AbortSignal,
+  voice?: string | null,
+) => Promise<Uint8Array | null>;
+
+/** The speaker for a voice id; an unknown voice falls back to the default, logged. */
+export function voiceNoteSpeaker(
   deps: SpeakerDeps = { eleven: elevenLabsVoiceNote, openai: aiSpeak },
-): Speaker {
+): VoiceNoteSpeaker {
   return async (text, signal, voice) => {
     const eleven = ELEVENLABS_VOICES.find((option) => option.id === voice);
     if (eleven) {
@@ -100,7 +105,7 @@ export function routeSpeaker(
     const choice = chooseSpeechVoice([voice]);
     if (voice && !eleven && choice.voice !== voice) {
       console.warn(
-        `[carmen-project-reply] unknown route voice ${voice}, using ${choice.voice}`,
+        `[voice-note] unknown voice ${voice}, using ${choice.voice}`,
       );
     }
     return deps.openai(text, { voice: choice.voice, format: "opus", signal });

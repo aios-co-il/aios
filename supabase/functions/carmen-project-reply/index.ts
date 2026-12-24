@@ -3,7 +3,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createProjectReplyHandler } from "./handler.ts";
 import { sendWhatsAppAnswer } from "../_shared/project-routes/whatsapp.ts";
 import { sendWhatsAppVoice } from "../_shared/project-routes/voice.ts";
-import { routeSpeaker } from "./route-speaker.ts";
+import { voiceNoteSpeaker } from "../_shared/carmen/voices/voice-note-speaker.ts";
 import { preparedSpeaker } from "./speech/prepare.ts";
 
 Deno.serve(
@@ -13,6 +13,6 @@ Deno.serve(
     createSupabase: serviceClient,
     sendWhatsApp: sendWhatsAppAnswer,
     sendWhatsAppVoice,
-    speak: preparedSpeaker(routeSpeaker(), serviceClient),
+    speak: preparedSpeaker(voiceNoteSpeaker(), serviceClient),
   }),
 );

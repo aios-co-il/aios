@@ -26,3 +26,16 @@ Deno.test("a supplier-invoice question asks for list_supplier_invoices", () => {
     intentToolNames("תוציאי חשבונית ללקוח").includes("list_supplier_invoices"),
   );
 });
+
+Deno.test("a request for another voice asks for change_carmen_voice", () => {
+  for (const text of [
+    "🎤 את יכולה להחליף את הקול שלך לקול של אילת.",
+    "תעברי לקול של דלית",
+    "תדברי בקול של דנית",
+  ]) {
+    assert(intentToolNames(text).includes("change_carmen_voice"), text);
+  }
+  for (const text of ["תעבירי לי את ההקלטה", "תעני להודעה הקולית של דנה"]) {
+    assertFalse(intentToolNames(text).includes("change_carmen_voice"), text);
+  }
+});
