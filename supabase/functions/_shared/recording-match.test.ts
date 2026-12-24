@@ -76,6 +76,36 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "a speaker's name alone does not assign a one-word client",
+  async () => {
+    const spokenBy = await matchWithConfidentModel(
+      "דנה",
+      "[00:00] דנה כהן: בוקר טוב\n[00:05] יעל: בוקר טוב",
+    );
+    assertEquals(spokenBy.clientId, "c1");
+    assertEquals(spokenBy.autoAssign, false);
+    const mentioned = await matchWithConfidentModel(
+      "דנה",
+      "[00:00] יעל: נעבור על הקמפיין של דנה",
+    );
+    assertEquals(mentioned.autoAssign, true);
+  },
+);
+
+Deno.test("a client who speaks under their full name is assigned", async () => {
+  const match = await matchWithConfidentModel(
+    "דנה לוי",
+    "[00:00] יעל: בוקר טוב\n[00:05] דנה לוי: בוקר טוב",
+  );
+  assertEquals(match.autoAssign, true);
+  const twoSpeakers = await matchWithConfidentModel(
+    "דנה לוי",
+    "[00:00] דנה כהן: בוקר טוב\n[00:05] יעל לוי: בוקר טוב",
+  );
+  assertEquals(twoSpeakers.autoAssign, false);
+});
+
 Deno.test("a client named in the meeting is assigned", async () => {
   const match = await matchWithConfidentModel(
     "דנה מוטורס",

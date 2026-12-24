@@ -6,14 +6,31 @@ export function transcriptOpening(transcription: string): string {
   return transcription.split(/\s+/).slice(0, OPENING_WORDS).join(" ");
 }
 
-/** Whether every word of the client's name appears in the text. */
+// The `[mm:ss] speaker:` that starts each transcript line.
+const SPEAKER_LABEL = /\[(?:\d+:)?\d{1,2}:\d{2}\]\s+([^:[\]]+):/g;
+
+/**
+ * Whether every word of the client's name is in the topic or was said. A
+ * speaker's own name counts only when it holds a full name of two words or
+ * more: a one-word client can share it with anyone who speaks.
+ */
 export function isClientNamed(
-  clients: Array<{ id: string; name: string }>,
-  clientId: string,
-  text: string,
+  clientName: string,
+  { topic, opening }: { topic: string | null; opening: string },
 ): boolean {
-  const name = clients.find((client) => client.id === clientId)?.name ?? "";
-  const words = name.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  const lowerText = text.toLowerCase();
-  return words.length > 0 && words.every((word) => lowerText.includes(word));
+  const words = clientName.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const isNamedIn = (text: string) =>
+    words.every((word) => text.toLowerCase().includes(word));
+  if (words.length === 0) {
+    return false;
+  }
+  if (isNamedIn(`${topic ?? ""} ${opening.replace(SPEAKER_LABEL, " ")}`)) {
+    return true;
+  }
+  return (
+    words.length > 1 &&
+    [...opening.matchAll(SPEAKER_LABEL)].some(([, speaker]) =>
+      isNamedIn(speaker),
+    )
+  );
 }

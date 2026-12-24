@@ -63,7 +63,6 @@ export async function matchRecordingToClient(
   }
 
   const transcriptHead = transcriptOpening(opts.transcription);
-  const openingText = `${opts.meeting_topic ?? ""} ${transcriptHead}`;
   const clientList = clients
     .map((c: { id: string; name: string }) => `${c.id} | ${c.name}`)
     .join("\n");
@@ -121,23 +120,24 @@ ${transcriptHead}`,
     const parsed = JSON.parse(j?.choices?.[0]?.message?.content ?? "{}");
 
     // Validate ids against the real lists — never trust generated ids blindly.
-    const clientIds = new Set(clients.map((c: { id: string }) => c.id));
+    const client = clients.find(
+      (c: { id: string }) => c.id === parsed.client_id,
+    );
     const campaignerIdSet = new Set(
       (campaigners || []).map((c: { id: string }) => c.id),
     );
 
-    if (
-      parsed.match_type === "client" &&
-      parsed.client_id &&
-      clientIds.has(parsed.client_id)
-    ) {
+    if (parsed.match_type === "client" && client) {
       return {
         matchType: "client",
-        clientId: parsed.client_id,
+        clientId: client.id,
         // The model can take a speaker for a client who shares a first name.
         autoAssign:
           parsed.confidence === "high" &&
-          isClientNamed(clients, parsed.client_id, openingText),
+          isClientNamed(client.name ?? "", {
+            topic: opts.meeting_topic,
+            opening: transcriptHead,
+          }),
         campaignerIds: [],
       };
     }
