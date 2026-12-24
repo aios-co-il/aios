@@ -117,12 +117,12 @@ export function pickPayloadRealPhone(candidates = [], lidDigits = "") {
  *  0) payload real-phone field (senderPn / participantPn / …)
  *  1) carmen_lid_aliases[lid]
  *  2) wa_lid_map.phone for this lid
- *  3) single allowed phone (only when exactly one number is authorized)
  *
- * Explicitly does NOT use "most recent active session" when multiple phones
- * are allowed — that was the Ana→David private-chat bug.
+ * Anything else stays unresolved. Never guess the sender from the phones Carmen
+ * is allowed to answer or from the most recent session: the guess files one
+ * person's message in another person's chat.
  *
- * @param {{ lidDigits?: string | null, payloadRealPhone?: string | null, lidAliases?: Record<string, string> | null, waLidMapPhone?: string | null, allowedPhones?: unknown[] }} [args]
+ * @param {{ lidDigits?: string | null, payloadRealPhone?: string | null, lidAliases?: Record<string, string> | null, waLidMapPhone?: string | null }} [args]
  * @returns {{ phone: string|null, reason: string }}
  */
 export function resolveInboundLidToPhone({
@@ -130,12 +130,8 @@ export function resolveInboundLidToPhone({
   payloadRealPhone = null,
   lidAliases = null,
   waLidMapPhone = null,
-  allowedPhones = [],
 } = {}) {
   const lid = digitsOnly(lidDigits);
-  const allowed = Array.isArray(allowedPhones)
-    ? [...new Set(allowedPhones.map(digitsOnly).filter(Boolean))]
-    : [];
 
   const fromPayload = digitsOnly(payloadRealPhone);
   if (
@@ -149,7 +145,7 @@ export function resolveInboundLidToPhone({
 
   // Defensive: the "LID" is sometimes the sender's real phone (gateway puts it in
   // `from` while marking the chat @lid). It resolves to itself — never through the
-  // map or the single-allowed-phone fallback, which caused cross-attribution.
+  // map, which caused cross-attribution.
   if (looksLikeRealPhone(lid)) {
     return { phone: lid, reason: "lid_is_real_phone" };
   }
@@ -170,11 +166,7 @@ export function resolveInboundLidToPhone({
     return { phone: fromMap, reason: "wa_lid_map" };
   }
 
-  if (allowed.length === 1) {
-    return { phone: allowed[0], reason: "single_allowed_phone" };
-  }
-
-  return { phone: null, reason: "unresolved_multi_allowed" };
+  return { phone: null, reason: "unresolved" };
 }
 
 /**
