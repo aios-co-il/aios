@@ -1,3 +1,4 @@
+import { syncWooSite } from "@/lib/syncWooSite";
 import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import {
   mapAgencyRow,
@@ -868,16 +869,7 @@ export default function WordPressSettings() {
   // Trigger WooCommerce sync
   const syncMutation = useMutation({
     mutationFn: async (siteId: string) => {
-      const { data, error } = await supabase.functions.invoke(
-        "sync-woocommerce-data",
-        {
-          body: { site_id: siteId },
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      return data;
+      return await syncWooSite(siteId);
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({

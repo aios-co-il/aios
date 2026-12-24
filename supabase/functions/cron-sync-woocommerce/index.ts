@@ -1,4 +1,8 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
+import {
+  wooSyncFailure,
+  type WooSyncResult,
+} from "../_shared/woocommerce/sync-result.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -12,7 +16,7 @@ const corsHeaders = {
  * woo_sync_enabled = true and is_active = true.
  * pg_cron job: 'woocommerce-hourly-sync' — schedule '45 * * * *'
  */
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -48,26 +52,42 @@ serve(async (req) => {
 
     // Invoke sync function for all sites (no site_id = sync all auto-sync sites)
     const { data: syncResult, error: syncError } =
-      await supabase.functions.invoke("sync-woocommerce-data", { body: {} });
+      await supabase.functions.invoke<WooSyncResult>("sync-woocommerce-data", {
+        body: {},
+      });
 
     if (syncError) {
       throw syncError;
     }
 
-    console.log("[cron-sync-woocommerce] Sync completed:", syncResult);
+    if (!syncResult) {
+      throw new Error("WooCommerce sync returned no result");
+    }
+
+    const failure = wooSyncFailure(syncResult);
+
+    if (failure) {
+      console.error("[cron-sync-woocommerce] Sync incomplete:", failure);
+    } else {
+      console.log("[cron-sync-woocommerce] Sync completed:", syncResult);
+    }
 
     return new Response(
       JSON.stringify({
-        success: true,
+        success: !failure,
+        ...(failure ? { error: failure } : {}),
         sites_count: sites.length,
         result: syncResult,
         timestamp: new Date().toISOString(),
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      {
+        status: failure ? 502 : 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("[cron-sync-woocommerce] Error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: getErrorMessage(error) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
