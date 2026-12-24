@@ -41,6 +41,7 @@ import { TranscriptViewerDialog } from "@/components/recordings/TranscriptViewer
 import { ShareSummaryDialog } from "@/components/recordings/ShareSummaryDialog";
 // prettier-ignore
 import { RecordingCard, RecordingPlaybackDeepLinkPlayer, type FeedRecording, type FolderOption } from "@/components/recordings/RecordingCard";
+import { isUnassigned } from "@/components/recordings/card/recordingFacts";
 import { JoinMeetingBotDialog } from "@/components/recordings/JoinMeetingBotDialog";
 import { ClientSelector } from "@/components/marketing/ClientSelector";
 import { useAssignableClients } from "@/hooks/useAssignableClients";
@@ -495,14 +496,7 @@ export default function Recordings() {
   }, [groupedRecordings]);
 
   const filtered = groupedRecordings.filter((rec) => {
-    if (
-      selection.kind === "unassigned" &&
-      (rec.client_id ||
-        rec.lead_id ||
-        rec.agency_id ||
-        (rec.campaigner_ids || []).length > 0 ||
-        rec.folder_id)
-    ) {
+    if (selection.kind === "unassigned" && !isUnassigned(rec)) {
       return false;
     }
     if (selection.kind === "client" && rec.client_id !== selection.clientId) {
@@ -679,13 +673,7 @@ export default function Recordings() {
               () => setSelection({ kind: "unassigned" }),
               <Video className="h-4 w-4" />,
               "ללא שיוך",
-              groupedRecordings.filter(
-                (r) =>
-                  !r.client_id &&
-                  !r.agency_id &&
-                  (r.campaigner_ids || []).length === 0 &&
-                  !r.folder_id,
-              ).length,
+              groupedRecordings.filter(isUnassigned).length,
             )}
           </div>
 

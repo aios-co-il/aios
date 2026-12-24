@@ -30,6 +30,11 @@ export function currentAssignment(
   return null;
 }
 
+/** True when the recording belongs to no one and sits in no folder. */
+export function isUnassigned(rec: FeedRecording): boolean {
+  return !currentAssignment(rec) && !rec.folder_id;
+}
+
 export function hasSummary(rec: FeedRecording): boolean {
   return !!(rec.summary_md || rec.summary_file_url);
 }
