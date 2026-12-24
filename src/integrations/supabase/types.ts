@@ -12337,6 +12337,7 @@ export type Database = {
           created_by: string | null
           expires_at: string
           id: string
+          ip_hash: string | null
           known: Json
           lead_id: string | null
           question_set_id: string
@@ -12355,6 +12356,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          ip_hash?: string | null
           known?: Json
           lead_id?: string | null
           question_set_id: string
@@ -12373,6 +12375,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          ip_hash?: string | null
           known?: Json
           lead_id?: string | null
           question_set_id?: string
