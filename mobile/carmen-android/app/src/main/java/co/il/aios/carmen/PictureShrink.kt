@@ -32,8 +32,12 @@ object PictureShrink {
             decoder.setTargetSize(width, height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        val picture = onWhite(decoded)
+        return shrink(name, decoded, budget)
+    }
 
+    /** A picture already on the phone (a PDF page, a video frame) as a JPEG of at most [budget] bytes. */
+    fun shrink(name: String, bitmap: Bitmap, budget: Int): ShrunkPicture {
+        val picture = onWhite(bitmap)
         val jpeg = ChatPictures.ENCODE_STEPS.firstNotNullOfOrNull { step ->
             encode(picture, step).takeIf { it.size <= budget }
         } ?: throw IOException("$name does not fit $budget bytes at the smallest size")

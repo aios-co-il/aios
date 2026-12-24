@@ -128,7 +128,7 @@
                 android:id="@+id/chat_attach"
                 style="@style/Carmen.RoundIcon"
                 android:contentDescription="@string/chat_attach"
-                android:src="@drawable/ic_attach_picture" />
+                android:src="@drawable/ic_attach_file" />
 
             <EditText
                 android:id="@+id/chat_input"

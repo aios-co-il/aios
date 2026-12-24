@@ -340,10 +340,14 @@ class AiosAccount(context: Context) {
      * Sends a dictation recording to `transcribe-voice` as the signed-in user and returns the
      * text. Throws on failure.
      */
-    fun transcribe(audio: java.io.File): String {
+    fun transcribe(
+        audio: java.io.File,
+        name: String = ChatDictation.FILE_NAME,
+        type: String = ChatDictation.CONTENT_TYPE,
+    ): String {
         val body = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
-            .addFormDataPart("audio", ChatDictation.FILE_NAME, audio.asRequestBody(ChatDictation.CONTENT_TYPE.toMediaType()))
+            .addFormDataPart("audio", name, audio.asRequestBody(type.toMediaType()))
             .build()
         val request = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/functions/v1/transcribe-voice")

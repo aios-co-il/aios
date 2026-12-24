@@ -84,7 +84,14 @@
     <string name="chat_stopping">{עוצרת|עוצר}…</string>
     <string name="chat_stop_failed">לא הצלחתי לעצור</string>
     <!-- Pictures attached in the chat (AIO-684); {max} and {count} are filled in by ChatActivity. -->
-    <string name="chat_attach">צירוף תמונות</string>
+    <string name="chat_attach">צירוף קובץ</string>
+    <string name="chat_attach_picture">תמונה</string>
+    <string name="chat_attach_pdf">PDF</string>
+    <string name="chat_attach_audio">הקלטה</string>
+    <string name="chat_attach_video">וידאו</string>
+    <string name="chat_file_reading">קוראת את הקובץ…</string>
+    <string name="chat_file_failed">לא הצלחתי לקרוא את הקובץ. נסו שוב.</string>
+    <string name="chat_file_transcript">תמלול של {name}:</string>
     <string name="chat_pictures_limit">אפשר לצרף עד {max} תמונות להודעה</string>
     <string name="chat_pictures_uploading">התמונות עדיין עולות, רגע…</string>
     <string name="chat_picture_failed">לא הצלחתי לצרף את התמונה. נסו שוב.</string>
