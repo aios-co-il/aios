@@ -10646,6 +10646,63 @@ export type Database = {
           },
         ]
       }
+      lead_status_events: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          field: string
+          id: string
+          kind: string
+          lead_id: string
+          new_label: string | null
+          new_value: string | null
+          old_label: string | null
+          old_value: string | null
+          tenant_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          field: string
+          id?: string
+          kind: string
+          lead_id: string
+          new_label?: string | null
+          new_value?: string | null
+          old_label?: string | null
+          old_value?: string | null
+          tenant_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          field?: string
+          id?: string
+          kind?: string
+          lead_id?: string
+          new_label?: string | null
+          new_value?: string | null
+          old_label?: string | null
+          old_value?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_status_events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_status_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_statuses: {
         Row: {
           color: string
@@ -17429,6 +17486,7 @@ export type Database = {
           fire_token_secret: string
           fire_url_secret: string
           id: string
+          integration_id: string | null
           label: string
           last_fired_at: string | null
           status: string
@@ -17441,6 +17499,7 @@ export type Database = {
           fire_token_secret: string
           fire_url_secret: string
           id?: string
+          integration_id?: string | null
           label: string
           last_fired_at?: string | null
           status?: string
@@ -17453,6 +17512,7 @@ export type Database = {
           fire_token_secret?: string
           fire_url_secret?: string
           id?: string
+          integration_id?: string | null
           label?: string
           last_fired_at?: string | null
           status?: string
@@ -17461,6 +17521,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tenant_claude_links_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tenant_claude_links_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -21640,6 +21707,10 @@ export type Database = {
         Returns: string[]
       }
       lead_pipeline_kanban_orphan_stage_key: { Args: never; Returns: string }
+      lead_response_status_value: {
+        Args: { p_status: string }
+        Returns: string
+      }
       lead_source_compact: { Args: { p_source: string }; Returns: string }
       lead_source_is_given: { Args: { p_source: string }; Returns: boolean }
       lead_source_key: { Args: { p_source: string }; Returns: string }
@@ -21648,6 +21719,10 @@ export type Database = {
         Returns: boolean
       }
       lead_source_tag_name: { Args: { p_source: string }; Returns: string }
+      lead_status_label: {
+        Args: { p_field: string; p_key: string; p_tenant_id: string }
+        Returns: string
+      }
       link_visitor_to_lead: {
         Args: {
           p_lead_id: string
@@ -22461,7 +22536,12 @@ export type Database = {
         Returns: boolean
       }
       tenant_claude_link_save: {
-        Args: { p_fire_token: string; p_fire_url: string; p_tenant_id: string }
+        Args: {
+          p_fire_token: string
+          p_fire_url: string
+          p_integration_id?: string
+          p_tenant_id: string
+        }
         Returns: string
       }
       tenant_claude_request_reply: {
@@ -22474,6 +22554,7 @@ export type Database = {
       tenant_claude_route_save: {
         Args: {
           p_allowed_phones: string[]
+          p_integration_id?: string
           p_tenant_id: string
           p_wake_word: string
         }
