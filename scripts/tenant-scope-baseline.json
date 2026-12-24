@@ -7,7 +7,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/_shared/ads-sync/write-window.ts": {
+  "supabase/functions/_shared/ads-sync/write-window/confirm-empty-plan.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
