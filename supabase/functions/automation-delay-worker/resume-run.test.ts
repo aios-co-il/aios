@@ -58,27 +58,22 @@ Deno.test("resumePausedRun", async (t) => {
   });
 
   await t.step(
-    "runs an approved run without asking again, after the same checks",
+    "runs an approved run after the same checks, and holds an edited one",
     async () => {
       const approved = { ...run, approved_at: "2026-12-24T09:00:00Z" };
-      function holdForApproval() {
-        return Promise.resolve(true);
-      }
-      const kept = deps({ holdForApproval });
-      const replied = deps({
-        holdForApproval,
-        leadStatus: () => Promise.resolve(null),
-      });
+      const kept = deps();
+      const moved = deps({ leadStatus: () => Promise.resolve(null) });
+      const edited = deps({ holdForApproval: () => Promise.resolve(true) });
 
+      const statuses = [];
+      for (const one of [kept, moved, edited]) {
+        statuses.push((await resumePausedRun(approved, one.deps)).status);
+      }
+      assertEquals(statuses, ["resumed", "cancelled", "awaiting_approval"]);
       assertEquals(
-        (await resumePausedRun(approved, kept.deps)).status,
-        "resumed",
+        [kept, moved, edited].map((one) => one.calls.ran),
+        [1, 0, 0],
       );
-      assertEquals(
-        (await resumePausedRun(approved, replied.deps)).status,
-        "cancelled",
-      );
-      assertEquals([kept.calls.ran, replied.calls.ran], [1, 0]);
     },
   );
 

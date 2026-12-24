@@ -14,6 +14,8 @@ type Setup = {
   role?: string;
   sentThisHour?: number;
   killSwitch?: boolean;
+  /** What the tool answers. */
+  answer?: Record<string, unknown>;
 };
 
 /** Runs a direct call against an org whose switch is `setting`. */
@@ -57,7 +59,7 @@ async function run(direct: Record<string, unknown>, setup: Setup) {
     {
       executeTool: async (input) => {
         executions.push(input.name);
-        return { success: true };
+        return setup.answer ?? { success: true };
       },
       notifyApproval: async () => true,
       directSend: directSender(
@@ -147,6 +149,13 @@ describe("the own-Claude approval switch", () => {
       [false, false, false],
     );
     assertEquals(needs.get("send_message"), true);
+  });
+
+  it("off: does not report a send when the name fits several people", async () => {
+    const answer = { ambiguous: true, matches: ["א", "ב"], message: "מי?" };
+    const { body } = await run(call(SENDS[2]), { ...OFF, answer });
+
+    assertEquals(body.result, answer);
   });
 
   it("off: gives a member who is not a manager no send", async () => {

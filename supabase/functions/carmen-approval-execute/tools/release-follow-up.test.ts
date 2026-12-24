@@ -11,14 +11,21 @@ type Update = {
   filters: Record<string, unknown>;
 };
 
-/** Approves a row naming `delayedRunId`; the run's update answers `released`. */
+/** Approves a row naming `delayedRunId`; the run's update answers `released`, the search for a newer wait `newer`. */
 async function approve(
   delayedRunId: unknown,
   released: {
     data: Array<{ id: string }> | null;
     error: { code: string } | null;
   },
+  newer: Array<{ id: string }> = [],
 ) {
+  const held = {
+    automation_id: "auto-1",
+    delay_step_id: "delay",
+    entity_id: "lead-1",
+    created_at: "2026-12-20T09:00:00Z",
+  };
   const updates: Array<Update> = [];
   const supabase = {
     from(table: string) {
@@ -33,7 +40,13 @@ async function approve(
           update.filters[column] = value;
           return query;
         },
-        select: () => Promise.resolve(released),
+        select: (columns: string) =>
+          "status" in update.values
+            ? Promise.resolve(released)
+            : Object.assign(query, { columns }),
+        gt: () => query,
+        limit: () => Promise.resolve({ data: newer, error: null }),
+        maybeSingle: () => Promise.resolve({ data: held, error: null }),
         then: (done: (answer: { error: null }) => unknown) =>
           Promise.resolve({ error: null }).then(done),
       };
@@ -84,6 +97,20 @@ describe("releaseFollowUp", () => {
       assertEquals(status, 400);
       assertEquals(updates[1].values.status, "failed");
     }
+  });
+
+  it("refuses a run whose lead reached the step again, also after that wait ended", async () => {
+    const { status, updates } = await approve(
+      RUN_ID,
+      { data: [{ id: RUN_ID }], error: null },
+      [{ id: "newer" }],
+    );
+
+    assertEquals(status, 400);
+    assertEquals(
+      updates.map((update) => [update.table, update.values.status]),
+      [["agent_approval_queue", "failed"]],
+    );
   });
 
   it("refuses a row that names no run", async () => {

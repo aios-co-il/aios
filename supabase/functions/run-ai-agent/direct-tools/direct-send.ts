@@ -113,13 +113,19 @@ async function sendNow(
   return json({ result: { ...toRecord(result), sent_directly: true } });
 }
 
-/** The tool's answer, and whether it failed (it threw or answered an error). */
+/**
+ * The tool's answer, and whether it failed: it threw, answered an error, or sent
+ * nothing because the name fits several people.
+ */
 async function runCall(
   call: DirectSendCall,
 ): Promise<{ result: unknown; failed: boolean }> {
   try {
     const result = await call.run();
-    return { result, failed: !!toolResultMetadata(result)?.error };
+    const failed =
+      !!toolResultMetadata(result)?.error ||
+      toRecord(result).ambiguous === true;
+    return { result, failed };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     return { result: { error: message }, failed: true };

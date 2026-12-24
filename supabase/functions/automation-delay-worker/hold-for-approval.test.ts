@@ -32,10 +32,11 @@ const STEPS = [
   },
 ];
 
-/** Holds RUN against a database that answers with these rows. */
-async function hold(tables: Record<string, unknown> = {}) {
+/** Holds the run against a database that answers with these rows. */
+async function hold(tables: Record<string, unknown> = {}, run = RUN) {
   const queued: Array<Record<string, unknown>> = [];
   const reads: Array<URL> = [];
+  const writes: Array<string> = [];
   const rows: Record<string, unknown> = {
     tenant_agent_approval_settings: { follow_ups_require_approval: true },
     automation_flow_steps: STEPS,
@@ -48,12 +49,16 @@ async function hold(tables: Record<string, unknown> = {}) {
         body_text: "היי {{name}}, מה שלומך?",
       },
     ],
+    automation_delayed_runs: [{ id: "run-1" }],
     ...tables,
   };
   const { context } = executorClient(async (request: Request) => {
     const url = new URL(request.url);
     const table = url.pathname.split("/").at(-1) ?? "";
-    if (table === "agent_approval_queue") {
+    if (request.method !== "GET") {
+      writes.push(table);
+    }
+    if (table === "agent_approval_queue" && request.method === "POST") {
       queued.push(await request.clone().json());
       return [];
     }
@@ -64,15 +69,17 @@ async function hold(tables: Record<string, unknown> = {}) {
     }
     return answer;
   });
-  const held = await holdForApproval(context.supabase, RUN);
-  return { held, queued, reads };
+  const held = await holdForApproval(context.supabase, run);
+  return { held, queued, reads, writes };
 }
 
 describe("holdForApproval", () => {
   it("queues the message for the run's own org", async () => {
-    const { held, queued, reads } = await hold();
+    const { held, queued, reads, writes } = await hold();
 
     assertEquals(held, true);
+    // An approval that is answered at once must find the run already held.
+    assertEquals(writes, ["automation_delayed_runs", "agent_approval_queue"]);
     assertEquals(queued.length, 1);
     const [row] = queued;
     assertEquals(
@@ -92,6 +99,38 @@ describe("holdForApproval", () => {
         isFlow ? "eq.auto-1" : "eq.tenant-1",
       );
     }
+  });
+
+  it("lets an approved run go on, and asks again once a step was edited", async () => {
+    const approved = { ...RUN, approved_at: "2026-12-24T09:00:00Z" };
+    const [{ context }] = (await hold()).queued;
+    const agent_approval_queue = { context };
+    const textEdited = [{ id: "template-1", name: "x", body_text: "אחר" }];
+    const recipientEdited = [
+      STEPS[0],
+      {
+        ...STEPS[1],
+        configuration: { template_id: "template-1", channel: "x" },
+      },
+    ];
+
+    const same = await hold({ agent_approval_queue }, approved);
+    assertEquals([same.held, same.queued.length], [false, 0]);
+    for (const edit of [
+      { message_templates: textEdited },
+      { automation_flow_steps: recipientEdited },
+    ]) {
+      const again = await hold({ agent_approval_queue, ...edit }, approved);
+      assertEquals([again.held, again.queued.length], [true, 1]);
+    }
+  });
+
+  it("queues nothing when the run is no longer claimed", async () => {
+    await assertRejects(
+      () => hold({ automation_delayed_runs: [] }),
+      Error,
+      "no longer claimed",
+    );
   });
 
   for (const row of [{ follow_ups_require_approval: false }, null]) {

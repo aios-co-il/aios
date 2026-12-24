@@ -5,7 +5,7 @@
 -- a run a delay step paused stops at `awaiting_approval` when its time comes and
 -- the next steps message a contact (automation-delay-worker). Approving puts it
 -- back to `waiting` with approved_at set; the worker then runs its usual checks
--- and the steps. Rejecting ends the run.
+-- and the steps. A rejected run is never released.
 --
 -- The policies and grants of both tables are unchanged. No row is updated and
 -- nothing is sent on deploy. Safe to re-run.

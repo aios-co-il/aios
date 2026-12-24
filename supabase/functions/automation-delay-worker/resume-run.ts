@@ -37,7 +37,7 @@ export type ResumeDeps = {
     leadId: string,
     since: string,
   ): Promise<boolean>;
-  /** Queues the messages after the delay for approval; false when none has to wait. */
+  /** Holds the run and queues its messages for approval; false when none has to wait or a person approved them as they are now. */
   holdForApproval(run: PausedRun): Promise<boolean>;
   /** Runs the steps after the delay; resolves with a skip reason or null. */
   runStepsAfterDelay(run: PausedRun): Promise<string | null>;
@@ -60,7 +60,7 @@ export async function resumePausedRun(
       return { status: "cancelled", outcome: cancelReason };
     }
 
-    if (run.approved_at === null && (await deps.holdForApproval(run))) {
+    if (await deps.holdForApproval(run)) {
       return { status: "awaiting_approval", outcome: null };
     }
 
