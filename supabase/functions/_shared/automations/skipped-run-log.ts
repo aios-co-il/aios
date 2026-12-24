@@ -1,9 +1,9 @@
 /**
  * Prefix of an `automation_logs.error_message` for a run skipped before its
- * first step, so nothing reached the lead. The enroll dialog reads it to tell
- * such rows from runs that did reach the lead (AIO-707).
+ * first step, so nothing reached the lead. The enroll dialog (AIO-707) and the
+ * entry count read it to tell such rows from runs that did start.
  */
-const SKIPPED_RUN_PREFIX = "דולג: ";
+export const SKIPPED_RUN_PREFIX = "דולג: ";
 
 /** The log message for a run skipped before its first step. */
 export function skipLogMessage(reason: string): string {
