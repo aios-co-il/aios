@@ -1,5 +1,5 @@
 // Data access of claude-byo-mcp: Carmen's tools through run-ai-agent, and the
-// org's PA memory. The org and user always come from the resolved caller (Ctx, ./auth.ts).
+// caller's own PA memory. The org and user always come from the resolved caller (Ctx, ./auth.ts).
 import {
   isToolInScope,
   paMemoryToolDefs,
@@ -78,17 +78,18 @@ export async function listTools(ctx: Ctx): Promise<Array<unknown>> {
   return [...cached.tools, ...paMemoryToolDefs(ctx.scope)];
 }
 
+/** Reads or saves the caller's own notes: another member's Claude never sees or replaces them. */
 export async function memoryTool(
   ctx: Ctx,
   name: string,
   args: Record<string, unknown>,
 ): Promise<unknown> {
-  const tenant = encodeURIComponent(ctx.tenantId);
   if (name === "pa_memory_read") {
     const key = typeof args.key === "string" ? args.key : "";
     const filter = key ? `&key=eq.${encodeURIComponent(key)}` : "";
+    const owner = `tenant_id=eq.${encodeURIComponent(ctx.tenantId)}&user_id=eq.${encodeURIComponent(ctx.userId)}`;
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/tenant_pa_memory?select=key,content,updated_at&tenant_id=eq.${tenant}${filter}&order=key&limit=200`,
+      `${SUPABASE_URL}/rest/v1/tenant_pa_memory?select=key,content,updated_at&${owner}${filter}&order=key&limit=200`,
       { headers: restHeaders },
     );
     if (!res.ok) {
@@ -102,7 +103,7 @@ export async function memoryTool(
     return { error: parsed.error };
   }
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/tenant_pa_memory?on_conflict=tenant_id,key`,
+    `${SUPABASE_URL}/rest/v1/tenant_pa_memory?on_conflict=tenant_id,user_id,key`,
     {
       method: "POST",
       headers: {
@@ -111,6 +112,7 @@ export async function memoryTool(
       },
       body: JSON.stringify({
         tenant_id: ctx.tenantId,
+        user_id: ctx.userId,
         key: parsed.key,
         content: parsed.content,
         updated_by: ctx.userId,

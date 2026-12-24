@@ -17923,6 +17923,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
           updated_by: string | null
+          user_id: string | null
         }
         Insert: {
           content?: string
@@ -17932,6 +17933,7 @@ export type Database = {
           tenant_id: string
           updated_at?: string
           updated_by?: string | null
+          user_id?: string | null
         }
         Update: {
           content?: string
@@ -17941,6 +17943,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
           updated_by?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
