@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { useTenantPath } from "@/hooks/useTenantPath";
+import { leadDisplayName } from "@/lib/recordingAssignment";
 import type { FeedRecording } from "./types";
 
 interface AssignmentChipProps {
@@ -9,7 +10,7 @@ interface AssignmentChipProps {
   assignedAgencyName: string | null | undefined;
 }
 
-/** Who the recording belongs to: client (linked), team, agency or none. */
+/** Who the recording belongs to: client or lead (linked), team, agency or none. */
 export function AssignmentChip({
   rec,
   campaignerNames,
@@ -36,6 +37,22 @@ export function AssignmentChip({
     return (
       <Badge variant="secondary" className="text-[11px] max-w-[45%] truncate">
         {rec.clients.name}
+      </Badge>
+    );
+  }
+  if (rec.lead_id) {
+    return (
+      <Badge
+        variant="secondary"
+        className="text-[11px] max-w-[45%] truncate p-0"
+      >
+        <Link
+          to={buildPath(`/leads?leadId=${rec.lead_id}`)}
+          className="block truncate px-2.5 py-0.5"
+          title="פתח את הליד"
+        >
+          ליד · {leadDisplayName(rec.leads)}
+        </Link>
       </Badge>
     );
   }

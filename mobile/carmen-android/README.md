@@ -83,6 +83,8 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
 | Recordings tab: upload, transcription status, transcript           | `RecordingsActivity.kt`, `RecordingUploads.kt` |
 | Requests and rows of the recordings tab                            | `RecordingList.kt`, `ProgressBody.kt`          |
+| Recording menu: rename, assign to a client or lead, delete         | `RecordingMenu.kt`, `RecordingTargetPicker.kt` |
+| Requests of the recording menu                                     | `RecordingTargets.kt`                          |
 | A recording shared from another app                                | `ShareRecordingActivity.kt`                    |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |

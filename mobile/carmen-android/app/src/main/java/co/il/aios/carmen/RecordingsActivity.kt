@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -26,7 +27,8 @@ import kotlin.concurrent.thread
 /**
  * The recordings tab: uploads a recording from the phone, or one shared from another app
  * ([ShareRecordingActivity]), to the app's organization and shows its transcript. It lists the
- * user's own uploads from the app; the organization's meetings stay on the website.
+ * user's own uploads from the app, each with its menu ([RecordingMenu]); the organization's
+ * meetings stay on the website.
  */
 class RecordingsActivity : AppCompatActivity() {
 
@@ -35,6 +37,7 @@ class RecordingsActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private lateinit var note: TextView
     private lateinit var organizationPicker: OrganizationPicker
+    private lateinit var menu: RecordingMenu
     private var recordings: List<AppRecording> = emptyList()
     private var loaded = false
     private var loading = 0
@@ -52,6 +55,7 @@ class RecordingsActivity : AppCompatActivity() {
         bindTabs(AppTab.RECORDINGS)
         backToChat()
         account = AiosAccount(applicationContext)
+        menu = RecordingMenu(this, account, onChanged = ::load)
         list = findViewById(R.id.recordings_list)
         note = findViewById(R.id.recordings_note)
         organizationPicker = OrganizationPicker(
@@ -208,7 +212,9 @@ class RecordingsActivity : AppCompatActivity() {
             },
         )
         val date = DATE.format(recording.createdAt.atZone(ZoneId.systemDefault()))
-        return row(recording.topic, "$state · $date", alert = recording.state == AppRecording.State.FAILED).apply {
+        val details = listOfNotNull(state, date, recording.assignment?.let(::assignmentText)).joinToString(" · ")
+        return row(recording.topic, details, alert = recording.state == AppRecording.State.FAILED).apply {
+            addView(menuButton(recording))
             when (recording.state) {
                 AppRecording.State.TRANSCRIBING -> Unit
                 AppRecording.State.READY -> setOnClickListener { openTranscript(recording) }
@@ -217,20 +223,45 @@ class RecordingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun assignmentText(assignment: RecordingAssignment): String {
+        val kind = getString(
+            when (assignment.kind) {
+                TargetKind.CLIENT -> R.string.recording_client
+                TargetKind.LEAD -> R.string.recording_lead
+            },
+        )
+        return if (assignment.name == null) kind else "$kind: ${assignment.name}"
+    }
+
+    /** A card with [title] over [details]; what a caller adds comes at its end. */
     private fun row(title: String, details: String, alert: Boolean): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
         setBackgroundResource(R.drawable.group_card)
         setPadding(dp(12), dp(12), dp(12), dp(12))
-        addView(TextView(context).apply {
-            text = title
-            textSize = 15f
-            setTextColor(getColor(R.color.carmen_text))
-        })
-        addView(TextView(context).apply {
-            text = details
-            textSize = 13f
-            setTextColor(getColor(if (alert) R.color.carmen_alert else R.color.carmen_muted))
-        })
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply {
+                text = title
+                textSize = 15f
+                setTextColor(getColor(R.color.carmen_text))
+            })
+            addView(TextView(context).apply {
+                text = details
+                textSize = 13f
+                setTextColor(getColor(if (alert) R.color.carmen_alert else R.color.carmen_muted))
+            })
+        }
+        addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
+    private fun menuButton(recording: AppRecording): View = TextView(this).apply {
+        text = "⋮"
+        textSize = 22f
+        gravity = Gravity.CENTER
+        contentDescription = getString(R.string.recording_menu)
+        setTextColor(getColor(R.color.carmen_muted))
+        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        setOnClickListener { menu.open(recording) }
     }
 
     private fun transcribeAgain(recording: AppRecording) {

@@ -1,5 +1,6 @@
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { MFASettings } from "@/components/MFASettings";
+import { MyClaudeCard } from "@/components/agents/tabs/org-claude/MyClaudeCard";
 import { AddressGenderSettings } from "@/components/AddressGenderSettings";
 import { PersonaSwitcher } from "@/components/carmen/personas/PersonaSwitcher";
 import { CarmenCharacterEditor } from "@/components/carmen/personas/CarmenCharacterEditor";
@@ -27,6 +28,7 @@ export default function MyProfile() {
       <ChangePasswordForm />
       <MFASettings />
       <PersonalApiKeyCard />
+      <MyClaudeCard userId={userId} />
       <AddressGenderSettings />
       <PersonaSwitcher characterEditor={<CarmenCharacterEditor />} />
       <CalendarIframeSettings />
