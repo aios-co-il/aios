@@ -619,7 +619,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/goal-execution-center/index.ts": {
+  "supabase/functions/goal-execution-center/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
