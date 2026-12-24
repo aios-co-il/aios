@@ -16,22 +16,26 @@ export function OrgClaudeLineSelect({
   tenantId,
   value,
   onChange,
+  id = "org-claude-line",
+  label = "קו וואטסאפ",
 }: {
   tenantId: string;
   value: string | null;
   onChange: (lineId: string | null) => void;
+  id?: string;
+  label?: string;
 }) {
   const lines = useOrgClaudeLines(tenantId);
 
   return (
     <div className="space-y-1">
-      <Label htmlFor="org-claude-line">קו וואטסאפ</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select
         dir="rtl"
         value={value ?? ANY_LINE}
         onValueChange={(v) => onChange(v === ANY_LINE ? null : v)}
       >
-        <SelectTrigger id="org-claude-line">
+        <SelectTrigger id={id}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

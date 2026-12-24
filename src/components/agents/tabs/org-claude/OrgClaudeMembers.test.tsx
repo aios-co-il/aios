@@ -41,6 +41,9 @@ vi.mock("@/integrations/supabase/client", () => ({
       return chain;
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name === "tenant_claude_my_connections") {
+        return { data: [], error: null };
+      }
       state.calls.push([name, args]);
       const members = [
         {
