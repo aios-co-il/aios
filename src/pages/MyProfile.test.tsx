@@ -14,6 +14,9 @@ const state = vi.hoisted(() => ({
   channels: 0,
 }));
 
+vi.mock("@/hooks/useCurrentTenant", () => ({
+  useCurrentTenant: () => ({ tenantId: "tenant-1" }),
+}));
 vi.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: () => ({ userId: "user-1" }),
 }));
