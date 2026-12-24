@@ -103,6 +103,8 @@ export async function whatsappReply(
     integrationId: target.integration_id,
     tenantId: ctx.tenantId,
     phoneNumber: target.chat_phone,
+    // The sender refuses a service-role send without the member it acts for.
+    senderUserId: ctx.userId,
     message: parsed.text,
   });
   if (!senderAccepted(outcome)) {
