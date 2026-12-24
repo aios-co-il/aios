@@ -63,6 +63,13 @@ export async function routeRunToProject(
     conversation && conversation.id !== run.conversation_id
       ? conversationChatKey(conversation.id)
       : null;
+  const fast =
+    trigger.byDefault && conversation
+      ? await answerFastFirst(run, caller, conversation)
+      : null;
+  if (fast) {
+    return fast;
+  }
   if (newChat) {
     await focusOn(
       run.supabase,
@@ -70,13 +77,6 @@ export async function routeRunToProject(
       newChat,
       trigger.route.id,
     );
-  }
-  const fast =
-    trigger.byDefault && conversation
-      ? await answerFastFirst(run, caller, conversation)
-      : null;
-  if (fast) {
-    return fast;
   }
   const outcome = await handOffOutcome(run.supabase, {
     route: trigger.route,

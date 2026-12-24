@@ -87,6 +87,13 @@ Deno.test("pictures, WhatsApp and approvals skip the fast lane", async () => {
     ),
     null,
   );
+  const device = fakeRun({
+    input: {
+      emit: () => {},
+      bodyJson: { device: { tools: ["browser_read_page"] } },
+      surface: "aios",
+    },
+  });
   const approval = fakeRun({ command_text: "מאשר" });
   assertEquals(
     await answerFastFirst(approval.run, appCaller, conversation),
