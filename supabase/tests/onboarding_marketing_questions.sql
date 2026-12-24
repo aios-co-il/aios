@@ -1,7 +1,8 @@
--- Marketing questions (20261223170000_onboarding_marketing_questions): runs the migration file
--- itself (\ir) on three synthetic orgs. The one still on the 22.12 seed gets the nine marketing
--- questions and keeps its closing; one that edited a later question (offering unchanged) and one
--- that edited the tone keep their sets. Rolled back.
+-- Onboarding questions (20261223170000_onboarding_marketing_questions, then
+-- 20261224060000_onboarding_business_first): runs both migration files (\ir) on synthetic orgs.
+-- The one still on the 22.12 seed gets the nine marketing questions, then the business-first ones,
+-- and keeps its closing; one that edited a later question (offering unchanged), one that edited
+-- the tone, and one that edited a 23.12 question keep their sets. Rolled back.
 BEGIN;
 
 CREATE TEMP TABLE qa_seed (config jsonb) ON COMMIT DROP;
@@ -70,5 +71,44 @@ BEGIN
   END IF;
 END
 $test$;
+
+-- An org that edited one of the 23.12 questions before the second migration.
+INSERT INTO public.tenants (id, name, slug)
+VALUES ('0b5e0000-0000-4000-8000-0000000000b4', 'QA ROLLBACK edited 23.12', 'qa-rollback-' || gen_random_uuid());
+INSERT INTO public.onboarding_question_sets (tenant_id, config)
+SELECT '0b5e0000-0000-4000-8000-0000000000b4',
+       jsonb_set(config, '{questions,2,text}', '"קהל שהארגון כתב"')
+FROM public.onboarding_question_sets
+WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b1';
+
+\ir ../migrations/20261224060000_onboarding_business_first.sql
+
+DO $test2$
+DECLARE
+  v_config jsonb;
+BEGIN
+  SELECT config INTO v_config FROM public.onboarding_question_sets
+  WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b1';
+  IF jsonb_array_length(v_config -> 'questions') <> 9
+     OR v_config -> 'questions' -> 0 ->> 'text' NOT LIKE 'ספר לנו על העסק%'
+     OR v_config -> 'questions' -> 8 ->> 'text' NOT LIKE '%10 שנים%3 שנים%'
+     OR v_config #>> '{closing,phone}' <> '0500000000' THEN
+    RAISE EXCEPTION 'marketing set was not moved to the business-first questions: %', v_config;
+  END IF;
+
+  SELECT config INTO v_config FROM public.onboarding_question_sets
+  WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b4';
+  IF v_config -> 'questions' -> 2 ->> 'text' <> 'קהל שהארגון כתב'
+     OR v_config -> 'questions' -> 0 ->> 'text' LIKE 'ספר לנו על העסק%' THEN
+    RAISE EXCEPTION 'set with an edited 23.12 question was overwritten: %', v_config;
+  END IF;
+
+  SELECT config INTO v_config FROM public.onboarding_question_sets
+  WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b2';
+  IF v_config -> 'questions' -> 0 ->> 'key' <> 'offering' THEN
+    RAISE EXCEPTION 'set with an edited 22.12 question was overwritten: %', v_config;
+  END IF;
+END
+$test2$;
 
 ROLLBACK;
