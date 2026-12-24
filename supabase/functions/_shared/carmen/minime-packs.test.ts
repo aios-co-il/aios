@@ -2,6 +2,7 @@ import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   CLASSIC_MINIME_PACK,
   LILO_MINIME_PACK,
+  ZUMI_MINIME_PACK,
   personaMinimePack,
   minimePackMeetingBotUrl,
   minimePackPortraitUrl,
@@ -17,6 +18,7 @@ Deno.test("parseOrgMinimePack defaults to classic", () => {
   assertEquals(parseOrgMinimePack({ pack: "other" }), CLASSIC_MINIME_PACK);
   assertEquals(parseOrgMinimePack({ pack: "lilo" }), LILO_MINIME_PACK);
   assertEquals(parseOrgMinimePack({ pack: "classic" }), CLASSIC_MINIME_PACK);
+  assertEquals(parseOrgMinimePack({ pack: "zumi" }), ZUMI_MINIME_PACK);
 });
 
 Deno.test("לילו maps all eleven roles to their shipped portraits", () => {
@@ -61,6 +63,12 @@ Deno.test("orgMinimePack", async (t) => {
     assertEquals(orgMinimePack({ pack: "other" }, "Lilo"), LILO_MINIME_PACK);
   });
 
+  await t.step("defaults to זומי for an assistant named זומי", () => {
+    assertEquals(orgMinimePack(null, "זומי"), ZUMI_MINIME_PACK);
+    assertEquals(orgMinimePack({ pack: "other" }, "Zumi"), ZUMI_MINIME_PACK);
+    assertEquals(orgMinimePack({ pack: "lilo" }, "זומי"), LILO_MINIME_PACK);
+  });
+
   await t.step("defaults to classic for any other name", () => {
     assertEquals(orgMinimePack(null, "כרמן"), CLASSIC_MINIME_PACK);
     assertEquals(orgMinimePack(undefined, undefined), CLASSIC_MINIME_PACK);
@@ -72,7 +80,22 @@ Deno.test("minimePackMainUrl", () => {
     minimePackMainUrl(LILO_MINIME_PACK),
     "/brand/minime-packs/lilo/marketing_manager.webp",
   );
+  assertEquals(
+    minimePackMainUrl(ZUMI_MINIME_PACK),
+    "/brand/minime-packs/zumi/zumi.webp",
+  );
   assertEquals(minimePackMainUrl(CLASSIC_MINIME_PACK), null);
+});
+
+Deno.test("every זומי skin and his meeting tile show him", () => {
+  assertEquals(
+    minimePackPortraitUrl(ZUMI_MINIME_PACK, "seo"),
+    "/brand/minime-packs/zumi/zumi.webp",
+  );
+  assertEquals(
+    minimePackMeetingBotUrl(ZUMI_MINIME_PACK),
+    "/brand/minime-packs/zumi/meeting_bot.jpg",
+  );
 });
 
 Deno.test("personaMinimePack", async (t) => {
@@ -80,6 +103,7 @@ Deno.test("personaMinimePack", async (t) => {
     "draws לילו with her pack, and Carmen and the Mini Me with the built-in art",
     () => {
       assertEquals(personaMinimePack("lilo"), LILO_MINIME_PACK);
+      assertEquals(personaMinimePack("zumi"), ZUMI_MINIME_PACK);
       assertEquals(personaMinimePack("carmen"), CLASSIC_MINIME_PACK);
       assertEquals(personaMinimePack("minime"), CLASSIC_MINIME_PACK);
     },
