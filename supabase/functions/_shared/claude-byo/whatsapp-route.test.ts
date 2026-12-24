@@ -36,6 +36,8 @@ type LastRequest = {
 function fakeDb(
   options: {
     wakeWord?: string;
+    /** The line the org's routine is connected to; any line when left out. */
+    line?: string;
     last?: LastRequest;
     chat?: Array<Record<string, unknown>>;
     chatError?: string;
@@ -55,7 +57,9 @@ function fakeDb(
       if (table === "tenant_claude_routes") {
         const wake_word = options.wakeWord ?? "קלוד";
         const allowed_phones = ["972501234567"];
-        return { data: [{ id: "r1", wake_word, allowed_phones }], error: null };
+        const link = { integration_id: options.line ?? null, user_id: "dani" };
+        const row = { id: "r1", wake_word, allowed_phones, link };
+        return { data: [row], error: null };
       }
       if (table === "chat_messages") {
         return options.chatError
@@ -159,6 +163,18 @@ Deno.test("routeToTenantClaude follow-ups", async (t) => {
   });
 });
 
+Deno.test("a routine connected to one line answers only there", async () => {
+  for (const text of ["קלוד מה איתו?", "ומה עם מחר?"]) {
+    const own = fakeDb({ line: "line", last: RECENT });
+    assert((await routeToTenantClaude(own.db, message(text))).matched, text);
+
+    const other = fakeDb({ line: "other-line", last: RECENT });
+    const outcome = await routeToTenantClaude(other.db, message(text));
+    assertEquals(outcome, { matched: false }, text);
+    assertEquals(other.fired, []);
+  }
+});
+
 Deno.test("routeToTenantClaude fires the chat's recent messages", async (t) => {
   /** One stored message of the chat. */
   function stored(direction: string, message_text: string, minutes: number) {
@@ -229,5 +245,6 @@ Deno.test(
     });
     assert(routed.handled);
     assertEquals(routed.reaction, "❌");
+    assertEquals(routed.ackSenderUserId, "dani");
   },
 );
