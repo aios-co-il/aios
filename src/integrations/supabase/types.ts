@@ -12394,6 +12394,7 @@ export type Database = {
           created_by: string | null
           expires_at: string
           id: string
+          ip_hash: string | null
           known: Json
           lead_id: string | null
           question_set_id: string
@@ -12412,6 +12413,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          ip_hash?: string | null
           known?: Json
           lead_id?: string | null
           question_set_id: string
@@ -12430,6 +12432,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          ip_hash?: string | null
           known?: Json
           lead_id?: string | null
           question_set_id?: string
@@ -21931,6 +21934,17 @@ export type Database = {
           account_deleted: boolean
           remaining_tenants: number
         }[]
+      }
+      onboarding_claim_public_link: {
+        Args: {
+          p_ip_hash: string
+          p_max_ip_links_hour: number
+          p_max_tenant_links_day: number
+          p_question_set_id: string
+          p_tenant_id: string
+          p_token_hash: string
+        }
+        Returns: string
       }
       onboarding_claim_transcription: {
         Args: { p_max: number; p_token_hash: string }
