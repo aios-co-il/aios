@@ -104,9 +104,11 @@ class RecordingMenu(
         thread(name = "carmen-recording-file") {
             val loaded = runCatching {
                 dropOldFiles(folder)
+                val owner = account.session()
                 account.downloadRecording(path, file)
-                // Signed out while it downloaded: the file is not handed to any app.
-                account.session()
+                // Signed out, or someone else signed in, while it downloaded: no app gets the file.
+                val now = account.session()
+                check(now.userId == owner.userId && now.tenantId == owner.tenantId) { "Session changed during download" }
             }.onFailure { file.delete() }
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
