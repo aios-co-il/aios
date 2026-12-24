@@ -28,11 +28,17 @@ object CarmenLook {
     /** Whether the look is a still picture of its own (לילו, זומי), drawn without the orb. */
     fun isPicture(context: Context): Boolean = stored(context).style in PICTURE_STYLES
 
+    /** The still picture of a picture look (לילו, זומי) on the large screens, or null for the others. */
+    fun portraitPicture(context: Context): Int? = when (stored(context).style) {
+        LILO -> R.drawable.carmen_lilo
+        ZUMI -> R.drawable.carmen_zumi
+        else -> null
+    }
+
     /** The large picture on the home, call and sign-in screens. */
     fun showPortrait(view: ImageView) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_call)
-        LILO -> view.setImageResource(R.drawable.carmen_lilo)
-        ZUMI -> view.setImageResource(R.drawable.carmen_zumi)
+        LILO, ZUMI -> view.setImageResource(portraitPicture(view.context) ?: R.drawable.carmen_orb_call)
         MINIME -> view.setImageDrawable(MiniMeDrawable.tile(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_call)
     }
