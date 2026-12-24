@@ -47,15 +47,18 @@ async function resolveVoice(
     .eq("id", tenantId)
     .maybeSingle();
   if (!data?.meeting_voice_enabled) {
-    return json({
-      error: "Live meeting voice is not enabled for this organization",
-    }, 403);
+    return json(
+      {
+        error: "Live meeting voice is not enabled for this organization",
+      },
+      403,
+    );
   }
   return {
     mode: "turn",
-    webhookUrl: `${
-      Deno.env.get("SUPABASE_URL")
-    }/functions/v1/meeting-voice-webhook`,
+    webhookUrl: `${Deno.env.get(
+      "SUPABASE_URL",
+    )}/functions/v1/meeting-voice-webhook`,
   };
 }
 
@@ -157,8 +160,8 @@ export async function handleDispatchMeetingBot(
       summary_scope: target.summaryScope,
       meeting_url,
       platform,
-      meeting_topic: body.meeting_topic ||
-        defaultMeetingBotTopic(platform, assistantName),
+      meeting_topic:
+        body.meeting_topic || defaultMeetingBotTopic(platform, assistantName),
       status: "scheduled",
       scheduled_start: join_at || new Date().toISOString(),
       created_by: userId,
@@ -186,9 +189,9 @@ export async function handleDispatchMeetingBot(
       platform,
       platform_label: platformLabel(platform),
       bot_name: botName,
-      message: `${assistantName} מצטרפת ל${
-        platformLabel(platform)
-      }. אשרו את "${botName}" בחדר ההמתנה אם נדרש.`,
+      message: `${assistantName} מצטרפת ל${platformLabel(
+        platform,
+      )}. אשרו את "${botName}" בחדר ההמתנה אם נדרש.`,
     });
   } catch (error) {
     console.error("[dispatch-meeting-bot] error:", error);

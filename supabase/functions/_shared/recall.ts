@@ -36,9 +36,9 @@ export function recallBillingDashboardUrl(region = recallRegion()): string {
 }
 
 export function recallCreditErrorMessage(region = recallRegion()): string {
-  return `נגמר הקרדיט ב-Recall — כרמן לא יכולה להצטרף לפגישות עד טעינה: ${
-    recallBillingDashboardUrl(region)
-  }`;
+  return `נגמר הקרדיט ב-Recall — כרמן לא יכולה להצטרף לפגישות עד טעינה: ${recallBillingDashboardUrl(
+    region,
+  )}`;
 }
 
 export class RecallApiError extends Error {
@@ -56,10 +56,9 @@ export function isRecallCreditHttp(status: number, body = ""): boolean {
   if (status === 402) {
     return true;
   }
-  return /insufficient credit|insufficient_credit|credit balance|top up your/i
-    .test(
-      body,
-    );
+  return /insufficient credit|insufficient_credit|credit balance|top up your/i.test(
+    body,
+  );
 }
 
 export function isRecallCreditError(err: unknown): boolean {
@@ -288,9 +287,9 @@ export async function fetchRecallUsageSeconds(
     throw new Error("RECALL_API_KEY is not configured");
   }
 
-  const url = `${recallApiBase()}/billing/usage/?start=${
-    encodeURIComponent(startIso)
-  }&end=${encodeURIComponent(endIso)}`;
+  const url = `${recallApiBase()}/billing/usage/?start=${encodeURIComponent(
+    startIso,
+  )}&end=${encodeURIComponent(endIso)}`;
   const res = await fetch(url, {
     headers: { Authorization: `Token ${key}`, Accept: "application/json" },
   });
@@ -394,9 +393,10 @@ export async function retrieveRecallBot(
   });
   if (!res.ok) {
     throw new Error(
-      `Recall retrieve bot failed (${res.status}): ${
-        (await res.text()).slice(0, 200)
-      }`,
+      `Recall retrieve bot failed (${res.status}): ${(await res.text()).slice(
+        0,
+        200,
+      )}`,
     );
   }
   return await res.json();
@@ -475,7 +475,8 @@ function participantSegmentsToLines(
   const lines: Array<{ at: number; line: string }> = [];
 
   for (const seg of segments) {
-    const speaker = seg.participant?.name ||
+    const speaker =
+      seg.participant?.name ||
       nameById.get(seg.participant?.id ?? -1) ||
       "משתתף";
     const words = Array.isArray(seg.words) ? seg.words : [];
@@ -521,8 +522,8 @@ function participantSegmentsToLines(
 // deno-lint-ignore no-explicit-any
 export function recallTranscriptToText(data: any): string {
   const participants: Array<{ id?: number; name?: string }> = Array.isArray(
-      data?.participants,
-    )
+    data?.participants,
+  )
     ? data.participants
     : [];
   const nameById = new Map<number, string>();
@@ -547,8 +548,8 @@ export function recallTranscriptToText(data: any): string {
   if (Array.isArray(data?.utterances) && data.utterances.length > 0) {
     const lines: Array<{ at: number; line: string }> = [];
     for (const u of data.utterances) {
-      const speaker = u.participant?.name || nameById.get(u.participant?.id) ||
-        "משתתף";
+      const speaker =
+        u.participant?.name || nameById.get(u.participant?.id) || "משתתף";
       const text = (u.words || [])
         .map((w: { text?: string }) => w.text)
         .filter(Boolean)
@@ -584,8 +585,8 @@ export function recallTranscriptToText(data: any): string {
     null;
 
   for (const w of words) {
-    const speaker = w.participant?.name ||
-      nameById.get(w.participant?.id ?? -1) || "משתתף";
+    const speaker =
+      w.participant?.name || nameById.get(w.participant?.id ?? -1) || "משתתף";
     const at = w.start_timestamp?.relative ?? 0;
     if (!current || current.speaker !== speaker) {
       if (current) {
@@ -629,7 +630,8 @@ export async function verifyRecallWebhook(
   rawBody: string,
   headers: Headers,
 ): Promise<boolean> {
-  const secret = Deno.env.get("RECALL_WORKSPACE_VERIFICATION_SECRET") ||
+  const secret =
+    Deno.env.get("RECALL_WORKSPACE_VERIFICATION_SECRET") ||
     Deno.env.get("RECALL_SVIX_WEBHOOK_SECRET");
   if (!secret) {
     console.warn("[recall] webhook secret not set — skipping verification");
@@ -637,10 +639,10 @@ export async function verifyRecallWebhook(
   }
 
   const msgId = headers.get("webhook-id") ?? headers.get("svix-id");
-  const msgTimestamp = headers.get("webhook-timestamp") ??
-    headers.get("svix-timestamp");
-  const msgSignature = headers.get("webhook-signature") ??
-    headers.get("svix-signature");
+  const msgTimestamp =
+    headers.get("webhook-timestamp") ?? headers.get("svix-timestamp");
+  const msgSignature =
+    headers.get("webhook-signature") ?? headers.get("svix-signature");
   if (!msgId || !msgTimestamp || !msgSignature) {
     return false;
   }

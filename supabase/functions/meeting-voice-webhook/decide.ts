@@ -76,7 +76,8 @@ export function decideVoiceAction(
   ) {
     return "ignore";
   }
-  const followUp = state.secondsSinceReply !== null &&
+  const followUp =
+    state.secondsSinceReply !== null &&
     state.secondsSinceReply < FOLLOW_UP_SECONDS &&
     clean.split(" ").length >= 3;
   return named || followUp ? "reply" : "ignore";

@@ -36,7 +36,10 @@ function readUtterance(payload: Record<string, any>) {
   return {
     event: String(payload.event ?? ""),
     botId: String(data.bot?.id ?? ""),
-    text: words.map((w) => w.text ?? "").join(" ").trim(),
+    text: words
+      .map((w) => w.text ?? "")
+      .join(" ")
+      .trim(),
     speaker: String(inner.participant?.name ?? ""),
   };
 }
@@ -115,10 +118,10 @@ export async function handleMeetingVoice(req: Request): Promise<Response> {
   }
   const raw = await req.text();
   // Speaking costs money: unlike the recording webhook, no secret means no deliveries.
-  if (
-    !(Deno.env.get("RECALL_WORKSPACE_VERIFICATION_SECRET") ||
-      Deno.env.get("RECALL_SVIX_WEBHOOK_SECRET"))
-  ) {
+  if (!(
+    Deno.env.get("RECALL_WORKSPACE_VERIFICATION_SECRET") ||
+    Deno.env.get("RECALL_SVIX_WEBHOOK_SECRET")
+  )) {
     return new Response("Not configured", { status: 503 });
   }
   if (!(await verifyRecallWebhook(raw, req.headers))) {
@@ -172,9 +175,12 @@ export async function handleMeetingVoice(req: Request): Promise<Response> {
     return ok();
   }
   if (action === "mute" || action === "unmute") {
-    await db.from("meeting_bot_sessions").update({
-      voice_muted: action === "mute",
-    }).eq("id", session.id);
+    await db
+      .from("meeting_bot_sessions")
+      .update({
+        voice_muted: action === "mute",
+      })
+      .eq("id", session.id);
     return ok();
   }
 
