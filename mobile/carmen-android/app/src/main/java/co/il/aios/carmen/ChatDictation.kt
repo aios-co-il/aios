@@ -28,7 +28,9 @@ class ChatDictation(
     private val onSound: (ByteArray, Int) -> Unit = { _, _ -> },
 ) {
 
-    private val file = File(context.cacheDir, FILE_NAME)
+    private val folder = context.cacheDir
+    // Each take has its own file, so a writer that is still finishing never touches the next one.
+    private var file = File(folder, FILE_NAME)
     private var record: AudioRecord? = null
     private var worker: Thread? = null
     @Volatile private var running = false
@@ -38,7 +40,7 @@ class ChatDictation(
     /** Starts recording; throws when the microphone cannot be opened. */
     @SuppressLint("MissingPermission") // ChatActivity asks for RECORD_AUDIO before it starts.
     fun start() {
-        file.delete()
+        file = File(folder, "dictation-${System.nanoTime()}.wav")
         val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
         if (minBuffer <= 0) throw IOException("No recording buffer for $SAMPLE_RATE Hz")
         val source = AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, CHANNEL, ENCODING, maxOf(minBuffer, CHUNK_BYTES * 4))
@@ -57,11 +59,12 @@ class ChatDictation(
         }
         record = source
         running = true
-        worker = thread(name = "carmen-chat-dictation-record") { write(source) }
+        val take = file
+        worker = thread(name = "carmen-chat-dictation-record") { write(source, take) }
     }
 
     /** Copies the sound into the WAV file until [stop], within transcribe-voice's limit. */
-    private fun write(source: AudioRecord) {
+    private fun write(source: AudioRecord, file: File) {
         val chunk = ByteArray(CHUNK_BYTES)
         var bytes = 0L
         var limitReached = false

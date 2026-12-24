@@ -103,9 +103,11 @@ class RecordingMenu(
         val file = File(folder, "${UUID.randomUUID()}.${name.substringAfterLast('.', "bin")}")
         thread(name = "carmen-recording-file") {
             val loaded = runCatching {
-                folder.listFiles()?.forEach { it.delete() }
+                dropOldFiles(folder)
                 account.downloadRecording(path, file)
-            }
+                // Signed out while it downloaded: the file is not handed to any app.
+                account.session()
+            }.onFailure { file.delete() }
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 loaded.onSuccess {
@@ -126,11 +128,16 @@ class RecordingMenu(
                     }
                 }.onFailure {
                     Log.w(TAG, "Reading the recording's file failed", it)
-                    file.delete()
                     Toast.makeText(activity, R.string.recording_file_failed, Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    /** Removes copies handed out earlier, keeping the last minutes' so an open player still reads its own. */
+    private fun dropOldFiles(folder: File) {
+        val before = System.currentTimeMillis() - KEEP_SHARED_MS
+        folder.listFiles()?.filter { it.lastModified() < before }?.forEach { it.delete() }
     }
 
     /** Runs [request] off the main thread, then says how it ended; a failed one changes nothing on screen. */
@@ -154,5 +161,6 @@ class RecordingMenu(
         const val TAG = "RecordingMenu"
         // Under cacheDir, the only folder res/xml/shared_files.xml lets other apps read.
         const val SHARED_FOLDER = "shared-recordings"
+        private const val KEEP_SHARED_MS = 10 * 60_000L
     }
 }

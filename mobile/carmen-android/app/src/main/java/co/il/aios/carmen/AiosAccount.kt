@@ -15,6 +15,7 @@ import org.json.JSONObject
 import android.net.Uri
 import androidx.core.net.toUri
 import android.util.Base64
+import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -348,6 +349,8 @@ class AiosAccount(context: Context) {
         VoicePreference.forget(app)
         CarmenLook.forget(app)
         chats.clear()
+        // Recording copies handed to other apps belong to the user who signed out.
+        File(app.cacheDir, RecordingMenu.SHARED_FOLDER).deleteRecursively()
     }
 
     /**
