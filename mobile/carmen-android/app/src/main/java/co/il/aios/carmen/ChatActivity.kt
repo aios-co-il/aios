@@ -130,7 +130,11 @@ class ChatActivity : AppCompatActivity() {
         input = findViewById(R.id.chat_input)
         send = findViewById(R.id.chat_send)
         mic = findViewById(R.id.chat_mic)
-        dictation = ChatDictation(this) { runOnUiThread { stopDictation() } }
+        dictation = ChatDictation(
+            this,
+            onLimitReached = { runOnUiThread { stopDictation() } },
+            onSound = { sound, length -> preview.feed(sound, length) },
+        )
         preview = LiveDictationPreview(this) { words -> showDictated(words) }
         mic.setOnClickListener { onMicTapped() }
         strip = findViewById(R.id.chat_pictures)
