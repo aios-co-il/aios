@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
-import { StopStatusesFieldset } from "./delay-step/StopStatusesFieldset";
+import { ResponseStatusesFieldset } from "./ResponseStatusesFieldset";
 import { DELAY_UNITS } from "./delayUnits";
 
 /** The settings of a delay step, as stored in the step's configuration. */
@@ -142,10 +142,12 @@ export function DelayStepConfig({
         </div>
       </div>
       {configuration?.delay_require_same_status === true && (
-        <StopStatusesFieldset
+        <ResponseStatusesFieldset
+          legend="לעצור גם אם הליד קיבל אחד מהסטטוסים"
+          idPrefix="delay-stop"
           statuses={responseStatuses}
-          stops={stops}
-          onChange={onChange}
+          selected={stops}
+          onChange={(next) => onChange("delay_stop_response_statuses", next)}
         />
       )}
     </>

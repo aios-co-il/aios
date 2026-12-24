@@ -105,6 +105,11 @@ Deno.test("prompt gives the public facts and bans internal information", () => {
   assert(prompt.includes("מרקטינג קפטן"));
   assert(prompt.includes("לקוחות קיימים"));
   assert(prompt.includes("10x Is Easier Than 2x"));
+  assert(prompt.includes("בשאלת הפי 10 (x10_vision)"));
+  assert(prompt.includes("בשאלת החזון (vision_10y)"));
+  assert(
+    prompt.includes("רשמי את vision_10y ב-answers רק אחרי שענה על שני החלקים"),
+  );
 });
 
 Deno.test("an org's knowledge is added but never replaces the ban", () => {
