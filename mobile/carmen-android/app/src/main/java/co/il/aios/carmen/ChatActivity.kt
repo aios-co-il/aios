@@ -156,6 +156,8 @@ class ChatActivity : AppCompatActivity() {
         }
         headerMotion = AvatarMotion(headerAvatar)
         findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
+        // The name under the avatar opens the menu; the avatar itself keeps the skin picker.
+        headerAvatar.setOnClickListener { pickLiloSkin() }
         findViewById<View>(R.id.chat_name).setOnClickListener(::showHeaderMenu)
         send.setOnClickListener { onSendTapped() }
         findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { onAttachTapped() }

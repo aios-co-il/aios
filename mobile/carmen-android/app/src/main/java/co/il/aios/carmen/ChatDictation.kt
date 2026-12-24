@@ -48,6 +48,9 @@ class ChatDictation(
         }
         try {
             source.startRecording()
+            if (source.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                throw IOException("The microphone did not start recording")
+            }
         } catch (error: Exception) {
             source.release()
             throw error
@@ -62,27 +65,31 @@ class ChatDictation(
         val chunk = ByteArray(CHUNK_BYTES)
         var bytes = 0L
         var limitReached = false
-        runCatching {
+        val finished = runCatching {
             RandomAccessFile(file, "rw").use { out ->
                 out.setLength(0)
                 out.write(wavHeader(0))
-                while (running) {
-                    val read = source.read(chunk, 0, chunk.size)
-                    if (read < 0) throw IOException("AudioRecord.read returned $read")
-                    if (read == 0) continue
-                    out.write(chunk, 0, read)
-                    bytes += read
-                    onSound(chunk, read)
-                    if (bytes >= MAX_SOUND_BYTES && !limitReached) {
-                        limitReached = true
-                        onLimitReached()
+                try {
+                    while (running) {
+                        val read = source.read(chunk, 0, chunk.size)
+                        if (read < 0) throw IOException("AudioRecord.read returned $read")
+                        if (read == 0) continue
+                        out.write(chunk, 0, read)
+                        bytes += read
+                        onSound(chunk, read)
+                        if (bytes >= MAX_SOUND_BYTES && !limitReached) {
+                            limitReached = true
+                            onLimitReached()
+                        }
                     }
+                } finally {
+                    // The sound written before a read error is still a valid WAV.
+                    out.seek(0)
+                    out.write(wavHeader(bytes))
                 }
-                out.seek(0)
-                out.write(wavHeader(bytes))
             }
-        }.onFailure { Log.w(TAG, "Recording dictation failed", it) }
-        if (bytes == 0L) file.delete()
+        }.onFailure { Log.w(TAG, "Recording dictation failed", it) }.isSuccess
+        if (bytes == 0L || !finished) file.delete()
     }
 
     /** Stops recording and returns the file, or null when nothing usable was recorded. */
@@ -91,9 +98,15 @@ class ChatDictation(
         record = null
         running = false
         runCatching { active.stop() }
-        worker?.join(STOP_WAIT_MS)
+        val writer = worker
+        writer?.join(STOP_WAIT_MS)
         worker = null
         active.release()
+        // A writer still running has not finished the file: nothing is sent.
+        if (writer?.isAlive == true) {
+            Log.w(TAG, "Dictation writer did not finish in time; the take is dropped")
+            return null
+        }
         return file.takeIf { it.length() > WAV_HEADER_BYTES }
     }
 

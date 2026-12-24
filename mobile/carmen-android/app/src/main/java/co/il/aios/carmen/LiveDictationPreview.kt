@@ -79,8 +79,6 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
                     .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE),
             )
         }
-        // The recognizer holds its own copy of the read side now.
-        runCatching { sound.readSide.close() }
     }
 
     private fun listen() {
@@ -172,6 +170,8 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
             open = false
             queue.clear()
             queue.offer(ByteArray(0))
+            // Held until the session ends: the recognizer reads the intent after startListening returns.
+            runCatching { readSide.close() }
         }
 
         companion object {

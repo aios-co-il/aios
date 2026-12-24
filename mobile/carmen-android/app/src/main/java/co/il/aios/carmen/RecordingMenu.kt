@@ -4,6 +4,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.UUID
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -97,9 +98,14 @@ class RecordingMenu(
     private fun openFile(recording: AppRecording, path: String, share: Boolean) {
         Toast.makeText(activity, R.string.recording_file_loading, Toast.LENGTH_SHORT).show()
         val name = path.substringAfterLast('/')
-        val file = File(File(activity.cacheDir, SHARED_FOLDER), name)
+        val folder = File(activity.cacheDir, SHARED_FOLDER)
+        // A fresh copy each time under a new name: no earlier file, user or partial download is reused.
+        val file = File(folder, "${UUID.randomUUID()}.${name.substringAfterLast('.', "bin")}")
         thread(name = "carmen-recording-file") {
-            val loaded = runCatching { if (!file.exists() || file.length() == 0L) account.downloadRecording(path, file) }
+            val loaded = runCatching {
+                folder.listFiles()?.forEach { it.delete() }
+                account.downloadRecording(path, file)
+            }
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 loaded.onSuccess {
