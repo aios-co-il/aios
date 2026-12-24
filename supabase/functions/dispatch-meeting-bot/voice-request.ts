@@ -23,7 +23,8 @@ export function refuseUnsupportedUrl(
 
 /** How a speaking bot is set up for Recall; null for a silent recorder. */
 export type VoiceSetup = {
-  mode: "off" | "turn";
+  /** Extra session columns: empty for a silent recorder, so its insert is unchanged. */
+  row: { voice_mode?: "turn" };
   bot: { webhookUrl: string } | null;
 };
 
@@ -37,7 +38,7 @@ export async function resolveVoice(
   requested: unknown,
 ): Promise<VoiceSetup | Response> {
   if (requested !== "turn") {
-    return { mode: "off", bot: null };
+    return { row: {}, bot: null };
   }
   const { data } = await admin
     .from("tenants")
@@ -52,7 +53,7 @@ export async function resolveVoice(
   }
   const base = Deno.env.get("SUPABASE_URL");
   return {
-    mode: "turn",
+    row: { voice_mode: "turn" },
     bot: { webhookUrl: `${base}/functions/v1/meeting-voice-webhook` },
   };
 }

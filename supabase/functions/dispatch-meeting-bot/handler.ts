@@ -110,7 +110,7 @@ export async function handleDispatchMeetingBot(
       return voice;
     }
     const sessionId = await insertSession(admin, {
-      voice_mode: voice.mode,
+      ...voice.row,
       tenant_id: tenantId,
       client_id: body.client_id || null,
       lead_id: body.lead_id || null,
