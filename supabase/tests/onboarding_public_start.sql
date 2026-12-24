@@ -1,4 +1,4 @@
--- Public onboarding start (20261224101500_onboarding_public_start): onboarding_claim_public_link
+-- Public onboarding start (20261224190000_onboarding_public_start): onboarding_claim_public_link
 -- opens links up to the per-IP hourly and per-org daily limits, counts only links that carry an
 -- ip_hash, keeps orgs apart, and only the service role may call it. Rolled back.
 BEGIN;
