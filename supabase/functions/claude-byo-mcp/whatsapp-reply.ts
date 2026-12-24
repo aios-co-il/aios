@@ -1,7 +1,7 @@
 // whatsapp_reply: the org's own Claude answers a WhatsApp message that fired it (AIOS × Claude
 // stage 1). The request id and one-time reply key come in the fire's text; the database checks
-// them against the caller's org (tenant_claude_request_reply) and names the only line and chat
-// the answer may reach. No argument can pick another chat, line or org.
+// them against the caller's org and own connection (tenant_claude_request_reply) and names the only
+// line and chat the answer may reach. No argument can pick another chat, line, member or org.
 import {
   postManusWaSend,
   senderAccepted,
@@ -59,7 +59,7 @@ export function parseReplyArgs(
   return { requestId, replyKey, text: text.slice(0, MAX_REPLY_CHARS) };
 }
 
-/** Sends the answer to the request's own chat when its key matches the caller's org. */
+/** Answers the request's own chat when its key matches and it woke the caller's own Claude. */
 export async function whatsappReply(
   ctx: Ctx,
   args: Record<string, unknown>,
@@ -75,6 +75,7 @@ export async function whatsappReply(
       headers: restHeaders,
       body: JSON.stringify({
         p_tenant_id: ctx.tenantId,
+        p_user_id: ctx.userId,
         p_request_id: parsed.requestId,
         p_reply_key: parsed.replyKey,
       }),

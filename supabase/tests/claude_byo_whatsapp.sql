@@ -126,7 +126,7 @@ BEGIN
 
   -- Signed-in users cannot fire or reply.
   IF has_function_privilege('authenticated', 'public.tenant_claude_whatsapp_fire(uuid, uuid, text, text, text)', 'EXECUTE')
-    OR has_function_privilege('authenticated', 'public.tenant_claude_request_reply(uuid, uuid, text)', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.tenant_claude_request_reply(uuid, uuid, uuid, text)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.tenant_claude_link_save(uuid, text, text, uuid)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.tenant_claude_route_save(uuid, text, text[], uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'only the service role may fire or reply; anon may not save';
@@ -156,24 +156,24 @@ BEGIN
   END IF;
 
   -- A reply needs the same org and the right key.
-  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_other, v_request, v_key);
+  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_other, v_admin, v_request, v_key);
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'another org must not reply to the request';
   END IF;
-  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_own, v_request, 'wrong');
+  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_own, v_admin, v_request, 'wrong');
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'a wrong key must not reply';
   END IF;
   SELECT count(*) INTO v_rows
-  FROM public.tenant_claude_request_reply(v_own, v_request, v_key)
+  FROM public.tenant_claude_request_reply(v_own, v_admin, v_request, v_key)
   WHERE integration_id = v_own_line AND chat_phone = '972501234567';
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'the right key must answer the request''s own line and chat';
   END IF;
 
   -- At most 5 replies per request.
-  PERFORM public.tenant_claude_request_reply(v_own, v_request, v_key) FROM generate_series(1, 4);
-  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_own, v_request, v_key);
+  PERFORM public.tenant_claude_request_reply(v_own, v_admin, v_request, v_key) FROM generate_series(1, 4);
+  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_own, v_admin, v_request, v_key);
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'a sixth reply must be refused';
   END IF;
