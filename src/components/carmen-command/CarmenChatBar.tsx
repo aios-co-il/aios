@@ -80,7 +80,6 @@ import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
 import { ProjectFocusBanner } from "./ProjectVoice";
 import { projectInFocus, projectOf } from "@/lib/projectChat";
-import { withProjectTrigger } from "@/lib/chatProjectPick";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
 import { WaitingRow } from "./WaitingRow";
@@ -188,7 +187,8 @@ export interface CarmenChatBarHandle {
 
 interface CarmenChatBarProps {
   tenantId: string | null;
-  brain: BrainChannel;
+  /** The brain channel, with the picked Claude project's trigger word when one is picked. */
+  brain: BrainChannel & { projectTrigger?: string | null };
   onConversationIdChange?: (id: string | null) => void;
   onFaceState: (state: CarmenFaceState) => void;
   audioLevelRef: React.MutableRefObject<number>;
@@ -203,8 +203,6 @@ interface CarmenChatBarProps {
   sidecarPlaceholder?: string;
   /** Extra controls shown inside the composer, above the input row. */
   composerAccessory?: ReactNode;
-  /** The picked Claude project's trigger word: what the chat sends opens with it. */
-  projectTrigger?: string | null;
   /** The assistant's picture, shown in the middle of an empty chat. */
   emptyChatPortrait?: ReactNode;
   /** Open on a new conversation instead of restoring the last one; past chats stay in history. */
@@ -236,7 +234,6 @@ export const CarmenChatBar = forwardRef<
     browserPanel = null,
     sidecarPlaceholder,
     composerAccessory,
-    projectTrigger = null,
     emptyChatPortrait,
     startFresh = false,
     wide = false,
@@ -846,11 +843,11 @@ export const CarmenChatBar = forwardRef<
       const displayText =
         trimmed || (pendingAttachments.length ? "📎 קבצים מצורפים" : "");
       // Carmen's own loop also reads each picture from storage, by its path.
-      const { commandText: turnText, pictures } = carmenTurn(
+      const { commandText: agentText, pictures } = carmenTurn(
         pendingAttachments,
         trimmed,
+        brain.projectTrigger,
       );
-      const agentText = withProjectTrigger(turnText, projectTrigger);
       setMessages((prev) => [
         ...prev,
         {
@@ -876,7 +873,6 @@ export const CarmenChatBar = forwardRef<
         const history = seatMessages(messages, brain)
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({ role: m.role, content: m.content ?? "" }));
-        const route = sendRoute;
         const ctxMeta = isSidecar ? contextMetadata : null;
         const routed = await brain.send({
           content: trimmed || displayText,
@@ -884,7 +880,7 @@ export const CarmenChatBar = forwardRef<
           inputMode: mode,
           history,
           idempotencyKey: crypto.randomUUID(),
-          route,
+          route: sendRoute,
           contextMetadata: ctxMeta,
           attachments: pendingAttachments.length
             ? pendingAttachments
@@ -1018,7 +1014,6 @@ export const CarmenChatBar = forwardRef<
       contextMetadata,
       browserPanel,
       browserSteps,
-      projectTrigger,
     ],
   );
 

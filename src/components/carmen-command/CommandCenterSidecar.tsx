@@ -1,6 +1,6 @@
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { CarmenChatBar, CarmenChatBarHandle } from "./CarmenChatBar";
 import { BrainRouteSelector } from "./BrainRouteSelector";
 import { useBrainChannel } from "./useBrainChannel";
@@ -56,6 +56,11 @@ export function CommandCenterSidecar({
   const projects = pickableRoutes(projectRows);
   const [projectId, setProjectId] = useState<string | null>(null);
   const picked = projects.find((route) => route.id === projectId) ?? null;
+  const projectTrigger = picked?.trigger_word ?? null;
+  const chatBrain = useMemo(
+    () => ({ ...brain, projectTrigger }),
+    [brain, projectTrigger],
+  );
   const chatRef = useRef<CarmenChatBarHandle>(null);
   const [faceState, setFaceState] = useState<CarmenFaceState>("idle");
   const audioLevelRef = useRef(0);
@@ -94,7 +99,7 @@ export function CommandCenterSidecar({
         <CarmenChatBar
           ref={chatRef}
           tenantId={tenantId}
-          brain={brain}
+          brain={chatBrain}
           onFaceState={setFaceState}
           audioLevelRef={audioLevelRef}
           mode="sidecar"
@@ -107,7 +112,6 @@ export function CommandCenterSidecar({
               <CarmenSessionPortrait faceState={faceState} />
             ) : undefined
           }
-          projectTrigger={picked?.trigger_word ?? null}
           composerAccessory={
             session || workshopProjectId ? (
               <div className="flex w-full flex-col gap-2">
