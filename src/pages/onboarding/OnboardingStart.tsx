@@ -7,6 +7,8 @@ import { saveStartToken, savedStartToken } from "./startToken";
 
 const BUSY_TEXT =
   "נפתחו מכאן הרבה שיחות בזמן קצר. נסו שוב בעוד שעה, או כתבו לנו בצ'אט באתר.";
+const FULL_TEXT =
+  "היום נפתחו כבר הרבה שיחות היכרות. נסו שוב מחר, או כתבו לנו בצ'אט באתר.";
 const ERROR_TEXT = "משהו השתבש. נסו לרענן את הדף בעוד רגע.";
 
 /**
@@ -28,6 +30,10 @@ export default function OnboardingStart() {
       const { data, error } = await supabase.functions.invoke<{
         token?: string;
       }>("onboarding-start", { body: {} });
+      if (data?.token) {
+        // Saved even if the visitor left meanwhile: the link counts against his limit.
+        saveStartToken(window.localStorage, data.token);
+      }
       if (cancelled) {
         return;
       }
@@ -37,13 +43,14 @@ export default function OnboardingStart() {
           : "no_token";
         console.warn("[onboarding-start] no link", reason);
         setFailure(
-          reason === "ip_limit" || reason === "daily_limit"
+          reason === "ip_limit"
             ? BUSY_TEXT
-            : ERROR_TEXT,
+            : reason === "daily_limit"
+              ? FULL_TEXT
+              : ERROR_TEXT,
         );
         return;
       }
-      saveStartToken(window.localStorage, data.token);
       setToken(data.token);
     })();
     return () => {

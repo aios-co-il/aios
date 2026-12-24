@@ -16,8 +16,7 @@ export type OnboardingKnown = {
  * Creates an onboarding chat link for a client or lead of `tenantId` (or for no card yet, when
  * `target` is null) with the org's default question set, and returns its token (shown once; only its SHA-256 is stored). Null when the org
  * has no question set. The caller has already established that the card belongs to the org.
- * `known` comes from the conversation that made the link, never from another card. `ipHash` is
- * set only on a link the public start page made, so its per-IP limit can count them.
+ * `known` comes from the conversation that made the link, never from another card.
  */
 export async function createOnboardingLink(
   db: DbClient,
@@ -25,7 +24,6 @@ export async function createOnboardingLink(
   target: OnboardingTarget | null,
   createdBy: string | null,
   known: OnboardingKnown = {},
-  ipHash: string | null = null,
 ): Promise<string | null> {
   const { data: set, error } = await db
     .from("onboarding_question_sets")
@@ -50,7 +48,6 @@ export async function createOnboardingLink(
     token_hash: await sha256Hex(token),
     created_by: createdBy,
     known: cleanKnown(known),
-    ip_hash: ipHash,
   });
   if (insertError) {
     throw new Error(`link insert failed: ${insertError.message}`);
