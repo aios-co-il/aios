@@ -31,8 +31,8 @@
             android:paddingBottom="10dp"
             android:text="@string/carmen_name"
             android:textColor="@color/carmen_text"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:textSize="16sp" />
 
         <ImageView
             android:id="@+id/chat_avatar"
@@ -99,7 +99,7 @@
         android:layout_marginBottom="8dp"
         android:background="@drawable/composer_card"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:padding="6dp">
 
         <!-- The pictures attached to the next message, filled by ChatActivity.showAttached. -->
         <HorizontalScrollView
@@ -117,25 +117,10 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <EditText
-            android:id="@+id/chat_input"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@null"
-            android:imeOptions="actionSend"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLines="5"
-            android:minHeight="40dp"
-            android:paddingHorizontal="6dp"
-            android:textColor="@color/carmen_text"
-            android:textColorHint="@color/carmen_muted"
-            android:textSize="16sp" />
-
+        <!-- One slim row: attach, the text, dictate, and live / send / stop. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -145,15 +130,26 @@
                 android:contentDescription="@string/chat_attach"
                 android:src="@drawable/ic_attach_picture" />
 
-            <Space
+            <EditText
+                android:id="@+id/chat_input"
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:imeOptions="actionSend"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="5"
+                android:minHeight="40dp"
+                android:paddingHorizontal="8dp"
+                android:textColor="@color/carmen_text"
+                android:textColorHint="@color/carmen_muted"
+                android:textSize="15sp" />
 
             <ImageButton
                 android:id="@+id/chat_mic"
                 style="@style/Carmen.RoundIcon"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 android:contentDescription="@string/chat_dictate"
                 android:src="@drawable/ic_mic" />
 
