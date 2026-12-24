@@ -13,7 +13,7 @@ class ProjectCallTest {
         val instruction = ProjectCall.instruction("לילו")
         assertTrue(instruction.contains("את \"לילו\" עצמה"))
         assertTrue(instruction.contains("אל תזכירי העברה"))
-        assertTrue(instruction.contains("\"בודקת\""))
+        assertTrue(instruction.contains("בלי לומר לפני כן"))
         assertFalse(instruction.contains("שהעברת. "))
     }
 
@@ -28,8 +28,8 @@ class ProjectCallTest {
 
     @Test
     fun `waiting says what is already known, not checking again`() {
-        val note = ProjectCall.waitingNote("לילו")
-        assertTrue(note.contains("אל תגידי שוב \"בודקת\""))
+        val note = ProjectCall.waitingNote("לילו", saidWait = false)
+        assertTrue(note.contains("פעם אחת"))
         assertTrue(note.contains("עם הזמן שבו עודכן"))
         assertTrue(note.contains("אל תזכירי העברה"))
     }

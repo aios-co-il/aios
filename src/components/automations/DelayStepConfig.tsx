@@ -19,6 +19,7 @@ export type DelayConfiguration = {
   delay_require_same_status?: boolean;
   delay_stop_response_statuses?: Array<string>;
   delay_stop_if_lead_replied?: boolean;
+  delay_skip_shabbat?: boolean;
 };
 
 /** Sets one key of the delay step's configuration. */
@@ -34,7 +35,7 @@ type DelayStepConfigProps = {
 
 /**
  * Delay step settings: how long to wait, whether the lead must keep its status,
- * and which response statuses end the wait.
+ * whether Shabbat is skipped, and which response statuses end the wait.
  */
 export function DelayStepConfig({
   configuration,
@@ -119,6 +120,24 @@ export function DelayStepConfig({
             אם הליד שלח הודעה בזמן ההמתנה, השלבים הבאים לא ירוצו. מתאים לפולואפ
             אחרי הודעה ראשונה לליד חדש. עובד על תשובות בוואטסאפ (Green API
             ו-Meta), עדיין לא על ManyChat.
+          </p>
+        </div>
+      </div>
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="delay-skip-shabbat"
+          checked={configuration?.delay_skip_shabbat === true}
+          onCheckedChange={(checked) =>
+            onChange("delay_skip_shabbat", checked === true)
+          }
+        />
+        <div className="space-y-1">
+          <Label htmlFor="delay-skip-shabbat" className="text-right block">
+            לא להמשיך בשבת
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            אם ההמתנה מסתיימת בשבת או ביום ראשון לפני 8:30, השלבים הבאים ירוצו
+            ביום ראשון ב-8:30.
           </p>
         </div>
       </div>

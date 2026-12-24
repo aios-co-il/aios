@@ -1,9 +1,11 @@
 /**
- * The spoken answer's text made sayable before text-to-speech (the written answer keeps its
- * own): emojis out; shekels, percents, ad metrics, dates and hours as Hebrew words, in the
+ * A spoken text made sayable before text-to-speech (the written one keeps its own): emojis
+ * out; shekels, percents, ad metrics, dates, hours and counted things as Hebrew words, in the
  * gender each takes (the hebrew-voiceover skill). The voice engine reads "₪", "ש"ח", "CPL",
  * "20.12" or "14:30" badly or not at all.
  */
+import { sayCounts } from "./counted-nouns.ts";
+import { sayHours } from "./hours.ts";
 import { countedNoun, numberWords } from "./numbers.ts";
 
 /** Ad metrics as the team says them; ה-CPL becomes העלות לליד. */
@@ -35,8 +37,11 @@ const MONTHS = [
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
 const SHEKEL_MARK = String.raw`(?:₪|ש["״]ח)`;
 
-/** The text with every rule below applied, in order. */
+/** The text with every rule applied, in order; one in another language only loses its emojis. */
 export function normalizeSpoken(text: string): string {
+  if (/[A-Za-z]/.test(text) && !/[א-ת]/.test(text)) {
+    return dropEmojis(text);
+  }
   return [
     dropEmojis,
     sayShekels,
@@ -44,6 +49,8 @@ export function normalizeSpoken(text: string): string {
     sayMetrics,
     sayDates,
     sayHours,
+    sayCounts,
+    joinPrefixes,
   ].reduce((out, rule) => rule(out), text);
 }
 
@@ -105,23 +112,10 @@ export function sayDates(text: string): string {
   );
 }
 
-/** "14:30" as "ארבע עשרה וחצי", "8:15" as "שמונה ורבע", "9:05" as "תשע וחמש". */
-export function sayHours(text: string): string {
+/** A prefix letter joined to the Hebrew word after it: "ב-שתיים" and "ל-שלושה" as one word. */
+export function joinPrefixes(text: string): string {
   return text.replace(
-    /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g,
-    (_, h: string, m: string) => {
-      const hour = numberWords(Number(h), "f");
-      const minutes = Number(m);
-      if (minutes === 0) {
-        return hour;
-      }
-      const said =
-        minutes === 30
-          ? "חצי"
-          : minutes === 15
-            ? "רבע"
-            : numberWords(minutes, "f");
-      return `${hour} ו${said}`;
-    },
+    /(?<![\p{L}\p{N}])([ובכלמשה]{1,2})[-־](?=[א-ת]{2})/gu,
+    "$1",
   );
 }

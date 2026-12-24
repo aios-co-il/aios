@@ -86,3 +86,9 @@ export function greeting(name: string | undefined): string {
   const first = name?.trim().split(/\s+/)[0];
   return first ? `היי ${first}! ` : "";
 }
+
+/** The set's intro with the name greeting in front, dropping the intro's own "היי" so it is said once. */
+export function greetedIntro(name: string | undefined, intro: string): string {
+  const hello = greeting(name);
+  return hello ? hello + intro.replace(/^\s*(היי|שלום)[\s!,.]*/u, "") : intro;
+}

@@ -7,6 +7,7 @@ import {
   leadStatusGuard,
   stopStatuses,
 } from "../_shared/automation-delay/status-guard.ts";
+import { jerusalemShabbatHoldUntil } from "../_shared/shabbat/quiet-window.ts";
 
 /** The longest delay a run waits out itself; longer delays pause the run. */
 export const MAX_INLINE_DELAY_MS = 30_000;
@@ -28,6 +29,8 @@ export type DelayStepConfig = {
   delay_stop_response_statuses?: unknown;
   /** Ends the wait when the lead sends a message while the run waits. */
   delay_stop_if_lead_replied?: unknown;
+  /** Moves a wait that ends on Shabbat to Sunday morning. */
+  delay_skip_shabbat?: unknown;
 };
 
 /** A delay step's length in milliseconds: at least one unit, minutes by default. */
@@ -35,6 +38,17 @@ export function delayMs(config: DelayStepConfig): number {
   const amount = Number(config.delay_value ?? config.delay_amount);
   const unitMs = UNIT_MS[String(config.delay_unit)] ?? UNIT_MS.minutes;
   return (Number.isFinite(amount) && amount > 0 ? amount : 1) * unitMs;
+}
+
+/**
+ * When a delay step that starts at `now` ends: after its length, or on Sunday
+ * 08:30 Israel time when it asks to skip Shabbat and would end before that.
+ */
+export function delayEndsAt(config: DelayStepConfig, now: Date): Date {
+  const end = new Date(now.getTime() + delayMs(config));
+  return config.delay_skip_shabbat === true
+    ? (jerusalemShabbatHoldUntil(end) ?? end)
+    : end;
 }
 
 /** An edge of the flow graph, as trigger-automation builds it. */

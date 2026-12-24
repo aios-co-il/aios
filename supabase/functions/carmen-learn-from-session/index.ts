@@ -7,7 +7,11 @@ import {
   shortText,
 } from "../_shared/carmen-memory.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { analysisKey } from "./analysis-key.ts";
+import { normalizeTaskType } from "./task-type.ts";
+import { getCaller } from "../_shared/userKey.ts";
+import { isShareDue, shareConversation } from "./call-memory.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,27 +35,6 @@ type Insight = {
   quality_score: number; // 1-5
   task_type?: string;
 };
-
-function normalizeTaskType(raw?: string | null): string {
-  const t = String(raw || "other")
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40);
-  const allowed = new Set([
-    "bugfix",
-    "feature",
-    "qa",
-    "ops",
-    "access",
-    "campaign",
-    "creative",
-    "memory",
-    "council",
-    "other",
-  ]);
-  return allowed.has(t) ? t : t || "other";
-}
 
 const SYSTEM_PROMPT = `אתה מנתח שיחות WhatsApp בין משתמש (איש צוות בסוכנות שיווק) לבין כרמן (סוכן AI).
 מטרה: ללמוד איך לשפר את כרמן.
@@ -209,12 +192,9 @@ Deno.serve(async (req) => {
   try {
     const { session_id, ai_conversation_id, force } = await req.json();
     if (!session_id && !ai_conversation_id) {
-      return new Response(
-        JSON.stringify({ error: "session_id or ai_conversation_id required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+      return Response.json(
+        { error: "session_id or ai_conversation_id required" },
+        { status: 400, headers: corsHeaders },
       );
     }
 
@@ -277,12 +257,17 @@ Deno.serve(async (req) => {
       .eq("tenant_id", session.tenant_id)
       .eq("session_ref", session.id)
       .maybeSingle();
-    if (existing && !force) {
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "already_learned" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+    // The row's own org and user, never the request's.
+    const owner = { tenantId: session.tenant_id, userId: session.user_id };
+    const talk = { id: session.id, endedAt: session.last_message_at };
+    const caller = await getCaller(req.headers.get("Authorization") ?? "");
+    const shareDue =
+      sourceTable === "ai_conversations" &&
+      (await isShareDue(serviceClient(), caller?.id ?? null, owner, talk));
+    if (existing && !force && !shareDue) {
+      return Response.json(
+        { skipped: true, reason: "already_learned" },
+        { headers: corsHeaders },
       );
     }
 
@@ -290,11 +275,9 @@ Deno.serve(async (req) => {
       ? session.conversation_history
       : [];
     if (history.length < 2) {
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "too_short" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+      return Response.json(
+        { skipped: true, reason: "too_short" },
+        { headers: corsHeaders },
       );
     }
 
@@ -313,6 +296,16 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    const shared = shareDue
+      ? await shareConversation(serviceClient(), owner, talk, insight)
+      : null;
+    if (existing && !force) {
+      return Response.json(
+        { learned: false, shared },
+        { headers: corsHeaders },
+      );
     }
 
     const tenant_id = session.tenant_id;
@@ -495,6 +488,7 @@ Deno.serve(async (req) => {
         ok: true,
         session_id: session.id,
         quality_score: insight.quality_score,
+        shared,
         counts: { facts, instructions, style, worked, failed },
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },

@@ -5,8 +5,8 @@
  * maqaf (וה-Meta, לליד), and Latin terms in any case. A note in brackets after a spoken form
  * ("לִיד (פְּנִיָּה שֶׁל לָקוֹחַ)") is for the live voice's model, not said.
  */
-import type { Pronunciation } from "../../_shared/carmen/pronunciations/dictionary.ts";
-import { BUILT_IN_PRONUNCIATIONS } from "../../_shared/carmen/pronunciations/built-in.ts";
+import type { Pronunciation } from "../pronunciations/dictionary.ts";
+import { BUILT_IN_PRONUNCIATIONS } from "../pronunciations/built-in.ts";
 
 /** A letter, digit or point next to a term means it is part of another word. */
 const WORD_CHAR = String.raw`[\p{L}\p{N}\p{M}]`;
