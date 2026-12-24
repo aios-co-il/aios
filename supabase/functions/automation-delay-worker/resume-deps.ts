@@ -1,5 +1,6 @@
 import type { LeadStatusRow } from "../_shared/automation-delay/status-guard.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { leadRepliedSince } from "./lead-replied.ts";
 import { postResume } from "./post-resume.ts";
 import type { ResumeDeps } from "./resume-run.ts";
 
@@ -42,20 +43,8 @@ export function resumeDeps(supabase: DbClient): ResumeDeps {
       }
       return data;
     },
-    async leadRepliedSince(tenantId, leadId, since) {
-      const { data, error } = await supabase
-        .from("chat_messages")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .eq("lead_id", leadId)
-        .eq("direction", "inbound")
-        .gte("created_at", since)
-        .limit(1);
-      if (error) {
-        throw error;
-      }
-      return data.length > 0;
-    },
+    leadRepliedSince: (tenantId, leadId, since) =>
+      leadRepliedSince(supabase, tenantId, leadId, since),
     runStepsAfterDelay: postResume,
   };
 }
