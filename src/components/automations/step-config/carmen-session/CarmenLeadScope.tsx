@@ -1,3 +1,5 @@
+import { useLeadStatuses } from "@/hooks/useLeadStatuses";
+import { ResponseStatusesFieldset } from "../../ResponseStatusesFieldset";
 import { CarmenLeadMessage } from "./CarmenLeadMessage";
 import { LEAD_MESSAGES } from "./leadMessages";
 import type { CarmenFieldProps, CarmenWaConnection } from "./types";
@@ -12,6 +14,7 @@ export function CarmenLeadScope({
   onConfigChange,
   connections,
 }: CarmenLeadScopeProps) {
+  const { activeStatuses } = useLeadStatuses();
   const missing = missingForLeads(configuration, connections);
   return (
     <div className="space-y-3">
@@ -30,6 +33,22 @@ export function CarmenLeadScope({
           <p className="text-xs text-yellow-600 text-right">{text}</p>
         </div>
       ))}
+      <div className="space-y-2">
+        <ResponseStatusesFieldset
+          legend="לענות רק ללידים בסטטוסים האלה"
+          idPrefix="lead-answer"
+          statuses={activeStatuses}
+          selected={configuration?.carmen_lead_response_statuses ?? []}
+          onChange={(next) =>
+            onConfigChange("carmen_lead_response_statuses", next)
+          }
+        />
+        <p className="text-xs text-muted-foreground text-right">
+          בלי סימון, הסוכן עונה לכל ליד שכותב. ההודעות למטה לא תלויות בזה. בכל
+          מקרה, אחרי שאדם כתב לליד מהמערכת או מהטלפון של הקו, הסוכן שותק 12
+          שעות.
+        </p>
+      </div>
       {LEAD_MESSAGES.map((message) => (
         <CarmenLeadMessage
           key={message.setting}

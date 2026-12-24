@@ -3,7 +3,8 @@
  * session that remembers nothing, so the message goes with the last ones of the same private chat
  * on the same line. Never another chat, line or org.
  */
-import { conversationOf, loadMessages } from "../lead-agent/conversation.ts";
+import { conversationOf } from "../lead-agent/conversation.ts";
+import { loadMessages } from "../lead-agent/messages.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
 const HISTORY_MS = 2 * 60 * 60 * 1000;
@@ -34,8 +35,7 @@ export async function withRecentChat(
         integrationId: chat.integrationId,
         phone: chat.senderPhone,
       },
-      now,
-      HISTORY_MS,
+      new Date(now - HISTORY_MS),
     );
     const turns = conversationOf(rows, now).turns;
     const last = turns.at(-1);
