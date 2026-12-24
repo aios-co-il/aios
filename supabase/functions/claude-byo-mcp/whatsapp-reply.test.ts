@@ -69,6 +69,7 @@ for (const { org, user, line, phone } of MEMBERS) {
       assertEquals(lookups, [
         {
           p_tenant_id: org,
+          p_user_id: user,
           p_request_id: ok.request_id,
           p_reply_key: ok.reply_key,
         },

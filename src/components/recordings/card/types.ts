@@ -24,6 +24,7 @@ export interface FeedRecording {
   suggested_client_id: string | null;
   campaigner_ids: Array<string> | null;
   clients?: { name: string } | null;
+  leads?: { contact_name: string | null; company_name: string | null } | null;
   agencies?: { name: string } | null;
   // deno-style loose grouping payload from the page
   _group?: Array<FeedRecording>;

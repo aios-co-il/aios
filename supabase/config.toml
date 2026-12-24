@@ -802,6 +802,11 @@ verify_jwt = true
 entrypoint = "./functions/meeting-bot-webhook/entry.ts"
 verify_jwt = false
 
+# Live voice: Recall streams utterances here, the bot answers when addressed.
+[functions.meeting-voice-webhook]
+entrypoint = "./functions/meeting-voice-webhook/entry.ts"
+verify_jwt = false
+
 # Cron-driven retry for bot sessions the webhook could not finish.
 [functions.meeting-bot-reconcile]
 entrypoint = "./functions/meeting-bot-reconcile/entry.ts"
@@ -1409,6 +1414,11 @@ verify_jwt = false
 # Public onboarding chat: the link token in the body is the only key (hash looked up server side).
 [functions.onboarding-chat]
 entrypoint = "./functions/onboarding-chat/entry.ts"
+verify_jwt = false
+
+# Public onboarding start page: a new open link in the site's org per visitor, limited per IP and day.
+[functions.onboarding-start]
+entrypoint = "./functions/onboarding-start/entry.ts"
 verify_jwt = false
 
 [functions.onboarding-link]

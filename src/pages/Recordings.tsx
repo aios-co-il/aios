@@ -41,6 +41,7 @@ import { TranscriptViewerDialog } from "@/components/recordings/TranscriptViewer
 import { ShareSummaryDialog } from "@/components/recordings/ShareSummaryDialog";
 // prettier-ignore
 import { RecordingCard, RecordingPlaybackDeepLinkPlayer, type FeedRecording, type FolderOption } from "@/components/recordings/RecordingCard";
+import { isUnassigned } from "@/components/recordings/card/recordingFacts";
 import { JoinMeetingBotDialog } from "@/components/recordings/JoinMeetingBotDialog";
 import { ClientSelector } from "@/components/marketing/ClientSelector";
 import { useAssignableClients } from "@/hooks/useAssignableClients";
@@ -48,6 +49,10 @@ import { useAssignableCampaigners } from "@/hooks/useAssignableCampaigners";
 import type { EntityAssignmentSelection } from "@/components/shared/EntityAssignmentDialog";
 import { cn } from "@/lib/utils";
 import { fetchRecordingsFeed } from "@/lib/recordingsFeedQuery";
+import {
+  leadDisplayName,
+  recordingAssignmentUpdate,
+} from "@/lib/recordingAssignment";
 import { fetchRecordingFolders } from "@/lib/recordingsFeed";
 import { recordingsPollInterval } from "@/lib/recordingsPollInterval";
 import { MANUAL_RECORDING_TOPIC } from "../../supabase/functions/_shared/manual-recording-topic.ts";
@@ -148,28 +153,13 @@ export default function Recordings() {
       recordingIds: Array<string>;
       selection: EntityAssignmentSelection;
     }) => {
-      const update: Record<string, unknown> = {
-        client_id: null,
-        lead_id: null,
-        suggested_client_id: null,
-        campaigner_ids: [],
-        agency_id: null,
-      };
-
-      if (selection?.type === "client") {
-        const clientId = selection.ids[0];
-        const client = clients.find((candidate) => candidate.id === clientId);
-        update.client_id = clientId;
-        update.agency_id = client?.agency_id || null;
-      } else if (selection?.type === "team") {
-        update.campaigner_ids = selection.ids;
-      } else if (selection?.type === "agency") {
-        update.agency_id = selection.ids[0];
+      if (!currentTenantId) {
+        throw new Error("No tenant");
       }
-
       const { error } = await (supabase as any)
         .from("zoom_recordings")
-        .update(update)
+        .update(recordingAssignmentUpdate(selection, clients))
+        .eq("tenant_id", currentTenantId)
         .in("id", recordingIds);
       if (error) {
         throw error;
@@ -506,13 +496,7 @@ export default function Recordings() {
   }, [groupedRecordings]);
 
   const filtered = groupedRecordings.filter((rec) => {
-    if (
-      selection.kind === "unassigned" &&
-      (rec.client_id ||
-        rec.agency_id ||
-        (rec.campaigner_ids || []).length > 0 ||
-        rec.folder_id)
-    ) {
+    if (selection.kind === "unassigned" && !isUnassigned(rec)) {
       return false;
     }
     if (selection.kind === "client" && rec.client_id !== selection.clientId) {
@@ -526,7 +510,10 @@ export default function Recordings() {
       const q = searchQuery.trim().toLowerCase();
       const clientName = rec.clients?.name?.toLowerCase() || "";
       const topic = (rec.meeting_topic || "").toLowerCase();
-      return topic.includes(q) || clientName.includes(q);
+      const leadName = rec.lead_id
+        ? leadDisplayName(rec.leads).toLowerCase()
+        : "";
+      return [topic, clientName, leadName].some((name) => name.includes(q));
     }
     return true;
   });
@@ -686,13 +673,7 @@ export default function Recordings() {
               () => setSelection({ kind: "unassigned" }),
               <Video className="h-4 w-4" />,
               "ללא שיוך",
-              groupedRecordings.filter(
-                (r) =>
-                  !r.client_id &&
-                  !r.agency_id &&
-                  (r.campaigner_ids || []).length === 0 &&
-                  !r.folder_id,
-              ).length,
+              groupedRecordings.filter(isUnassigned).length,
             )}
           </div>
 

@@ -4,18 +4,20 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.os.Handler
 import android.os.Looper
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.TextView
 
 /**
  * The assistant at work while an answer is written: the face bobs and tilts a little, and the
  * bubble shows dots that grow, until the answer's first words replace them or the row leaves
- * the screen.
+ * the screen. Every few seconds the phone gives a light tick in the hand, so work is felt too.
  */
 object WorkingDots {
     val FRAMES = listOf("•", "• •", "• • •")
     private const val FRAME_MS = 400L
     private const val BOB_MS = 900L
+    private const val TICK_EVERY_FRAMES = 8
 
     fun start(face: View, bubble: TextView) {
         val bob = ObjectAnimator.ofFloat(face, View.TRANSLATION_Y, 0f, -face.resources.displayMetrics.density * 3).apply {
@@ -32,6 +34,7 @@ object WorkingDots {
         }
         val handler = Handler(Looper.getMainLooper())
         var frame = 0
+        var ticks = 0
         val tick = object : Runnable {
             override fun run() {
                 if (!bubble.isAttachedToWindow || bubble.text.toString() !in FRAMES) {
@@ -43,6 +46,7 @@ object WorkingDots {
                 }
                 frame = (frame + 1) % FRAMES.size
                 bubble.text = FRAMES[frame]
+                if (++ticks % TICK_EVERY_FRAMES == 0) face.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 handler.postDelayed(this, FRAME_MS)
             }
         }

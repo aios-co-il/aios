@@ -67,7 +67,8 @@ class ChatDictation(context: Context, private val onLimitReached: () -> Unit) {
     companion object {
         const val FILE_NAME = "dictation.m4a"
         const val CONTENT_TYPE = "audio/mp4"
-        const val MAX_DURATION_MS = 2 * 60 * 1000
+        // Under transcribe-voice's 10 MB at BIT_RATE (about 40 minutes).
+        const val MAX_DURATION_MS = 30 * 60 * 1000
         private const val SAMPLE_RATE = 16_000
         private const val BIT_RATE = 32_000
 
