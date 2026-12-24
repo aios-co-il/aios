@@ -77,6 +77,11 @@ Deno.test("card text lists every question with its answer", () => {
   assert(text.includes("מה התקציב?\n(לא נענתה)"));
 });
 
+Deno.test("card text keeps answers to questions the set no longer has", () => {
+  const text = answersText(SET, { pain: "אין לידים", offering: "ייעוץ" });
+  assert(text.includes("## תשובות לשאלות קודמות\noffering: ייעוץ"));
+});
+
 Deno.test(
   "new tokens are 22 url-safe characters; old 64-hex links still work",
   async () => {
