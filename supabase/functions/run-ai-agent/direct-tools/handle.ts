@@ -17,6 +17,7 @@ import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
 import { clientCardSendRefusal, runsAsCarmen } from "./peer-caller.ts";
+import { isMemberClaude, memberScopeOf, memberTools } from "./member-caller.ts";
 
 export type { DirectToolDependencies } from "./dependencies.ts";
 
@@ -76,10 +77,12 @@ export async function handleDirectTool(
     ALL_TOOLS,
     { isCarmen: true, disabledTools },
   );
+  const asMember = isMemberClaude(caller, scope);
+  const offered = asMember ? memberTools(pool) : pool;
 
   if (req.action === "list") {
     return json({
-      tools: pool.map((t) => ({
+      tools: offered.map((t) => ({
         ...t,
         requires_approval: needsApproval(t.name),
       })),
@@ -93,12 +96,12 @@ export async function handleDirectTool(
   const name = String(req.name || "");
   const args = req.args && typeof req.args === "object" ? req.args : {};
 
-  if (!pool.some((t) => t.name === name)) {
+  if (!offered.some((t) => t.name === name)) {
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
   const agentId = agent.id;
-  function runTool() {
+  async function runTool() {
     return dependencies.executeTool({
       name,
       args: args as Record<string, unknown>,
@@ -113,6 +116,9 @@ export async function handleDirectTool(
       waNotify: null,
       surface: "agent_direct",
       conversationId: null,
+      memberScope: asMember
+        ? await memberScopeOf(supabase, tenantId, scope)
+        : null,
     });
   }
 

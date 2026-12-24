@@ -1,32 +1,22 @@
 // Pure rules of the AIOS × Claude connector: which Carmen tools a client's Claude may call,
 // how a bearer token becomes a hash, and what the PA memory tools accept.
 
-// Read-only tools only. Anything not listed here is refused, whatever the client asks for.
-export const BYO_READ_TOOLS: ReadonlySet<string> = new Set([
-  "list_leads",
-  "list_clients",
-  "get_client_info",
-  "list_tasks",
-  "search_tasks",
-  "get_dashboard_stats",
-  "get_latest_campaign_pulse",
-  "list_updates",
-  "search_entities",
-  "get_recent_inbound_messages",
-]);
+import { BYO_READ_TOOLS } from "../_shared/claude-byo/read-tools.ts";
 
 export const PA_MEMORY_TOOLS = ["pa_memory_read", "pa_memory_write"] as const;
 
 export const PA_MEMORY_KEY_RE = /^[a-z0-9_./-]{1,128}$/;
 export const PA_MEMORY_MAX_CHARS = 16384;
 
+/** Read-only tools only. Anything not listed is refused, whatever the client asks for. */
 export function isAllowedReadTool(name: string): boolean {
   return BYO_READ_TOOLS.has(name);
 }
 
 /**
  * What a token may call: 'read' keeps the allowlist above; 'write' takes every tool run-ai-agent
- * offers the token's user (role-scoped, blocked tools removed, sensitive ones queued there).
+ * offers the token's user (role-scoped, blocked tools removed, sensitive ones queued there; a
+ * member who is not a manager is offered the read tools only).
  */
 export type TokenScope = "read" | "write";
 
