@@ -142,7 +142,7 @@ function narrow(
 }
 
 /** Stands in for an empty id list, which `in.()` does not express. */
-const NO_CLIENT = "00000000-0000-0000-0000-000000000000";
+export const NO_CLIENT = "00000000-0000-0000-0000-000000000000";
 
 /**
  * The PostgREST `or` filter for a table's rows inside the client scope, or
@@ -154,6 +154,10 @@ export function clientFilter(
 ): string | null {
   if (!clients) {
     return null;
+  }
+  const own = clients.tableFilters?.[table];
+  if (own) {
+    return own;
   }
   const ids = (clients.clientIds.length ? clients.clientIds : [NO_CLIENT]).join(
     ",",
