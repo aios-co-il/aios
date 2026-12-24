@@ -176,6 +176,7 @@ export const TENANT_TABLES: Record<
   lead_pipeline_stages: { agencyId: false, clientId: false },
   lead_sales_people: { agencyId: false, clientId: false },
   lead_source_events: { agencyId: false, clientId: false },
+  lead_status_events: { agencyId: false, clientId: false },
   lead_statuses: { agencyId: false, clientId: false },
   leads: { agencyId: true, clientId: true },
   manually_read_contacts: { agencyId: false, clientId: true },
