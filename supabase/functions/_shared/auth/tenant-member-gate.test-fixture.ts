@@ -7,8 +7,10 @@
 import { servedHandler, withRuntime } from "../testing/served-handler.ts";
 import {
   fakeSupabaseHttp,
+  type FakeSupabaseHttpOptions,
   type HttpCall,
 } from "../testing/fake-supabase-http.ts";
+import { withUserColumnGrants } from "../testing/user-column-grants.ts";
 
 export const TENANT = "11111111-1111-4111-8111-111111111111";
 export const OTHER_TENANT = "22222222-2222-4222-8222-222222222222";
@@ -25,13 +27,15 @@ export type GatedRun = {
 
 /**
  * The handler's answer to `body` from this caller, with the requests it made.
- * `tables` seeds more rows the handler may read.
+ * `tables` seeds more rows the handler may read; `more` adds other RPCs,
+ * failing reads and the answers of the APIs outside Supabase.
  */
 export async function runGated(
   entry: URL,
   body: Record<string, unknown>,
   caller: Caller,
   tables: Record<string, Array<Record<string, unknown>>> = {},
+  more: Pick<FakeSupabaseHttpOptions, "rpc" | "failing" | "other"> = {},
 ): Promise<GatedRun> {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
@@ -45,8 +49,9 @@ export async function runGated(
         },
       ],
     },
-    rpc: { is_super_admin: () => caller === "superAdmin" },
-    other: () => new Response("not found", { status: 404 }),
+    rpc: { ...more.rpc, is_super_admin: () => caller === "superAdmin" },
+    failing: more.failing,
+    other: more.other ?? (() => new Response("not found", { status: 404 })),
   });
   const env = {
     SUPABASE_URL,
@@ -54,17 +59,20 @@ export async function runGated(
     SUPABASE_SERVICE_ROLE_KEY: "service-key",
     GOOGLE_API_KEY: "google-key",
   };
-  return await withRuntime({ env, fetch: http.fetch }, async () => {
-    const handler = await servedHandler(entry);
-    const res = await handler(
-      new Request("https://fn.local/", {
-        method: "POST",
-        headers: { Authorization: "Bearer user-token" },
-        body: JSON.stringify(body),
-      }),
-    );
-    return { status: res.status, body: await res.json(), calls: http.calls };
-  });
+  return await withRuntime(
+    { env, fetch: withUserColumnGrants(http.fetch) },
+    async () => {
+      const handler = await servedHandler(entry);
+      const res = await handler(
+        new Request("https://fn.local/", {
+          method: "POST",
+          headers: { Authorization: "Bearer user-token" },
+          body: JSON.stringify(body),
+        }),
+      );
+      return { status: res.status, body: await res.json(), calls: http.calls };
+    },
+  );
 }
 
 /** Whether any request wrote to the database or left Supabase. */

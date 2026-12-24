@@ -1,6 +1,6 @@
 // send-chat-message: the chat screen's ManyChat sender. Checks the caller,
 // their tenant and the contact's subscriber, sends the text and logs it.
-import { userClient } from "../../_shared/supabase-clients.ts";
+import { serviceClient, userClient } from "../../_shared/supabase-clients.ts";
 import { findContact } from "../contact/find-contact.ts";
 import { saveSentMessage } from "../contact/save-sent-message.ts";
 import { hasTenantAccess } from "../contact/tenant-access.ts";
@@ -56,7 +56,7 @@ export async function handleRequest(req: Request): Promise<Response> {
         400,
       );
     }
-    const apiKey = await manychatKey(db, tenantId);
+    const apiKey = await manychatKey(serviceClient(), tenantId);
     if (!apiKey) {
       return reply(
         { error: "ManyChat integration not configured for this tenant" },

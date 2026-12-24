@@ -1,12 +1,14 @@
-// The tenant's ManyChat API key, from its active ManyChat integration.
+// The tenant's ManyChat API key, from its active ManyChat integration. Signed-in
+// users may not read api_key, so callers check the user's tenant access and
+// pass the service-role client.
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** The key, or null when the tenant has no usable integration. */
 export async function manychatKey(
-  db: DbClient,
+  admin: DbClient,
   tenantId: string,
 ): Promise<string | null> {
-  const { data, error } = await db
+  const { data, error } = await admin
     .from("tenant_integrations")
     .select("api_key")
     .eq("tenant_id", tenantId)
