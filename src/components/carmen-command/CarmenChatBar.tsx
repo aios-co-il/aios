@@ -964,7 +964,7 @@ export const CarmenChatBar = forwardRef<
                     speaker: routed.speaker ?? routed.kind,
                     // The route's thread: "נתב חכם" replies keep its slug, spoken by
                     // whichever model it picked.
-                    channel: route?.slug ?? routed.kind,
+                    channel: sendRoute?.slug ?? routed.kind,
                     ...tagChatTurn("typed"),
                   },
                 ],
