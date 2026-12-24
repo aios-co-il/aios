@@ -84,6 +84,7 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     toggle_integration: "config",
     create_agent: "config",
     update_agent: "config",
+    change_carmen_voice: "config",
     create_skill: "config",
     update_skill: "config",
     create_campaigner: "config",

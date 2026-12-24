@@ -1,9 +1,9 @@
 // Carmen voice notes over the Manus WA gateway — the REAL sender (probe done).
 // Confirmed endpoint: POST {gateway}/api/v1/instances/{id}/send/file with
 // { to, fileUrl, filename } (2026-07-24; other /send/* audio paths fall through
-// to the SPA catch-all). Flow: TTS (OpenAI, ogg/opus) → public wa-voice bucket
+// to the SPA catch-all). Flow: TTS (ElevenLabs or OpenAI, ogg/opus) → public wa-voice bucket
 // → gateway fetches by URL. The request rules are in handler.ts.
-import { aiSpeak } from "../_shared/ai.ts";
+import { voiceNoteSpeaker } from "../_shared/carmen/voices/voice-note-speaker.ts";
 import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
 import { createVoiceNoteHandler, type VoiceLine } from "./handler.ts";
@@ -12,8 +12,14 @@ import { chooseLineVoice, dbLineVoiceReads } from "./line-voice.ts";
 
 const DEFAULT_GATEWAY = "https://whatsappgw-pzpyrrww.manus.space";
 const BUCKET = "wa-voice";
+/** How long one voice may take before the default voice speaks instead. */
+const SPEAK_TIMEOUT_MS = 30_000;
 
 const db = serviceClient();
+/** Voice notes AIOS speaks for one organization a day (UTC); the answer in text always goes. */
+const DAILY_NOTES_PER_ORG = 100;
+
+const speak = voiceNoteSpeaker();
 const voiceReads = dbLineVoiceReads(db);
 
 Deno.serve(
@@ -23,11 +29,25 @@ Deno.serve(
       loadVoiceLine(db, tenantId, integrationId),
     lineVoice: (line) => chooseLineVoice(line, voiceReads),
     spoken: (text, tenantId) => speakable(text, { db: () => db, tenantId }),
-    speak: (text, voice) => aiSpeak(text, { voice, format: "opus" }),
+    claimNote,
+    speak: (text, voice) =>
+      speak(text, AbortSignal.timeout(SPEAK_TIMEOUT_MS), voice),
     storeAudio: (tenantId, audio) => storeAudio(db, tenantId, audio),
     sendFile,
   }),
 );
+
+/** Takes one of the org's notes for today. A failed read sends no note: the text already went. */
+async function claimNote(tenantId: string): Promise<boolean> {
+  const { data, error } = await db.rpc("claim_org_voice_note", {
+    p_tenant_id: tenantId,
+    p_daily_limit: DAILY_NOTES_PER_ORG,
+  });
+  if (error) {
+    throw new Error(`voice note claim failed: ${error.message}`);
+  }
+  return data === true;
+}
 
 /** Uploads the ogg/opus audio and returns its public URL for the gateway. */
 async function storeAudio(
@@ -41,10 +61,20 @@ async function storeAudio(
       console.warn("[send-manus-wa-voice] createBucket", err),
     );
   const path = `${tenantId}/${crypto.randomUUID()}.ogg`;
-  const up = await sb.storage.from(BUCKET).upload(path, audio, {
-    contentType: "audio/ogg",
-    upsert: true,
-  });
+  /** One upload of the note to its path. */
+  function upload() {
+    return sb.storage
+      .from(BUCKET)
+      .upload(path, audio, { contentType: "audio/ogg", upsert: true });
+  }
+  let up = await upload();
+  if (up.error) {
+    // Storage sometimes answers one upload with an HTML error page; the next one goes through.
+    console.warn(
+      `[send-manus-wa-voice] upload failed, trying once more: ${up.error.message}`,
+    );
+    up = await upload();
+  }
   if (up.error) {
     throw new Error(`upload failed: ${up.error.message}`);
   }

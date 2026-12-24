@@ -34,6 +34,9 @@ async function replyAs(ctx: Ctx, line: string, phone: string) {
   const sent: Array<Record<string, unknown>> = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {
+    if (String(input).includes("/rest/v1/tenant_claude_requests")) {
+      return Promise.resolve(Response.json([{ voice_note: false }]));
+    }
     const body = JSON.parse(String(init?.body));
     if (String(input).endsWith("/rpc/tenant_claude_request_reply")) {
       lookups.push(body);

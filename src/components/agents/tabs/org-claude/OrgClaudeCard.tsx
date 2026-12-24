@@ -90,10 +90,10 @@ export function OrgClaudeCard({
         </CardTitle>
         <CardDescription>
           הודעה בקו של הארגון, {memberPhone ? "מהטלפון שלך" : "מטלפון שברשימה"},
-          שמתחילה במילת ההפעלה, מעירה את המשימה (Routine) שלכם ב-Claude. התשובה
-          חוזרת לאותה שיחה בלבד. אפשר לחבר לכל קו משימה אחרת: בוחרים קו, ממלאים
-          ושומרים, וחוזרים על זה לקו הבא. ב-Claude: עריכת המשימה, Trigger, API,
-          ואז Generate token.
+          שמתחילה במילת ההפעלה, מעירה את המשימה (Routine) שלכם ב-Claude. בקו
+          שבחרתם במפורש אין צורך במילה. התשובה חוזרת לאותה שיחה בלבד. אפשר לחבר
+          לכל קו משימה אחרת: בוחרים קו, ממלאים ושומרים, וחוזרים על זה לקו הבא.
+          ב-Claude: עריכת המשימה, Trigger, API, ואז Generate token.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

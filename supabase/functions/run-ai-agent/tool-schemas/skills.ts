@@ -1,9 +1,24 @@
+import { VOICE_NOTE_VOICES } from "../../_shared/carmen/voices/voice-names.ts";
+
 export const skillsTools = [
   {
     name: "get_carmen_skins",
     description:
       "הסקינים (הפרסונות) של כרמן ותמונות הדיוקן שלהן: slug, שם בעברית, הסקינים שבכל פרסונה, has_portrait ו-portrait_url. כשהעסק העלה תמונה משלו לסקין מוחזר קישור חתום לשעה (source=custom). portrait_url הוא קישור מלא: בצ׳אט שמציג Markdown כתמונה ![שם](portrait_url), בוואטסאפ כקישור. לשאלות על כרמן עצמה, על הסקינים שלה ועל התמונות שלהן. קריאה בלבד.",
     parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "change_carmen_voice",
+    description:
+      "מחליף את הקול שלך בהודעות קוליות בוואטסאפ בארגון הזה. להשתמש כשמבקשים ממך לדבר או לענות בקול אחר. למנהלים ולבעלים בלבד. הקולות: " +
+      `${VOICE_NOTE_VOICES.map(({ label }) => label).join("; ")}.`,
+    parameters: {
+      type: "object",
+      properties: {
+        voice: { type: "string", description: "שם הקול, למשל דלית" },
+      },
+      required: ["voice"],
+    },
   },
   {
     name: "recall_skills",

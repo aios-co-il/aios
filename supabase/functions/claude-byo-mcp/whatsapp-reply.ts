@@ -6,6 +6,7 @@ import {
   postManusWaSend,
   senderAccepted,
 } from "../_shared/whatsapp/manus-send.ts";
+import { type ReplyTarget, speakAnswer } from "./voice-answer.ts";
 import { type Ctx, restHeaders, SUPABASE_URL } from "./store.ts";
 
 export const WHATSAPP_REPLY_TOOL = "whatsapp_reply";
@@ -18,7 +19,8 @@ export const whatsappReplyToolDef = {
   name: WHATSAPP_REPLY_TOOL,
   description:
     "Answer the WhatsApp message that started this session. Pass the request_id and reply_key " +
-    "from the message, and your answer as text. It reaches only the chat the message came from.",
+    "from the message, and your answer as text. It reaches only the chat the message came from. " +
+    "When the question was a voice note, AIOS also speaks your answer: write it to be heard.",
   inputSchema: {
     type: "object",
     properties: {
@@ -84,10 +86,7 @@ export async function whatsappReply(
   if (!res.ok) {
     throw new Error(`whatsapp reply lookup ${res.status}`);
   }
-  const rows = (await res.json()) as Array<{
-    integration_id: string;
-    chat_phone: string;
-  }>;
+  const rows = (await res.json()) as Array<ReplyTarget>;
   const target = rows[0];
   if (!target) {
     console.warn(
@@ -114,5 +113,8 @@ export async function whatsappReply(
     );
     return { error: "the WhatsApp send failed" };
   }
-  return { ok: true, sent: true };
+  const spoken = await speakAnswer(ctx, parsed.requestId, target, parsed.text);
+  return spoken
+    ? { ok: true, sent: true, voice_note: true }
+    : { ok: true, sent: true };
 }
