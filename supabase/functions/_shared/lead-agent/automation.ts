@@ -12,6 +12,8 @@ export type LeadAutomation = {
   agentId: string;
   line: LeadLine;
   instructions: string | null;
+  /** The response statuses of the leads it answers; empty is every lead. */
+  responseStatuses: Array<string>;
   /** What a new lead gets first; null when the org did not turn it on. */
   firstMessage: string | null;
   /** What a lead who never answered gets after an hour, a day and three days; null is off. */
@@ -61,6 +63,7 @@ export async function findLeadAutomations(
             agentId: step.agentId,
             line,
             instructions: trimmed(step.config.carmen_instructions),
+            responseStatuses: step.config.carmen_lead_response_statuses ?? [],
             firstMessage: trimmed(step.config.carmen_lead_first_message),
             followUps: [
               step.config.carmen_lead_follow_up_hour,
