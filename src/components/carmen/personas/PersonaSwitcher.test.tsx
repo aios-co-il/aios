@@ -57,10 +57,10 @@ describe("PersonaSwitcher", () => {
     vi.clearAllMocks();
   });
 
-  it("offers Carmen, לילו, Mini Me and AIOS and picks one", async () => {
+  it("offers Carmen, לילו, Mini Me, AIOS and זומי and picks one", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<PersonaSwitcher />));
-    expect(screen.getAllByRole("radio", { checked: false })).toHaveLength(4);
+    expect(screen.getAllByRole("radio", { checked: false })).toHaveLength(5);
     await user.click(screen.getByRole("radio", { name: /לילו/ }));
     expect(state.choose).toHaveBeenCalledWith("lilo");
     // The voice waits for the stored pick, then becomes לילו's own Dalit, not
@@ -125,7 +125,7 @@ describe("PersonaSwitcher", () => {
     render(withTestQuery(<PersonaSwitcher />));
     screen.getByRole("radio", { name: /כרמן/ }).focus();
     await user.keyboard("{ArrowUp}");
-    expect(state.choose).toHaveBeenCalledWith("aios");
+    expect(state.choose).toHaveBeenCalledWith("zumi");
   });
 
   it("does not open an editor before the stored characters load", () => {
