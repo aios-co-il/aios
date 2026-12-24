@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   calls: [] as Array<[string, Record<string, unknown>]>,
   memberFilters: [] as Array<[string, unknown]>,
   myPhone: null as string | null,
+  phoneError: null as Error | null,
 }));
 
 vi.mock("sonner", () => ({
@@ -33,7 +34,7 @@ vi.mock("@/integrations/supabase/client", () => ({
             table === "tenant_claude_members"
               ? state.myPhone && { phone: state.myPhone }
               : { claude_byo_enabled: true },
-          error: null,
+          error: table === "tenant_claude_members" ? state.phoneError : null,
         }),
         order: async () => ({ data: [], error: null }),
       };
@@ -74,6 +75,7 @@ beforeEach(() => {
   state.calls = [];
   state.memberFilters = [];
   state.myPhone = null;
+  state.phoneError = null;
 });
 
 describe("OrgClaudeMembers", () => {
@@ -137,6 +139,18 @@ describe("MyClaudeCard", () => {
     expect(screen.queryByText("ה-Claude שלי בוואטסאפ")).toBeNull();
   });
 
+  it("offers another try when the permission could not be read", async () => {
+    state.phoneError = new Error("offline");
+    const user = userEvent.setup();
+    render(withTestQuery(<MyClaudeCard userId="dani" />));
+    const retry = await screen.findByRole("button", { name: "ניסיון נוסף" });
+
+    state.phoneError = null;
+    state.myPhone = "972501234567";
+    await user.click(retry);
+    expect(await screen.findByText("ה-Claude שלי בוואטסאפ")).toBeVisible();
+  });
+
   it("connects the member from the phone the admin set, which they cannot edit", async () => {
     state.myPhone = "972501234567";
     const user = userEvent.setup();
@@ -150,11 +164,14 @@ describe("MyClaudeCard", () => {
     expect(screen.queryByLabelText("טלפונים מורשים (אחד בשורה)")).toBeNull();
     await user.click(screen.getByRole("button", { name: "שמירה" }));
 
-    await waitFor(() => expect(writes()).toHaveLength(2));
-    expect(writes()[1]).toEqual([
-      "tenant_claude_route_save",
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toEqual([
+      "tenant_claude_connection_save",
       {
         p_tenant_id: "tenant-a",
+        p_fire_url:
+          "https://api.anthropic.com/v1/claude_code/routines/trig_1/fire",
+        p_fire_token: "token-1",
         p_wake_word: "קלוד",
         p_allowed_phones: ["972501234567"],
         p_integration_id: undefined,

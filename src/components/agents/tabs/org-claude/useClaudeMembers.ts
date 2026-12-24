@@ -21,6 +21,8 @@ export type ClaudeMember = {
 export function useClaudeMembers(tenantId: string) {
   return useQuery({
     queryKey: ["tenant-claude-members", tenantId],
+    // Another admin may have changed the list.
+    refetchOnMount: "always",
     queryFn: async (): Promise<Array<ClaudeMember>> => {
       const { data, error } = await supabase.rpc("tenant_claude_member_list", {
         p_tenant_id: tenantId,
@@ -71,6 +73,8 @@ export function useMyClaudePhone(
 ) {
   return useQuery({
     queryKey: ["tenant-claude-members", tenantId, "mine", userId],
+    // An admin allows or stops the member from another session.
+    refetchOnMount: "always",
     queryFn:
       tenantId && userId
         ? async () => {

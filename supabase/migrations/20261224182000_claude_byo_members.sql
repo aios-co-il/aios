@@ -9,12 +9,16 @@
 -- tenant_claude_member_remove(...):  an org admin takes it back.
 -- tenant_claude_link_save(...), tenant_claude_route_save(...): also for a member on the list,
 --                                    whose route takes the phone the admin set.
+-- tenant_claude_connection_save(...): both of them in one transaction, for the settings screens.
 -- tenant_claude_request_reply(...):  now also takes the connector's user, so a member's Claude
---                                    answers only messages that woke that member's own link.
+--                                    answers only messages that woke that member's own link, and
+--                                    none once that link is disabled.
 --
 -- Triggers fired: trg_tenant_claude_members_updated_at and trg_tenant_claude_members_stop (new);
 -- the updated_at triggers of tenant_claude_routes and tenant_claude_links when a member is removed.
--- Rollback: DROP the three member functions, the helper and the table; restore
+-- Rollback: first DELETE FROM public.tenant_claude_members, whose trigger stops the members'
+-- Claudes; then DROP the three member functions, tenant_claude_connection_save, the trigger
+-- function, the helper and the table; restore
 -- tenant_claude_link_save and tenant_claude_route_save from 20261224120000_claude_byo_per_line and
 -- tenant_claude_request_reply from 20261219190000_claude_byo_whatsapp.
 
@@ -57,7 +61,8 @@ REVOKE ALL ON TABLE public.tenant_claude_members FROM PUBLIC, anon, authenticate
 GRANT SELECT ON public.tenant_claude_members TO authenticated;
 GRANT ALL ON public.tenant_claude_members TO service_role;
 
--- Off the list, by an admin or by leaving the org, the member's routes and links stop at once.
+-- Off the list, by an admin or by leaving the org, the member's routes and links stop at once. A
+-- member who has since become an admin of the org keeps them: they connect without the list.
 CREATE OR REPLACE FUNCTION public.tenant_claude_member_stop()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -65,6 +70,12 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
 BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.tenant_users tu
+    WHERE tu.tenant_id = OLD.tenant_id AND tu.user_id = OLD.user_id
+  ) AND public.tenant_claude_user_is_admin(OLD.tenant_id, OLD.user_id) THEN
+    RETURN NULL;
+  END IF;
   UPDATE public.tenant_claude_routes r
   SET active = false
   FROM public.tenant_claude_links l
@@ -192,6 +203,30 @@ BEGIN
   ON CONFLICT (tenant_id, user_id) DO UPDATE
     SET phone = EXCLUDED.phone,
         granted_by = EXCLUDED.granted_by;
+
+  -- As in tenant_claude_route_save: one phone and word wake one Claude on a line. An admin's
+  -- route may already list this phone.
+  IF EXISTS (
+    SELECT 1
+    FROM public.tenant_claude_links l
+    JOIN public.tenant_claude_routes r ON r.tenant_id = l.tenant_id AND r.link_id = l.id
+    JOIN public.tenant_claude_links k
+      ON k.tenant_id = l.tenant_id
+      AND k.user_id <> l.user_id
+      AND k.integration_id IS NOT DISTINCT FROM l.integration_id
+    JOIN public.tenant_claude_routes o ON o.tenant_id = k.tenant_id AND o.link_id = k.id
+    WHERE l.tenant_id = p_tenant_id
+      AND l.user_id = p_user_id
+      AND r.active
+      AND r.delivery = 'routine_fire'
+      AND o.active
+      AND lower(o.wake_word) = lower(r.wake_word)
+      AND EXISTS (
+        SELECT 1 FROM unnest(o.allowed_phones) AS theirs WHERE right(theirs, 9) = right(v_phone, 9)
+      )
+  ) THEN
+    RAISE EXCEPTION 'tenant_claude_member_save: this phone and wake word already wake another Claude on this line';
+  END IF;
 
   -- Routes the member already has follow the new phone.
   UPDATE public.tenant_claude_routes r
@@ -430,11 +465,37 @@ $fn$;
 REVOKE ALL ON FUNCTION public.tenant_claude_route_save(uuid, text, text[], uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tenant_claude_route_save(uuid, text, text[], uuid) TO authenticated;
 
+-- Saves the caller's routine and its WhatsApp route together: a refused route leaves the earlier
+-- routine in place. Each of the two checks that the caller may.
+CREATE OR REPLACE FUNCTION public.tenant_claude_connection_save(
+  p_tenant_id uuid,
+  p_fire_url text,
+  p_fire_token text,
+  p_wake_word text,
+  p_allowed_phones text[],
+  p_integration_id uuid DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+  -- Taken before the link is written, in the order tenant_claude_member_remove takes them.
+  PERFORM pg_advisory_xact_lock(hashtextextended('tenant_claude_route_save:' || p_tenant_id::text, 0));
+  PERFORM public.tenant_claude_link_save(p_tenant_id, p_fire_url, p_fire_token, p_integration_id);
+  RETURN public.tenant_claude_route_save(p_tenant_id, p_wake_word, p_allowed_phones, p_integration_id);
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tenant_claude_connection_save(uuid, text, text, text, text[], uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tenant_claude_connection_save(uuid, text, text, text, text[], uuid) TO authenticated;
+
 -- ── Answering ──────────────────────────────────────────────────────────────────────────────
 
 -- For claude-byo-mcp: when the key matches an open request of the caller's org that woke the
--- caller's own link, counts one reply and returns the line and chat to answer. Returns no row
--- otherwise, so the caller learns nothing about other requests.
+-- caller's own link, still connected, counts one reply and returns the line and chat to answer.
+-- Returns no row otherwise, so the caller learns nothing about other requests.
 DROP FUNCTION IF EXISTS public.tenant_claude_request_reply(uuid, uuid, text);
 CREATE OR REPLACE FUNCTION public.tenant_claude_request_reply(
   p_tenant_id uuid,
@@ -458,6 +519,7 @@ AS $fn$
     AND rt.id = r.route_id
     AND rt.tenant_id = p_tenant_id
     AND l.user_id = p_user_id
+    AND l.status <> 'disabled'
     AND r.reply_key_hash = encode(sha256(convert_to(coalesce(p_reply_key, ''), 'UTF8')), 'hex')
     AND r.expires_at > now()
     AND r.replies < 5

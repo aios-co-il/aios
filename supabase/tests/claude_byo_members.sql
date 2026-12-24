@@ -52,6 +52,8 @@ DECLARE
   v_url constant text := 'https://api.anthropic.com/v1/claude_code/routines/trig_QA' || 'test/fire';
   v_save constant text := 'SELECT public.tenant_claude_member_save(%L, %L, %L)';
   v_connect constant text := 'SELECT public.tenant_claude_link_save(%L, %L, repeat(''t'', 40), %L)';
+  v_both constant text := 'SELECT public.tenant_claude_connection_save(%L, %L, repeat(''n'', 40), %L, ARRAY[%L], %L)';
+  v_secret_url text;
   v_wake constant text := 'SELECT public.tenant_claude_route_save(%L, ''זומי'', ARRAY[%L], %L)';
 BEGIN
   INSERT INTO auth.users (id, email)
@@ -166,6 +168,37 @@ BEGIN
     RAISE EXCEPTION 'the member''s own Claude must answer';
   END IF;
 
+  -- An admin's route on the line holds a phone and word: a member cannot be moved onto them, and
+  -- nothing of the refused change stays.
+  IF pg_temp.qa_error_as(v_admin, format(v_both, v_own, v_url, 'זומי', '0508888888', v_line)) IS NOT NULL THEN
+    RAISE EXCEPTION 'an admin must be able to connect in one save';
+  END IF;
+  IF pg_temp.qa_error_as(v_admin, format(v_save, v_own, v_dani, '0508888888')) IS NULL THEN
+    RAISE EXCEPTION 'a member''s phone must not clash with an admin''s route';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tenant_claude_members WHERE tenant_id = v_own AND user_id = v_dani AND phone = '972501234567'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.tenant_claude_routes WHERE id = v_dani_route AND allowed_phones = ARRAY['972501234567']
+  ) THEN
+    RAISE EXCEPTION 'a refused phone must leave the member as they were';
+  END IF;
+
+  -- A refused route leaves the earlier routine: the admin's word on Raya's phone is taken.
+  IF pg_temp.qa_error_as(v_admin,
+    format(v_both, v_own, replace(v_url, 'trig_QA', 'trig_NEW'), 'זומי', '0507654321', v_line)) IS NULL THEN
+    RAISE EXCEPTION 'a phone and word must wake one Claude on a line';
+  END IF;
+  SELECT s.decrypted_secret INTO v_secret_url
+  FROM public.tenant_claude_links l JOIN vault.decrypted_secrets s ON s.name = l.fire_url_secret
+  WHERE l.tenant_id = v_own AND l.user_id = v_admin;
+  IF v_secret_url IS DISTINCT FROM v_url THEN
+    RAISE EXCEPTION 'a refused route must leave the earlier routine';
+  END IF;
+  IF pg_temp.qa_error_as(v_guest, format(v_both, v_own, v_url, 'אחר', '0503333333', v_line)) IS NULL THEN
+    RAISE EXCEPTION 'a member who is not on the list must not connect in one save';
+  END IF;
+
   -- A new phone reaches the member's route; taking the permission back stops only that member.
   PERFORM pg_temp.qa_error_as(v_admin, format(v_save, v_own, v_dani, '0509999999'));
   IF NOT EXISTS (
@@ -173,6 +206,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'the route must follow the phone the admin set';
   END IF;
+  INSERT INTO public.tenant_claude_requests (tenant_id, route_id, integration_id, chat_phone, reply_key_hash)
+  VALUES (v_own, v_dani_route, v_line, '972509999999', encode(sha256(convert_to('qa-key', 'UTF8')), 'hex'))
+  RETURNING id INTO v_request;
   IF pg_temp.qa_error_as(v_dani, format('SELECT public.tenant_claude_member_remove(%L, %L)', v_own, v_raya)) IS NULL THEN
     RAISE EXCEPTION 'a member must not remove another member';
   END IF;
@@ -188,6 +224,20 @@ BEGIN
   IF pg_temp.qa_error_as(v_dani, format(v_wake, v_own, '0509999999', v_line)) IS NULL THEN
     RAISE EXCEPTION 'a member taken off the list must not switch their Claude back on';
   END IF;
+
+  SELECT count(*) INTO v_rows FROM public.tenant_claude_request_reply(v_own, v_dani, v_request, 'qa-key');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'a member taken off the list must not answer a message still open';
+  END IF;
+
+  -- A member who became an admin leaves the list without losing their Claude.
+  UPDATE public.tenant_users SET role = 'admin' WHERE tenant_id = v_own AND user_id = v_raya;
+  PERFORM pg_temp.qa_error_as(v_admin, format('SELECT public.tenant_claude_member_remove(%L, %L)', v_own, v_raya));
+  IF NOT EXISTS (SELECT 1 FROM public.tenant_claude_routes WHERE id = v_raya_route AND active) THEN
+    RAISE EXCEPTION 'an admin''s Claude must not depend on the list';
+  END IF;
+  UPDATE public.tenant_users SET role = 'member' WHERE tenant_id = v_own AND user_id = v_raya;
+  PERFORM pg_temp.qa_error_as(v_admin, format(v_save, v_own, v_raya, '0507654321'));
 
   -- Leaving the org stops the member's Claude too.
   DELETE FROM public.tenant_users WHERE tenant_id = v_own AND user_id = v_raya;

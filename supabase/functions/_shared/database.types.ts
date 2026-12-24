@@ -22606,6 +22606,17 @@ export type Database = {
         Args: { p_client: string; p_tenant: string }
         Returns: boolean
       }
+      tenant_claude_connection_save: {
+        Args: {
+          p_allowed_phones: string[]
+          p_fire_token: string
+          p_fire_url: string
+          p_integration_id?: string
+          p_tenant_id: string
+          p_wake_word: string
+        }
+        Returns: string
+      }
       tenant_claude_link_save: {
         Args: {
           p_fire_token: string
