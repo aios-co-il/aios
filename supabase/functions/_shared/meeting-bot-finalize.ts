@@ -32,10 +32,8 @@ import {
   recordingRowFor,
 } from "./meeting-bot/existing-recording.ts";
 import { storeMeetingBotMixedAudio } from "./meeting-bot/mixed-audio.ts";
-import {
-  meetingBotRetranscribeScribeEnabled,
-  refreshMeetingBotTranscriptionFromScribe,
-} from "./meeting-bot/scribe-retranscribe.ts";
+import { transcribeMeetingWithEngine } from "./meeting-bot/engine-transcript.ts";
+import { loadTranscriptionEngine } from "./transcription-engines/engine-setting.ts";
 
 // Whisper's own ceiling is 25MB; only hand it the small mixed-audio artifact.
 const MAX_WHISPER_FALLBACK_BYTES = 24 * 1024 * 1024;
@@ -141,11 +139,10 @@ export async function finalizeMeetingBotSession(
     });
   }
 
-  const preferScribeRetranscribe = meetingBotRetranscribeScribeEnabled();
-  let recallTranscription: string | null = null;
+  let transcription: string | null = null;
   if (transcriptUrl) {
     const recallFetch = await recallDl.fetchRecallTranscriptText(transcriptUrl);
-    recallTranscription = recallFetch.text;
+    transcription = recallFetch.text;
     if (recallFetch.fetchOutcome) {
       logMeetingBotStep(
         session,
@@ -156,9 +153,6 @@ export async function finalizeMeetingBotSession(
       );
     }
   }
-  let transcription: string | null = preferScribeRetranscribe
-    ? null
-    : recallTranscription;
 
   // Reuse the row from an earlier attempt so retries never duplicate recordings.
   const existing = await findExistingRecording(admin, session, botId);
@@ -195,7 +189,9 @@ export async function finalizeMeetingBotSession(
     source: "meeting_bot",
     recording_url: videoUrl,
   };
-  if (transcription) {
+  // A summarized recording may already carry the engine's transcript, or one
+  // someone picked; a re-run must not put Recall's back.
+  if (transcription && !alreadySummarized(existing)) {
     fields.transcription = transcription;
     fields.transcription_status = "completed";
   }
@@ -208,7 +204,7 @@ export async function finalizeMeetingBotSession(
       .update(row)
       .eq("id", recordingId)
       .select(
-        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, start_time, duration, host_email, transcription, calendar_event_id",
+        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, topic_set_manually, start_time, duration, host_email, transcription, calendar_event_id",
       )
       .single();
     if (error) {
@@ -223,7 +219,7 @@ export async function finalizeMeetingBotSession(
       .from("zoom_recordings")
       .insert(row)
       .select(
-        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, start_time, duration, host_email, transcription, calendar_event_id",
+        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, topic_set_manually, start_time, duration, host_email, transcription, calendar_event_id",
       )
       .single();
     if (error) {
@@ -252,25 +248,29 @@ export async function finalizeMeetingBotSession(
     return logMeetingBotFinalize(session, recordingId, "idempotent", result);
   }
 
-  if (preferScribeRetranscribe && recordingId) {
-    const scribeText = await refreshMeetingBotTranscriptionFromScribe(
-      admin,
-      session,
-      recordingId,
-      recallTranscription,
-      audioUrl,
-      MAX_WHISPER_FALLBACK_BYTES,
-    );
-    if (scribeText) {
-      transcription = scribeText;
-      recording.transcription = scribeText;
+  // The engine takes the speakers' names from Recall's transcript, so it starts
+  // once that transcript is here or is not coming.
+  const recallSettled =
+    !!transcription || waitedTooLong || transcriptStatus === "failed";
+  if (audioUrl && recallSettled) {
+    const engine = await loadTranscriptionEngine(admin, session.tenant_id);
+    if (engine !== "recall") {
+      const engineText = await transcribeMeetingWithEngine(admin, engine, {
+        recording,
+        audioUrl,
+        seconds: durationSeconds ?? 0,
+        recallTranscript: transcription,
+      });
+      if (engineText) {
+        transcription = engineText;
+        recording.transcription = engineText;
+      }
     }
   }
 
   let fallbackDone = false;
   if (!transcription) {
-    const awaitingRecallOnly = !preferScribeRetranscribe || !audioUrl;
-    if (awaitingRecallOnly && !waitedTooLong && transcriptStatus !== "failed") {
+    if (!recallSettled) {
       await admin
         .from("meeting_bot_sessions")
         .update({
@@ -338,8 +338,6 @@ export async function finalizeMeetingBotSession(
       transcription,
       videoUrl,
       fallbackDone,
-      preferScribeRetranscribe,
-      audioUrl,
     },
   );
 

@@ -12,7 +12,6 @@ import type { ProjectFile } from "./files.ts";
 import type { GroupSenderRole } from "./group-sender.ts";
 import { parkRequest } from "./refused.ts";
 import { deliverToLiveSession } from "./deliver.ts";
-import { dailyItems } from "../carmen/daily-memory.ts";
 import { loadSharedMemory } from "../carmen/shared-memory.ts";
 
 /**
@@ -48,6 +47,8 @@ export type ProjectSend = {
    * answers it instead (the default route, aios#1736), so it is never answered twice.
    */
   park?: boolean;
+  /** A private WhatsApp message the reply watchdog may resend (project-reply-watchdog). */
+  watch?: { integrationId: string };
 };
 
 /** Sends the message into the project's session and records where its answer goes. */
@@ -78,7 +79,8 @@ export async function sendToProject(
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
     files: send.files,
     voiceNote: send.voiceNote === true && send.replyWhatsapp !== null,
-    dailyPicture: await ownerDailyPicture(sb, send),
+    sharedMemory: await ownerSharedMemory(sb, send),
+    projectId: send.route.claude_project_id,
   });
   const result = await deliverToLiveSession(sb, send, prompt);
 
@@ -92,14 +94,14 @@ export async function sendToProject(
 }
 
 /**
- * The route owner's daily picture (aios#1752); nothing for anyone else, since the shared
- * memory belongs to the owner alone. A failed read leaves the prompt without it.
+ * The route owner's shared memory; null for anyone else, since it belongs to the owner alone.
+ * A failed read is logged and leaves the list empty.
  */
-async function ownerDailyPicture(sb: DbClient, send: ProjectSend) {
+async function ownerSharedMemory(sb: DbClient, send: ProjectSend) {
   if (!isOwnersOwnRequest(send)) {
-    return [];
+    return null;
   }
-  return dailyItems(await loadSharedMemory(sb, send.tenantId, send.userId));
+  return await loadSharedMemory(sb, send.tenantId, send.userId);
 }
 
 /**
@@ -142,6 +144,9 @@ async function recordRequest(sb: DbClient, send: ProjectSend): Promise<string> {
       channel: send.replyWhatsapp ? "whatsapp" : "app",
       reply_whatsapp: send.replyWhatsapp
         ? whatsAppTargetRow(send.replyWhatsapp, send.voiceNote === true)
+        : null,
+      watch: send.watch
+        ? { text: send.content, integration_id: send.watch.integrationId }
         : null,
     })
     .select("id")

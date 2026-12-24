@@ -19,6 +19,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -57,6 +58,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var voice: AssistantVoice
     private lateinit var organizationPicker: OrganizationPicker
     private val live = LivePermissions(this)
+    private val wakeWord = WakeWordSwitch(this, live)
     private val inbox = ProjectInbox()
     private lateinit var account: AiosAccount
 
@@ -101,6 +103,7 @@ class ChatActivity : AppCompatActivity() {
         mic.setOnClickListener { onMicTapped() }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
+        wakeWord.bind(findViewById(R.id.chat_wake_switch))
         bindTabs(AppTab.CHAT)
         // Back from the home leaves the app as it is, the other tabs included.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
@@ -135,6 +138,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         WakeWordService.resumeIfEnabled(this)
+        wakeWord.start()
         organizationPicker.render()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
         OrganizationPicker.refreshFor(this, account, ::showLook) {}
@@ -145,6 +149,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        wakeWord.stop()
         inbox.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
         super.onPause()
@@ -174,10 +179,10 @@ class ChatActivity : AppCompatActivity() {
 
     /** The conversation's name and hint, with Carmen's avatar in the organization's style as last read. */
     private fun showLook() {
-        CarmenLook.showAvatar(findViewById(R.id.chat_avatar))
-        voice = CarmenLook.voice(this)
         val project = CarmenChat.current.project
-        findViewById<TextView>(R.id.chat_name).text = project?.title ?: voice.name
+        CarmenLook.showAvatar(findViewById(R.id.chat_avatar), project)
+        voice = CarmenLook.voice(this)
+        findViewById<TextView>(R.id.chat_name).text = project?.label ?: voice.name
         input.hint = voice.copy(name = project?.label ?: voice.name).line(getString(R.string.chat_hint))
         showProjects()
     }
@@ -201,21 +206,40 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-    /** The projects the user may talk to, one chip each; hidden for a user without any. */
+    /**
+     * Whom the user talks to: one button with the open conversation's name that opens a list of
+     * the others, names only; hidden for a user without projects.
+     */
     private fun showProjects() {
         val row = findViewById<LinearLayout>(R.id.chat_projects)
         row.removeAllViews()
-        CarmenChat.choices().forEach { choice ->
-            val name = choice.project?.title ?: voice.name
-            val chip = TextView(this, null, 0, R.style.Carmen_Chip).apply {
-                text = if (choice.unread) getString(R.string.chat_project_unread, name) else name
+        val choices = CarmenChat.choices()
+        if (choices.size > 1) {
+            val current = choices.firstOrNull { it.project?.id == CarmenChat.selectedKey }
+            val name = current?.project?.label ?: voice.name
+            val unread = choices.any { it.unread && it !== current }
+            val button = TextView(this, null, 0, R.style.Carmen_Chip).apply {
+                text = getString(if (unread) R.string.chat_project_menu_unread else R.string.chat_project_menu, name)
                 gravity = Gravity.CENTER
-                isSelected = choice.project?.id == CarmenChat.selectedKey
-                setOnClickListener { onProjectTapped(choice.project) }
+                isSelected = true
+                setOnClickListener { showProjectMenu(it, choices) }
             }
-            row.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(CHIP_HEIGHT_DP)).apply { marginEnd = dp(8) })
+            row.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(CHIP_HEIGHT_DP)))
         }
         findViewById<View>(R.id.chat_projects_scroll).visibility = if (row.childCount > 0) View.VISIBLE else View.GONE
+    }
+
+    private fun showProjectMenu(anchor: View, choices: List<CarmenChat.Choice>) {
+        val menu = PopupMenu(this, anchor)
+        choices.forEachIndexed { index, choice ->
+            val name = choice.project?.label ?: voice.name
+            menu.menu.add(0, index, index, if (choice.unread) getString(R.string.chat_project_unread, name) else name)
+        }
+        menu.setOnMenuItemClickListener { item ->
+            onProjectTapped(choices[item.itemId].project)
+            true
+        }
+        menu.show()
     }
 
     /** Moves to that conversation; not while an answer is written, which ends where it began. */
@@ -480,10 +504,13 @@ class ChatActivity : AppCompatActivity() {
     private fun addTypingRow(line: String? = null): TypingRow {
         val size = dp(44)
         val video = if (CarmenLook.isCharacter(this)) workingLoop() else null
-        val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it) }
-        val bubble = bubbleView(line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
+        val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it, CarmenChat.current.project) }
+        // לילו and זומי show themselves at work instead of a "writing…" line.
+        val working = line == null && CarmenLook.isPicture(this)
+        val bubble = bubbleView(if (working) WorkingDots.FRAMES.first() else line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
             maxWidth = resources.displayMetrics.widthPixels * 3 / 4
         }
+        if (working) WorkingDots.start(face, bubble)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

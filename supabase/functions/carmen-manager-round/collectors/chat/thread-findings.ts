@@ -21,6 +21,7 @@ import { complaintCandidates } from "./complaints.ts";
 import { gateThreads } from "./gate.ts";
 import type { ChatSources } from "./sources.ts";
 import { buildThreads, type Thread } from "./threads.ts";
+import { whatsappLink } from "./wa-link.ts";
 
 export type ThreadFindings = {
   candidates: Array<FindingCandidate>;
@@ -41,13 +42,22 @@ export async function threadFindings(
 ): Promise<ThreadFindings> {
   const requests = kinds.includes("unanswered_request");
   const complaints = kinds.includes("client_complaint");
-  const { threads, complete } = await readThreads(src, query);
-  const [live, closed, linkBase] = await Promise.all([
+  const { threads, complete, clientTenantIds } = await readThreads(src, query);
+  const [live, closed, linkBase, directory] = await Promise.all([
     src.live(),
     src.closed(query.since),
     src.chatLinkBase(),
+    src.directory({
+      tenantId: query.tenantId,
+      groupChatIds: threads.flatMap((t) =>
+        t.kind === "group" ? [t.key.slice("group:".length)] : [],
+      ),
+      clientIds: threads.flatMap((t) => (t.kind === "dm" ? [t.clientId] : [])),
+      clientTenantIds,
+    }),
   ]);
   const chatLink: ChatLink = (id) => (linkBase ? `${linkBase}${id}` : null);
+  const whatsapp = whatsappLink(directory);
   const waits = gateThreads(threads, live, ctx.settings, ctx.now);
   const due = new Set(waits.map((wait) => wait.thread.key));
   // A wait whose request is open, or was closed, is not read again for a
@@ -70,13 +80,14 @@ export async function threadFindings(
   const { verdicts, llm } = classified;
   const found = [
     ...(requests
-      ? requestCandidates(withVerdicts(waits, verdicts), chatLink)
+      ? requestCandidates(withVerdicts(waits, verdicts), chatLink, whatsapp)
       : []),
     ...(complaints
       ? complaintCandidates(threads, verdicts, live, {
           since: query.since,
           clientIds: ctx.clientIds,
           chatLink,
+          whatsapp,
         })
       : []),
   ];
@@ -98,7 +109,11 @@ export async function threadFindings(
 async function readThreads(
   src: ChatSources,
   query: ActivityQuery,
-): Promise<{ threads: Array<Thread>; complete: boolean }> {
+): Promise<{
+  threads: Array<Thread>;
+  complete: boolean;
+  clientTenantIds: Array<string>;
+}> {
   const activity = await src.activity(query);
   const { rows } = activity;
   const clientIds = [...new Set(rows.map((row) => row.client_id))];
@@ -112,5 +127,6 @@ async function readThreads(
     threads: buildThreads(rows, staffKeys, calls.calls),
     // A capped call read may miss the call that answered a wait.
     complete: activity.complete && calls.complete,
+    clientTenantIds: tenantIds,
   };
 }

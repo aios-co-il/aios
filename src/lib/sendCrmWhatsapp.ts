@@ -74,8 +74,28 @@ async function loadTenantWhatsappIntegrations(
   });
 }
 
-export async function sendCrmWhatsappToLead(input: {
+/** A lead's or a client's card, the two contacts the CRM sends WhatsApp to. */
+export type CrmContact = { kind: "lead" | "client"; id: string };
+
+/** Sends one WhatsApp message to a lead from the caller's CRM line. */
+export function sendCrmWhatsappToLead(input: {
   leadId: string;
+  tenantId: string;
+  message: string;
+}): Promise<{ ok: boolean; skipped?: string; error?: string }> {
+  return sendCrmWhatsapp({
+    contact: { kind: "lead", id: input.leadId },
+    tenantId: input.tenantId,
+    message: input.message,
+  });
+}
+
+/**
+ * Sends one WhatsApp message to a lead or a client through the line the contact last used, else
+ * the first CRM line the caller may use. Skips without a phone or a line.
+ */
+export async function sendCrmWhatsapp(input: {
+  contact: CrmContact;
   tenantId: string;
   message: string;
 }): Promise<{ ok: boolean; skipped?: string; error?: string }> {
@@ -85,15 +105,16 @@ export async function sendCrmWhatsappToLead(input: {
     return { ok: false, skipped: "no_user" };
   }
 
-  const { data: lead, error: leadError } = await supabase
-    .from("leads")
-    .select("id, phone, tenant_id, active_chat_provider")
-    .eq("id", input.leadId)
+  const { data: row, error: rowError } = await supabase
+    .from(input.contact.kind === "lead" ? "leads" : "clients")
+    .select("id, phone, active_chat_provider")
+    .eq("tenant_id", input.tenantId)
+    .eq("id", input.contact.id)
     .maybeSingle();
-  if (leadError) {
-    return { ok: false, error: leadError.message };
+  if (rowError) {
+    return { ok: false, error: rowError.message };
   }
-  if (!lead?.phone) {
+  if (!row?.phone) {
     return { ok: false, skipped: "no_phone" };
   }
 
@@ -102,7 +123,7 @@ export async function sendCrmWhatsappToLead(input: {
     userId,
   );
   const picked = pickCrmWhatsappIntegration(
-    lead.active_chat_provider,
+    row.active_chat_provider,
     integrations,
   );
   if (!picked) {
@@ -111,9 +132,9 @@ export async function sendCrmWhatsappToLead(input: {
 
   const fn = crmWhatsappFunctionName(picked.type);
   const body: Record<string, unknown> = {
-    leadId: lead.id,
+    [input.contact.kind === "lead" ? "leadId" : "clientId"]: row.id,
     message: input.message,
-    phoneNumber: lead.phone,
+    phoneNumber: row.phone,
     tenantId: input.tenantId,
     integrationId: picked.id,
   };

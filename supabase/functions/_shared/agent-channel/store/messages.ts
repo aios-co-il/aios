@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import type { ConversationMessageRow, SendResult } from "../types.ts";
+import { readStoredDispatch } from "./dispatch-result.ts";
+import type { ConversationMessageRow } from "../types.ts";
 
 export async function insertMessage(
   sb: SupabaseClient,
@@ -101,11 +102,13 @@ export async function findMessageByIdempotency(
 }
 
 export function duplicateSendResult(
-  existing: ConversationMessageRow,
-): SendResult | null {
-  const dispatch = (existing.metadata as any)?.dispatch;
+  existing: Pick<ConversationMessageRow, "metadata">,
+) {
+  const dispatch = existing.metadata?.dispatch;
+
   if (!dispatch) {
     return null;
   }
-  return dispatch as SendResult;
+
+  return readStoredDispatch(dispatch);
 }

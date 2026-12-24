@@ -123,6 +123,31 @@ Deno.test("claimWebhookMessage", async (t) => {
   );
 
   await t.step(
+    "Green API's retry 3.5 minutes after a call that died takes it over",
+    async () => {
+      const db = fakeClaimTables({
+        claims: [claimRow({ processed_at: minutesAgo(3.5) })],
+      });
+
+      const retry = await claimWebhookMessage(KEY, db);
+      assertEquals(retry.duplicate, false);
+
+      await retry.complete();
+      assert(db.claims[0].completed_at);
+    },
+  );
+
+  await t.step(
+    "a claim whose call may still be running (150 s) drops the retry",
+    async () => {
+      const db = fakeClaimTables({
+        claims: [claimRow({ processed_at: minutesAgo(2.5) })],
+      });
+      assertEquals((await claimWebhookMessage(KEY, db)).duplicate, true);
+    },
+  );
+
+  await t.step(
     "a stale unfinished claim is taken over by one retry",
     async () => {
       const db = fakeClaimTables({

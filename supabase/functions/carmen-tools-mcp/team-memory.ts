@@ -1,4 +1,5 @@
 import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
+import { groupOf } from "../_shared/carmen/shared-memory.ts";
 import {
   parseOptionalScope,
   parseOptionalString,
@@ -8,10 +9,15 @@ import {
   resolveSourceTag,
   type TeamBriefResult,
   type TeamMemoryContext,
+  type TeamMemoryFinishResult,
   type TeamMemoryReadResult,
   type TeamMemoryWriteResult,
 } from "./team-memory-schema.ts";
-import { rpcReadTeamMemory, rpcWriteTeamMemory } from "./team-memory-store.ts";
+import {
+  rpcFinishTeamMemory,
+  rpcReadTeamMemory,
+  rpcWriteTeamMemory,
+} from "./team-memory-store.ts";
 
 export {
   MAX_ITEMS_PER_OWNER,
@@ -25,6 +31,7 @@ export function isTeamMemoryTool(name: string): boolean {
   return (
     name === "team_memory_read" ||
     name === "team_memory_write" ||
+    name === "team_memory_finish" ||
     name === "team_brief"
   );
 }
@@ -48,12 +55,20 @@ export async function executeTeamMemoryTool(
   name: string,
   args: Record<string, unknown>,
   now: Date = new Date(),
-): Promise<TeamMemoryReadResult | TeamMemoryWriteResult | TeamBriefResult> {
+): Promise<
+  | TeamMemoryReadResult
+  | TeamMemoryWriteResult
+  | TeamMemoryFinishResult
+  | TeamBriefResult
+> {
   if (name === "team_memory_read") {
     return await readTeamMemory(db, ctx, args);
   }
   if (name === "team_memory_write") {
     return await writeTeamMemory(db, ctx, args);
+  }
+  if (name === "team_memory_finish") {
+    return await finishTeamMemory(db, ctx, args);
   }
   if (name === "team_brief") {
     return await buildTeamBrief(db, ctx, now);
@@ -96,7 +111,20 @@ export async function writeTeamMemory(
   return await rpcWriteTeamMemory(db, ctx, { scope, key, content, source });
 }
 
-/** Builds the owner's first-turn brief: standing rules (long) plus latest medium and short items. */
+/** Closes one open item for every agent: it goes, and its outcome stays visible for 36 hours. */
+export async function finishTeamMemory(
+  db: DbClient,
+  ctx: TeamMemoryContext,
+  args: Record<string, unknown>,
+): Promise<TeamMemoryFinishResult> {
+  return await rpcFinishTeamMemory(db, ctx, {
+    key: parseRequiredKey(args.key, "team_memory_finish"),
+    outcome: parseRequiredContent(args.outcome, "team_memory_finish: outcome"),
+    source: resolveSourceTag(ctx.caller),
+  });
+}
+
+/** Builds the owner's first-turn brief: open and finished work, then the rest by horizon. */
 export async function buildTeamBrief(
   db: DbClient,
   ctx: TeamMemoryContext,
@@ -104,9 +132,11 @@ export async function buildTeamBrief(
 ): Promise<TeamBriefResult> {
   const items = await rpcReadTeamMemory(db, ctx, {});
   return {
-    standing_rules: items.filter((i) => i.scope === "long"),
-    medium: items.filter((i) => i.scope === "medium"),
-    short: items.filter((i) => i.scope === "short"),
+    open: items.filter((i) => groupOf(i) === "open"),
+    recently_done: items.filter((i) => groupOf(i) === "done"),
+    standing_rules: items.filter((i) => groupOf(i) === "long"),
+    medium: items.filter((i) => groupOf(i) === "medium"),
+    short: items.filter((i) => groupOf(i) === "short"),
     count: items.length,
     generated_at: now.toISOString(),
   };

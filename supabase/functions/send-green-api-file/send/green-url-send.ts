@@ -1,5 +1,6 @@
 // Green API's sendFileByUrl: Green API fetches the file itself, so the
 // function never downloads a URL a caller names.
+import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { lineSetting } from "../../_shared/report-sender/line-access.ts";
 import type { SenderLine } from "../../_shared/report-sender/line-store.ts";
 import type { UrlFile } from "../request/url-send-body.ts";
@@ -17,17 +18,21 @@ export async function sendGreenFileByUrl(
 ): Promise<GreenAnswer> {
   const instanceId = lineSetting(line.settings, "instance_id");
   const endpoint = `https://api.green-api.com/waInstance${instanceId}/sendFileByUrl/${line.api_key}`;
-  const response = await fetchImpl(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chatId,
-      urlFile: file.url,
-      fileName: file.name,
-      ...(caption ? { caption } : {}),
-    }),
-    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-  });
+  const response = await fetchGreenApi(
+    endpoint,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chatId,
+        urlFile: file.url,
+        fileName: file.name,
+        ...(caption ? { caption } : {}),
+      }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    },
+    fetchImpl,
+  );
   // A body cut off by the timeout is unconfirmed, not refused: rethrow it.
   const answer = await response.json().catch((error: unknown) => {
     if (isTimeout(error)) {

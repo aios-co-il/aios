@@ -7,7 +7,7 @@ import { pick, rng } from "../testing/seeded.ts";
 
 const RUNS = 400;
 const DIGEST =
-  "f3377f2234950c6f59c1de4d5391131924a25777c34d1ada87da9ac131faefb3";
+  "f19e80aa09a898a6cf7a8e4b34572ebae724bf0d028a2f3cc6cc3eea0b48220a";
 
 async function sha(text: string): Promise<string> {
   const buf = await crypto.subtle.digest(

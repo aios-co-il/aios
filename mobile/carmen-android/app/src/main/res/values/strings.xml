@@ -9,10 +9,12 @@
     <string name="google_opening">ממשיכים ב-Google…</string>
     <string name="google_failed">ההתחברות עם Google נכשלה: %1$s</string>
     <string name="env_label">סביבה: %1$s</string>
-    <!-- The bottom tabs (AppTabs) and the three screens' own lines. -->
+    <!-- The bottom tabs (AppTabs) and the screens' own lines. -->
     <string name="tab_chat">שיחה</string>
     <string name="tab_tasks">משימות</string>
+    <string name="tab_recordings">הקלטות</string>
     <string name="tab_settings">הגדרות</string>
+    <string name="chat_wake_switch">השכמה קולית</string>
     <string name="chat_live">שיחה חיה</string>
     <string name="chat_call_mark">שיחה חיה</string>
     <string name="tasks_today">היום</string>
@@ -31,6 +33,34 @@
     <string name="tasks_mark_open">החזרה לפתוחה</string>
     <string name="tasks_marked_done">כל הכבוד, המשימה הושלמה</string>
     <string name="tasks_update_failed">המשימה לא עודכנה. נסו שוב.</string>
+    <string name="recordings_share_label">תמלול הקלטה</string>
+    <string name="recordings_upload">העלאת הקלטה לתמלול</string>
+    <string name="recordings_preparing">מכינים את הקובץ…</string>
+    <string name="recordings_confirm">הקובץ %1$s יעלה לארגון %2$s ויתומלל.</string>
+    <string name="recordings_topic_hint">שם ההקלטה (לא חובה)</string>
+    <string name="recordings_send">העלאה</string>
+    <string name="recordings_cancel">ביטול</string>
+    <string name="recordings_loading">טוענים הקלטות…</string>
+    <string name="recordings_load_failed">לא הצלחתי לטעון את ההקלטות. בדקו את החיבור ונסו שוב.</string>
+    <string name="recordings_none">עוד אין כאן הקלטות. אפשר להעלות קובץ מהטלפון, או לשתף לכאן הודעה קולית מוואטסאפ.</string>
+    <string name="recordings_uploading">מעלים… %1$d%%</string>
+    <string name="recordings_upload_failed">ההעלאה נכשלה. הקישו לניסיון נוסף.</string>
+    <string name="recordings_upload_failed_ask">ההקלטה לא עלתה. לנסות שוב?</string>
+    <string name="recordings_retry">ניסיון נוסף</string>
+    <string name="recordings_drop">הסרה</string>
+    <string name="recordings_transcribing">מתמללים…</string>
+    <string name="recordings_ready">התמלול מוכן</string>
+    <string name="recordings_failed">אין תמלול. הקישו לניסיון נוסף</string>
+    <string name="recordings_retrying">מתחילים את התמלול מחדש…</string>
+    <string name="recordings_retry_failed">התמלול לא התחיל. נסו שוב.</string>
+    <string name="recordings_transcript_failed">לא הצלחתי לפתוח את התמלול. נסו שוב.</string>
+    <string name="recordings_copy">העתקה</string>
+    <string name="recordings_copied">התמלול הועתק</string>
+    <string name="recordings_share">שיתוף</string>
+    <string name="recordings_not_a_recording">אפשר להעלות רק קובץ קול או וידאו</string>
+    <string name="recordings_too_large">הקובץ גדול מדי. אפשר להעלות עד 150MB.</string>
+    <string name="recordings_unreadable">לא הצלחתי לקרוא את הקובץ</string>
+    <string name="recordings_sign_in">כדי להעלות הקלטה צריך קודם להתחבר ל-AIOS</string>
     <string name="settings_listening">האזנה</string>
     <string name="settings_account">חשבון וארגון</string>
     <string name="settings_device">טלפון ובדיקות</string>
@@ -38,6 +68,9 @@
     <!-- Lines about the assistant use the site's slots (AssistantVoice.line): {name}, and
          {feminine|masculine} for whoever the look names (CarmenLook.voice).
          R.string.carmen_name comes from ASSISTANT_DEFAULT_NAME in app/build.gradle.kts. -->
+    <!-- The built-in characters an organization may pick (BUILTIN_PERSONAS in supabase/functions/_shared/carmen/personas.ts). -->
+    <string name="lilo_name">לילו</string>
+    <string name="zumi_name">זומי</string>
     <string name="chat_hint">כתבו ל{name}…</string>
     <string name="chat_send">שליחה</string>
     <string name="chat_typing">{name} {כותבת|כותב}…</string>
@@ -45,6 +78,8 @@
     <string name="chat_project_greeting">זו שיחה ישירה עם {name}. אפשר לכתוב, להכתיב או לדבר.</string>
     <string name="chat_project_busy">רגע, התשובה עוד נכתבת</string>
     <string name="chat_project_unread">%1$s • חדש</string>
+    <string name="chat_project_menu">%1$s ▾</string>
+    <string name="chat_project_menu_unread">%1$s ▾ • חדש</string>
     <string name="chat_stop">עצירה</string>
     <string name="chat_stopping">{עוצרת|עוצר}…</string>
     <string name="chat_stop_failed">לא הצלחתי לעצור</string>
@@ -66,7 +101,7 @@
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
-    <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\" או \"היי מיני מי\"</string>
+    <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\", \"היי זומי\" או \"היי מיני מי\"</string>
     <string name="title">הגדרות</string>
     <string name="start_listening">הפעל האזנה</string>
     <string name="stop_listening">עצור האזנה</string>

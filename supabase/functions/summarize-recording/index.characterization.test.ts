@@ -11,13 +11,15 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 const DIGEST =
-  "d1b48774dad618158e1ab71b506a49dde6bc91444b01b3bcd9fa9fe04d71eafd";
+  "4d69505d2f327b980234d6be2abbb5b014e340be2412de6cb0b247faab3ad8f0";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
   OPENAI_API_KEY: "platform-key",
+  // A delayed extras retry would outlast settle() and leak into the next run.
+  MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS: "0",
 };
 
 /** Env the summary path reads that another test file may have left set. */

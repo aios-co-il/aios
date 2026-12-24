@@ -44,7 +44,7 @@ export async function applyMeetingDetailsFromSummary(
     opts.policy,
   );
   if (!opts.dryRun) {
-    await writeUpdate(admin, opts.tenantId, recording.meeting_id, update);
+    await writeUpdate(admin, opts.tenantId, recording, update);
   }
   return {
     ...details,
@@ -53,11 +53,15 @@ export async function applyMeetingDetailsFromSummary(
   };
 }
 
-/** Writes the planned name and client to every recording of the meeting. */
+/**
+ * Writes the planned name and client to every recording of the meeting. A client
+ * that replaces a guessed team goes only to recordings that still have the team
+ * the plan read, so a team chosen meanwhile, or on another recording, stays.
+ */
 async function writeUpdate(
   admin: Pick<DbClient, "from">,
   tenantId: string,
-  meetingId: string,
+  { meeting_id, campaigner_ids }: Recording,
   update: ReturnType<typeof planMeetingDetailsUpdate>,
 ): Promise<void> {
   if (update.topic) {
@@ -65,20 +69,23 @@ async function writeUpdate(
       .from("zoom_recordings")
       .update({ meeting_topic: update.topic })
       .eq("tenant_id", tenantId)
-      .eq("meeting_id", meetingId)
+      .eq("meeting_id", meeting_id)
       .eq("topic_set_manually", false);
     if (error) {
       throw new Error(`meeting name update failed: ${error.message}`);
     }
   }
   if (update.client) {
-    const { error } = await admin
+    const query = admin
       .from("zoom_recordings")
       .update(update.client)
       .eq("tenant_id", tenantId)
-      .eq("meeting_id", meetingId)
+      .eq("meeting_id", meeting_id)
       .is("client_id", null)
       .is("lead_id", null);
+    const { error } = await (update.client.campaigner_ids
+      ? query.eq("campaigner_ids", `{${(campaigner_ids ?? []).join(",")}}`)
+      : query);
     if (error) {
       throw new Error(`client assignment failed: ${error.message}`);
     }
@@ -94,7 +101,7 @@ async function loadRecording(
   const { data, error } = await admin
     .from("zoom_recordings")
     .select(
-      "id, meeting_id, meeting_topic, topic_set_manually, client_id, lead_id, campaigner_ids, summary_scope",
+      "id, meeting_id, meeting_topic, topic_set_manually, start_time, client_id, lead_id, campaigner_ids, summary_scope",
     )
     .eq("tenant_id", tenantId)
     .eq("id", recordingId)

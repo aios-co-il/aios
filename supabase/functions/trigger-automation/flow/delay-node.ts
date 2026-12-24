@@ -3,7 +3,7 @@
 import { serviceClient } from "../../_shared/supabase-clients.ts";
 import {
   type DelayStepConfig,
-  delayMs,
+  delayEndsAt,
   MAX_INLINE_DELAY_MS,
 } from "../delay-step.ts";
 import { leadReplyGuard } from "../../_shared/automation-delay/reply-guard.ts";
@@ -26,15 +26,14 @@ export interface DelayNodeRun {
 
 /** Runs one delay node and returns its step response. */
 export async function runDelayNode(run: DelayNodeRun) {
-  const ms = delayMs(run.config);
+  const now = new Date();
+  const resumeAt = delayEndsAt(run.config, now);
+  const ms = resumeAt.getTime() - now.getTime();
   // A wait that stops on a lead reply always pauses, so the worker can look
   // for the reply before the next step, however short the wait.
   const stopsOnReply =
-    leadReplyGuard(
-      run.config.delay_stop_if_lead_replied,
-      run.payload,
-      new Date(),
-    ) !== null;
+    leadReplyGuard(run.config.delay_stop_if_lead_replied, run.payload, now) !==
+    null;
   if (ms <= MAX_INLINE_DELAY_MS && !stopsOnReply) {
     await new Promise((r) => setTimeout(r, ms));
     return { delayed_ms: ms };
@@ -48,7 +47,6 @@ export async function runDelayNode(run: DelayNodeRun) {
   for (const edge of run.outEdges[run.stepId] || []) {
     run.skippedNodes.add(edge.targetId);
   }
-  const resumeAt = new Date(Date.now() + ms);
   const delayedRunId = await pauseRunAtDelay(serviceClient(), {
     tenantId: run.tenantId,
     automationId: run.automationId,

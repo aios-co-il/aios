@@ -13,6 +13,8 @@ export function db(tables: Record<string, Answer>) {
       const query = {
         select: () => query,
         eq: () => query,
+        or: () => query,
+        limit: () => query,
         maybeSingle: () => Promise.resolve(answer),
         then: (resolve: (value: Answer) => unknown) => resolve(answer),
       };

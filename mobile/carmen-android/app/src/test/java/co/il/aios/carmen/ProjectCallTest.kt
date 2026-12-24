@@ -13,23 +13,39 @@ class ProjectCallTest {
         val instruction = ProjectCall.instruction("לילו")
         assertTrue(instruction.contains("את \"לילו\" עצמה"))
         assertTrue(instruction.contains("אל תזכירי העברה"))
-        assertTrue(instruction.contains("\"בודקת\""))
+        assertTrue(instruction.contains("בלי לומר לפני כן"))
         assertFalse(instruction.contains("שהעברת. "))
     }
 
     @Test
-    fun `waiting says checking in one word and keeps the user talking`() {
-        val note = ProjectCall.waitingNote("לילו")
-        assertTrue(note.contains("\"בודקת\""))
-        assertTrue(note.contains("אפשר להמשיך לדבר"))
+    fun `the call answers at once what it already knows and checks what may have changed`() {
+        val instruction = ProjectCall.instruction("לילו")
+        assertFalse(instruction.contains("גם לא על שאלה קטנה"))
+        assertTrue(instruction.contains("עני מיד בעצמך, בלי ask_carmen"))
+        assertTrue(instruction.contains("שאלה מה פתוח, מה המצב"))
+        assertTrue(instruction.contains("אל תציגי מידע ישן כאילו נבדק עכשיו"))
+    }
+
+    @Test
+    fun `waiting says what is already known, not checking again`() {
+        val note = ProjectCall.waitingNote("לילו", saidWait = false)
+        assertTrue(note.contains("פעם אחת"))
+        assertTrue(note.contains("עם הזמן שבו עודכן"))
         assertTrue(note.contains("אל תזכירי העברה"))
     }
 
     @Test
-    fun `a hand-off answer is silent when it only confirms`() {
-        val note = ProjectCall.handedOffNote("לילו", "העברתי את הבקשה ללילו.")
-        assertTrue(note.contains("העברתי את הבקשה ללילו."))
-        assertTrue(note.contains("אם זה רק אישור שהבקשה הועברה, אל תגידי כלום"))
+    fun `the hand-off line never reaches the call`() {
+        val result = ConversationTools.projectResult("לילו", "העברתי ל-לילו 🐙 התשובה תגיע לכאן.")
+        assertTrue(result.handedOff)
+        assertFalse(result.output.contains("העברתי"))
+    }
+
+    @Test
+    fun `an error from the brain is said`() {
+        val result = ConversationTools.projectResult("לילו", "לא הצלחתי לגשת למערכת כרגע.")
+        assertFalse(result.handedOff)
+        assertTrue(result.output.contains("לא הצלחתי לגשת למערכת כרגע."))
     }
 
     @Test
@@ -38,6 +54,7 @@ class ProjectCallTest {
         val note = ProjectReplies.spokenNote(reply, "לילו")
         assertTrue(note.contains("זו התשובה שלך, לילו"))
         assertTrue(note.contains("יש לך שתי פגישות היום"))
+        assertTrue(note.contains("עד שלושה משפטים קצרים"))
         assertFalse(note.contains("מהפרויקט"))
     }
 

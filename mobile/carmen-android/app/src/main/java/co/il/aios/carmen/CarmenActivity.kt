@@ -60,11 +60,12 @@ class CarmenActivity : AppCompatActivity() {
             base = SystemClock.elapsedRealtime()
             start()
         }
-        // The organization's style moves with her state: the character's clips, the Mini Me's
-        // picture, or the live orb.
+        // The look moves with her state: the character's clips, the Mini Me's picture, or the
+        // live orb; לילו's and זומי's own pictures stay still and glow.
         val miniMeFigure = portrait.drawable as? MiniMeDrawable
         when {
             CarmenLook.isCharacter(this) -> clips = CarmenClips(findViewById(R.id.carmen_clips))
+            CarmenLook.isPicture(this) -> findViewById<TextView>(R.id.call_tile_name).text = voice.name
             miniMeFigure != null -> {
                 miniMe = MiniMeMotion(miniMeFigure)
                 // The tile names whoever is on it; Carmen's title is hers alone.

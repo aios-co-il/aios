@@ -1,4 +1,5 @@
 import { assert, assertStringIncludes } from "jsr:@std/assert@1";
+import type { SharedMemoryItem } from "../carmen/shared-memory.ts";
 import { buildProjectPrompt } from "./prompt.ts";
 
 Deno.test("buildProjectPrompt", async (t) => {
@@ -91,37 +92,57 @@ Deno.test("buildProjectPrompt", async (t) => {
     assert(!prompt.includes("Files the user sent"));
   });
 
-  await t.step(
-    "gives the owner's daily picture and says to answer from it at once",
-    () => {
-      const withPicture = buildProjectPrompt({
-        label: "לילו",
-        content: "לילו מה העדכון היומי?",
-        requestId: "r",
-        routeId: "route",
-        conversationId: "c",
-        tenantId: "t",
-        channel: "app",
-        callerName: "David",
-        supabaseProjectRef: "",
-        dailyPicture: [
-          {
-            source_label: "כרמן · סיכום בוקר",
-            content: "☀️ *בוקר טוב דוד*",
-            updated_at: "2026-12-10T06:00:00Z",
-          },
-        ],
-      });
-      assertStringIncludes(
-        withPicture,
-        "[כרמן · סיכום בוקר, updated 10.12 08:00]",
-      );
-      assertStringIncludes(withPicture, "☀️ *בוקר טוב דוד*");
-      assertStringIncludes(withPicture, "answer at once from this");
-      assertStringIncludes(withPicture, "claude_project_remember(");
-      assert(!prompt.includes("daily picture"));
-    },
-  );
+  await t.step("gives the owner's whole memory, open work included", () => {
+    const text = withMemory([
+      memoryItem("medium", "open.whatsapp-round", "סבב וואטסאפ, אצל לילו"),
+      memoryItem("short", "daily.morning-brief", "☀️ *בוקר טוב דוד*"),
+      memoryItem("long", "rules.format", "שורות קצרות"),
+    ]);
+
+    assertStringIncludes(
+      text,
+      "[open · open.whatsapp-round · לילו, updated 10.12 08:00] סבב וואטסאפ, אצל לילו",
+    );
+    assertStringIncludes(text, "☀️ *בוקר טוב דוד*");
+    assertStringIncludes(text, "שורות קצרות");
+    assert(!prompt.includes("Shared memory"));
+  });
+
+  await t.step("sends a status question to the live source", () => {
+    const text = withMemory([
+      memoryItem("short", "daily.pulse", "17 דורשים טיפול"),
+    ]);
+
+    assertStringIncludes(text, "check the live");
+    assertStringIncludes(text, "Say when you checked");
+    assert(!text.includes("without checking"));
+  });
+
+  await t.step("says how to open and close work, with the project's id", () => {
+    const text = withMemory([]);
+
+    assertStringIncludes(text, "(nothing saved yet)");
+    assertStringIncludes(
+      text,
+      "claude_project_remember('chan_abc', 'medium', 'open.<subject>'",
+    );
+    assertStringIncludes(text, "claude_project_finish('chan_abc', '<subject>'");
+  });
+
+  await t.step("keeps a long memory short and says what is left", () => {
+    const text = withMemory([
+      ...Array.from({ length: 6 }, (_, i) =>
+        memoryItem("medium", `work.${i}`, `${i}`.padEnd(900, "א")),
+      ),
+      memoryItem("short", "today.note", "פריט קצר"),
+    ]);
+
+    assertStringIncludes(
+      text,
+      "2 more: select public.claude_project_memory('chan_abc');",
+    );
+    assertStringIncludes(text, "פריט קצר");
+  });
 
   await t.step("keeps group answers free of sensitive data", () => {
     const group = (role: "owner" | "client") =>
@@ -148,3 +169,35 @@ Deno.test("buildProjectPrompt", async (t) => {
     assert(!prompt.includes("WhatsApp group"));
   });
 });
+
+/** A shared memory item Lilo saved at 08:00 Israel time. */
+function memoryItem(
+  scope: SharedMemoryItem["scope"],
+  key: string,
+  content: string,
+): SharedMemoryItem {
+  return {
+    scope,
+    key,
+    content,
+    source_label: "לילו",
+    updated_at: "2026-12-10T06:00:00Z",
+  };
+}
+
+/** The prompt of an owner's app request that carries this memory. */
+function withMemory(sharedMemory: Array<SharedMemoryItem>): string {
+  return buildProjectPrompt({
+    label: "לילו",
+    content: "לילו מה פתוח?",
+    requestId: "r",
+    routeId: "route",
+    conversationId: "c",
+    tenantId: "t",
+    channel: "app",
+    callerName: "David",
+    supabaseProjectRef: "",
+    sharedMemory,
+    projectId: "chan_abc",
+  });
+}

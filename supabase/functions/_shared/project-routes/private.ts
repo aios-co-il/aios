@@ -25,10 +25,10 @@ import {
   settleReaction,
 } from "./inbound.ts";
 import { sharePicture } from "./files.ts";
-import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
+import { sendAck } from "./private-ack.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
-import { isVoiceTranscriptionFailure } from "../wa-voice-resolve.ts";
+import { staysWithCarmen } from "./private-stays-with-carmen.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -51,7 +51,15 @@ export type PrivateMessage = {
 
 /** What the webhook does with the message: nothing, or send the ack and stop. */
 type PrivateRouting =
-  { handled: false } | { handled: true; provider: string; ack: string };
+  | { handled: false }
+  | {
+      handled: true;
+      provider: string;
+      ack: string;
+      reaction?: string;
+      /** Who sends the ack on a line that belongs to no user. */
+      ackSenderUserId?: string | null;
+    };
 
 /**
  * Routes the message to a project or a direct channel; unhandled goes on to Carmen. Never
@@ -70,32 +78,15 @@ export async function routePrivateMessage(
       ? project
       : await routeOrgClaudeOrDirect(sb, message);
     if (routed.handled && !project.handled) {
-      await settleReaction(message.inbound, REACTION.done);
+      await settleReaction(message.inbound, routed.reaction ?? REACTION.done);
     }
     if (routed.handled && routed.ack) {
-      await sendAck(message, routed.ack);
+      await sendAck(message, routed.ack, routed.ackSenderUserId ?? null);
     }
     return routed;
   } catch (error) {
     console.error("[project-routes] private routing failed:", error);
     return { handled: false };
-  }
-}
-
-/** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
-async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
-  // To the route's own listed phone, never a client: kept off client cards.
-  const outcome = await postManusWaSend("staff_alert", {
-    integrationId: message.integrationId,
-    tenantId: message.tenantId,
-    phoneNumber: message.senderPhone,
-    senderUserId: message.connectionUserId,
-    message: ack,
-  });
-  if (!senderAccepted(outcome)) {
-    console.error(
-      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
-    );
   }
 }
 
@@ -105,9 +96,7 @@ export async function routePrivateToProject(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
-  // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
-  const failedVoice = isVoiceTranscriptionFailure(message.messageText);
-  if ((message.outgoing && !toItself) || failedVoice) {
+  if ((message.outgoing && !toItself) || staysWithCarmen(message.messageText)) {
     return { handled: false };
   }
   const routes = await routesListing(sb, message.tenantId, message.senderPhone);
@@ -159,6 +148,7 @@ export async function routePrivateToProject(
     voiceNote: isVoiceNoteText(message.messageText),
     files: await sharePicture(sb, message.tenantId, message.picture),
     park: !trigger.byDefault,
+    watch: { integrationId: message.integrationId },
   });
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };

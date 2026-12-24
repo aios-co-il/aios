@@ -206,6 +206,16 @@ Deno.test({
       },
     );
 
+    await t.step("a sent message the chat lacks says so", async () => {
+      const { replies } = await run([send(SUPER)], {
+        chat_messages: "statement timeout",
+      });
+      assertEquals(replies[0], {
+        status: 200,
+        body: { success: true, messageId: "m1", chatSaved: false },
+      });
+    });
+
     await t.step("a send the gateway refuses releases its intent", async () => {
       const { replies, http } = await run([send(SUPER)], {}, () =>
         Response.json({ success: false, error: "bad number" }, { status: 400 }),

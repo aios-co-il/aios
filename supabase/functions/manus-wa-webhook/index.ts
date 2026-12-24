@@ -1132,7 +1132,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // Manus can emit phone-app messages as opaque @lid IDs instead of the real phone.
     // Resolve DETERMINISTICALLY only (payload real phone / carmen_lid_aliases /
-    // wa_lid_map / single allowed phone). Never attribute an inbound LID to the
+    // wa_lid_map). Never attribute an inbound LID to the
     // "freshest Carmen session" when multiple phones are authorized — that hijacked
     // Ana's private DMs into David's chat (reply "היי דוד" on David's thread).
     // fromMeFlag guard: when David sends OUTBOUND to a third party, the to-field is
@@ -1157,15 +1157,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         );
         const cfg = carmenAutomation?.configuration || {};
         const scopeMode = cfg.carmen_scope_mode || "all";
-        const allowedPhones = Array.isArray(cfg.carmen_allowed_phones)
-          ? [
-              ...new Set(
-                cfg.carmen_allowed_phones
-                  .map((p: unknown) => String(p).replace(/\D/g, ""))
-                  .filter(Boolean),
-              ),
-            ]
-          : [];
         const lidAliases: Record<string, string> =
           cfg.carmen_lid_aliases && typeof cfg.carmen_lid_aliases === "object"
             ? cfg.carmen_lid_aliases
@@ -1199,13 +1190,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           ),
           lidAliases,
           waLidMapPhone,
-          // Only use single-allowed fallback for specific_phone scope; otherwise leave unresolved
-          allowedPhones:
-            scopeMode === "specific_phone"
-              ? allowedPhones
-              : allowedPhones.length === 1
-                ? allowedPhones
-                : [],
         });
 
         if (resolved.phone) {
@@ -1249,7 +1233,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             {
               lid: lidKey,
               reason: resolved.reason,
-              allowedCount: allowedPhones.length,
               preview: messageText.slice(0, 60),
             },
           );
@@ -1290,15 +1273,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           },
         );
         const cfg = carmenAutomation?.configuration || {};
-        const allowedPhones = Array.isArray(cfg.carmen_allowed_phones)
-          ? [
-              ...new Set(
-                cfg.carmen_allowed_phones
-                  .map((p: unknown) => String(p).replace(/\D/g, ""))
-                  .filter(Boolean),
-              ),
-            ]
-          : [];
         const lidAliases: Record<string, string> =
           cfg.carmen_lid_aliases && typeof cfg.carmen_lid_aliases === "object"
             ? cfg.carmen_lid_aliases
@@ -1331,7 +1305,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           ),
           lidAliases,
           waLidMapPhone,
-          allowedPhones,
         });
         if (resolved.phone) {
           counterpartPhone = resolved.phone;

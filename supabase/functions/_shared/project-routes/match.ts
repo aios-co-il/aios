@@ -3,7 +3,7 @@
  * stage, Carmen's contact_project tool and the WhatsApp private-chat hand-off share it.
  */
 
-import type { ProjectRoute } from "./route.ts";
+import type { ProjectRoute } from "./route-type.ts";
 
 export type { ProjectRoute };
 
@@ -11,7 +11,7 @@ export type { ProjectRoute };
 const SEPARATOR = "[\\s,:.!?\\-–—]";
 
 /** The 🎤 a transcribed WhatsApp voice note opens with (wa-voice-resolve VOICE_MARKER), read past. */
-const LEADING_VOICE_MARKER = /^\s*🎤\s*/u;
+export const LEADING_VOICE_MARKER = /^\s*🎤\s*/u;
 
 /** Whether a message is a transcribed WhatsApp voice note (it opens with the 🎤). */
 export function isVoiceNoteText(text: string): boolean {
@@ -19,7 +19,7 @@ export function isVoiceNoteText(text: string): boolean {
 }
 
 /** A greeting before a project's name ("היי לילו …", the app's "היי לילו" wake phrase), read past. */
-const LEADING_GREETING = new RegExp(
+export const LEADING_GREETING = new RegExp(
   `^\\s*(?:היי|הי|איי|hey|hi)(?=$|${SEPARATOR})${SEPARATOR}*`,
   "iu",
 );

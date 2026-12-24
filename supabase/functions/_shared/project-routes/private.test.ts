@@ -49,6 +49,19 @@ Deno.test("routePrivateToProject", async (t) => {
     },
   );
 
+  await t.step(
+    "leaves an approval code to Carmen, even one naming a project",
+    async () => {
+      const { db, writes } = fakeDb([CTO]);
+      for (const text of ["כן 0518", "🎤 CTO, כן ל-0518, כן ל-0518"]) {
+        assertEquals(await routePrivateToProject(db, message(text)), {
+          handled: false,
+        });
+      }
+      assertEquals(writes, []);
+    },
+  );
+
   await t.step("leaves a phone the route does not list to Carmen", async () => {
     const { db, writes } = fakeDb([CTO]);
     const routed = await routePrivateToProject(
@@ -175,6 +188,20 @@ Deno.test("a private chat stays with its project (focus)", async (t) => {
       handled: false,
     });
   });
+
+  await t.step(
+    "an approval code goes to Carmen while the chat follows a project",
+    async () => {
+      const { db, focus } = fakeDb([CTO]);
+      await routePrivateToProject(db, message("CTO תבדוק"));
+      assertEquals(focus.get("whatsapp:972521234567")?.route_id, CTO.id);
+      for (const text of ["כן 0518", "🎤 כן ל-0518, כן ל-0518", "🎤 ok 0518"]) {
+        assertEquals(await routePrivateToProject(db, message(text)), {
+          handled: false,
+        });
+      }
+    },
+  );
 
   await t.step("after 30 quiet minutes Carmen answers again", async () => {
     const { db, focus } = fakeDb([CTO]);

@@ -3,14 +3,15 @@
 // response, network call and log line is hashed into one digest. Calls and
 // logs are compared as sorted lists, since parts are transcribed in parallel.
 // The digest was taken on the handler before it was split into topic files;
-// a refactor that keeps it keeps the behaviour.
+// a refactor that keeps it keeps the behaviour. It was retaken when a single
+// file went to Scribe v3 by address first, with the download path as fallback.
 import { assertEquals } from "jsr:@std/assert@1";
 import { stdServedHandler } from "../create-org-for-client/std-served-handler.test-fixture.ts";
 import { recordWorld } from "./handler-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "a4b9746998cc43d905a9c4750f1593f4a67e328652dba92370b78552c254db23";
+  "f38d531094655e7bcfb570043391af3f3f46036d311ffac697c31f2dfaee724b";
 
 type Handler = (req: Request) => Promise<Response>;
 

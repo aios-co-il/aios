@@ -1,20 +1,37 @@
+const UNSAFE_SCHEMES = new Set(["javascript:", "data:", "file:", "vbscript:"]);
+
+function urlParenDepth(url: string): number {
+  let depth = 0;
+  for (const ch of url) {
+    if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+    }
+  }
+  return depth;
+}
+
 function isAllowedHyperlinkUrl(url: string): boolean {
   const trimmed = url.trim();
-  if (!/^https?:\/\//i.test(trimmed)) {
-    return false;
-  }
-  if (/\)\s/.test(trimmed) || trimmed.includes("](") || /[[\]]/.test(trimmed)) {
+  if (!trimmed || trimmed.startsWith("//")) {
     return false;
   }
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
+    const protocol = parsed.protocol.toLowerCase();
+    if (UNSAFE_SCHEMES.has(protocol)) {
+      return false;
+    }
+    return (
+      protocol === "http:" || protocol === "https:" || protocol === "mailto:"
+    );
   } catch {
     return false;
   }
 }
 
-/** `[label](https?://…)` — closing `)` may appear inside the URL when it stays a valid URL. */
+/** `[label](url)` — the first `)` that leaves the URL's own parentheses balanced closes it. */
 export function parseMarkdownHyperlink(
   text: string,
   bracketIndex: number,
@@ -28,30 +45,24 @@ export function parseMarkdownHyperlink(
   }
   const urlStart = labelEnd + 2;
   const rest = text.slice(urlStart);
-  if (!/^https?:\/\//i.test(rest)) {
+  if (rest.length === 0) {
     return null;
   }
-  let chosen: { url: string; closeIndex: number } | null = null;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] !== ")") {
       continue;
     }
     const candidate = rest.slice(0, i);
-    if (!isAllowedHyperlinkUrl(candidate)) {
+    if (!isAllowedHyperlinkUrl(candidate) || urlParenDepth(candidate) !== 0) {
       continue;
     }
-    if (!chosen || candidate.length > chosen.url.length) {
-      chosen = { url: candidate, closeIndex: urlStart + i };
-    }
+    return {
+      full: text.slice(bracketIndex, urlStart + i + 1),
+      label: text.slice(bracketIndex + 1, labelEnd),
+      url: candidate,
+    };
   }
-  if (!chosen) {
-    return null;
-  }
-  return {
-    full: text.slice(bracketIndex, chosen.closeIndex + 1),
-    label: text.slice(bracketIndex + 1, labelEnd),
-    url: chosen.url,
-  };
+  return null;
 }
 
 export function registerDocxHyperlinkUrl(
@@ -79,12 +90,9 @@ function escapeXml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function makeDocxInlineRuns(
-  text: string,
-  links?: DocxHyperlinkSink,
-): string {
+function renderPlainStyles(chunk: string): string {
   let runs = "";
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  const parts = chunk.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   for (const part of parts) {
     if (part === "") {
       continue;
@@ -99,35 +107,28 @@ export function makeDocxInlineRuns(
       runs += `<w:r><w:rPr><w:i/><w:iCs/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(inner)}</w:t></w:r>`;
       continue;
     }
-    let offset = 0;
-    const chunk = part;
-    while (offset < chunk.length) {
-      const at = chunk.indexOf("[", offset);
-      if (at < 0) {
-        const tail = chunk.slice(offset);
-        if (tail) {
-          runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(tail)}</w:t></w:r>`;
-        }
-        break;
-      }
-      if (at > offset) {
-        const plain = chunk.slice(offset, at);
-        runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(plain)}</w:t></w:r>`;
-      }
-      const parsed = parseMarkdownHyperlink(chunk, at);
-      if (parsed && links) {
-        const relId = links.register(parsed.url);
-        if (relId) {
-          runs += `<w:hyperlink r:id="${relId}" w:history="1"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(parsed.label)}</w:t></w:r></w:hyperlink>`;
-        } else {
-          runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(parsed.full)}</w:t></w:r>`;
-        }
-        offset = at + parsed.full.length;
-        continue;
-      }
-      runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(chunk[at] ?? "")}</w:t></w:r>`;
-      offset = at + 1;
-    }
+    runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(part)}</w:t></w:r>`;
   }
   return runs;
+}
+
+export function makeDocxInlineRuns(
+  text: string,
+  links?: DocxHyperlinkSink,
+): string {
+  let runs = "";
+  // Text up to the next link is rendered in one piece, so other brackets do not split its styles.
+  let plainStart = 0;
+  let at = links ? text.indexOf("[") : -1;
+  while (links && at >= 0) {
+    const parsed = parseMarkdownHyperlink(text, at);
+    const relId = parsed && links.register(parsed.url);
+    if (parsed && relId) {
+      runs += renderPlainStyles(text.slice(plainStart, at));
+      runs += `<w:hyperlink r:id="${relId}" w:history="1">${makeDocxInlineRuns(parsed.label)}</w:hyperlink>`;
+      plainStart = at + parsed.full.length;
+    }
+    at = text.indexOf("[", parsed ? at + parsed.full.length : at + 1);
+  }
+  return runs + renderPlainStyles(text.slice(plainStart));
 }

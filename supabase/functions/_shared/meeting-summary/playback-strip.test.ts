@@ -17,3 +17,21 @@ Deno.test("stripSummaryPlaybackMarkdown removes playback line anywhere", () => {
   const embedded = `## סיכום\n\n[▶ הקלטת הפגישה](${link})\n\nטקסט`;
   assertEquals(stripSummaryPlaybackMarkdown(embedded), raw);
 });
+
+Deno.test(
+  "stripSummaryPlaybackMarkdown drops bullets that only held playback",
+  () => {
+    const link = "https://staging.aios.co.il/t/acme/recordings?recording=rec-1";
+    const raw = `- נקודה\n  - תת-נקודה`;
+    const withBullets = `- [▶ הקלטת הפגישה](${link})\n- נקודה\n  - [▶ הקלטת הפגישה](${link})\n  - תת-נקודה`;
+    assertEquals(stripSummaryPlaybackMarkdown(withBullets), raw);
+  },
+);
+
+Deno.test(
+  "stripSummaryPlaybackMarkdown keeps a line that is only a dash",
+  () => {
+    const raw = "```\na\n-\nb\n```";
+    assertEquals(stripSummaryPlaybackMarkdown(raw), raw);
+  },
+);

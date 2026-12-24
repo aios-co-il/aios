@@ -4,10 +4,8 @@ import {
   speakerLabel,
   type BrainRoute,
 } from "@/lib/agentChannelRouting";
-import {
-  conversationMatchesRoute,
-  filterMessagesForRoute,
-} from "@/lib/agentSeats";
+import { filterMessagesForRoute } from "@/lib/agentSeats";
+import { conversationMatchesRoute } from "@/lib/seatConversations";
 
 const gpt: BrainRoute = {
   id: "r-gpt",

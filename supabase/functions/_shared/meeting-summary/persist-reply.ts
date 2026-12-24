@@ -41,6 +41,9 @@ export async function persistMeetingSummaryReply(
   }
 
   const { summaryMd, resolvedExtras } = applyInlineExtrasSplit(summary, extras);
+  if (!summaryMd.trim()) {
+    return false;
+  }
   if (extras === undefined && resolvedExtras) {
     console.log("[meeting-summary] inline extras from agent reply", {
       tenantId: job.tenant_id,
@@ -58,6 +61,7 @@ export async function persistMeetingSummaryReply(
     recording_id: job.recording_id,
     created_by: job.created_by,
     assign_client_from_summary: job.assign_client_from_summary,
+    guessed_campaigner_ids: job.guessed_campaigner_ids,
     extras: resolvedExtras,
   });
 

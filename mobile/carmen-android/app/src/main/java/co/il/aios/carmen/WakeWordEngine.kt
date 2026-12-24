@@ -117,7 +117,7 @@ class VoskWakeWordEngine(
         val result = JSONObject(json).optJSONArray("result") ?: return emptyList()
         return (0 until result.length()).map { i ->
             val item = result.getJSONObject(i)
-            RecognizedWord(item.getString("word"), item.optDouble("conf", 0.0))
+            RecognizedWord(item.getString("word"), item.optDouble("conf", 0.0), item.getDouble("start"), item.getDouble("end"))
         }
     }
 

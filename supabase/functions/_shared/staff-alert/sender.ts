@@ -25,7 +25,7 @@ type SenderInput = {
  */
 export async function staffAlertSender(
   input: SenderInput,
-): Promise<(line: ManusLine) => Promise<string | null>> {
+): Promise<(line: Pick<ManusLine, "user_id">) => Promise<string | null>> {
   const accepted = acceptedSender(input);
   const requester = await accepted(input.requesterUserId);
   let owner: Promise<string | null> | undefined;

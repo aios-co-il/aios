@@ -1,5 +1,6 @@
 import { assertStringIncludes } from "jsr:@std/assert@1";
 import { SERVER_INSTRUCTIONS } from "./instructions.ts";
+import { TEAM_MEMORY_TOOLS } from "./team-memory-tools.ts";
 import { messagingTools } from "../run-ai-agent/tool-schemas/messaging.ts";
 
 Deno.test("the instructions name tools that exist", () => {
@@ -29,3 +30,34 @@ Deno.test("the instructions name the report tools that exist", async () => {
     assertStringIncludes(SERVER_INSTRUCTIONS, name);
   }
 });
+
+Deno.test("the instructions name the meeting summary link tool", async () => {
+  const { meetingSummaryLinkTools } =
+    await import("../run-ai-agent/tool-schemas/meeting-summary-link.ts");
+  assertStringIncludes(SERVER_INSTRUCTIONS, meetingSummaryLinkTools[0].name);
+});
+
+Deno.test(
+  "the instructions name the recording transcription tool",
+  async () => {
+    const { transcribeRecordingTools } =
+      await import("../run-ai-agent/tool-schemas/transcribe-recording.ts");
+    assertStringIncludes(SERVER_INSTRUCTIONS, transcribeRecordingTools[0].name);
+  },
+);
+
+Deno.test(
+  "the instructions name the shared memory tools and the live check",
+  () => {
+    const names = TEAM_MEMORY_TOOLS.map((tool) => tool.name).join(",");
+    for (const name of [
+      "team_brief",
+      "team_memory_write",
+      "team_memory_finish",
+    ]) {
+      assertStringIncludes(names, name);
+      assertStringIncludes(SERVER_INSTRUCTIONS, name);
+    }
+    assertStringIncludes(SERVER_INSTRUCTIONS, "בודקים את המקור החי");
+  },
+);

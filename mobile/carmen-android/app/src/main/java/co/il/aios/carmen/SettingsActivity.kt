@@ -100,8 +100,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun toggleListening() {
-        if (WakeWordService.status != WakeWordService.Status.STOPPED) {
-            WakeWordService.send(this, WakeWordService.ACTION_STOP)
+        if (ListeningPrefs.isEnabled(this)) {
+            WakeWordService.turnOff(this)
             return
         }
         val needed = buildList {
@@ -241,7 +241,7 @@ class SettingsActivity : AppCompatActivity() {
             ),
         )
         toggleButton.setText(
-            if (status == WakeWordService.Status.STOPPED) R.string.start_listening else R.string.stop_listening,
+            if (ListeningPrefs.isEnabled(this)) R.string.stop_listening else R.string.start_listening,
         )
         countersText.text = getString(
             R.string.counters,

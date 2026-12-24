@@ -1,13 +1,16 @@
+import { parseCallbackBody, type CallbackBody } from "./callback-body.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { ingestChannelReply } from "../_shared/agent-channel/ingest.ts";
 import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { resolveCallbackOrigin } from "../_shared/agent-channel/logic.ts";
 import { verifyCallbackToken } from "../_shared/agent-channel/hmac.ts";
-import { loadSession, serviceClient } from "../_shared/agent-channel/store.ts";
-import type {
-  CallbackPayload,
-  ChannelProvider,
-} from "../_shared/agent-channel/types.ts";
+import {
+  loadSession,
+  serviceClient,
+  SessionLookupError,
+} from "../_shared/agent-channel/store.ts";
+import type { CallbackPayload } from "../_shared/agent-channel/types.ts";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -31,9 +34,9 @@ Deno.serve(async (req) => {
     return json(405, { error: "POST only" });
   }
 
-  let body: any;
+  let body: CallbackBody;
   try {
-    body = await req.json();
+    body = parseCallbackBody(await req.json());
   } catch {
     return json(400, { error: "Invalid JSON" });
   }
@@ -45,15 +48,28 @@ Deno.serve(async (req) => {
     return json(400, { error: "conversation_id and content are required" });
   }
 
+  if (body.event_type === null) {
+    return json(400, { error: "Unknown event_type" });
+  }
+
   const token = bearerFrom(req);
   if (!token) {
     return json(401, { error: "Missing callback token" });
   }
 
   const sb = serviceClient();
-  const session = sessionId ? await loadSession(sb, sessionId) : null;
+  let session: Awaited<ReturnType<typeof loadSession>> = null;
+
+  try {
+    session = sessionId ? await loadSession(sb, sessionId) : null;
+  } catch (error) {
+    console.error("[agent-channel-callback] session read failed", error);
+    return json(503, { error: "Unable to load callback session" });
+  }
+
   const origin = resolveCallbackOrigin(body.origin, session?.provider);
   const tenantId = String(body.tenant_id || session?.tenant_id || "").trim();
+
   if (!tenantId || !sessionId) {
     return json(401, { error: "session_id and tenant_id are required" });
   }
@@ -72,25 +88,32 @@ Deno.serve(async (req) => {
     tenant_id: tenantId,
     conversation_id: conversationId,
     session_id: sessionId,
-    origin: origin || (session?.provider as ChannelProvider) || "cursor",
+    origin: origin || session?.provider || "cursor",
     content,
-    event_type: body.event_type || "message",
+    event_type: body.event_type,
     speaker: body.speaker,
     idempotency_key:
-      req.headers.get("Idempotency-Key") || body.idempotency_key || null,
-    external_message_id: body.external_message_id || null,
+      req.headers.get("Idempotency-Key") || body.idempotency_key || undefined,
+    external_message_id: body.external_message_id || undefined,
     parliament_round:
-      body.parliament_round ?? session?.parliament_round ?? null,
+      body.parliament_round ?? session?.parliament_round ?? undefined,
     metadata: body.metadata || {},
   };
 
   try {
     const result = await ingestChannelReply(payload);
     return json(200, { ok: true, ...result });
-  } catch (e: any) {
-    console.error("[agent-channel-callback]", e?.message ?? e);
+  } catch (e) {
+    const message = getErrorMessage(e);
+    console.error("[agent-channel-callback]", message);
+
+    if (e instanceof SessionLookupError) {
+      return json(503, { error: "Unable to load callback session" });
+    }
+
     const status =
       e instanceof ChannelReplyValidationError ? e.httpStatus : 400;
-    return json(status, { error: String(e?.message ?? e) });
+
+    return json(status, { error: message });
   }
 });

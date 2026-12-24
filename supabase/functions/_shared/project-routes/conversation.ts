@@ -1,6 +1,17 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { insertMessage } from "../agent-channel/store.ts";
+import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { ProjectRoute } from "./route.ts";
+
+/**
+ * Marks a message of the user's own private WhatsApp chat. A bound group's messages are kept in
+ * the same conversation, so a reader of the private chat asks for this mark.
+ */
+export function privateChatMark(
+  chat: Pick<CarmenWaNotify, "is_group"> | null,
+): { private_chat?: true } {
+  return chat && !chat.is_group ? { private_chat: true } : {};
+}
 
 /**
  * The conversation a WhatsApp request and its answers are kept in: one per user and project,
@@ -15,6 +26,8 @@ export async function whatsAppProjectConversation(
     agentId: string | null;
     route: ProjectRoute;
     content: string;
+    /** The WhatsApp chat the message came from. */
+    chat: CarmenWaNotify | null;
   },
 ): Promise<string> {
   const title = `WhatsApp · ${args.route.label}`;
@@ -40,7 +53,11 @@ export async function whatsAppProjectConversation(
     speaker: "user",
     channel: "internal",
     content: args.content,
-    metadata: { origin_surface: "whatsapp", project_label: args.route.label },
+    metadata: {
+      origin_surface: "whatsapp",
+      project_label: args.route.label,
+      ...privateChatMark(args.chat),
+    },
   });
   return conversationId;
 }

@@ -14,6 +14,9 @@
  * `audio_url`, a short-lived https link the gateway fetches as it is: no
  * speech, no copy here.
  *
+ * AIOS pays for the speech, so each organization has a daily number of spoken
+ * notes; past it no note is sent and the text the caller already sent stands.
+ *
  * POST body: { tenant_id: string, integration_id: string, to: string,
  * text: string } or { …, audio_url: string } instead of text
  */
@@ -49,6 +52,10 @@ export type VoiceNoteDeps = {
   ) => Promise<VoiceLine | null>;
   /** The voice the line speaks (chooseLineVoice). */
   lineVoice: (line: VoiceLine) => Promise<string>;
+  /** The text as it is said (speakable), with the pronunciations of the line's tenant. */
+  spoken: (text: string, tenantId: string) => Promise<string>;
+  /** Takes one of the org's spoken notes for today; false when none is left. */
+  claimNote: (tenantId: string) => Promise<boolean>;
   speak: (text: string, voice: string) => Promise<Uint8Array | null>;
   /** Stores the audio and returns the URL the gateway fetches it from. */
   storeAudio: (tenantId: string, audio: Uint8Array) => Promise<string>;
@@ -119,7 +126,18 @@ async function sendVoiceNote(
     return json({ success: true });
   }
 
-  const audio = await speakInLineVoice(deps, line, request.text);
+  if (!(await deps.claimNote(line.tenantId))) {
+    console.warn(
+      `[send-manus-wa-voice] no voice note: tenant ${line.tenantId} used its spoken notes for today`,
+    );
+    return json({ error: "Daily voice limit reached" }, 429);
+  }
+
+  const audio = await speakInLineVoice(
+    deps,
+    line,
+    await deps.spoken(request.text, line.tenantId),
+  );
   if (!audio) {
     console.error(
       `[send-manus-wa-voice] no voice note: text-to-speech failed (line ${line.id})`,

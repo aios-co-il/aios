@@ -45,3 +45,14 @@ Deno.test("specific_phones compares the last nine digits", () => {
     "specific_phones_not_allowed",
   );
 });
+
+Deno.test("a sales agent's automation never runs as a flow", () => {
+  assertEquals(
+    validateFlowTriggerConfig(
+      { carmen_scope_mode: "tenant_leads" },
+      { message_text: "היי", phone: "0501234567" },
+      true,
+    ),
+    { matches: false, reason: "carmen_scope_tenant_leads" },
+  );
+});

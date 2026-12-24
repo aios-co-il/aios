@@ -2,6 +2,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   isTeamMemoryScope,
   type TeamMemoryContext,
+  type TeamMemoryFinishResult,
   type TeamMemoryItem,
   type TeamMemoryScope,
   type TeamMemorySource,
@@ -85,5 +86,29 @@ export async function rpcWriteTeamMemory(
     key: input.key,
     source: input.source,
     expires_at: typeof row.expires_at === "string" ? row.expires_at : null,
+  };
+}
+
+/** Calls the service-role team_memory_finish SQL RPC scoped to the trusted tenant and user. */
+export async function rpcFinishTeamMemory(
+  db: DbClient,
+  ctx: TeamMemoryContext,
+  input: { key: string; outcome: string; source: TeamMemorySource },
+): Promise<TeamMemoryFinishResult> {
+  const { data, error } = await db.rpc("team_memory_finish", {
+    p_tenant_id: ctx.tenantId,
+    p_user_id: ctx.userId,
+    p_key: input.key,
+    p_outcome: input.outcome,
+    p_source_label: input.source,
+  });
+  if (error) {
+    throw new Error(`team_memory_finish failed: ${error.message}`);
+  }
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    finished: true,
+    key: String(row.key ?? input.key),
+    closed_open_item: row.closed_open_item === true,
   };
 }

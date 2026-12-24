@@ -30,8 +30,13 @@ export async function prepareTurn(
   const supabase: DbClient = ctx.supabase;
 
   const normalizedMsg = (messageText || "").trim().toLowerCase();
-  // A personal line answers as its owner's character; the main line as the org's choice.
-  const personaSource = linePersonaSource(connectionRole, connectionUserId);
+  // A line named after a character answers as it; else a personal line as its owner's pick, the main line as the org's choice.
+  const personaSource = await linePersonaSource(supabase, {
+    tenantId,
+    integrationId,
+    role: connectionRole,
+    ownerId: connectionUserId,
+  });
   const linePersona = await loadPersona(supabase, tenantId, personaSource);
   const personaTrigger = await loadPersonaTrigger(
     supabase,

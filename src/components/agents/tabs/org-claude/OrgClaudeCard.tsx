@@ -11,13 +11,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { OrgClaudeLineSelect } from "./OrgClaudeLineSelect";
 import {
   type OrgClaudeDraft,
+  parsePhones,
   useOrgClaudeEnabled,
   useSaveOrgClaude,
 } from "./useOrgClaude";
 
 const EMPTY: OrgClaudeDraft = {
+  lineId: null,
   fireUrl: "",
   fireToken: "",
   wakeWord: "קלוד",
@@ -26,8 +29,9 @@ const EMPTY: OrgClaudeDraft = {
 
 /**
  * Carmen settings → מוחות וחיבורים → "Claude של הארגון" (AIOS × Claude stage 1): an org admin
- * pastes their own Claude routine's API trigger (URL and token) and sets the wake word and the
- * WhatsApp phones that may wake it. Shown only when the org has the switch on. The token is
+ * pastes their own Claude routine's API trigger (URL and token) for one WhatsApp line or all of
+ * them, and sets the wake word and the phones that may wake it. Each line keeps its own routine, so
+ * saving one leaves the others. Shown only when the org has the switch on. The token is
  * written to Vault and never shown again.
  */
 export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
@@ -39,15 +43,24 @@ export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
     return null;
   }
 
-  function set(key: keyof OrgClaudeDraft) {
+  function set(key: Exclude<keyof OrgClaudeDraft, "lineId">) {
     return (value: string) => setDraft((d) => ({ ...d, [key]: value }));
   }
 
   function submit() {
     save.mutate(draft, {
       onSuccess: () => {
-        toast.success("החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude");
-        setDraft((d) => ({ ...d, fireToken: "" }));
+        if (parsePhones(draft.phones).length > 0) {
+          toast.success(
+            "החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude",
+          );
+        } else {
+          toast.warning(
+            "החיבור נשמר בלי טלפונים מורשים, ולכן אף הודעה לא תעיר את Claude",
+          );
+        }
+        // The next line needs its own routine, so its fields start empty.
+        setDraft((d) => ({ ...d, fireUrl: "", fireToken: "" }));
       },
       onError: (e) => toast.error(`השמירה נכשלה: ${e.message}`),
     });
@@ -62,11 +75,18 @@ export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
         <CardTitle className="text-base">Claude של הארגון בוואטסאפ</CardTitle>
         <CardDescription>
           הודעה בקו של הארגון, מטלפון שברשימה, שמתחילה במילת ההפעלה, מעירה את
-          המשימה (Routine) שלכם ב-Claude. התשובה חוזרת לאותה שיחה בלבד.
-          ב-Claude: עריכת המשימה, Trigger, API, ואז Generate token.
+          המשימה (Routine) שלכם ב-Claude. בקו שבחרתם במפורש אין צורך במילה.
+          התשובה חוזרת לאותה שיחה בלבד. אפשר לחבר לכל קו משימה אחרת: בוחרים קו,
+          ממלאים ושומרים, וחוזרים על זה לקו הבא. ב-Claude: עריכת המשימה,
+          Trigger, API, ואז Generate token.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <OrgClaudeLineSelect
+          tenantId={tenantId}
+          value={draft.lineId}
+          onChange={(lineId) => setDraft((d) => ({ ...d, lineId }))}
+        />
         <div className="space-y-1">
           <Label htmlFor="org-claude-url">כתובת ה-API של המשימה</Label>
           <Input

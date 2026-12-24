@@ -4,10 +4,19 @@ export type SummaryDispatch =
       conversation_id: string;
       session_id: string;
       external_url: string | null;
+      /** Who writes the summary; unset is Cursor. */
+      writer?: "claude";
     }
   | {
       ok: false;
-      reason: "not_configured" | "no_route" | "no_user" | "busy" | "error";
+      /** thread_failed: the org's summary thread did not take it, and nothing else may write it. */
+      reason:
+        | "not_configured"
+        | "no_route"
+        | "no_user"
+        | "busy"
+        | "error"
+        | "thread_failed";
       detail?: string;
     };
 
@@ -26,4 +35,5 @@ export type CursorSummaryArgs = {
   createdBy?: string | null;
   manual?: boolean;
   assignClientFromSummary?: boolean;
+  guessedCampaignerIds?: Array<string>;
 };

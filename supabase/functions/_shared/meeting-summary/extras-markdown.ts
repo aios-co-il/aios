@@ -16,7 +16,7 @@ export function parseTasksFromMarkdownTable(
   const tasks: Array<SummaryTask> = [];
   for (const line of lines) {
     const row = line.trim();
-    if (!row.startsWith("|") || row.includes("---") || row.includes("משימה")) {
+    if (!row.startsWith("|") || isMarkdownTableSeparator(row)) {
       continue;
     }
     const cells = row
@@ -27,7 +27,7 @@ export function parseTasksFromMarkdownTable(
       continue;
     }
     const title = cells[0];
-    if (!title || title === "לא צוין") {
+    if (!title || title === "לא צוין" || title === "משימה") {
       continue;
     }
     const ownerRaw = cells[1]?.trim();
@@ -66,12 +66,30 @@ export function buildExtrasFromSummaryMarkdown(
 
 function executiveShort(summary: string): string {
   const section = sectionAfterHeading(summary, EXEC_HEADING);
-  const body = (section || summary).trim();
+  const body = (section || proseWithoutHeadings(summary)).trim();
   const clipped = body.slice(0, 900).trim();
   if (!clipped) {
     return "";
   }
   return clipped.includes("•") ? clipped : `• ${clipped}`;
+}
+
+function proseWithoutHeadings(summary: string): string {
+  return summary
+    .split("\n")
+    .filter((line) => !/^\s*#{1,6}\s+/.test(line))
+    .join("\n");
+}
+
+function isMarkdownTableSeparator(row: string): boolean {
+  const cells = row
+    .split("|")
+    .map((c) => c.trim())
+    .filter((c) => c.length > 0);
+  if (cells.length === 0) {
+    return false;
+  }
+  return cells.every((c) => /^:?-{2,}:?$/.test(c));
 }
 
 function sectionAfterHeading(summary: string, heading: RegExp): string | null {

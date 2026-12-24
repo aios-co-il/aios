@@ -8,6 +8,16 @@ export interface CarmenSessionSettings {
   end_keyword?: string;
   session_timeout_minutes?: number;
   carmen_scope_mode?: string;
+  /** Answers only leads with one of these response statuses; empty is every lead. */
+  carmen_lead_response_statuses?: Array<string>;
+  /** What a new lead gets first; only with the tenant_leads scope. */
+  carmen_lead_first_message?: string;
+  /** Sent an hour, a day and three days after a first message nobody answered. */
+  carmen_lead_follow_up_hour?: string;
+  carmen_lead_follow_up_day?: string;
+  carmen_lead_follow_up_three_days?: string;
+  /** Sent the day before a lead's meeting. */
+  carmen_lead_meeting_reminder?: string;
   carmen_open_member_groups?: boolean;
   carmen_allowed_group_ids?: Array<string>;
   /** Legacy single group, read only when carmen_allowed_group_ids is empty. */

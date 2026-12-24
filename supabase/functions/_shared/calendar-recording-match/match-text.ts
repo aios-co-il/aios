@@ -1,3 +1,4 @@
+import { matchClientFromParticipantEmails } from "../client-email-match.ts";
 import type { CalendarClient, CalendarEventLike } from "./types.ts";
 
 function calendarEventText(event: CalendarEventLike): string {
@@ -22,6 +23,22 @@ export function isZoomCalendarEvent(event: CalendarEventLike): boolean {
     /(?:https?:\/\/)?(?:[\w.-]+\.)?zoom\.(?:us|com)\//i.test(text) ||
     /(?:^|\s)(?:zoom|זום)(?:\s|$)/i.test(event.summary || "")
   );
+}
+
+function zoomMeetingIds(text: string): Array<string> {
+  return [
+    ...text.matchAll(/zoom\.(?:us|com)\/(?:j|w|s|wc\/join)\/(\d+)/gi),
+  ].map((match) => match[1]);
+}
+
+/** Whether the event links to a different Zoom meeting than the one recorded; false when either has no meeting id. */
+export function linksAnotherZoomMeeting(
+  event: CalendarEventLike,
+  meetingUrl?: string | null,
+): boolean {
+  const [recordedId] = zoomMeetingIds(meetingUrl ?? "");
+  const eventIds = zoomMeetingIds(calendarEventText(event));
+  return !!recordedId && eventIds.length > 0 && !eventIds.includes(recordedId);
 }
 
 export function normalizeCalendarMatchText(value: string): string {
@@ -68,6 +85,29 @@ export function matchClientFromCalendarTitle(
       .map((match) => match.client.id),
   );
   return bestIds.size === 1 ? matches[0].client : null;
+}
+
+/** Collects attendee emails Google Calendar returned on an event. */
+export function participantEmailsFromEvent(
+  event: CalendarEventLike,
+): Array<string> {
+  return (event.attendees ?? [])
+    .map((attendee) => attendee.email?.trim() ?? "")
+    .filter((email) => email.includes("@"));
+}
+
+/** Picks a client from participant emails when the title alone was ambiguous. */
+export function matchClientFromCalendarParticipants(
+  event: CalendarEventLike,
+  clients: Array<CalendarClient>,
+  hostEmail?: string | null,
+): CalendarClient | null {
+  const matched = matchClientFromParticipantEmails(
+    participantEmailsFromEvent(event),
+    clients,
+    hostEmail ? [hostEmail] : [],
+  );
+  return matched ?? null;
 }
 
 export function isMeaningfulEventTitle(title: string): boolean {

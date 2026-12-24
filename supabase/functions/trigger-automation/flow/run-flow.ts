@@ -79,6 +79,9 @@ export async function runFlow(
   return {
     response: {
       flow: true,
+      // Marks the log of a run continued after its delay step, so the entry
+      // count (src/components/automations/entry-count) counts the run once.
+      ...(context.resumeAfterStepId && { resumed: true }),
       steps: stepResults,
       agent_output:
         stepResults.find((s) => s.action_type === "agent")?.response?.output ||

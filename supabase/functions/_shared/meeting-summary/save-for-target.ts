@@ -1,7 +1,8 @@
 import { buildDocx } from "./docx.ts";
-import { summaryExtrasForRecording } from "./extras.ts";
-import { nameMeetingFromSummary } from "./name-from-summary.ts";
+import type { SummaryExtras } from "./extras-parse.ts";
+import { isFirstSummary, nameMeetingFromSummary } from "./name-from-summary.ts";
 import { stripSummaryPlaybackMarkdown } from "./playback-strip.ts";
+import { persistRecordingSummary } from "./save-recording-summary.ts";
 
 export interface SaveSummaryOptions {
   tenant_id: string;
@@ -17,10 +18,12 @@ export interface SaveSummaryOptions {
    * reclassified (AIO-563).
    */
   assign_client_from_summary?: boolean;
+  /** The team an automatic guess filed the meeting under, which a client may replace. */
+  guessed_campaigner_ids?: Array<string>;
   /** The model that wrote the summary, saved on the recording (aios#1769). */
   model?: string | null;
   /** Short version and tasks the writer already made; null skips them, unset derives them. */
-  extras?: Awaited<ReturnType<typeof summaryExtrasForRecording>>;
+  extras?: SummaryExtras | null;
 }
 
 export async function saveSummaryForTarget(
@@ -82,32 +85,21 @@ export async function saveSummaryForTarget(
     created_by: created_by ?? null,
   };
 
+  // Read before the save below overwrites the previous summary.
+  const firstSummary =
+    !!recording_id && (await isFirstSummary(admin, tenant_id, recording_id));
+
   if (recording_id) {
-    const extras =
-      opts.extras !== undefined
-        ? opts.extras
-        : await summaryExtrasForRecording(
-            admin,
-            tenant_id,
-            recording_id,
-            summary,
-          );
-    const { error: recordingError } = await admin
-      .from("zoom_recordings")
-      // deno-lint-ignore no-explicit-any
-      .update({
-        summary_file_url: fileUrl,
-        summary_md: summaryMd,
-        summary_short: extras?.short
-          ? stripSummaryPlaybackMarkdown(extras.short)
-          : null,
-        summary_tasks: extras?.tasks ?? null,
-        summary_model: model ?? null,
-        summary_generated_at: new Date().toISOString(),
-      } as any)
-      .eq("tenant_id", tenant_id)
-      .eq("id", recording_id);
-    if (recordingError) {
+    try {
+      await persistRecordingSummary(admin, {
+        tenantId: tenant_id,
+        recordingId: recording_id,
+        summary,
+        fileUrl,
+        model,
+        extras: opts.extras,
+      });
+    } catch (recordingError) {
       const { error: removeError } = await admin.storage
         .from("recordings")
         .remove([fileName]);
@@ -118,7 +110,11 @@ export async function saveSummaryForTarget(
         });
       }
       throw new Error(
-        `saving the summary on the recording failed: ${recordingError.message}`,
+        `saving the summary on the recording failed: ${
+          recordingError instanceof Error
+            ? recordingError.message
+            : String(recordingError)
+        }`,
       );
     }
   }
@@ -149,6 +145,8 @@ export async function saveSummaryForTarget(
       recordingId: recording_id,
       summary,
       assignClient: !!assign_client_from_summary,
+      guessedCampaignerIds: opts.guessed_campaigner_ids,
+      renameMeeting: firstSummary,
     });
   }
 

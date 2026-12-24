@@ -5,7 +5,11 @@
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
-import { type ProjectSendStatus, sendToProject } from "./send.ts";
+import {
+  type ProjectSend,
+  type ProjectSendStatus,
+  sendToProject,
+} from "./send.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import type { ProjectFile } from "./files.ts";
 import type { GroupSenderRole } from "./group-sender.ts";
@@ -84,6 +88,8 @@ type HandOff = {
   files?: ReadonlyArray<ProjectFile>;
   /** Keep a refused message to send later (send.ts); off when Carmen answers it instead. */
   park?: boolean;
+  /** A private WhatsApp message the reply watchdog may resend (send.ts). */
+  watch?: ProjectSend["watch"];
 };
 
 /** Picks the answer's conversation, sends, and says how it went. */
@@ -96,6 +102,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
       agentId: args.agentId,
       route: args.route,
       content: args.content,
+      chat: args.replyWhatsapp,
     }));
   const result = await sendToProject(sb, {
     route: args.route,
@@ -109,6 +116,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
     voiceNote: args.voiceNote,
     files: args.files,
     park: args.park,
+    watch: args.watch,
   });
 
   console.log(

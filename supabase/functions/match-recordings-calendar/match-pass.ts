@@ -4,6 +4,7 @@ import {
   chooseCalendarRecordingMatch,
   enrichRecordingFromCalendar,
   loadCalendarMatchContext,
+  withBotMeetingUrls,
 } from "../_shared/calendar-recording-match.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,7 +24,7 @@ async function unmatchedRecordings(admin: any, opts: MatchPassOptions) {
   return await admin
     .from("zoom_recordings")
     .select(
-      "id, tenant_id, meeting_id, source, meeting_topic, start_time, duration, host_email, client_id, calendar_event_id",
+      "id, tenant_id, meeting_id, source, meeting_topic, topic_set_manually, start_time, duration, host_email, client_id, calendar_event_id, summary_scope",
     )
     .eq("tenant_id", opts.tenantId)
     .is("calendar_event_id", null)
@@ -64,7 +65,10 @@ export async function runMatchPass(
   });
 
   const matches: Array<Record<string, unknown>> = [];
-  for (const recording of grouped.values()) {
+  const recordings = await withBotMeetingUrls(admin, opts.tenantId, [
+    ...grouped.values(),
+  ]);
+  for (const recording of recordings) {
     const match = chooseCalendarRecordingMatch(
       recording,
       context.events,

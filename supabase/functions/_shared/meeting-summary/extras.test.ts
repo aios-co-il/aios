@@ -60,6 +60,7 @@ Deno.test("a stalled extras request is aborted at the deadline", async () => {
 Deno.test(
   "deriveSummaryExtrasWithFallback uses markdown when the model fails",
   async () => {
+    Deno.env.set("MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS", "0");
     function failFetch() {
       return Promise.resolve(new Response("error", { status: 500 }));
     }

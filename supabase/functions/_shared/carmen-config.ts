@@ -5,7 +5,14 @@ export const CARMEN_SCOPE_MODES = [
   "private_only",
   "specific_group",
   "specific_phone",
+  "tenant_leads",
 ] as const;
+
+/**
+ * The scope of a sales agent: only the organization's own leads. The lead agent
+ * (lead-agent/) answers these automations; Carmen's session never does.
+ */
+export const TENANT_LEADS_SCOPE = "tenant_leads";
 
 const aliasPhoneSchema = z.union([
   z.string(),
@@ -54,6 +61,12 @@ const configSchema = z
     carmen_open_member_groups: z.boolean().optional().catch(false),
     carmen_lid_aliases: lidAliasesSchema.optional(),
     carmen_instructions: optionalText,
+    carmen_lead_response_statuses: optionalStrings,
+    carmen_lead_first_message: optionalText,
+    carmen_lead_follow_up_hour: optionalText,
+    carmen_lead_follow_up_day: optionalText,
+    carmen_lead_follow_up_three_days: optionalText,
+    carmen_lead_meeting_reminder: optionalText,
     trigger_keyword: optionalText,
     trigger_keywords: optionalStrings,
     end_keyword: optionalText,
