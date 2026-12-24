@@ -193,13 +193,13 @@ Deno.test(
   },
 );
 
-Deno.test("a failed write answers 500 with its message", async () => {
+Deno.test("a failed write answers a generic 500", async () => {
   const { handle } = handlerOver(records(), { failInsert: true });
 
   const res = await handle(send("POST", { table_id: "t1", data: {} }));
 
   assertEquals(res.status, 500);
-  assertEquals(await res.json(), { error: "rls insert" });
+  assertEquals(await res.json(), { error: "CRM request failed" });
 });
 
 Deno.test("PATCH merges data into our tenant's row only", async () => {
