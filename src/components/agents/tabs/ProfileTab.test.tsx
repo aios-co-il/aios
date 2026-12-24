@@ -49,7 +49,7 @@ describe("ProfileTab immediate settings", () => {
     {
       field: "voice",
       label: "קול הסוכן",
-      choice: /ללא קול/,
+      choice: /ברירת המחדל/,
       value: null,
       initial: "nova",
     },

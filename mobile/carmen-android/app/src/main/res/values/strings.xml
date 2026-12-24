@@ -68,6 +68,9 @@
     <!-- Lines about the assistant use the site's slots (AssistantVoice.line): {name}, and
          {feminine|masculine} for whoever the look names (CarmenLook.voice).
          R.string.carmen_name comes from ASSISTANT_DEFAULT_NAME in app/build.gradle.kts. -->
+    <!-- The built-in characters an organization may pick (BUILTIN_PERSONAS in supabase/functions/_shared/carmen/personas.ts). -->
+    <string name="lilo_name">לילו</string>
+    <string name="zumi_name">זומי</string>
     <string name="chat_hint">כתבו ל{name}…</string>
     <string name="chat_send">שליחה</string>
     <string name="chat_typing">{name} {כותבת|כותב}…</string>
@@ -75,6 +78,8 @@
     <string name="chat_project_greeting">זו שיחה ישירה עם {name}. אפשר לכתוב, להכתיב או לדבר.</string>
     <string name="chat_project_busy">רגע, התשובה עוד נכתבת</string>
     <string name="chat_project_unread">%1$s • חדש</string>
+    <string name="chat_project_menu">%1$s ▾</string>
+    <string name="chat_project_menu_unread">%1$s ▾ • חדש</string>
     <string name="chat_stop">עצירה</string>
     <string name="chat_stopping">{עוצרת|עוצר}…</string>
     <string name="chat_stop_failed">לא הצלחתי לעצור</string>
@@ -96,7 +101,7 @@
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
-    <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\" או \"היי מיני מי\"</string>
+    <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\", \"היי זומי\" או \"היי מיני מי\"</string>
     <string name="title">הגדרות</string>
     <string name="start_listening">הפעל האזנה</string>
     <string name="stop_listening">עצור האזנה</string>

@@ -73,6 +73,7 @@ export const PRIORITY_TOOLS = new Set([
   ...PULSE_TARGET_TOOL_NAMES,
   // Questions about Carmen herself: her personas and their portraits, on every surface.
   "get_carmen_skins",
+  "change_carmen_voice",
   ...NATIVE_DEV_TASK_TOOLS,
   // Offered only inside the workshop skin, where they are the main tools.
   ...WORKSHOP_TOOLS.map((tool) => tool.name),
