@@ -1,6 +1,6 @@
 // Mute or unmute the agent in a live meeting from the app's button. A signed-in
 // member of the session's tenant only; the same flag "<name> תשתקי" sets.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAuth } from "../_shared/security.ts";
 import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 
@@ -17,27 +17,13 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-/** The signed-in user's id, or null. */
-async function signedInUser(req: Request): Promise<string | null> {
-  const authorization = req.headers.get("Authorization");
-  if (!authorization) {
-    return null;
-  }
-  const client = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: authorization } } },
-  );
-  const { data } = await client.auth.getUser();
-  return data.user?.id ?? null;
-}
-
 /** Sets voice_muted on a voice session of the caller's tenant. */
 export async function handleVoiceControl(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: CORS });
   }
-  const userId = await signedInUser(req);
+  const auth = await requireAuth(req);
+  const userId = auth?.kind === "user" ? auth.userId : null;
   if (!userId) {
     return json({ error: "Unauthorized" }, 401);
   }
