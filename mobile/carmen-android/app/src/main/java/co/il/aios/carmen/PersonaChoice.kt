@@ -22,7 +22,8 @@ data class PersonaChoice(val style: String?, val name: String?) {
             return PersonaChoice(styleOf(row?.optString("persona_key")), name)
         }
 
-        private fun styleOf(key: String?): String? = when (key) {
+        /** The look of a built-in character's key, or null for anything else. */
+        fun styleOf(key: String?): String? = when (key) {
             "lilo" -> CarmenLook.LILO
             "zumi" -> CarmenLook.ZUMI
             "carmen" -> CarmenLook.CHARACTER
