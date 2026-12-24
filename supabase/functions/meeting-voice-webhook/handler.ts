@@ -2,23 +2,19 @@
 // someone addresses the bot, the org's Carmen answers and the bot says it in the meeting.
 // Muting ("<name> תשתקי") keeps it silent until someone asks it to speak again.
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import {
-  recallApiKey,
-  sendRecallAudio,
-  verifyRecallWebhook,
-} from "../_shared/recall.ts";
+import { recallApiKey, verifyRecallWebhook } from "../_shared/recall.ts";
 import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assistant.ts";
 import { loadCarmenAgent } from "../_shared/carmen/carmen-agent-row.ts";
-import { ELEVENLABS_VOICES } from "../_shared/carmen/voices/elevenlabs-voices.ts";
-import { chooseSpeechVoice } from "../_shared/carmen/voices/voice-choice.ts";
-import { aiSpeak } from "../_shared/openai/speech.ts";
-import { elevenLabsBody } from "../_shared/carmen/voices/voice-note-speaker.ts";
+import { askBrain } from "./brain.ts";
+import { sendRecallAudio } from "./play-audio.ts";
 import { decideVoiceAction } from "./decide.ts";
+import { speakMp3, toBase64 } from "./speak.ts";
 
 const LOG = "[meeting-voice-webhook]";
-const HEADERS = { "Content-Type": "application/json" };
 const ok = () =>
-  new Response(JSON.stringify({ received: true }), { headers: HEADERS });
+  new Response(JSON.stringify({ received: true }), {
+    headers: { "Content-Type": "application/json" },
+  });
 
 /** Max spoken replies per meeting: the cost cap (env MEETING_VOICE_MAX_REPLIES). */
 function maxReplies(): number {
@@ -42,74 +38,6 @@ function readUtterance(payload: Record<string, any>) {
       .trim(),
     speaker: String(inner.participant?.name ?? ""),
   };
-}
-
-/** MP3 bytes of the reply in the org character's voice, or null. */
-async function speakMp3(
-  text: string,
-  voice: string | null,
-): Promise<Uint8Array | null> {
-  const eleven = ELEVENLABS_VOICES.find((v) => v.id === voice);
-  const key = Deno.env.get("ELEVENLABS_API_KEY");
-  if (eleven && key) {
-    const res = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${eleven.voiceId}?output_format=mp3_44100_64`,
-      {
-        method: "POST",
-        headers: { "xi-api-key": key, "Content-Type": "application/json" },
-        body: JSON.stringify(elevenLabsBody(text)),
-      },
-    ).catch(() => null);
-    if (res?.ok) {
-      return new Uint8Array(await res.arrayBuffer());
-    }
-  }
-  return await aiSpeak(text, {
-    voice: chooseSpeechVoice([voice]).voice,
-    format: "mp3",
-  });
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(bin);
-}
-
-/** The org's brain answers the question as a short spoken line. */
-async function askBrain(
-  tenantId: string,
-  userId: string,
-  question: string,
-  who: string,
-): Promise<string | null> {
-  const res = await fetch(
-    `${Deno.env.get("SUPABASE_URL")}/functions/v1/run-ai-agent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-      },
-      body: JSON.stringify({
-        tenant_id: tenantId,
-        user_id: userId,
-        surface: "internal_chat",
-        command_text:
-          `[שיחה חיה בזום] ${who || "משתתף"} אומר/ת בפגישה: "${question}"\n` +
-          `ענה בעברית, בקול, במשפט או שניים קצרים, בלי רשימות ובלי סימונים. אל תבצע פעולות שכותבות או שולחות, רק ענה.`,
-      }),
-    },
-  );
-  if (!res.ok) {
-    console.error(LOG, "brain", res.status);
-    return null;
-  }
-  const data = await res.json().catch(() => ({}));
-  const out = String(data?.output ?? "").trim();
-  return out ? out.slice(0, 600) : null;
 }
 
 export async function handleMeetingVoice(req: Request): Promise<Response> {

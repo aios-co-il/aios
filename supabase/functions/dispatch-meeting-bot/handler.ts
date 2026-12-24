@@ -11,7 +11,6 @@ import {
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
   detectMeetingPlatform,
-  isSupportedMeetingUrl,
   normalizeMeetingUrl,
   platformLabel,
 } from "../_shared/meeting-url.ts";
@@ -20,6 +19,7 @@ import { corsHeaders, json } from "./http.ts";
 import { loadMeetingBotPicture } from "./load-bot-picture.ts";
 import { insertSession, sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
+import { refuseUnsupportedUrl, resolveVoice } from "./voice-request.ts";
 import { refuseOutsideTenant } from "./tenant-gate.ts";
 
 /** Waits out an abandoned picture fetch so its warnings stay on this request. */
@@ -27,39 +27,6 @@ async function settlePictureLoading(
   picture: Promise<string | null>,
 ): Promise<void> {
   await picture.catch(() => null);
-}
-
-/**
- * Whether this meeting's bot may speak: only when the caller asks (`voice_mode`) and the
- * org's switch is on (tenants.meeting_voice_enabled); otherwise a silent recorder.
- */
-async function resolveVoice(
-  admin: ReturnType<typeof createClient>,
-  tenantId: string,
-  requested: unknown,
-): Promise<{ mode: "off" | "turn"; webhookUrl: string | null } | Response> {
-  if (requested !== "turn") {
-    return { mode: "off", webhookUrl: null };
-  }
-  const { data } = await admin
-    .from("tenants")
-    .select("meeting_voice_enabled")
-    .eq("id", tenantId)
-    .maybeSingle();
-  if (!data?.meeting_voice_enabled) {
-    return json(
-      {
-        error: "Live meeting voice is not enabled for this organization",
-      },
-      403,
-    );
-  }
-  return {
-    mode: "turn",
-    webhookUrl: `${Deno.env.get(
-      "SUPABASE_URL",
-    )}/functions/v1/meeting-voice-webhook`,
-  };
 }
 
 /** Sends the bot to the meeting and answers with the session and bot ids. */
@@ -112,15 +79,9 @@ export async function handleDispatchMeetingBot(
 
     const meeting_url = normalizeMeetingUrl(rawUrl);
     const platform = detectMeetingPlatform(meeting_url);
-    if (!isSupportedMeetingUrl(meeting_url)) {
-      return json(
-        {
-          error:
-            "קישור לא נתמך. נא להדביק קישור Zoom, Google Meet או Microsoft Teams.",
-          platform,
-        },
-        400,
-      );
+    const unsupported = refuseUnsupportedUrl(meeting_url, platform);
+    if (unsupported) {
+      return unsupported;
     }
 
     // The bot joins as this org's identity and persona, not the sender's personal character.
@@ -146,10 +107,8 @@ export async function handleDispatchMeetingBot(
 
     const voice = await resolveVoice(admin, tenantId, body.voice_mode);
     if (voice instanceof Response) {
-      await settlePictureLoading(pictureLoading);
       return voice;
     }
-
     const sessionId = await insertSession(admin, {
       voice_mode: voice.mode,
       tenant_id: tenantId,
@@ -176,7 +135,7 @@ export async function handleDispatchMeetingBot(
       bot_name: botName,
       join_at: join_at || null,
       tenantId,
-      voice: voice.webhookUrl ? { webhookUrl: voice.webhookUrl } : null,
+      voice: voice.bot,
     });
     if (botId instanceof Response) {
       return botId;
@@ -189,9 +148,7 @@ export async function handleDispatchMeetingBot(
       platform,
       platform_label: platformLabel(platform),
       bot_name: botName,
-      message: `${assistantName} מצטרפת ל${platformLabel(
-        platform,
-      )}. אשרו את "${botName}" בחדר ההמתנה אם נדרש.`,
+      message: `${assistantName} מצטרפת ל${platformLabel(platform)}. אשרו את "${botName}" בחדר ההמתנה אם נדרש.`,
     });
   } catch (error) {
     console.error("[dispatch-meeting-bot] error:", error);

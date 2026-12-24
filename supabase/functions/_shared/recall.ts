@@ -1,5 +1,6 @@
 // Recall.ai Meeting Bot API helpers (Zoom, Google Meet, Teams).
 import { detectMeetingPlatform } from "./meeting-url.ts";
+import { applyVoiceConfig } from "./recall-voice.ts";
 
 /** Recall's limit on `automatic_video_output` `b64_data` (bot_create: `maxLength`). */
 export const RECALL_JPEG_B64_MAX_LENGTH = 1835008;
@@ -36,9 +37,7 @@ export function recallBillingDashboardUrl(region = recallRegion()): string {
 }
 
 export function recallCreditErrorMessage(region = recallRegion()): string {
-  return `נגמר הקרדיט ב-Recall — כרמן לא יכולה להצטרף לפגישות עד טעינה: ${recallBillingDashboardUrl(
-    region,
-  )}`;
+  return `נגמר הקרדיט ב-Recall — כרמן לא יכולה להצטרף לפגישות עד טעינה: ${recallBillingDashboardUrl(region)}`;
 }
 
 export class RecallApiError extends Error {
@@ -148,13 +147,9 @@ export interface CreateRecallBotOpts {
   picture_jpeg_b64?: string | null;
   join_at?: string | null;
   metadata?: Record<string, string>;
-  /** Live voice: the bot may speak, and Recall streams the transcript to this URL. */
+  /** Live voice: where Recall streams the transcript; the bot may speak. */
   voice?: { webhookUrl: string } | null;
 }
-
-/** A 0.2 s silent MP3. Recall's output_audio endpoint only works on a bot created with an automatic clip. */
-const SILENT_MP3_B64 =
-  "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAACwAAAtAAVVVVVVVVVVVVZmZmZmZmZmZmd3d3d3d3d3d3iIiIiIiIiIiImZmZmZmZmZmZqqqqqqqqqqqqu7u7u7u7u7u7zMzMzMzMzMzM3d3d3d3d3d3d7u7u7u7u7u7u////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDwAAAAAAAAALQiLXPyQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//MkxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxCMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxEYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxGkAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBV//MkxIwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxK8AAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNIAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MkxNwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
 
 export interface RecallBotResponse {
   id: string;
@@ -204,19 +199,8 @@ export async function createRecallBot(
   if (opts.join_at) {
     body.join_at = opts.join_at;
   }
-
   if (opts.voice) {
-    const cfg = body.recording_config as Record<string, unknown>;
-    cfg.realtime_endpoints = [
-      {
-        type: "webhook",
-        url: opts.voice.webhookUrl,
-        events: ["transcript.data"],
-      },
-    ];
-    body.automatic_audio_output = {
-      in_call_recording: { data: { kind: "mp3", b64_data: SILENT_MP3_B64 } },
-    };
+    applyVoiceConfig(body, opts.voice.webhookUrl);
   }
 
   if (opts.picture_jpeg_b64) {
@@ -287,9 +271,7 @@ export async function fetchRecallUsageSeconds(
     throw new Error("RECALL_API_KEY is not configured");
   }
 
-  const url = `${recallApiBase()}/billing/usage/?start=${encodeURIComponent(
-    startIso,
-  )}&end=${encodeURIComponent(endIso)}`;
+  const url = `${recallApiBase()}/billing/usage/?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
   const res = await fetch(url, {
     headers: { Authorization: `Token ${key}`, Accept: "application/json" },
   });
@@ -393,10 +375,7 @@ export async function retrieveRecallBot(
   });
   if (!res.ok) {
     throw new Error(
-      `Recall retrieve bot failed (${res.status}): ${(await res.text()).slice(
-        0,
-        200,
-      )}`,
+      `Recall retrieve bot failed (${res.status}): ${(await res.text()).slice(0, 200)}`,
     );
   }
   return await res.json();
@@ -697,50 +676,4 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function mapRecallEventToStatus(event: string): string | null {
-  switch (event) {
-    case "bot.joining_call":
-      return "joining";
-    case "bot.in_waiting_room":
-      return "waiting_room";
-    case "bot.in_call_recording":
-    case "bot.in_call_not_recording":
-    case "bot.recording_permission_allowed":
-      return "in_meeting";
-    case "bot.call_ended":
-    case "bot.done":
-      return "processing";
-    case "bot.fatal":
-      return "failed";
-    default:
-      return null;
-  }
-}
-
-/** Plays an MP3 (base64) in the meeting through the bot (Recall output_audio). */
-export async function sendRecallAudio(
-  botId: string,
-  mp3Base64: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<void> {
-  const key = recallApiKey();
-  if (!key) {
-    throw new Error("RECALL_API_KEY is not configured");
-  }
-  const res = await fetchImpl(`${recallApiBase()}/bot/${botId}/output_audio/`, {
-    method: "POST",
-    headers: {
-      Authorization: `Token ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ kind: "mp3", b64_data: mp3Base64 }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new RecallApiError(
-      res.status,
-      text,
-      `Recall output_audio ${res.status}`,
-    );
-  }
-}
+export { mapRecallEventToStatus } from "./recall-status.ts";
