@@ -1,10 +1,14 @@
 package co.il.aios.carmen
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 
@@ -29,8 +33,10 @@ class TalkingMouth private constructor(private val view: ImageView, private val 
 
     private val mouthPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MOUTH }
     private val tonguePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TONGUE }
+    private val skinPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val oval = RectF()
     private val points = FloatArray(4)
+    private var skin: Int? = null
 
     override fun draw(canvas: Canvas) {
         if (open < SHOWN_FROM) return
@@ -47,16 +53,55 @@ class TalkingMouth private constructor(private val view: ImageView, private val 
         val top = points[1] + view.paddingTop
         val right = points[2] + view.paddingLeft
         val bottom = points[3] + view.paddingTop
-        oval.set(left, top, right, bottom)
-        canvas.drawOval(oval, mouthPaint)
         val mouthW = right - left
         val mouthH = bottom - top
+        coverLips(canvas, (left + right) / 2, (top + bottom) / 2, mouthW, mouthH, w, h)
+        oval.set(left, top, right, bottom)
+        canvas.drawOval(oval, mouthPaint)
         // The tongue: the lower half of a narrower oval, in the bottom of the mouth.
         oval.set(left + mouthW * 0.18f, top + mouthH * 0.05f, right - mouthW * 0.18f, bottom)
         canvas.save()
         canvas.clipRect(left, top + mouthH * 0.55f, right, bottom)
         canvas.drawOval(oval, tonguePaint)
         canvas.restore()
+    }
+
+    /**
+     * The skin over the picture's own lips: a soft patch of the colour beside the mouth, solid in
+     * the middle and fading at its edge, fading in as the mouth starts to open.
+     */
+    private fun coverLips(canvas: Canvas, cx: Float, cy: Float, mouthW: Float, mouthH: Float, w: Float, h: Float) {
+        val colour = skin ?: sampleSkin().also { skin = it } ?: return
+        points[0] = spot.width * w
+        points[1] = spot.height * h
+        points[2] = 0f
+        points[3] = 0f
+        view.imageMatrix.mapPoints(points)
+        val lipsW = kotlin.math.abs(points[0] - points[2])
+        val lipsH = kotlin.math.abs(points[1] - points[3])
+        val radiusX = maxOf(mouthW, lipsW) * COVER_WIDTH / 2
+        val radiusY = maxOf(mouthH, lipsH * COVER_LIPS_HEIGHT) * COVER_HEIGHT / 2
+        val shown = (open / FADE_IN).coerceIn(0f, 1f)
+        val solid = Color.argb((255 * shown).toInt(), Color.red(colour), Color.green(colour), Color.blue(colour))
+        val clear = Color.argb(0, Color.red(colour), Color.green(colour), Color.blue(colour))
+        skinPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(solid, solid, clear), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(radiusX, radiusY)
+        canvas.drawCircle(0f, 0f, 1f, skinPaint)
+        canvas.restore()
+    }
+
+    /** The skin beside the mouth on the picture itself: the average of a few points left and right of it. */
+    private fun sampleSkin(): Int? {
+        val bitmap = (view.drawable as? BitmapDrawable)?.bitmap ?: return null
+        val samples = listOf(-1, 1).flatMap { side -> listOf(-0.5f, 0f, 0.5f).map { dy -> side to dy } }.mapNotNull { (side, dy) ->
+            val x = ((spot.centerX + side * spot.width * SAMPLE_SIDE) * bitmap.width).toInt()
+            val y = ((spot.centerY + dy * spot.height * 2) * bitmap.height).toInt()
+            if (x in 0 until bitmap.width && y in 0 until bitmap.height) bitmap.getPixel(x, y) else null
+        }
+        if (samples.isEmpty()) return null
+        return Color.rgb(samples.sumOf { Color.red(it) } / samples.size, samples.sumOf { Color.green(it) } / samples.size, samples.sumOf { Color.blue(it) } / samples.size)
     }
 
     override fun setAlpha(alpha: Int) {
@@ -76,6 +121,13 @@ class TalkingMouth private constructor(private val view: ImageView, private val 
         private const val MOUTH = 0xFF3A2226.toInt()
         private const val TONGUE = 0xFFD9787E.toInt()
         private const val SHOWN_FROM = 0.04f
+        // The skin patch: wider than the lips, taller than the painted smile line, faded in by this opening.
+        private const val COVER_WIDTH = 1.45f
+        private const val COVER_HEIGHT = 1.5f
+        private const val COVER_LIPS_HEIGHT = 3f
+        private const val FADE_IN = 0.15f
+        // Skin is read this many smile widths from the smile's centre, beside the mouth.
+        private const val SAMPLE_SIDE = 0.85f
 
         /**
          * The smile on each picture, measured on its 1024×1536 file. A new picture gets a line
