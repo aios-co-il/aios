@@ -17613,6 +17613,41 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_members: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          phone: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          phone: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          phone?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_members_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
       tenant_claude_oauth_grants: {
         Row: {
           client_id: string
@@ -22571,6 +22606,17 @@ export type Database = {
         Args: { p_client: string; p_tenant: string }
         Returns: boolean
       }
+      tenant_claude_connection_save: {
+        Args: {
+          p_allowed_phones: string[]
+          p_fire_token: string
+          p_fire_url: string
+          p_integration_id?: string
+          p_tenant_id: string
+          p_wake_word: string
+        }
+        Returns: string
+      }
       tenant_claude_link_save: {
         Args: {
           p_fire_token: string
@@ -22580,8 +22626,31 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_claude_member_list: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          connected: boolean
+          email: string
+          full_name: string
+          phone: string
+          user_id: string
+        }[]
+      }
+      tenant_claude_member_remove: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      tenant_claude_member_save: {
+        Args: { p_phone: string; p_tenant_id: string; p_user_id: string }
+        Returns: undefined
+      }
       tenant_claude_request_reply: {
-        Args: { p_reply_key: string; p_request_id: string; p_tenant_id: string }
+        Args: {
+          p_reply_key: string
+          p_request_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
         Returns: {
           chat_phone: string
           integration_id: string
@@ -22595,6 +22664,10 @@ export type Database = {
           p_wake_word: string
         }
         Returns: string
+      }
+      tenant_claude_user_is_admin: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: boolean
       }
       tenant_claude_whatsapp_fire: {
         Args: {
