@@ -42,11 +42,12 @@ BEGIN
     RAISE EXCEPTION 'new org: must start with no row, found %', v_rows;
   END IF;
   INSERT INTO public.tenant_agent_approval_settings (tenant_id) VALUES (v_other);
-  -- The own-Claude switch starts on.
+  -- The own-Claude switch starts on, the follow-up switch off.
   PERFORM 1 FROM public.tenant_agent_approval_settings
-  WHERE tenant_id = v_other AND own_claude_requires_approval;
+  WHERE tenant_id = v_other AND own_claude_requires_approval
+    AND NOT follow_ups_require_approval;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'new row: a member''s own Claude must wait for approval';
+    RAISE EXCEPTION 'new row: only a member''s own Claude must wait for approval';
   END IF;
 
   -- The owner turns the switch off, then on again, as the screen's upsert does.

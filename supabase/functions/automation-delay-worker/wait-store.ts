@@ -32,7 +32,7 @@ export function waitStore(supabase: DbClient): WaitStore {
         .eq("status", "waiting")
         .lte("resume_at", now)
         .select(
-          "id, tenant_id, automation_id, delay_step_id, payload, status_guard, reply_guard",
+          "id, tenant_id, automation_id, delay_step_id, payload, status_guard, reply_guard, approved_at",
         )
         .maybeSingle();
       if (error) {
@@ -52,7 +52,10 @@ export function waitStore(supabase: DbClient): WaitStore {
         .update({
           status: result.status,
           outcome: result.outcome,
-          finished_at: new Date().toISOString(),
+          finished_at:
+            result.status === "awaiting_approval"
+              ? null
+              : new Date().toISOString(),
         })
         .eq("id", run.id)
         .eq("tenant_id", run.tenant_id);

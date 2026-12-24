@@ -17,6 +17,7 @@ const run: PausedRun = {
     value: "follow_up_week",
   },
   reply_guard: null,
+  approved_at: null,
 };
 
 /** Deps for a run that should resume, recording whether the steps ran. */
@@ -28,6 +29,7 @@ function deps(overrides: Partial<ResumeDeps> = {}) {
     leadStatus: () =>
       Promise.resolve({ status: "new", response_status: "follow_up_week" }),
     leadRepliedSince: () => Promise.resolve(false),
+    holdForApproval: () => Promise.resolve(false),
     runStepsAfterDelay: () => {
       calls.ran++;
       return Promise.resolve(null);
@@ -44,6 +46,53 @@ Deno.test("resumePausedRun", async (t) => {
       outcome: null,
     });
     assertEquals(d.calls.ran, 1);
+  });
+
+  await t.step("stops a run whose messages need approval", async () => {
+    const d = deps({ holdForApproval: () => Promise.resolve(true) });
+    assertEquals(await resumePausedRun(run, d.deps), {
+      status: "awaiting_approval",
+      outcome: null,
+    });
+    assertEquals(d.calls.ran, 0);
+  });
+
+  await t.step(
+    "runs an approved run without asking again, after the same checks",
+    async () => {
+      const approved = { ...run, approved_at: "2026-12-24T09:00:00Z" };
+      function holdForApproval() {
+        return Promise.resolve(true);
+      }
+      const kept = deps({ holdForApproval });
+      const replied = deps({
+        holdForApproval,
+        leadStatus: () => Promise.resolve(null),
+      });
+
+      assertEquals(
+        (await resumePausedRun(approved, kept.deps)).status,
+        "resumed",
+      );
+      assertEquals(
+        (await resumePausedRun(approved, replied.deps)).status,
+        "cancelled",
+      );
+      assertEquals([kept.calls.ran, replied.calls.ran], [1, 0]);
+    },
+  );
+
+  await t.step("asks for no approval when the run is cancelled", async () => {
+    let asked = 0;
+    const d = deps({
+      automationIsActive: () => Promise.resolve(false),
+      holdForApproval: () => {
+        asked++;
+        return Promise.resolve(true);
+      },
+    });
+    assertEquals((await resumePausedRun(run, d.deps)).status, "cancelled");
+    assertEquals(asked, 0);
   });
 
   await t.step("cancels when the lead moved to another status", async () => {

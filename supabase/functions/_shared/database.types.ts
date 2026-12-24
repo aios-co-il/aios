@@ -2230,6 +2230,7 @@ export type Database = {
       }
       automation_delayed_runs: {
         Row: {
+          approved_at: string | null
           automation_id: string
           claimed_at: string | null
           created_at: string
@@ -2247,6 +2248,7 @@ export type Database = {
           trigger_type: string | null
         }
         Insert: {
+          approved_at?: string | null
           automation_id: string
           claimed_at?: string | null
           created_at?: string
@@ -2264,6 +2266,7 @@ export type Database = {
           trigger_type?: string | null
         }
         Update: {
+          approved_at?: string | null
           automation_id?: string
           claimed_at?: string | null
           created_at?: string
@@ -17483,6 +17486,7 @@ export type Database = {
       tenant_agent_approval_settings: {
         Row: {
           created_at: string
+          follow_ups_require_approval: boolean
           outbound_requires_approval: boolean
           own_claude_requires_approval: boolean
           tenant_id: string
@@ -17490,6 +17494,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          follow_ups_require_approval?: boolean
           outbound_requires_approval?: boolean
           own_claude_requires_approval?: boolean
           tenant_id: string
@@ -17497,6 +17502,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          follow_ups_require_approval?: boolean
           outbound_requires_approval?: boolean
           own_claude_requires_approval?: boolean
           tenant_id?: string

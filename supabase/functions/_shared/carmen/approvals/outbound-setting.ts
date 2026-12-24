@@ -18,6 +18,18 @@ export function ownClaudeApprovalRequired(
   return row?.own_claude_requires_approval ?? true;
 }
 
+/** The follow-up switch's column of the same row. */
+export interface FollowUpApprovalRow {
+  follow_ups_require_approval: boolean;
+}
+
+/** Whether automated follow-ups to a contact wait for approval. No row means no. */
+export function followUpApprovalRequired(
+  row: FollowUpApprovalRow | null | undefined,
+): boolean {
+  return row?.follow_ups_require_approval ?? false;
+}
+
 /**
  * Whether the org's agent waits for approval before a WhatsApp send or a lead
  * status change. No row means yes: orgs that existed when the switch was added

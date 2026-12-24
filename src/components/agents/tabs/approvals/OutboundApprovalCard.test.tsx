@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   row: null as {
     outbound_requires_approval: boolean;
     own_claude_requires_approval: boolean;
+    follow_ups_require_approval: boolean;
   } | null,
   readFilters: [] as Array<[string, string]>,
   writes: [] as Array<unknown>,
@@ -49,12 +50,14 @@ vi.mock("@/integrations/supabase/client", () => ({
 const ROW = {
   outbound_requires_approval: true,
   own_claude_requires_approval: true,
+  follow_ups_require_approval: false,
 };
 
 function theSwitch(name = "לשלוח רק באישור") {
   return screen.getByRole("switch", { name });
 }
 
+const FOLLOW_UPS = "פולואפים אוטומטיים רק באישור";
 const OWN_CLAUDE = "הודעות מ-Claude אישי רק באישור";
 
 beforeEach(() => {
@@ -87,6 +90,7 @@ describe("OutboundApprovalCard", () => {
     render(withTestQuery(<OutboundApprovalCard />));
     await waitFor(() => expect(theSwitch()).toBeChecked());
     expect(theSwitch(OWN_CLAUDE)).toBeChecked();
+    expect(theSwitch(FOLLOW_UPS)).not.toBeChecked();
   });
 
   it("saves the own-Claude switch without touching the other", async () => {
@@ -111,7 +115,7 @@ describe("OutboundApprovalCard", () => {
     await waitFor(() => expect(theSwitch()).toBeChecked());
     expect(theSwitch()).toBeDisabled();
     expect(theSwitch(OWN_CLAUDE)).toBeDisabled();
-    expect(screen.getAllByText(/רק בעלי הארגון יכולים לשנות/)).toHaveLength(2);
+    expect(screen.getAllByText(/רק בעלי הארגון יכולים לשנות/)).toHaveLength(3);
   });
 
   it("keeps the switch as it was when the save is refused", async () => {
