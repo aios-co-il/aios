@@ -280,6 +280,32 @@ class AiosAccount(context: Context) {
     fun createRecording(tenantId: String, path: String, topic: String): String =
         RecordingList.parseId(rpc("carmen_app_create_recording", RecordingList.createBody(tenantId, path, topic)))
 
+    /** Blocking. Gives one of [recordings] the name the user typed. Throws when it was not stored. */
+    fun renameRecording(recordingId: String, topic: String) {
+        rpc("carmen_app_rename_recording", RecordingTargets.renameBody(session().tenantId, recordingId, topic))
+    }
+
+    /** Blocking. The clients or leads of the app's organization that match [search] and the user may see. */
+    fun recordingTargets(kind: TargetKind, search: String): List<RecordingTarget> {
+        val rows = rpc("carmen_app_recording_targets", RecordingTargets.searchBody(session().tenantId, kind, search))
+        return RecordingTargets.parse(JSONArray(rows), kind)
+    }
+
+    /** Blocking. Assigns one of [recordings] to [target], or to nothing. Throws when it was not stored. */
+    fun assignRecording(recordingId: String, target: RecordingTarget?) {
+        rpc("carmen_app_assign_recording", RecordingTargets.assignBody(session().tenantId, recordingId, target))
+    }
+
+    /**
+     * Blocking. Deletes [recording] for good: its files first, so a failure leaves a row the
+     * user can delete again and never a file without one.
+     */
+    fun deleteRecording(recording: AppRecording) {
+        val session = session()
+        if (recording.filePaths.isNotEmpty()) removeFiles(RecordingList.BUCKET, recording.filePaths, session)
+        rpc("carmen_app_delete_recording", RecordingTargets.deleteBody(session.tenantId, recording.id))
+    }
+
     /** Blocking. Starts the transcription the site starts for its own uploads. Throws when it did not start. */
     fun startTranscription(recordingId: String) {
         callFunction("ingest-extension-recording", JSONObject().put("recording_id", recordingId)).use { response ->
@@ -340,10 +366,14 @@ class AiosAccount(context: Context) {
      * Sends a dictation recording to `transcribe-voice` as the signed-in user and returns the
      * text. Throws on failure.
      */
-    fun transcribe(audio: java.io.File): String {
+    fun transcribe(
+        audio: java.io.File,
+        name: String = ChatDictation.FILE_NAME,
+        type: String = ChatDictation.CONTENT_TYPE,
+    ): String {
         val body = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
-            .addFormDataPart("audio", ChatDictation.FILE_NAME, audio.asRequestBody(ChatDictation.CONTENT_TYPE.toMediaType()))
+            .addFormDataPart("audio", name, audio.asRequestBody(type.toMediaType()))
             .build()
         val request = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/functions/v1/transcribe-voice")
@@ -384,6 +414,22 @@ class AiosAccount(context: Context) {
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IOException("upload $path: ${response.code} ${response.body?.string().orEmpty().take(200)}")
+            }
+        }
+    }
+
+    /** Removes [paths] from [bucket] as the user, under the bucket's own policy; a missing file is skipped. */
+    private fun removeFiles(bucket: String, paths: List<String>, session: Session) {
+        val request = Request.Builder()
+            .url("${BuildConfig.SUPABASE_URL}/storage/v1/object/$bucket")
+            .header("apikey", BuildConfig.SUPABASE_KEY)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .delete(RecordingTargets.removeFilesBody(paths).toString().toRequestBody(JSON))
+            .build()
+
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("remove from $bucket: ${response.code} ${response.body?.string().orEmpty().take(200)}")
             }
         }
     }

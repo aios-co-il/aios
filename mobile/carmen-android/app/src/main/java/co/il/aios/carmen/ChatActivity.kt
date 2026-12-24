@@ -4,12 +4,20 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Outline
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.method.LinkMovementMethod
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.URLSpan
 import android.util.Log
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
@@ -22,11 +30,14 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.ScrollView
+import android.widget.TableLayout
+import android.widget.TableRow
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
 
@@ -56,7 +67,7 @@ class ChatActivity : AppCompatActivity() {
     private val waiting = ArrayDeque<Pair<Outgoing, View>>()
     private var typing: TypingRow? = null
     private lateinit var voice: AssistantVoice
-    private lateinit var organizationPicker: OrganizationPicker
+    private lateinit var headerMotion: AvatarMotion
     private val live = LivePermissions(this)
     private val wakeWord = WakeWordSwitch(this, live)
     private val inbox = ProjectInbox()
@@ -77,6 +88,22 @@ class ChatActivity : AppCompatActivity() {
     private val pickPictures = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(PictureLimits.CONTRACT.maxPictures.coerceAtLeast(2)),
     ) { uris -> onPicked(uris) }
+
+    /** A PDF, a recording or a video from the system file picker, read through [onFilePicked]. */
+    private val pickPdf = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { onFilePicked(it, AttachKind.PDF) }
+    }
+    private val pickAudio = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { onFilePicked(it, AttachKind.AUDIO) }
+    }
+    private val pickVideo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { onFilePicked(it, AttachKind.VIDEO) }
+    }
+
+    private enum class AttachKind { PDF, AUDIO, VIDEO }
+
+    /** Whether the last bubble added was the user's, so a change of speaker gets more room. */
+    private var lastMine: Boolean? = null
 
     private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startDictation() else Toast.makeText(this, R.string.chat_mic_denied, Toast.LENGTH_LONG).show()
@@ -111,12 +138,16 @@ class ChatActivity : AppCompatActivity() {
                 moveTaskToBack(true)
             }
         })
-        organizationPicker = OrganizationPicker(
-            this,
-            findViewById(R.id.chat_organization_button),
-            onLookChanged = ::showConversation,
-            nameOnly = true,
-        )
+        // The organization is picked in settings; the header is the assistant, who breathes.
+        val headerAvatar = findViewById<ImageView>(R.id.chat_avatar).apply {
+            // A round face with a soft shadow, so she stands out of the window behind her.
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
+            }
+            clipToOutline = true
+        }
+        headerMotion = AvatarMotion(headerAvatar)
+        findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
         send.setOnClickListener { onSendTapped() }
         findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { onAttachTapped() }
         input.setOnEditorActionListener { _, action, _ ->
@@ -139,7 +170,7 @@ class ChatActivity : AppCompatActivity() {
         super.onResume()
         WakeWordService.resumeIfEnabled(this)
         wakeWord.start()
-        organizationPicker.render()
+        headerMotion.start()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
         OrganizationPicker.refreshFor(this, account, ::showLook) {}
         CarmenChat.onChanged = chatsChanged
@@ -149,6 +180,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        headerMotion.stop()
         wakeWord.stop()
         inbox.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
@@ -187,6 +219,21 @@ class ChatActivity : AppCompatActivity() {
         showProjects()
     }
 
+    /** A tap on לילו in the header: the skin she wears, or each project's own ([LiloSkins]). */
+    private fun pickLiloSkin() {
+        if (!CarmenLook.isLilo(this)) return
+        val skins = LiloSkins.Skin.entries
+        AlertDialog.Builder(this)
+            .setTitle(R.string.lilo_skin_title)
+            .setSingleChoiceItems(skins.map { getString(it.label) }.toTypedArray(), skins.indexOf(LiloSkins.chosen(this))) { dialog, which ->
+                dialog.dismiss()
+                LiloSkins.choose(this, skins[which])
+                findViewById<View>(R.id.chat_avatar).performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                showLook()
+            }
+            .show()
+    }
+
     /** The whole conversation from the start, or its greeting when there is none yet. */
     private fun showConversation() {
         CarmenChat.open(account)
@@ -197,6 +244,7 @@ class ChatActivity : AppCompatActivity() {
         waitingRow?.let(::removeRow)
         waitingRow = null
         list.removeAllViews()
+        lastMine = null
         shown = 0
         showNew()
         if (chat.messages.isEmpty()) {
@@ -284,6 +332,8 @@ class ChatActivity : AppCompatActivity() {
             return
         }
         val pictures = CarmenChat.pending.take() ?: return showStillUploading()
+        // The question is felt as asked: a light tap in the hand.
+        send.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
 
         input.text.clear()
         showAttached()
@@ -427,15 +477,75 @@ class ChatActivity : AppCompatActivity() {
         mic.alpha = if (transcribing) 0.4f else 1f
     }
 
-    /** Opens the photo picker for pictures only, unless the message already holds as many as it may. */
+    /** One clip for every file: a picture, a PDF, a recording or a video. */
     private fun onAttachTapped() {
-        if (CarmenChat.pending.room == 0) {
-            showPictureLimit()
-            return
-        }
+        PopupMenu(this, findViewById(R.id.chat_attach)).apply {
+            menu.add(0, 0, 0, R.string.chat_attach_picture)
+            menu.add(0, 1, 1, R.string.chat_attach_pdf)
+            menu.add(0, 2, 2, R.string.chat_attach_audio)
+            menu.add(0, 3, 3, R.string.chat_attach_video)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    0 -> pickPicturesIfRoom()
+                    1 -> if (hasPictureRoom()) pickPdf.launch(arrayOf("application/pdf"))
+                    2 -> pickAudio.launch(arrayOf("audio/*"))
+                    else -> if (hasPictureRoom()) pickVideo.launch(arrayOf("video/*"))
+                }
+                true
+            }
+        }.show()
+    }
+
+    /** Puts [words] after what is already typed, ready to edit and send. */
+    private fun addToInput(words: String) {
+        val typed = input.text.toString().trimEnd()
+        input.setText(if (typed.isEmpty()) words else "$typed\n$words")
+        input.setSelection(input.text.length)
+    }
+
+    private fun hasPictureRoom(): Boolean = (CarmenChat.pending.room > 0).also { if (!it) showPictureLimit() }
+
+    /** Opens the photo picker for pictures only, unless the message already holds as many as it may. */
+    private fun pickPicturesIfRoom() {
+        if (!hasPictureRoom()) return
         pickPictures.launch(
             PickVisualMediaRequest.Builder().setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly).build(),
         )
+    }
+
+    /**
+     * A PDF's first pages and a video's frames join the message as pictures; a recording (and a
+     * video's sound) is transcribed into the text box, so the user sees what goes before sending.
+     */
+    private fun onFilePicked(uri: Uri, kind: AttachKind) {
+        Toast.makeText(this, R.string.chat_file_reading, Toast.LENGTH_SHORT).show()
+        val room = CarmenChat.pending.room
+        val app = applicationContext
+        thread(name = "carmen-chat-file") {
+            val pictures = runCatching {
+                when (kind) {
+                    AttachKind.PDF -> ChatFiles.pdfPages(app, uri, room)
+                    AttachKind.VIDEO -> ChatFiles.videoFrames(app, uri, room)
+                    AttachKind.AUDIO -> emptyList()
+                }
+            }
+            val heard = if (kind == AttachKind.PDF) null else runCatching {
+                ChatFiles.transcript(app, account, uri, MAX_TRANSCRIBED_BYTES)
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                pictures.onSuccess { if (it.isNotEmpty()) CarmenChat.attachRendered(this, it) }
+                    .onFailure { Log.w(TAG, "Reading a picked file failed", it) }
+                heard?.onFailure { Log.w(TAG, "Transcribing a picked file failed", it) }
+                val words = heard?.getOrNull()
+                if (!words.isNullOrBlank()) {
+                    val name = ChatFiles.displayName(this, uri, "")
+                    addToInput(getString(R.string.chat_file_transcript).replace("{name}", name) + "\n" + words)
+                }
+                val readNothing = pictures.getOrNull().isNullOrEmpty() && words.isNullOrBlank()
+                if (readNothing) Toast.makeText(this, R.string.chat_file_failed, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     /** Uploads the picked pictures that still fit the message, and says when some did not. */
@@ -505,8 +615,8 @@ class ChatActivity : AppCompatActivity() {
         val size = dp(44)
         val video = if (CarmenLook.isCharacter(this)) workingLoop() else null
         val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it, CarmenChat.current.project) }
-        // לילו and זומי show themselves at work instead of a "writing…" line.
-        val working = line == null && CarmenLook.isPicture(this)
+        // Every look shows itself at work (לילו, זומי, Carmen, the Mini Me, the orb) instead of a "writing…" line.
+        val working = line == null
         val bubble = bubbleView(if (working) WorkingDots.FRAMES.first() else line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
             maxWidth = resources.displayMetrics.widthPixels * 3 / 4
         }
@@ -553,12 +663,10 @@ class ChatActivity : AppCompatActivity() {
 
     /** A message's bubble: its text, under the thumbnails of the pictures sent with it. */
     private fun messageView(text: String, thumbnails: List<Bitmap>, mine: Boolean): View {
+        val blocks = ChatMarkdown.blocks(text)
+        if (blocks.any { it is ChatMarkdown.Table }) return richView(blocks, thumbnails, mine)
         if (thumbnails.isEmpty()) return bubbleView(text, mine)
-        val size = dp(BUBBLE_THUMBNAIL_DP)
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            thumbnails.forEach { addView(thumbnailView(it), LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(4) }) }
-        }
+        val row = thumbnailRow(thumbnails)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             contentDescription = getString(R.string.chat_pictures_sent).replace("{count}", thumbnails.size.toString())
@@ -574,10 +682,43 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
+    private fun thumbnailRow(thumbnails: List<Bitmap>): View {
+        val size = dp(BUBBLE_THUMBNAIL_DP)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            thumbnails.forEach { addView(thumbnailView(it), LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(4) }) }
+        }
+    }
+
+    /** A bubble of paragraphs and tables, under the thumbnails of its pictures. */
+    private fun richView(blocks: List<ChatMarkdown.Block>, thumbnails: List<Bitmap>, mine: Boolean): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(if (mine) R.drawable.bubble_user else R.drawable.bubble_carmen)
+            setPadding(dp(8), dp(6), dp(8), dp(8))
+            if (thumbnails.isNotEmpty()) addView(thumbnailRow(thumbnails))
+            blocks.forEach { block ->
+                val view = when (block) {
+                    is ChatMarkdown.Paragraph -> bubbleView(block.text, mine).apply {
+                        background = null
+                        setPadding(dp(4), dp(4), dp(4), dp(2))
+                    }
+                    is ChatMarkdown.Table -> tableView(block)
+                }
+                addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(4)
+                })
+            }
+        }
+
     private fun bubbleView(text: String, mine: Boolean): TextView = TextView(this).apply {
-        this.text = text
+        val styled = styled(ChatMarkdown.inline(text), mine)
+        this.text = styled
         textSize = 15f
-        setTextIsSelectable(true)
+        setLineSpacing(0f, 1.1f)
+        // Links open on a tap; text without links can be selected and copied.
+        if (styled.getSpans(0, styled.length, URLSpan::class.java).isEmpty()) setTextIsSelectable(true)
+        else movementMethod = LinkMovementMethod.getInstance()
         setTextColor(getColor(if (mine) R.color.carmen_background else R.color.carmen_text))
         setBackgroundResource(if (mine) R.drawable.bubble_user else R.drawable.bubble_carmen)
         val pad = dp(12)
@@ -588,8 +729,49 @@ class ChatActivity : AppCompatActivity() {
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             // RTL screen: the user's messages sit on the right, Carmen's on the left.
             gravity = if (mine) Gravity.START else Gravity.END
-            topMargin = dp(8)
+            // A change of speaker gets a little more room than two messages of one speaker.
+            topMargin = dp(if (lastMine == null || lastMine == mine) SAME_SPEAKER_GAP_DP else SPEAKER_CHANGE_GAP_DP)
+            lastMine = mine
         }
+
+    /** Bold runs and tappable links of one paragraph. */
+    private fun styled(inline: ChatMarkdown.Inline, mine: Boolean): SpannableString =
+        SpannableString(inline.text).apply {
+            val linkColor = getColor(if (mine) R.color.carmen_background else R.color.carmen_primary)
+            inline.spans.forEach { span ->
+                if (span.bold) setSpan(StyleSpan(Typeface.BOLD), span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                span.url?.let {
+                    setSpan(URLSpan(it), span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(ForegroundColorSpan(linkColor), span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
+
+    /** A table of an answer (a daily update): soft lines, a bold header, scrolling sideways when wide. */
+    private fun tableView(table: ChatMarkdown.Table): View {
+        val grid = TableLayout(this).apply {
+            setBackgroundColor(getColor(R.color.carmen_line))
+            setPadding(1, 1, 1, 1)
+        }
+        (listOf(table.header) + table.rows).forEachIndexed { index, cells ->
+            val row = TableRow(this)
+            cells.forEach { cell ->
+                row.addView(TextView(this).apply {
+                    text = cell
+                    textSize = 13f
+                    setTextColor(getColor(if (index == 0) R.color.carmen_primary else R.color.carmen_text))
+                    if (index == 0) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setBackgroundColor(getColor(if (index == 0) R.color.carmen_background else R.color.carmen_card))
+                    setPadding(dp(8), dp(5), dp(8), dp(5))
+                }, TableRow.LayoutParams().apply { setMargins(1, 1, 1, 1) })
+            }
+            grid.addView(row)
+        }
+        return HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(grid)
+        }
+    }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
@@ -599,5 +781,9 @@ class ChatActivity : AppCompatActivity() {
         const val CHIP_HEIGHT_DP = 34
         // Four of these fit a narrow phone's bubble in one row.
         const val BUBBLE_THUMBNAIL_DP = 64
+        const val SAME_SPEAKER_GAP_DP = 6
+        const val SPEAKER_CHANGE_GAP_DP = 12
+        // transcribe-voice's limit (MAX_TRANSCRIBE_AUDIO_BYTES).
+        const val MAX_TRANSCRIBED_BYTES = 10L * 1024 * 1024
     }
 }

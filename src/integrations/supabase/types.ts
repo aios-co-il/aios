@@ -12397,6 +12397,7 @@ export type Database = {
           created_by: string | null
           expires_at: string
           id: string
+          ip_hash: string | null
           known: Json
           lead_id: string | null
           question_set_id: string
@@ -12415,6 +12416,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          ip_hash?: string | null
           known?: Json
           lead_id?: string | null
           question_set_id: string
@@ -12433,6 +12435,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
+          ip_hash?: string | null
           known?: Json
           lead_id?: string | null
           question_set_id?: string
@@ -20356,14 +20359,30 @@ export type Database = {
         }
         Returns: Json
       }
+      carmen_app_assign_recording: {
+        Args: {
+          p_kind?: string
+          p_recording_id: string
+          p_target_id?: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       carmen_app_create_recording: {
         Args: { p_file_path: string; p_tenant_id: string; p_topic?: string }
         Returns: string
       }
+      carmen_app_delete_recording: {
+        Args: { p_recording_id: string; p_tenant_id: string }
+        Returns: undefined
+      }
       carmen_app_list_recordings: {
         Args: { p_limit?: number; p_tenant_id: string }
         Returns: {
+          assigned_kind: string
+          assigned_name: string
           created_at: string
+          file_paths: string[]
           has_transcript: boolean
           id: string
           topic: string
@@ -20388,6 +20407,14 @@ export type Database = {
           updated_at: string
         }[]
       }
+      carmen_app_recording_targets: {
+        Args: { p_kind: string; p_search?: string; p_tenant_id: string }
+        Returns: {
+          detail: string
+          id: string
+          name: string
+        }[]
+      }
       carmen_app_recording_transcript: {
         Args: { p_recording_id: string; p_tenant_id: string }
         Returns: string
@@ -20396,6 +20423,10 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: string
       }
+      carmen_app_rename_recording: {
+        Args: { p_recording_id: string; p_tenant_id: string; p_topic: string }
+        Returns: undefined
+      }
       carmen_app_set_task_status: {
         Args: {
           p_status: Database["public"]["Enums"]["task_status"]
@@ -20403,6 +20434,18 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      carmen_app_visible_targets: {
+        Args: { p_ids?: string[]; p_kind?: string; p_tenant_id: string }
+        Returns: {
+          agency_id: string
+          created_at: string
+          detail: string
+          id: string
+          is_active: boolean
+          kind: string
+          name: string
+        }[]
       }
       carmen_brain_secret_delete: {
         Args: { p_connection_id: string }
@@ -21941,6 +21984,17 @@ export type Database = {
           remaining_tenants: number
         }[]
       }
+      onboarding_claim_public_link: {
+        Args: {
+          p_ip_hash: string
+          p_max_ip_links_hour: number
+          p_max_tenant_links_day: number
+          p_question_set_id: string
+          p_tenant_id: string
+          p_token_hash: string
+        }
+        Returns: string
+      }
       onboarding_claim_transcription: {
         Args: { p_max: number; p_token_hash: string }
         Returns: Json
@@ -22626,6 +22680,14 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_claude_link_move: {
+        Args: {
+          p_integration_id?: string
+          p_link_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       tenant_claude_link_save: {
         Args: {
           p_fire_token: string
@@ -22652,6 +22714,14 @@ export type Database = {
       tenant_claude_member_save: {
         Args: { p_phone: string; p_tenant_id: string; p_user_id: string }
         Returns: undefined
+      }
+      tenant_claude_my_connections: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          integration_id: string
+          link_id: string
+          wake_word: string
+        }[]
       }
       tenant_claude_request_reply: {
         Args: {
