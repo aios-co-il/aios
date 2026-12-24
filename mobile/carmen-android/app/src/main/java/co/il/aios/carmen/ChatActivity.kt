@@ -73,7 +73,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var voice: AssistantVoice
     private lateinit var headerMotion: AvatarMotion
     private val live = LivePermissions(this)
-    private val wakeWord = WakeWordSwitch(this, live)
+    private val wakeWord = WakeWordSwitch(this, live) { showProjects() }
     private val inbox = ProjectInbox()
     private lateinit var account: AiosAccount
 
@@ -135,7 +135,6 @@ class ChatActivity : AppCompatActivity() {
         mic.setOnClickListener { onMicTapped() }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
-        wakeWord.bind(findViewById(R.id.chat_wake_switch))
         bindTabs(AppTab.CHAT)
         // Back from the home leaves the app as it is, the other tabs included.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
@@ -153,6 +152,7 @@ class ChatActivity : AppCompatActivity() {
         }
         headerMotion = AvatarMotion(headerAvatar)
         findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
+        findViewById<View>(R.id.chat_name).setOnClickListener(::showHeaderMenu)
         send.setOnClickListener { onSendTapped() }
         findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { onAttachTapped() }
         input.setOnEditorActionListener { _, action, _ ->
@@ -220,7 +220,6 @@ class ChatActivity : AppCompatActivity() {
         val project = CarmenChat.current.project
         CarmenLook.showAvatar(findViewById(R.id.chat_avatar), project)
         voice = CarmenLook.voice(this)
-        findViewById<TextView>(R.id.chat_name).text = project?.label ?: voice.name
         input.hint = voice.copy(name = project?.label ?: voice.name).line(getString(R.string.chat_hint))
         showProjects()
     }
@@ -261,36 +260,34 @@ class ChatActivity : AppCompatActivity() {
     }
 
     /**
-     * Whom the user talks to: one button with the open conversation's name that opens a list of
-     * the others, names only; hidden for a user without projects.
+     * The name under the avatar is the menu: the open conversation's name with ▾, and a dot when
+     * another one has an unread answer.
      */
     private fun showProjects() {
-        val row = findViewById<LinearLayout>(R.id.chat_projects)
-        row.removeAllViews()
         val choices = CarmenChat.choices()
-        if (choices.size > 1) {
-            val current = choices.firstOrNull { it.project?.id == CarmenChat.selectedKey }
-            val name = current?.project?.label ?: voice.name
-            val unread = choices.any { it.unread && it !== current }
-            val button = TextView(this, null, 0, R.style.Carmen_Chip).apply {
-                text = getString(if (unread) R.string.chat_project_menu_unread else R.string.chat_project_menu, name)
-                gravity = Gravity.CENTER
-                isSelected = true
-                setOnClickListener { showProjectMenu(it, choices) }
-            }
-            row.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(CHIP_HEIGHT_DP)))
-        }
-        findViewById<View>(R.id.chat_projects_scroll).visibility = if (row.childCount > 0) View.VISIBLE else View.GONE
+        val current = choices.firstOrNull { it.project?.id == CarmenChat.selectedKey }
+        val name = current?.project?.label ?: CarmenChat.current.project?.label ?: voice.name
+        val unread = choices.any { it.unread && it !== current }
+        findViewById<TextView>(R.id.chat_name).text =
+            getString(if (unread) R.string.chat_project_menu_unread else R.string.chat_project_menu, name)
     }
 
-    private fun showProjectMenu(anchor: View, choices: List<CarmenChat.Choice>) {
-        val menu = PopupMenu(this, anchor)
-        choices.forEachIndexed { index, choice ->
-            val name = choice.project?.label ?: voice.name
-            menu.menu.add(0, index, index, if (choice.unread) getString(R.string.chat_project_unread, name) else name)
+    /** Whom to talk to, names only, and below them the wake word switch. */
+    private fun showHeaderMenu(anchor: View) {
+        val choices = CarmenChat.choices()
+        val menu = PopupMenu(this, anchor, Gravity.CENTER_HORIZONTAL)
+        if (choices.size > 1) {
+            choices.forEachIndexed { index, choice ->
+                val name = choice.project?.label ?: voice.name
+                menu.menu.add(PROJECTS_GROUP, index, index, if (choice.unread) getString(R.string.chat_project_unread, name) else name)
+            }
+        }
+        menu.menu.add(WAKE_GROUP, WAKE_ITEM, choices.size, R.string.chat_wake_switch).apply {
+            isCheckable = true
+            isChecked = wakeWord.isOn
         }
         menu.setOnMenuItemClickListener { item ->
-            onProjectTapped(choices[item.itemId].project)
+            if (item.groupId == WAKE_GROUP) wakeWord.set(!wakeWord.isOn) else onProjectTapped(choices[item.itemId].project)
             true
         }
         menu.show()
@@ -796,7 +793,9 @@ class ChatActivity : AppCompatActivity() {
     private companion object {
         const val TAG = "ChatActivity"
         const val STRIP_THUMBNAIL_DP = 56
-        const val CHIP_HEIGHT_DP = 34
+        const val PROJECTS_GROUP = 0
+        const val WAKE_GROUP = 1
+        const val WAKE_ITEM = 1000
         // Four of these fit a narrow phone's bubble in one row.
         const val BUBBLE_THUMBNAIL_DP = 64
         const val SAME_SPEAKER_GAP_DP = 6
