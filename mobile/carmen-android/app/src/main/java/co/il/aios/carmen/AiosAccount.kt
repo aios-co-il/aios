@@ -145,6 +145,16 @@ class AiosAccount(context: Context) {
     }
 
     /**
+     * The character the user picked in the app's organization, from their own
+     * `carmen_persona_choices` row (its policy shows each user only their own, in orgs they
+     * belong to).
+     */
+    fun personaChoice(): PersonaChoice {
+        val session = session()
+        return PersonaChoice.parse(restGet(PersonaChoice.query(session.tenantId, session.userId)))
+    }
+
+    /**
      * Stores a finished voice call through `carmen_save_voice_conversation` ([VoiceMemory.saveRequest]
      * builds [body]) and returns the conversation's id. The function checks membership in the
      * app's organization: the table's own policies accept only the one the website has open.
