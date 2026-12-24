@@ -32,6 +32,9 @@ object CarmenSession {
         publish(Snapshot(State.ACKNOWLEDGING, emptyList(), null))
     }
 
+    /** Tells the observers again, so a change of [micMuted] reaches the call screen. */
+    fun refresh() = publish(snapshot)
+
     fun setState(state: State) {
         if (snapshot.state != state) publish(snapshot.copy(state = state))
     }
