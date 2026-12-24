@@ -3,7 +3,6 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useRef, useState, type ReactNode } from "react";
 import { CarmenChatBar, CarmenChatBarHandle } from "./CarmenChatBar";
 import { BrainRouteSelector } from "./BrainRouteSelector";
-import { CarmenSkinSwitcher } from "./CarmenSkinSwitcher";
 import { useBrainChannel } from "./useBrainChannel";
 import { useSystemFixContext } from "@/hooks/useSystemFixContext";
 import type { CarmenFaceState } from "./carmenFaceState";
@@ -103,22 +102,17 @@ export function CommandCenterSidecar({
           composerAccessory={
             session || workshopProjectId ? (
               <div className="flex w-full flex-col gap-2">
-                {session ? (
-                  <div
-                    className={`grid w-full gap-2 ${choosesBrain ? "grid-cols-2" : ""}`}
-                  >
-                    {choosesBrain ? (
-                      <BrainRouteSelector
-                        routes={brain.routes}
-                        value={brain.selected.id}
-                        status={brain.status}
-                        externalUrl={brain.externalUrl}
-                        onChange={brain.pickRoute}
-                        compact
-                        className="min-w-0"
-                      />
-                    ) : null}
-                    <CarmenSkinSwitcher className="h-9 w-full min-w-0" />
+                {session && choosesBrain ? (
+                  <div className="grid w-full gap-2">
+                    <BrainRouteSelector
+                      routes={brain.routes}
+                      value={brain.selected.id}
+                      status={brain.status}
+                      externalUrl={brain.externalUrl}
+                      onChange={brain.pickRoute}
+                      compact
+                      className="min-w-0"
+                    />
                   </div>
                 ) : null}
                 {workshopProjectId ? (
