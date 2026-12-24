@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 /** What an org admin saves to connect their own Claude routine to WhatsApp. */
@@ -39,6 +40,37 @@ export function useOrgClaudeEnabled(tenantId: string | null) {
           return Boolean(data?.claude_byo_enabled);
         }
       : skipToken,
+  });
+}
+
+/**
+ * Turns AIOS × Claude on or off for the org. RLS lets only a super admin write it, in an org
+ * they belong to or act in; off stops the org's connectors and its WhatsApp route at once.
+ */
+export function useSetOrgClaudeEnabled(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const { error } = await supabase
+        .from("tenant_claude_settings")
+        .upsert(
+          { tenant_id: tenantId, claude_byo_enabled: enabled },
+          { onConflict: "tenant_id" },
+        );
+      if (error) {
+        throw error;
+      }
+      return enabled;
+    },
+    onSuccess: (enabled) => {
+      toast.success(
+        enabled ? "חיבור Claude פעיל בארגון" : "חיבור Claude כבוי בארגון",
+      );
+      return queryClient.invalidateQueries({
+        queryKey: ["tenant-claude-settings", tenantId],
+      });
+    },
+    onError: (e: Error) => toast.error(`השמירה נכשלה: ${e.message}`),
   });
 }
 
