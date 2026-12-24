@@ -12,6 +12,9 @@ import { CommandCenterExpandButton } from "./CommandCenterExpandButton";
 import { useSidecarSessionDefaults } from "./useSidecarSessionDefaults";
 import { useCarmenChoicesRealtime } from "./choices/useCarmenChoicesRealtime";
 import { useExtensionPanel } from "./useExtensionPanel";
+import { ProjectRouteSelector } from "./ProjectRouteSelector";
+import { useProjectRoutes } from "@/components/agents/tabs/project-routes/useProjectRoutes";
+import { pickableRoutes } from "@/lib/chatProjectPick";
 import { WorkshopModeToggle } from "@/components/workshop/WorkshopModeToggle";
 import { useOpenWorkshopProject } from "@/components/workshop/useOpenWorkshopProject";
 import { isMainAgentChat } from "../../../supabase/functions/_shared/carmen/main-chat.ts";
@@ -48,6 +51,11 @@ export function CommandCenterSidecar({
   const choosesBrain = brain.routesReady && !isMainAgentChat(brain.routes);
   // The workshop board's open project: the chat shows its automatic / semi-automatic switch.
   const workshopProjectId = useOpenWorkshopProject();
+  // The user's own Claude projects (RLS shows nobody else's): the picker is theirs to use.
+  const { data: projectRows } = useProjectRoutes(tenantId);
+  const projects = pickableRoutes(projectRows);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const picked = projects.find((route) => route.id === projectId) ?? null;
   const chatRef = useRef<CarmenChatBarHandle>(null);
   const [faceState, setFaceState] = useState<CarmenFaceState>("idle");
   const audioLevelRef = useRef(0);
@@ -99,9 +107,18 @@ export function CommandCenterSidecar({
               <CarmenSessionPortrait faceState={faceState} />
             ) : undefined
           }
+          projectTrigger={picked?.trigger_word ?? null}
           composerAccessory={
             session || workshopProjectId ? (
               <div className="flex w-full flex-col gap-2">
+                {session && projects.length > 0 ? (
+                  <ProjectRouteSelector
+                    routes={projects}
+                    value={picked?.id ?? null}
+                    onChange={setProjectId}
+                    className="h-9 w-full min-w-0"
+                  />
+                ) : null}
                 {session && choosesBrain ? (
                   <div className="grid w-full gap-2">
                     <BrainRouteSelector
