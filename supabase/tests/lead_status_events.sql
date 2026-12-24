@@ -21,6 +21,8 @@ DECLARE
   v_owner uuid := gen_random_uuid();
   v_other_owner uuid := gen_random_uuid();
   v_sales uuid := gen_random_uuid();
+  v_agency uuid;
+  v_sales_person uuid;
   v_tenant uuid;
   v_other uuid;
   v_lead uuid;
@@ -131,7 +133,7 @@ BEGIN
 
   -- 7. Each signed-in user reads the history of the leads they see: the owner
   --    all of their tenant's and none of another's, the other owner the
-  --    reverse, and a sales person not assigned to a lead none.
+  --    reverse, and a sales person only leads assigned to them.
   INSERT INTO auth.users (id, email) VALUES
     (v_other_owner, 'qa-status-events-' || v_other_owner || '@example.invalid'),
     (v_sales, 'qa-status-events-' || v_sales || '@example.invalid');
@@ -154,6 +156,26 @@ BEGIN
         v_reader, v_owner, v_other_owner, v_sales, v_own_rows, v_other_rows;
     END IF;
   END LOOP;
+
+  -- Assigning the lead to the sales person opens its history, and no other's.
+  INSERT INTO public.agencies (tenant_id, name) VALUES (v_tenant, 'QA ROLLBACK status events')
+    RETURNING id INTO v_agency;
+  INSERT INTO public.sales_people (tenant_id, agency_id, full_name)
+    VALUES (v_tenant, v_agency, 'QA sales') RETURNING id INTO v_sales_person;
+  INSERT INTO public.profiles (id, email, sales_person_id)
+    VALUES (v_sales, 'qa-status-events-' || v_sales || '@example.invalid', v_sales_person)
+    ON CONFLICT (id) DO UPDATE SET sales_person_id = EXCLUDED.sales_person_id;
+  UPDATE public.leads SET sales_person_id = v_sales_person WHERE id = v_lead;
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_sales, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) FILTER (WHERE lead_id = v_lead), count(*) FILTER (WHERE lead_id <> v_lead)
+  INTO v_own_rows, v_other_rows FROM public.lead_status_events;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  IF v_own_rows = 0 OR v_other_rows <> 0 THEN
+    RAISE EXCEPTION 'assigned sales person sees % rows of the lead and % of others', v_own_rows, v_other_rows;
+  END IF;
 
   -- 8. A lead moved to another tenant starts over there: its current values with
   --    the new tenant's names, and nothing of what the other tenant recorded.
