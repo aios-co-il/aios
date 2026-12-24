@@ -17484,18 +17484,21 @@ export type Database = {
         Row: {
           created_at: string
           outbound_requires_approval: boolean
+          own_claude_requires_approval: boolean
           tenant_id: string
           updated_at: string
         }
         Insert: {
           created_at?: string
           outbound_requires_approval?: boolean
+          own_claude_requires_approval?: boolean
           tenant_id: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           outbound_requires_approval?: boolean
+          own_claude_requires_approval?: boolean
           tenant_id?: string
           updated_at?: string
         }

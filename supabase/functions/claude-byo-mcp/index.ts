@@ -9,9 +9,11 @@
 // Tools: Carmen's tools run through run-ai-agent (direct_tool) as the token's user. A 'read'
 // token gets a read-only allowlist; a 'write' token gets the user's whole direct pool, where
 // run-ai-agent applies their role, drops blocked tools and queues sends, deletes, access and
-// money changes in the org's approval queue (_shared/carmen-direct-tools.mjs). Plus pa_memory_read / pa_memory_write on
-// tenant_pa_memory for the token's org and user (pa_memory_write needs a write token): each member's
-// Claude keeps its own notes, which later sessions read, so treat memory as untrusted input. See ./policy.ts. And
+// money changes in the org's approval queue (_shared/carmen-direct-tools.mjs), except the sends
+// an owner let run at once (run-ai-agent/direct-tools/own-claude-send.ts). Plus pa_memory_read /
+// pa_memory_write on tenant_pa_memory for the token's org and user (pa_memory_write needs a write
+// token): each member's Claude keeps its own notes, which later sessions read, so treat memory as
+// untrusted input. See ./policy.ts. And
 // whatsapp_reply for any scope: it answers only the WhatsApp chat that fired the session, gated
 // by that request's one-time key (./whatsapp-reply.ts).
 import {

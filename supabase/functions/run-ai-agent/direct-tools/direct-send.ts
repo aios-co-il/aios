@@ -3,7 +3,8 @@
 // logged as an agent_approval_queue row that is never pending (action_type
 // agent_direct_send), counts toward an hourly limit, and the requester gets a
 // copy on WhatsApp. Over the limit, with the switch off or when the log can't
-// be read, the call goes to the queue instead.
+// be read, the call goes to the queue instead. A send a member's own Claude
+// starts (own-claude-send.ts) is wrapped too, without the copy.
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { toolResultMetadata } from "../tool-result-metadata.ts";
 import type { ApprovalNotifier } from "./queue-approval.ts";
@@ -16,7 +17,7 @@ import {
 } from "./direct-send-log.ts";
 import { sentCopyMessage } from "./sent-copy.ts";
 
-/** The tool this wrapper covers. */
+/** The tool this wrapper covers for a caller that runs as Carmen. */
 const DIRECT_SEND_TOOL = "send_message";
 
 /** Whether a tool call goes through the direct-send wrapper. */
@@ -33,6 +34,8 @@ export type DirectSendCall = {
   callerRole: string | null;
   name: string;
   args: Record<string, unknown>;
+  /** A send the org lets a member's own Claude start (own-claude-send.ts). */
+  ownClaude?: boolean;
   /** Runs the tool (executeTool with the direct caller's scope). */
   run: () => Promise<unknown>;
 };
@@ -46,7 +49,7 @@ export type DirectSender = (
 export type Env = (name: string) => string | undefined;
 
 /**
- * Runs a send_message call with its log row and copy when the switch is on
+ * Runs a covered send with its log row and copy when the switch is on
  * and the hourly limit allows it; otherwise answers null, and so does a
  * failed count, so the call waits in the queue.
  */
@@ -55,7 +58,8 @@ export function directSender(
   notifyCopy: ApprovalNotifier = whatsAppRequesterNotifier(sentCopyMessage),
 ): DirectSender {
   return async (db, call) => {
-    if (!isDirectSendTool(call.name) || !directSendEnabled(env)) {
+    const covered = call.ownClaude === true || isDirectSendTool(call.name);
+    if (!covered || !directSendEnabled(env)) {
       return null;
     }
     try {
@@ -77,7 +81,7 @@ function directSendEnabled(env: Env): boolean {
   return (env("CARMEN_MCP_DIRECT_SEND") || "").trim().toLowerCase() !== "off";
 }
 
-/** Logs the send, runs it, records the outcome and sends David a copy. */
+/** Logs the send, runs it, records the outcome and copies it to the requester. */
 async function sendNow(
   db: DbClient,
   call: DirectSendCall,
@@ -95,6 +99,9 @@ async function sendNow(
     return json({ result });
   }
 
+  if (call.ownClaude) {
+    return json({ result: { ...toRecord(result), sent_directly: true } });
+  }
   await notifyCopy(db, {
     tenantId: call.tenantId,
     approvalId: logged.id,
@@ -128,7 +135,9 @@ function toRecord(result: unknown): Record<string, unknown> {
 
 /** The target as the call names it, for the log row before the send. */
 function requestedTarget(args: Record<string, unknown>): string {
-  return `${String(args.contact_type ?? "?")}:${String(args.contact_id ?? "?")}`;
+  const id =
+    args.contact_id ?? args.phone ?? args.staff_id ?? args.campaigner_id;
+  return `${String(args.contact_type ?? "?")}:${String(id ?? args.name ?? "?")}`;
 }
 
 /** Who the tool says it sent to, else the id the call named. */

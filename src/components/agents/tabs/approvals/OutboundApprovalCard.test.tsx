@@ -6,7 +6,10 @@ import { OutboundApprovalCard } from "./OutboundApprovalCard";
 
 const state = vi.hoisted(() => ({
   role: { isOwner: true, isAgencyOwner: false, isSuperAdmin: false },
-  row: null as { outbound_requires_approval: boolean } | null,
+  row: null as {
+    outbound_requires_approval: boolean;
+    own_claude_requires_approval: boolean;
+  } | null,
   readFilters: [] as Array<[string, string]>,
   writes: [] as Array<unknown>,
   writeError: null as Error | null,
@@ -31,10 +34,10 @@ vi.mock("@/integrations/supabase/client", () => ({
           };
         },
       }),
-      upsert: async (row: { outbound_requires_approval: boolean }) => {
+      upsert: async (row: Record<string, unknown>) => {
         state.writes.push(row);
         if (!state.writeError) {
-          state.row = row;
+          state.row = { ...ROW, ...state.row, ...row };
         }
         return { error: state.writeError };
       },
@@ -42,13 +45,21 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-function theSwitch() {
-  return screen.getByRole("switch", { name: "לשלוח רק באישור" });
+/** The database defaults of a new row. */
+const ROW = {
+  outbound_requires_approval: true,
+  own_claude_requires_approval: true,
+};
+
+function theSwitch(name = "לשלוח רק באישור") {
+  return screen.getByRole("switch", { name });
 }
+
+const OWN_CLAUDE = "הודעות מ-Claude אישי רק באישור";
 
 beforeEach(() => {
   state.role = { isOwner: true, isAgencyOwner: false, isSuperAdmin: false };
-  state.row = { outbound_requires_approval: false };
+  state.row = { ...ROW, outbound_requires_approval: false };
   state.readFilters = [];
   state.writes = [];
   state.writeError = null;
@@ -75,15 +86,32 @@ describe("OutboundApprovalCard", () => {
     state.row = null;
     render(withTestQuery(<OutboundApprovalCard />));
     await waitFor(() => expect(theSwitch()).toBeChecked());
+    expect(theSwitch(OWN_CLAUDE)).toBeChecked();
+  });
+
+  it("saves the own-Claude switch without touching the other", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<OutboundApprovalCard />));
+    await waitFor(() => expect(theSwitch(OWN_CLAUDE)).toBeEnabled());
+    expect(theSwitch(OWN_CLAUDE)).toBeChecked();
+
+    await user.click(theSwitch(OWN_CLAUDE));
+
+    await waitFor(() => expect(theSwitch(OWN_CLAUDE)).not.toBeChecked());
+    expect(theSwitch()).not.toBeChecked();
+    expect(state.writes).toEqual([
+      { tenant_id: "tenant-a", own_claude_requires_approval: false },
+    ]);
   });
 
   it("shows a member the switch without letting them change it", async () => {
     state.role = { isOwner: false, isAgencyOwner: false, isSuperAdmin: false };
-    state.row = { outbound_requires_approval: true };
+    state.row = ROW;
     render(withTestQuery(<OutboundApprovalCard />));
     await waitFor(() => expect(theSwitch()).toBeChecked());
     expect(theSwitch()).toBeDisabled();
-    expect(screen.getByText(/רק בעלי הארגון יכולים לשנות/)).toBeInTheDocument();
+    expect(theSwitch(OWN_CLAUDE)).toBeDisabled();
+    expect(screen.getAllByText(/רק בעלי הארגון יכולים לשנות/)).toHaveLength(2);
   });
 
   it("keeps the switch as it was when the save is refused", async () => {

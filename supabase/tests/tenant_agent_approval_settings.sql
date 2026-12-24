@@ -42,6 +42,12 @@ BEGIN
     RAISE EXCEPTION 'new org: must start with no row, found %', v_rows;
   END IF;
   INSERT INTO public.tenant_agent_approval_settings (tenant_id) VALUES (v_other);
+  -- The own-Claude switch starts on.
+  PERFORM 1 FROM public.tenant_agent_approval_settings
+  WHERE tenant_id = v_other AND own_claude_requires_approval;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'new row: a member''s own Claude must wait for approval';
+  END IF;
 
   -- The owner turns the switch off, then on again, as the screen's upsert does.
   PERFORM pg_temp.qa_sign_in(v_owner);
@@ -55,6 +61,16 @@ BEGIN
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'owner: saving their org''s switch must change one row';
+  END IF;
+  -- Turning off the own-Claude switch leaves the other one as it was.
+  INSERT INTO public.tenant_agent_approval_settings (tenant_id, own_claude_requires_approval)
+  VALUES (v_own, false)
+  ON CONFLICT (tenant_id) DO UPDATE
+    SET own_claude_requires_approval = excluded.own_claude_requires_approval;
+  PERFORM 1 FROM public.tenant_agent_approval_settings
+  WHERE tenant_id = v_own AND outbound_requires_approval AND NOT own_claude_requires_approval;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'owner: saving one switch must not change the other';
   END IF;
   BEGIN
     DELETE FROM public.tenant_agent_approval_settings WHERE tenant_id = v_own;
@@ -70,7 +86,8 @@ BEGIN
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'member: must read exactly their org''s switch, saw %', v_rows;
   END IF;
-  UPDATE public.tenant_agent_approval_settings SET outbound_requires_approval = false
+  UPDATE public.tenant_agent_approval_settings
+  SET outbound_requires_approval = false, own_claude_requires_approval = false
   WHERE tenant_id = v_own;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 0 THEN
@@ -86,7 +103,8 @@ BEGIN
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'owner: another org''s switch must be hidden';
   END IF;
-  UPDATE public.tenant_agent_approval_settings SET outbound_requires_approval = false
+  UPDATE public.tenant_agent_approval_settings
+  SET outbound_requires_approval = false, own_claude_requires_approval = false
   WHERE tenant_id = v_other;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 0 THEN
