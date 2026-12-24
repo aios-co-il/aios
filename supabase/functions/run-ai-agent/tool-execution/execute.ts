@@ -9,6 +9,8 @@ import { guardedToolClient } from "./tenant-guard-scope.ts";
 import { loadTenantGuardScope } from "./tenant-guard-scope.ts";
 import { loadClientScope, type ClientScope } from "./client-scope.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { asUuidOrNull } from "../../_shared/uuid.ts";
+import { financeRefusal } from "./finance-access.ts";
 import { orgApprovalAnswer } from "../org-approval/gate.ts";
 import { SUPABASE_URL } from "../runtime.ts";
 import { SUPABASE_SERVICE_ROLE_KEY } from "../runtime.ts";
@@ -57,6 +59,17 @@ export async function executeTool({
 
   if ("refusal" in prepared) {
     return prepared.refusal;
+  }
+
+  const financeRefused = await financeRefusal(supabase, name, {
+    tenantId,
+    userId: asUuidOrNull(userId),
+    callerRole,
+    callerPhone,
+    surface,
+  });
+  if (financeRefused) {
+    return financeRefused;
   }
 
   const clients =
