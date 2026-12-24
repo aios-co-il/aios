@@ -1765,17 +1765,17 @@ export default function DashboardView() {
         <>
           {platformFilter === "continents" ? (
             <DashboardContinentsView
+              settings={dashboard?.settings}
+              formatNumber={formatNumber}
               platforms={continentsBy}
               facebook={{
                 campaigns: facebookCampaignGroups,
                 records: filteredRecords,
                 tables,
-                formatNumber,
                 ...money.facebook,
               }}
               google={{
                 campaigns: googleAdsSummary.campaigns,
-                formatNumber,
                 ...money.google,
               }}
             />

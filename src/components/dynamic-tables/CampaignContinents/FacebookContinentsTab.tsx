@@ -18,6 +18,7 @@ import {
   facebookSummaryCells,
   type FacebookContinentSection,
 } from "./facebookContinentSections";
+import type { MovedDestinations } from "./continentsReportSettings";
 import { useFacebookOnOf } from "./useFacebookOnOf";
 
 /**
@@ -28,11 +29,15 @@ export function FacebookContinentsTab({
   campaigns,
   records,
   tables,
+  moved,
   ...formats
-}: FacebookContinentsInput) {
+}: FacebookContinentsInput & {
+  /** Destinations the client counts under another continent. */
+  moved?: MovedDestinations;
+}) {
   const sections = useMemo(
-    () => facebookContinentSections(campaigns),
-    [campaigns],
+    () => facebookContinentSections(campaigns, moved),
+    [campaigns, moved],
   );
   const onOf = useFacebookOnOf(records, tables);
   if (sections.length === 0) {

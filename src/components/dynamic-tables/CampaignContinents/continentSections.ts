@@ -13,6 +13,7 @@ import {
   campaignContinent,
   type Continent,
 } from "./campaignContinent";
+import type { MovedDestinations } from "./continentsReportSettings";
 import { generalLast } from "./continentInputs";
 
 /** One continent's campaigns and their totals. */
@@ -34,10 +35,11 @@ export type ContinentSection = {
  */
 export function continentSections(
   campaigns: Array<GoogleAdsCampaignSummaryRow>,
+  moved?: MovedDestinations,
 ): Array<ContinentSection> {
   const byContinent = new Map<Continent, ContinentSection>();
   for (const row of campaigns) {
-    const continent = campaignContinent(row.name);
+    const continent = campaignContinent(row.name, moved);
     let section = byContinent.get(continent);
     if (!section) {
       section = {
