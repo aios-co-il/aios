@@ -11,6 +11,9 @@ export const REACTION = {
   none: "",
 } as const;
 
+/** 👀 stays on the message at least this long, so the person sees it before the verdict. */
+const MIN_SEEN_MS = 800;
+
 /** The verdict for a hand-off: a parked message has not reached the project yet, so ❌. */
 export function handOffEmoji(status: string): string {
   return status === "failed" || status === "parked"
@@ -26,6 +29,8 @@ export type InboundMessage = {
   react(emoji: string): Promise<boolean>;
   /** Whether 👀 went on: set by markSeen, read before a later verdict. */
   seen?: Promise<boolean>;
+  /** When the line took 👀, in epoch milliseconds: the verdict waits MIN_SEEN_MS from it. */
+  seenAt?: number;
 };
 
 /** A message and its Carmen verdict, as the webhook holds it whether or not it can react. */
@@ -56,7 +61,10 @@ export function inboundHandle(
 
 /** Puts 👀 on the message without waiting for it; the verdict waits instead. */
 export function markSeen(inbound: InboundMessage): Promise<boolean> {
-  inbound.seen = inbound.react(REACTION.seen);
+  inbound.seen = inbound.react(REACTION.seen).then((accepted) => {
+    inbound.seenAt = Date.now();
+    return accepted;
+  });
   return inbound.seen;
 }
 
@@ -67,6 +75,10 @@ export async function settleReaction(
 ): Promise<boolean> {
   if (!inbound?.seen || !(await inbound.seen)) {
     return false;
+  }
+  const shownFor = Date.now() - (inbound.seenAt ?? 0);
+  if (shownFor < MIN_SEEN_MS) {
+    await new Promise((resolve) => setTimeout(resolve, MIN_SEEN_MS - shownFor));
   }
   return inbound.react(emoji);
 }

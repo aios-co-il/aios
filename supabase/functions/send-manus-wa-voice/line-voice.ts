@@ -3,13 +3,13 @@
  * (AIO-654). The organization's main line speaks its Carmen voice
  * (`ai_agents.voice`); a personal (secondary) line speaks its owner's stored
  * pick (`carmen_user_choices.voice`) while the owner is still a member of the
- * line's tenant, else the Carmen voice; a voice text-to-speech cannot speak
- * passes to the next one, then to the default (chooseSpeechVoice). Every read
+ * line's tenant, else the Carmen voice; a voice nothing speaks
+ * passes to the next one, then to the default (chooseVoiceNoteVoice). Every read
  * is scoped to the line's own tenant.
  */
 import { isTenantMember } from "../_shared/auth/tenant-access.ts";
 import { loadCarmenAgent } from "../_shared/carmen/load-carmen-agent.ts";
-import { chooseSpeechVoice } from "../_shared/carmen/voices/voice-choice.ts";
+import { chooseVoiceNoteVoice } from "../_shared/carmen/voices/voice-choice.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { VoiceLine } from "./handler.ts";
 
@@ -32,7 +32,7 @@ export async function chooseLineVoice(
     reads.agentVoice(line.tenantId),
   ]);
 
-  const choice = chooseSpeechVoice([ownerVoice, agentVoice]);
+  const choice = chooseVoiceNoteVoice([ownerVoice, agentVoice]);
   for (const skipped of choice.skipped) {
     console.warn(
       `[send-manus-wa-voice] voice ${JSON.stringify(skipped.voice)} not used on line ${line.id}: ${skipped.reason}`,

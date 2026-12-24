@@ -155,6 +155,7 @@
   "get_whatsapp_status": "executeGetWhatsappStatus",
   "send_whatsapp_via_gateway": "executeSendWhatsappViaGateway",
   "get_carmen_skins": "executeGetCarmenSkins",
+  "change_carmen_voice": "executeChangeCarmenVoice",
   "recall_skills": "executeRecallSkills",
   "create_skill": "executeCreateSkill",
   "update_skill": "executeUpdateSkill",
