@@ -9,6 +9,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
 /**
@@ -33,6 +34,7 @@ class CarmenActivity : AppCompatActivity() {
         orb?.state = snapshot.state
         miniMe?.state = snapshot.state
         stateText.text = voice.line(getString(stateLabel(snapshot.state)))
+        showMuted()
         // The session is over: leave the lock screen so the display can turn off again.
         stateText.removeCallbacks(closeAfterEnd)
         if (snapshot.state == CarmenSession.State.ENDED) stateText.postDelayed(closeAfterEnd, CLOSE_AFTER_END_MS)
@@ -81,7 +83,13 @@ class CarmenActivity : AppCompatActivity() {
         }
         CarmenSession.observe(render)
         findViewById<ImageButton>(R.id.close_button).setOnClickListener { endCall() }
-        findViewById<ImageButton>(R.id.mute_button).setOnClickListener { toggleMute(it as ImageButton) }
+        findViewById<ImageButton>(R.id.mute_button).setOnClickListener { toggleMute() }
+        // Back leaves the call running, like a phone call; the red button hangs up.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (CarmenSession.snapshot.state == CarmenSession.State.ENDED) finish() else moveTaskToBack(true)
+            }
+        })
         findViewById<TextView>(R.id.false_activation_button).setOnClickListener {
             EventLog(this).record(EventLog.Event.FALSE_ACTIVATION)
             Toast.makeText(this, R.string.false_activation_recorded, Toast.LENGTH_SHORT).show()
@@ -99,8 +107,11 @@ class CarmenActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun toggleMute(button: ImageButton) {
-        CarmenSession.micMuted = !CarmenSession.micMuted
+    /** The service mutes, so the call's notification shows the same; [showMuted] follows. */
+    private fun toggleMute() = WakeWordService.send(this, WakeWordService.ACTION_TOGGLE_MUTE)
+
+    private fun showMuted() {
+        val button = findViewById<ImageButton>(R.id.mute_button)
         button.isSelected = CarmenSession.micMuted
         button.setImageResource(if (CarmenSession.micMuted) R.drawable.ic_mic_off else R.drawable.ic_mic)
     }
