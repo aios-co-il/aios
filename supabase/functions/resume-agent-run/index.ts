@@ -4,6 +4,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { requireAuth } from "../_shared/security.ts";
 import { authorizeRunDecision } from "./authorize.ts";
+import { continueAgentRun } from "./continue-run.ts";
+import { executeApprovedTool } from "./execute-approved-tool.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -72,34 +74,13 @@ Deno.serve(async (req) => {
         .eq("name", approval.tool_name)
         .maybeSingle();
 
-      if (tool?.handler_kind === "edge" && tool.handler_ref) {
-        try {
-          const { data, error } = await supabase.functions.invoke(
-            tool.handler_ref,
-            {
-              body: {
-                ...(approval.tool_input ?? {}),
-                _approval_id: approval_id,
-                _approved_by: reviewerId,
-                _run_id: approval.run_id,
-                _tenant_id: approval.tenant_id,
-                _agent_id: approval.agent_id,
-              },
-            },
-          );
-          if (error) {
-            throw error;
-          }
-          executionResult = data ?? { ok: true };
-        } catch (e: any) {
-          executionResult = { ok: false, error: String(e?.message ?? e) };
-        }
-      } else {
-        executionResult = {
-          ok: true,
-          note: "no handler — manual or internal tool",
-        };
-      }
+      executionResult = await executeApprovedTool(
+        supabase,
+        approval,
+        tool,
+        approval_id,
+        reviewerId,
+      );
     } else if (decision === "rejected") {
       executionResult = {
         ok: false,
@@ -125,55 +106,8 @@ Deno.serve(async (req) => {
       })
       .eq("id", approval_id);
 
-    // If the approval belongs to a run, attach the observation to the pending step
-    // so the run can be reconstructed cleanly when v2 resumes.
     if (approval.run_id) {
-      const { data: pendingLog } = await supabase
-        .from("agent_action_log")
-        .select("id, step_index")
-        .eq("run_id", approval.run_id)
-        .eq("step_kind", "approval_pending")
-        .order("step_index", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (pendingLog) {
-        // Promote the pending step to a regular tool step with the execution result
-        await supabase
-          .from("agent_action_log")
-          .update({
-            step_kind: "tool",
-            observation: executionResult,
-            status: executionResult?.ok === false ? "error" : "success",
-            action_type: "tool",
-          })
-          .eq("id", pendingLog.id);
-      }
-
-      // Continue the ReAct loop
-      const { data: continueResult, error: contErr } =
-        await supabase.functions.invoke("run-ai-agent-v2", {
-          body: { run_id: approval.run_id, tenant_id: approval.tenant_id },
-        });
-      if (contErr) {
-        await supabase
-          .from("agent_runs")
-          .update({
-            status: "failed",
-            error_message: `resume failed: ${contErr.message}`,
-          })
-          .eq("id", approval.run_id);
-      }
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          executionResult,
-          continued: continueResult,
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+      return await continueAgentRun(supabase, approval, executionResult);
     }
 
     // Log standalone (legacy approval without run)
