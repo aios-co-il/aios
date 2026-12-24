@@ -1,4 +1,4 @@
--- Carmen Android app recording actions (20261224190000): a member renames, assigns and
+-- Carmen Android app recording actions (20261224203000): a member renames, assigns and
 -- deletes their own upload in the app's org while the website has another org open, and
 -- picks only clients and leads their role shows there. A peer, a non-member, another org's
 -- target and anon are refused. Rolls back.
