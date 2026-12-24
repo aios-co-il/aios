@@ -34,10 +34,13 @@ object CarmenLook {
         else -> view.setImageResource(R.drawable.carmen_orb_call)
     }
 
-    /** The small round picture beside her name in the chat. */
-    fun showAvatar(view: ImageView) = when (stored(view.context).style) {
+    /**
+     * The small round picture beside her name in the chat; לילו wears the skin of [project]'s
+     * role ([LiloSkins]).
+     */
+    fun showAvatar(view: ImageView, project: ProjectRoute? = null) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_character_icon)
-        LILO -> view.setImageResource(R.drawable.carmen_lilo)
+        LILO -> view.setImageResource(LiloSkins.forProject(project))
         ZUMI -> view.setImageResource(R.drawable.carmen_zumi)
         MINIME -> view.setImageDrawable(MiniMeDrawable.avatar(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_icon)
@@ -106,7 +109,10 @@ object CarmenLook {
      * is another style the app draws.
      */
     fun parseStyle(rows: JSONArray): String {
-        val style = rows.optJSONObject(0)?.optJSONObject("setting_value")?.optString("style")
+        val value = rows.optJSONObject(0)?.optJSONObject("setting_value")
+        // An org whose default is a built-in with its own picture names it (`builtin`).
+        PersonaChoice.styleOf(value?.optString("builtin"))?.takeIf { it in PICTURE_STYLES }?.let { return it }
+        val style = value?.optString("style")
         return DRAWN_STYLES.firstOrNull { it == style } ?: ORBS
     }
 

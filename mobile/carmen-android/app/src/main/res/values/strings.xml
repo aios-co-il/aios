@@ -78,6 +78,8 @@
     <string name="chat_project_greeting">זו שיחה ישירה עם {name}. אפשר לכתוב, להכתיב או לדבר.</string>
     <string name="chat_project_busy">רגע, התשובה עוד נכתבת</string>
     <string name="chat_project_unread">%1$s • חדש</string>
+    <string name="chat_project_menu">%1$s ▾</string>
+    <string name="chat_project_menu_unread">%1$s ▾ • חדש</string>
     <string name="chat_stop">עצירה</string>
     <string name="chat_stopping">{עוצרת|עוצר}…</string>
     <string name="chat_stop_failed">לא הצלחתי לעצור</string>
