@@ -72,3 +72,32 @@ Deno.test(
     assertEquals(hints.knownNames, ["כוכב המקלחונים", "פליקס"]);
   },
 );
+
+Deno.test(
+  "voiceNoteHints teaches the name of the org's own Claude",
+  async () => {
+    const filters: Array<string> = [];
+    const db = {
+      from: (table: string) => {
+        const rows =
+          table === "tenant_claude_routes" ? [{ wake_word: "זומי" }] : [];
+        const query: Record<string, unknown> = {
+          eq: (column: string, value: unknown) => {
+            filters.push(`${table}.${column}=${value}`);
+            return query;
+          },
+          then: (done: (v: unknown) => unknown) =>
+            Promise.resolve({ data: rows }).then(done),
+        };
+        query.select = query.limit = () => query;
+        return query;
+      },
+    } as unknown as DbClient;
+
+    const hints = await voiceNoteHints(db, "t1", true);
+
+    assert(hints.prompt.startsWith("זומי, "));
+    assertEquals(hints.knownNames, ["זומי"]);
+    assert(filters.includes("tenant_claude_routes.tenant_id=t1"));
+  },
+);
