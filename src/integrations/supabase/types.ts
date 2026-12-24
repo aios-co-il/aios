@@ -17709,13 +17709,14 @@ export type Database = {
       }
       tenant_claude_requests: {
         Row: {
-          chat_phone: string
+          app_conversation_id: string | null
+          chat_phone: string | null
           created_at: string
           expires_at: string
           fire_log_id: string | null
           follow_up_ended_at: string | null
           id: string
-          integration_id: string
+          integration_id: string | null
           replied_at: string | null
           replies: number
           reply_key_hash: string
@@ -17725,13 +17726,14 @@ export type Database = {
           voice_note: boolean
         }
         Insert: {
-          chat_phone: string
+          app_conversation_id?: string | null
+          chat_phone?: string | null
           created_at?: string
           expires_at?: string
           fire_log_id?: string | null
           follow_up_ended_at?: string | null
           id?: string
-          integration_id: string
+          integration_id?: string | null
           replied_at?: string | null
           replies?: number
           reply_key_hash: string
@@ -17741,13 +17743,14 @@ export type Database = {
           voice_note?: boolean
         }
         Update: {
-          chat_phone?: string
+          app_conversation_id?: string | null
+          chat_phone?: string | null
           created_at?: string
           expires_at?: string
           fire_log_id?: string | null
           follow_up_ended_at?: string | null
           id?: string
-          integration_id?: string
+          integration_id?: string | null
           replied_at?: string | null
           replies?: number
           reply_key_hash?: string
@@ -17757,6 +17760,13 @@ export type Database = {
           voice_note?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "tenant_claude_requests_app_conversation_id_fkey"
+            columns: ["app_conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tenant_claude_requests_fire_log_id_fkey"
             columns: ["fire_log_id"]
@@ -22677,6 +22687,29 @@ export type Database = {
       tenant_can_write_client: {
         Args: { p_client: string; p_tenant: string }
         Returns: boolean
+      }
+      tenant_claude_app_fire: {
+        Args: {
+          p_conversation_id: string
+          p_message: string
+          p_sender_name?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          label: string
+          request_id: string
+        }[]
+      }
+      tenant_claude_app_reply: {
+        Args: {
+          p_reply_key: string
+          p_request_id: string
+          p_tenant_id: string
+          p_text: string
+          p_user_id: string
+        }
+        Returns: string
       }
       tenant_claude_connection_save: {
         Args: {
