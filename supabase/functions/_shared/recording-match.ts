@@ -1,14 +1,16 @@
 // AI matching of a recording to a client (or to internal campaigners),
-// suggest-first: only HIGH-confidence matches auto-assign; anything else is
-// stored as a suggestion for a human to confirm in the recordings feed.
+// suggest-first: only HIGH-confidence matches whose client is named in the
+// meeting auto-assign; anything else is stored as a suggestion for a human to
+// confirm in the recordings feed.
 // Never sends anything anywhere — assignment only.
 
 import { matchClientFromParticipantEmails } from "./client-email-match.ts";
+import { isClientNamed, transcriptOpening } from "./recording-match/opening.ts";
 
 export interface MatchResult {
   matchType: "client" | "internal" | "unknown";
   clientId: string | null;
-  autoAssign: boolean; // true only on high confidence
+  autoAssign: boolean; // true only on high confidence, with the client named
   campaignerIds: Array<string>;
 }
 
@@ -60,10 +62,8 @@ export async function matchRecordingToClient(
     };
   }
 
-  const transcriptHead = opts.transcription
-    .split(/\s+/)
-    .slice(0, 600)
-    .join(" ");
+  const transcriptHead = transcriptOpening(opts.transcription);
+  const openingText = `${opts.meeting_topic ?? ""} ${transcriptHead}`;
   const clientList = clients
     .map((c: { id: string; name: string }) => `${c.id} | ${c.name}`)
     .join("\n");
@@ -134,7 +134,10 @@ ${transcriptHead}`,
       return {
         matchType: "client",
         clientId: parsed.client_id,
-        autoAssign: parsed.confidence === "high",
+        // The model can take a speaker for a client who shares a first name.
+        autoAssign:
+          parsed.confidence === "high" &&
+          isClientNamed(clients, parsed.client_id, openingText),
         campaignerIds: [],
       };
     }
