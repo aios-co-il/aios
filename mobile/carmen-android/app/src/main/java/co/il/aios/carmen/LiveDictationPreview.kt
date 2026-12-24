@@ -68,16 +68,25 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
             return
         }
         pipe = sound
-        recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
-            setRecognitionListener(listener)
-            startListening(
-                baseIntent()
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, sound.readSide)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, ChatDictation.ENCODING)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, ChatDictation.SAMPLE_RATE)
-                    .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE),
-            )
+        runCatching {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
+                setRecognitionListener(listener)
+                startListening(
+                    baseIntent()
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, sound.readSide)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, ChatDictation.ENCODING)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, ChatDictation.SAMPLE_RATE)
+                        .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE),
+                )
+            }
+        }.onFailure {
+            // No preview this time; the recording itself goes on.
+            Log.i(TAG, "Live dictation preview did not start", it)
+            recognizer?.destroy()
+            recognizer = null
+            sound.close()
+            pipe = null
         }
     }
 
