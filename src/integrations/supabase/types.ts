@@ -20779,6 +20779,10 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      claim_org_voice_note: {
+        Args: { p_daily_limit: number; p_tenant_id: string }
+        Returns: boolean
+      }
       claim_video_run: {
         Args: { p_kinds: string[]; p_worker?: string }
         Returns: {
@@ -20812,10 +20816,6 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
-      }
-      claim_org_voice_note: {
-        Args: { p_daily_limit: number; p_tenant_id: string }
-        Returns: boolean
       }
       claim_voice_transcription: {
         Args: { p_daily_limit: number; p_user_id: string }

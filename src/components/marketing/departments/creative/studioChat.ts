@@ -143,7 +143,6 @@ const STUDIO_TOOL_LABELS: Record<string, string> = {
 /** Other tools Carmen often calls from the studio. */
 const OTHER_TOOL_LABELS: Record<string, string> = {
   get_carmen_skins: "בודקת את הסקינים שלה",
-  change_carmen_voice: "מחליפה את הקול שלה",
   recall_skills: "מחפשת בסקילים",
   search_agent_tools: "מחפשת כלי מתאים",
   recall_memory: "בודקת בזיכרון",
