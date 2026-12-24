@@ -56,6 +56,9 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var send: ImageButton
     private lateinit var mic: ImageButton
     private lateinit var dictation: ChatDictation
+    private lateinit var preview: LiveDictationPreview
+    // What the input held before dictation began; the live words and then the transcript follow it.
+    private var typedBeforeDictation = ""
     private var transcribing = false
     private lateinit var strip: LinearLayout
     private lateinit var stripScroll: HorizontalScrollView
@@ -127,6 +130,7 @@ class ChatActivity : AppCompatActivity() {
         send = findViewById(R.id.chat_send)
         mic = findViewById(R.id.chat_mic)
         dictation = ChatDictation(this) { runOnUiThread { stopDictation() } }
+        preview = LiveDictationPreview(this) { words -> showDictated(words) }
         mic.setOnClickListener { onMicTapped() }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
@@ -303,6 +307,7 @@ class ChatActivity : AppCompatActivity() {
     /** Leaving the screen drops a recording in progress and gives the microphone back. */
     override fun onStop() {
         if (dictation.recording) {
+            preview.stop()
             dictation.cancel()
             WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
             refreshMic()
@@ -425,7 +430,10 @@ class ChatActivity : AppCompatActivity() {
     /** The wake word steps aside while the chat records, as it does for the Command Center. */
     private fun startDictation() {
         WakeWordService.send(this, WakeWordService.ACTION_APP_MIC)
-        runCatching { dictation.start() }.onFailure {
+        runCatching { dictation.start() }.onSuccess {
+            typedBeforeDictation = input.text.toString()
+            preview.start()
+        }.onFailure {
             Log.w(TAG, "Starting dictation failed", it)
             WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
             Toast.makeText(this, R.string.chat_mic_failed, Toast.LENGTH_SHORT).show()
@@ -436,6 +444,8 @@ class ChatActivity : AppCompatActivity() {
     /** Ends the recording and puts its text in the input, after what was already typed. */
     private fun stopDictation() {
         if (!dictation.recording) return
+        preview.stop()
+        val heardLive = preview.text
         val audio = dictation.stop()
         WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
         if (audio == null) {
@@ -450,16 +460,20 @@ class ChatActivity : AppCompatActivity() {
             runOnUiThread {
                 transcribing = false
                 if (isDestroyed) return@runOnUiThread
-                result.onSuccess { text ->
-                    input.setText(ChatDictation.appended(input.text.toString(), text))
-                    input.setSelection(input.length())
-                }.onFailure {
+                // The accurate transcript replaces the live words; if it fails, the live words stay.
+                result.onSuccess { text -> showDictated(text) }.onFailure {
                     Log.w(TAG, "Dictation failed", it)
-                    Toast.makeText(this, R.string.chat_dictation_failed, Toast.LENGTH_SHORT).show()
+                    if (heardLive.isBlank()) Toast.makeText(this, R.string.chat_dictation_failed, Toast.LENGTH_SHORT).show()
                 }
                 refreshMic()
             }
         }
+    }
+
+    /** The dictated words after what was typed before dictation began. */
+    private fun showDictated(words: String) {
+        input.setText(if (words.isBlank()) typedBeforeDictation else ChatDictation.appended(typedBeforeDictation, words))
+        input.setSelection(input.length())
     }
 
     /** Mic while idle, stop while recording, dimmed while the recording is transcribed. */
