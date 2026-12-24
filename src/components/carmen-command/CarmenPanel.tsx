@@ -9,6 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
+import { ActivateAgentCard } from "./panel/activate-agent/ActivateAgentCard";
 import { PanelMenu } from "./panel/PanelMenu";
 import {
   panelTitle,
@@ -45,7 +46,7 @@ export function CarmenPanel({
   tenantId: string | null;
 }) {
   const { name: assistantName } = useCarmenIdentity();
-  const { data: agent, isLoading } = useCarmenAgent(tenantId);
+  const { data: agent, isLoading, isError } = useCarmenAgent(tenantId);
   const { head, parts } = useMemo(() => parsePath(path), [path]);
   const backTo = parentPath(path);
   const settingsSection = settingsSectionOf(path);
@@ -69,12 +70,15 @@ export function CarmenPanel({
       if (isLoading) {
         return <p className="text-sm text-muted-foreground">טוען…</p>;
       }
-      if (!agent) {
+      if (isError) {
         return (
           <p className="text-sm text-muted-foreground">
-            לא נמצאה {assistantName} בארגון הזה.
+            טעינת ההגדרות של {assistantName} נכשלה. רעננו את הדף ונסו שוב.
           </p>
         );
+      }
+      if (!agent) {
+        return tenantId ? <ActivateAgentCard tenantId={tenantId} /> : null;
       }
       return (
         <SettingsBody
