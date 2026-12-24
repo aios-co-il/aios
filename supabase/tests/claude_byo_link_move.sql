@@ -62,10 +62,11 @@ BEGIN
   INSERT INTO public.tenant_claude_settings (tenant_id, claude_byo_enabled) VALUES (v_own, true), (v_other, true);
   INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
   VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_line;
-  INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
-  VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_second_line;
-  INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
-  VALUES (v_own, 'manus_wa', false) RETURNING id INTO v_off_line;
+  -- An org holds one line without a user, so the other two belong to users.
+  INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active, user_id)
+  VALUES (v_own, 'manus_wa', true, v_admin) RETURNING id INTO v_second_line;
+  INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active, user_id)
+  VALUES (v_own, 'manus_wa', false, v_second) RETURNING id INTO v_off_line;
   INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
   VALUES (v_other, 'manus_wa', true) RETURNING id INTO v_foreign_line;
 
