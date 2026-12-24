@@ -4,7 +4,7 @@
  *
  * - GET /rest/v1/<table>: the rows matching its eq./neq./is./in./lt./lte./
  *   gt./gte./like. filters, each optionally negated with not., limited (order
- *   is not applied). Any other operator throws, so a test cannot pass on a
+ *   is not applied); simple OR clauses are supported. Any other operator throws, so a test cannot pass on a
  *   filter the fake ignores.
  *   A `.single()` read gets the one row as an object, else PostgREST's 406.
  * - POST, PATCH, DELETE /rest/v1/<table>: recorded in `calls`, answered empty.

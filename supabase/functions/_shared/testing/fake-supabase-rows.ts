@@ -14,10 +14,44 @@ export function selectRows(
 ): Array<Row> {
   const filters = [...params].filter(([key]) => !CONTROL_PARAMS.includes(key));
   const out = rows.filter((row) =>
-    filters.every(([col, expr]) => matches(columnValue(row, col), expr)),
+    filters.every(([col, expr]) => matchesRestFilter(row, col, expr)),
   );
   const limit = Number(params.get("limit"));
+
   return limit > 0 ? out.slice(0, limit) : out;
+}
+
+/** Evaluate scalar filters and simple OR clauses without ignoring unsupported operators. */
+function matchesRestFilter(
+  row: Record<string, unknown>,
+  column: string,
+  expression: string,
+): boolean {
+  if (column === "or") {
+    if (!expression.startsWith("(") || !expression.endsWith(")")) {
+      throw new Error("fake-supabase-http: malformed OR filter");
+    }
+
+    const matchesTerms = expression
+      .slice(1, -1)
+      .split(",")
+      .map((term) => {
+        const dot = term.indexOf(".");
+
+        if (dot < 1) {
+          throw new Error("fake-supabase-http: malformed OR term");
+        }
+
+        return matches(
+          columnValue(row, term.slice(0, dot)),
+          term.slice(dot + 1),
+        );
+      });
+
+    return matchesTerms.some(Boolean);
+  }
+
+  return matches(columnValue(row, column), expression);
 }
 
 /** A column's value, or one text field of a jsonb column (`context->>source`). */

@@ -1,77 +1,111 @@
-import {
-  assertEquals,
-  assertStrictEquals,
-  assertThrows,
-} from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1";
 import { readChatCompletion } from "./llm-response.ts";
 
+Deno.test("readChatCompletion reads the first message and usage", () => {
+  const call = {
+    id: "c1",
+    type: "function" as const,
+    function: { name: "t", arguments: "{}" },
+    extra_content: { google: { thought_signature: "keep-signature" } },
+  };
+
+  assertEquals(
+    readChatCompletion({
+      choices: [{ message: { content: "hi", tool_calls: [call] } }],
+      usage: { prompt_tokens: 3, completion_tokens: 4 },
+    }),
+    {
+      message: { content: "hi", tool_calls: [call] },
+      usage: { prompt_tokens: 3, completion_tokens: 4 },
+    },
+  );
+});
+
+Deno.test("readChatCompletion defaults malformed parts", () => {
+  const empty = {
+    message: { content: null, tool_calls: [] },
+    usage: { prompt_tokens: 0, completion_tokens: 0 },
+  };
+
+  for (const raw of [null, "x", [], {}, { choices: "x", usage: 5 }]) {
+    assertEquals(readChatCompletion(raw), empty);
+  }
+
+  assertEquals(
+    readChatCompletion({
+      choices: [{ message: { content: ["a"], tool_calls: "x" } }],
+      usage: { prompt_tokens: "3" },
+    }),
+    empty,
+  );
+});
+
 Deno.test(
-  "model boundary retains valid original messages and opaque metadata",
+  "malformed model tool arguments default inside the completion envelope",
   () => {
-    const tool = JSON.parse(
-      '{"id":"call","function":{"name":"tool","arguments":"{}"},"__proto__":{"private":true},"extra_content":{"vendor":"signature"}}',
-    );
-    const message = { content: null, tool_calls: [tool] };
-    const result = readChatCompletion({
-      choices: [{ message }, 42],
-      usage: null,
+    const response = readChatCompletion({
+      choices: [
+        {
+          message: {
+            content: null,
+            tool_calls: [{ function: { name: "t", arguments: { bad: true } } }],
+          },
+        },
+      ],
     });
 
-    assertStrictEquals(result.message, message);
-    assertStrictEquals(result.message?.tool_calls?.[0], tool);
-    assertEquals(
-      Object.hasOwn(result.message?.tool_calls?.[0] ?? {}, "__proto__"),
-      true,
-    );
-    assertEquals(result.usage, {});
+    assertEquals(response.message.tool_calls[0].function.arguments, "{}");
+    assertEquals(response.message.tool_calls[0].function.name, "t");
   },
 );
 
 Deno.test(
-  "model boundary accepts legitimate absent and nullable fields",
+  "model recovery retains opaque extension keys at each consumed level",
   () => {
-    for (const input of [
-      {},
-      { choices: null, usage: null },
-      { choices: [null] },
-      {
-        choices: [{ message: { content: "answer", tool_calls: null } }],
-        usage: { prompt_tokens: null },
-      },
-    ]) {
-      readChatCompletion(input);
-    }
+    const message = JSON.parse(
+      '{"content":null,"__proto__":{"message":true},"tool_calls":[{"id":"call","type":"function","__proto__":{"tool":true},"function":{"name":"tool","arguments":"{}","__proto__":{"function":true}},"extra_content":{"vendor":"signature","__proto__":{"signature":"keep"}}}]}',
+    );
+    const result = readChatCompletion({ choices: [{ message }], usage: null });
+
+    assertEquals(result.message, message);
   },
 );
 
 Deno.test(
-  "model boundary rejects malformed consumed fields without logging contents",
+  "legitimate optional and nullable provider fields default without warnings",
   () => {
     const logs: Array<Array<unknown>> = [];
     const original = console.warn;
     console.warn = (...args: Array<unknown>) => logs.push(args);
 
     try {
-      for (const input of [
-        null,
-        { choices: "private" },
-        { usage: { prompt_tokens: "private" } },
-        { choices: [{ message: { content: { secret: "private" } } }] },
-        {
-          choices: [
-            { message: { tool_calls: [{ function: { arguments: 42 } }] } },
-          ],
-        },
-      ]) {
-        assertThrows(
-          () => readChatCompletion(input),
-          Error,
-          "Malformed model response",
-        );
-      }
+      readChatCompletion({
+        choices: [{ message: { content: "answer", tool_calls: null } }],
+        usage: null,
+      });
+      readChatCompletion({
+        choices: [{ message: { content: null } }],
+        usage: { prompt_tokens: null },
+      });
+      assertEquals(logs, []);
+    } finally {
+      console.warn = original;
+    }
+  },
+);
 
-      assertEquals(logs.length, 5);
-      assertEquals(JSON.stringify(logs).includes("private"), false);
+Deno.test(
+  "malformed first choices log recovery without provider contents",
+  () => {
+    const logs: Array<Array<unknown>> = [];
+    const original = console.warn;
+    console.warn = (...args: Array<unknown>) => logs.push(args);
+
+    try {
+      readChatCompletion({ choices: [null] });
+      assertEquals(logs, [
+        ["[run-ai-agent-v2] defaulted malformed model first choice"],
+      ]);
     } finally {
       console.warn = original;
     }

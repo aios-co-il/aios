@@ -1,3 +1,4 @@
+import { json } from "../_shared/http/cors-json.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   applyBrainLimit,
@@ -23,58 +24,53 @@ import {
   serviceClient,
   userHasTenantAccess,
 } from "../_shared/agent-channel/store.ts";
-
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
+import { readHistory, readParliamentBody } from "./request.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
   if (req.method !== "POST") {
-    return json(405, { error: "POST only" });
+    return json({ error: "POST only" }, 405, corsHeaders);
   }
 
   const auth = await requireAuth(req);
   if (!auth || auth.kind !== "user" || !auth.userId) {
-    return json(401, { error: "Unauthorized" });
+    return json({ error: "Unauthorized" }, 401, corsHeaders);
   }
 
-  let body: ParliamentWireBody;
-  try {
-    body = await req.json();
-  } catch {
-    return json(400, { error: "Invalid JSON" });
+  const body = await readParliamentBody(req);
+
+  if (!body) {
+    return json({ error: "Invalid request" }, 400, corsHeaders);
   }
 
-  const tenantId = String(body.tenant_id || "").trim();
+  const tenantId = (body.tenant_id || "").trim();
+
   if (!tenantId) {
-    return json(400, { error: "tenant_id is required" });
+    return json({ error: "tenant_id is required" }, 400, corsHeaders);
   }
   const sb = serviceClient();
   if (!(await userHasTenantAccess(sb, auth.userId, tenantId))) {
-    return json(403, { error: "Forbidden" });
+    return json({ error: "Forbidden" }, 403, corsHeaders);
   }
 
-  const action = String(body.action || "start");
-  const conversationId = String(body.conversation_id || "");
+  const action = body.action || "start";
+  const conversationId = body.conversation_id || "";
+
   if (action === "cancel") {
     if (!conversationId) {
-      return json(400, { error: "conversation_id is required" });
+      return json({ error: "conversation_id is required" }, 400, corsHeaders);
     }
     await cancelParliament(conversationId);
-    return json(200, { ok: true, status: "idle" });
+    return json({ ok: true, status: "idle" }, 200, corsHeaders);
   }
 
   // Per-user Carmen permissions: every other action needs the parliament
   // grant, the same check agent-channel-send applies.
   const carmen = await resolveCarmenAgent(sb, tenantId);
   if (!carmen) {
-    return json(400, { error: "No Carmen agent" });
+    return json({ error: "No Carmen agent" }, 400, corsHeaders);
   }
   const level = brainLevel(
     await loadCarmenAccessRow(sb, tenantId, carmen.id, auth.userId),
@@ -87,41 +83,61 @@ Deno.serve(async (req) => {
 
   if (action === "continue") {
     if (!conversationId) {
-      return json(400, { error: "conversation_id is required" });
+      return json({ error: "conversation_id is required" }, 400, corsHeaders);
     }
-    return json(200, await forceContinueParliament(conversationId));
+    return json(
+      await forceContinueParliament(conversationId),
+      200,
+      corsHeaders,
+    );
   }
   if (action === "synthesize") {
     if (!conversationId) {
-      return json(400, { error: "conversation_id is required" });
-    }
-    return json(200, await forceSynthesizeParliament(conversationId));
-  }
-  if (action === "clarify") {
-    const provider = String(body.provider || "");
-    const question = String(body.content || body.question || "").trim();
-    if (!conversationId || !question) {
-      return json(400, { error: "conversation_id and content are required" });
-    }
-    if (provider !== "cursor" && provider !== "grok") {
-      return json(400, { error: "clarify only supports cursor or grok" });
+      return json({ error: "conversation_id is required" }, 400, corsHeaders);
     }
     return json(
+      await forceSynthesizeParliament(conversationId),
       200,
-      await clarifyParliamentSeat(conversationId, provider, limit(question)),
+      corsHeaders,
     );
   }
 
-  const content = String(body.content || body.goal || "").trim();
+  if (action === "clarify") {
+    const provider = body.provider || "";
+    const question = (body.content || body.question || "").trim();
+
+    if (!conversationId || !question) {
+      return json(
+        { error: "conversation_id and content are required" },
+        400,
+        corsHeaders,
+      );
+    }
+    if (provider !== "cursor" && provider !== "grok") {
+      return json(
+        { error: "clarify only supports cursor or grok" },
+        400,
+        corsHeaders,
+      );
+    }
+    return json(
+      await clarifyParliamentSeat(conversationId, provider, limit(question)),
+      200,
+      corsHeaders,
+    );
+  }
+
+  const content = (body.content || body.goal || "").trim();
+
   if (!content) {
-    return json(400, { error: "content is required" });
+    return json({ error: "content is required" }, 400, corsHeaders);
   }
   const route = await loadRoute(sb, tenantId, {
     slug: "parliament",
     routeId: body.brain_route_id,
   });
   if (!route) {
-    return json(400, { error: "parliament route missing" });
+    return json({ error: "parliament route missing" }, 400, corsHeaders);
   }
   const conv = await ensureConversation(sb, {
     conversationId: body.conversation_id || null,
@@ -139,24 +155,9 @@ Deno.serve(async (req) => {
     route,
     content: limit(content),
     inputMode: "typed",
-    idempotencyKey: String(body.idempotency_key || crypto.randomUUID()),
-    history: Array.isArray(body.conversation_history)
-      ? body.conversation_history
-      : [],
+    idempotencyKey: body.idempotency_key || crypto.randomUUID(),
+    history: readHistory(body.conversation_history),
   });
-  return json(200, result);
-});
 
-/** Native request fields; existing coercions and downstream contracts stay unchanged. */
-interface ParliamentWireBody {
-  tenant_id?: unknown;
-  action?: unknown;
-  provider?: unknown;
-  content?: unknown;
-  question?: unknown;
-  goal?: unknown;
-  idempotency_key?: unknown;
-  brain_route_id?: Parameters<typeof loadRoute>[2]["routeId"];
-  conversation_id?: Parameters<typeof ensureConversation>[1]["conversationId"];
-  conversation_history?: Parameters<typeof startParliament>[0]["history"];
-}
+  return json(result, 200, corsHeaders);
+});

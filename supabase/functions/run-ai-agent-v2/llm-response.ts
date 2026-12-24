@@ -1,66 +1,148 @@
+// Zod reader for the OpenAI chat-completions response the ReAct loop consumes.
 import { z } from "npm:zod@3.25.76";
 
-const toolCallSchema = z.object({
-  id: z.string().nullish(),
-  type: z.string().nullish(),
-  function: z
-    .object({
-      name: z.string().nullish(),
-      arguments: z.string().nullish(),
-    })
-    .nullish(),
-});
-
-const choiceSchema = z
+const toolCallSchema = z
   .object({
-    message: z
+    id: z
+      .string()
+      .nullish()
+      .transform((value) => value ?? undefined)
+      .catch(() => modelDefault("tool-call field", undefined)),
+    type: z
+      .literal("function")
+      .nullish()
+      .transform((value) => value ?? undefined)
+      .catch(() => modelDefault("tool-call field", undefined)),
+    extra_content: z
+      .record(z.unknown())
+      .nullish()
+      .transform((value) => value ?? undefined)
+      .catch(() => modelDefault("tool-call field", undefined)),
+    function: z
       .object({
-        content: z.string().nullish(),
-        tool_calls: z.array(toolCallSchema).nullish(),
+        name: z
+          .string()
+          .nullish()
+          .transform((value) => value ?? undefined)
+          .catch(() => modelDefault("tool-call field", undefined)),
+        arguments: z
+          .string()
+          .min(1)
+          .nullish()
+          .transform((value) => value ?? "{}")
+          .catch(() => modelDefault("tool arguments", "{}")),
       })
-      .nullish(),
+      .catch(() => modelDefault("tool function", { arguments: "{}" })),
   })
-  .nullish();
+  .catch(() => modelDefault("tool call", { function: { arguments: "{}" } }));
 
-const completionSchema = z.object({
-  choices: z.array(z.unknown()).nullish(),
-  usage: z
-    .object({
-      prompt_tokens: z.number().nullish(),
-      completion_tokens: z.number().nullish(),
-    })
-    .nullish(),
-});
+const EMPTY_MESSAGE = { content: null, tool_calls: [] };
 
-/** Validate consumed fields while keeping the original provider extension objects. */
-export function readChatCompletion(value: unknown) {
-  if (!isCompletion(value)) {
-    return malformedCompletion();
+const EMPTY_USAGE = { prompt_tokens: 0, completion_tokens: 0 };
+
+const messageSchema = z
+  .object({
+    content: z
+      .string()
+      .nullish()
+      .transform((value) => value ?? null)
+      .catch(() => modelDefault("message content", null)),
+    tool_calls: z
+      .array(z.unknown())
+      .nullish()
+      .transform((calls) => (calls ?? []).map(readToolCall))
+      .catch(() => modelDefault("message array", [])),
+  })
+  .catch(() => modelDefault("message", EMPTY_MESSAGE));
+
+const usageSchema = z
+  .object({
+    prompt_tokens: z
+      .number()
+      .nullish()
+      .transform((count) => count ?? 0)
+      .catch(() => modelDefault("token count", 0)),
+    completion_tokens: z
+      .number()
+      .nullish()
+      .transform((count) => count ?? 0)
+      .catch(() => modelDefault("token count", 0)),
+  })
+  .nullish()
+  .transform((usage) => usage ?? EMPTY_USAGE)
+  .catch(() => modelDefault("usage", EMPTY_USAGE));
+
+const chatCompletionSchema = z
+  .object({
+    choices: z
+      .array(z.unknown())
+      .nullish()
+      .transform((choices) => choices ?? [])
+      .catch(() => modelDefault("message array", []))
+      .transform((choices) => {
+        const parsed = z.object({ message: z.unknown() }).safeParse(choices[0]);
+
+        return parsed.success
+          ? readMessage(parsed.data.message)
+          : choices.length
+            ? modelDefault("first choice", EMPTY_MESSAGE)
+            : EMPTY_MESSAGE;
+      }),
+    usage: usageSchema,
+  })
+  .catch(() =>
+    modelDefault("response", { choices: EMPTY_MESSAGE, usage: EMPTY_USAGE }),
+  );
+
+/** First choice's message and token usage; anything malformed reads as empty. */
+export function readChatCompletion(raw: unknown) {
+  const { choices: message, usage } = chatCompletionSchema.parse(raw);
+
+  return { message, usage };
+}
+
+/** Record malformed provider fields without logging their potentially private contents. */
+function modelDefault<Value>(field: string, value: Value): Value {
+  console.warn(`[run-ai-agent-v2] defaulted malformed model ${field}`);
+  return value;
+}
+
+/** Retain unconsumed provider metadata when recovering the consumed message fields. */
+function readMessage(value: unknown) {
+  const message = messageSchema.parse(value);
+
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? { ...value, ...message }
+    : message;
+}
+
+/** Preserve tool and function extensions while applying field-level recovery. */
+function readToolCall(value: unknown) {
+  const call = toolCallSchema.parse(value);
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return call;
   }
 
-  const choice = value.choices?.[0];
+  const originalFunction = "function" in value ? value.function : null;
+  const originalMetadata =
+    "extra_content" in value ? value.extra_content : null;
 
-  if (!isChoice(choice)) {
-    return malformedCompletion();
-  }
-
-  return { message: choice?.message, usage: value.usage ?? {} };
-}
-
-/** The checks have no transforms, so successful validation also narrows the original. */
-function isCompletion(
-  value: unknown,
-): value is z.infer<typeof completionSchema> {
-  return completionSchema.safeParse(value).success;
-}
-
-/** Retain unconsumed tool metadata, including vendor extensions. */
-function isChoice(value: unknown): value is z.infer<typeof choiceSchema> {
-  return choiceSchema.safeParse(value).success;
-}
-
-/** Report malformed provider fields without exposing their contents. */
-function malformedCompletion(): never {
-  console.warn("[run-ai-agent-v2] rejected malformed model response");
-  throw new Error("Malformed model response");
+  return {
+    ...value,
+    ...call,
+    extra_content:
+      call.extra_content &&
+      originalMetadata &&
+      typeof originalMetadata === "object" &&
+      !Array.isArray(originalMetadata)
+        ? { ...originalMetadata, ...call.extra_content }
+        : call.extra_content,
+    function:
+      originalFunction &&
+      typeof originalFunction === "object" &&
+      !Array.isArray(originalFunction)
+        ? { ...originalFunction, ...call.function }
+        : call.function,
+  };
 }

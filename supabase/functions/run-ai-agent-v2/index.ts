@@ -1,6 +1,5 @@
 import { z } from "npm:zod@3.25.76";
 import { readRunRequestBody } from "../_shared/agent-runs/run-request.ts";
-import { toolResultForStorage } from "../_shared/agent-runs/tool-result.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import type {
@@ -9,6 +8,7 @@ import type {
   TablesUpdate,
 } from "../_shared/database.types.ts";
 import { corsHeaders, json } from "../_shared/http/cors-json.ts";
+import { executeTool } from "./execute-tool.ts";
 import { finalizeRun } from "./finalize.ts";
 import { callLLM } from "./llm.ts";
 import { loadTools, buildOpenAITools } from "./tools.ts";
@@ -18,12 +18,8 @@ import { logStep } from "./log-step.ts";
 // Resume: { run_id, tenant_id }  (called by resume-agent-run after approval)
 // Who may start or resume a run: ./run-access.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import type { RuntimeTool, McpToolWire, RunRow } from "./rows.ts";
-import {
-  storedBearer,
-  storedToolAction,
-  storedMcpTool,
-} from "./stored-fields.ts";
+import type { RuntimeTool, RunRow } from "./rows.ts";
+import { readToolAction, readMcpTool } from "./tool-contracts.ts";
 import type { RunMessage } from "./llm.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -165,11 +161,22 @@ Deno.serve(async (req) => {
       .eq("tenant_id", run.tenant_id)
       .eq("state", "ready")
       .or(`agent_id.eq.${run.agent_id},agent_id.is.null`);
-    const mcpTools: Array<McpToolWire> = [];
+    const mcpTools: Array<RuntimeTool> = [];
+
     for (const c of mcpConns ?? []) {
       const list = Array.isArray(c.available_tools) ? c.available_tools : [];
+
       for (const rawTool of list) {
-        const t = storedMcpTool(rawTool);
+        const descriptor = readMcpTool(rawTool);
+
+        if (!descriptor.success) {
+          console.warn("[run-ai-agent-v2] skipping malformed MCP descriptor", {
+            connectionId: c.id,
+          });
+          continue;
+        }
+
+        const t = descriptor.data;
         mcpTools.push({
           id: `mcp_${c.id}_${t.name}`,
           name: `mcp__${c.id.replace(/-/g, "")}__${t.name}`.slice(0, 64),
@@ -183,10 +190,9 @@ Deno.serve(async (req) => {
         });
       }
     }
+
     const allTools = [...tools, ...mcpTools];
-    const toolsByName = new Map<string, RuntimeTool>(
-      allTools.map((t) => [t.name, t]),
-    );
+    const toolsByName = new Map(allTools.map((t) => [t.name, t]));
     const openaiTools = buildOpenAITools(allTools);
 
     const systemPrompt =
@@ -343,7 +349,13 @@ Deno.serve(async (req) => {
       let observation: TablesInsert<"agent_action_log">["observation"];
       let status: "success" | "error" = "success";
       try {
-        observation = await executeTool(supabase, tool, toolInput, run);
+        observation = await executeTool(
+          supabase,
+          tool,
+          toolInput,
+          run,
+          (connectionId) => loadMcpConnection(supabase, connectionId),
+        );
       } catch (e) {
         observation = { ok: false, error: getErrorMessage(e) };
         status = "error";
@@ -412,9 +424,19 @@ async function reconstructMessages(
     .select("step_index, step_kind, thought, action_details, observation")
     .eq("run_id", run.id)
     .order("step_index", { ascending: true });
+
   for (const row of log ?? []) {
     if (row.step_kind === "tool") {
-      const action = storedToolAction(row.action_details);
+      const action = readToolAction(row.action_details);
+
+      if (!action) {
+        console.warn("[run-ai-agent-v2] skipping malformed saved tool action", {
+          runId: run.id,
+          step: row.step_index,
+        });
+        continue;
+      }
+
       const toolName = action?.tool_name;
       const toolInput = action?.tool_input ?? {};
       const callId = `call_${row.step_index}`;
@@ -444,90 +466,15 @@ async function reconstructMessages(
   return messages;
 }
 
-/** Dispatch a registered tool through edge, MCP or internal execution. */
-async function executeTool(
-  supabase: DbClient,
-  tool: RuntimeTool,
-  input: unknown,
-  run: RunRow,
-) {
-  if (tool.handler_kind === "edge" && tool.handler_ref) {
-    const fields: object = Object(input);
-    const { data, error } = await supabase.functions.invoke<
-      Parameters<typeof toolResultForStorage>[0]
-    >(tool.handler_ref, {
-      body: {
-        ...fields,
-        _run_id: run.id,
-        _tenant_id: run.tenant_id,
-        _agent_id: run.agent_id,
-      },
-    });
-    if (error) {
-      throw error;
-    }
-    return toolResultForStorage(data) ?? { ok: true };
-  }
-  if (tool.handler_kind === "mcp" && tool.handler_ref) {
-    const [connId, toolName] = tool.handler_ref.split("::");
-    const { data: conn } = await supabase
-      .from("agent_mcp_connections")
-      .select("*")
-      .eq("id", connId)
-      .single();
-    if (!conn) {
-      return { ok: false, error: "mcp connection missing" };
-    }
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream",
-    };
-    const bearer = storedBearer(conn.oauth_tokens);
-    if (bearer) {
-      headers["Authorization"] = `Bearer ${bearer}`;
-    }
-    const resp = await fetch(conn.url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Date.now(),
-        method: "tools/call",
-        params: { name: toolName, arguments: input },
-      }),
-    });
-    const text = await resp.text();
-    if (!resp.ok) {
-      return { ok: false, error: `MCP ${resp.status}: ${text.slice(0, 300)}` };
-    }
-    try {
-      const ct = resp.headers.get("content-type") ?? "";
-      let parsed: TablesInsert<"agent_action_log">["observation"];
-      if (ct.includes("text/event-stream")) {
-        const m = text.match(/data:\s*(\{[^\n]+\})/);
-        parsed = m ? JSON.parse(m[1]) : { result: text };
-      } else {
-        parsed = JSON.parse(text);
-      }
-      if (parsed === null) {
-        throw new TypeError("Null MCP response");
-      }
-      return typeof parsed === "object" &&
-        !Array.isArray(parsed) &&
-        "result" in parsed
-        ? (parsed.result ?? parsed)
-        : parsed;
-    } catch {
-      return { ok: true, raw: text.slice(0, 500) };
-    }
-  }
-  if (tool.handler_kind === "internal") {
-    return {
-      ok: true,
-      note: `internal tool ${tool.name} — no executor configured`,
-    };
-  }
-  return { ok: false, error: `Unsupported handler_kind: ${tool.handler_kind}` };
+/** Load the selected MCP connection through the run's existing authorized client. */
+async function loadMcpConnection(supabase: DbClient, connectionId: string) {
+  const { data } = await supabase
+    .from("agent_mcp_connections")
+    .select("*")
+    .eq("id", connectionId)
+    .single();
+
+  return data;
 }
 
 const startRunSchema = z.object({
