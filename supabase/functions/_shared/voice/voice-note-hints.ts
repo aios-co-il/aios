@@ -57,11 +57,16 @@ export async function voiceNoteHints(
   if (!supabase || !tenantId) {
     return { prompt: voiceNotePrompt([]), knownNames: [] };
   }
-  const [active, knownNames] = await Promise.all([
+  const [active, wakeWords, knownNames] = await Promise.all([
     systemKey ? activeClientNames(supabase, tenantId) : [],
+    systemKey ? claudeWakeWords(supabase, tenantId) : [],
     fetchKnownEntityNames(supabase, tenantId),
   ]);
-  return { prompt: voiceNotePrompt(active), knownNames };
+  // The words last among the names: the prompt drops names from the front to stay short.
+  return {
+    prompt: voiceNotePrompt([...active, ...wakeWords]),
+    knownNames: [...new Set([...knownNames, ...wakeWords])],
+  };
 }
 
 /** The org's active client names; empty on any failure (hints are best-effort). */
@@ -77,6 +82,24 @@ async function activeClientNames(
       .eq("status", "active")
       .limit(200);
     return (data ?? []).map((c) => String(c?.name ?? ""));
+  } catch {
+    return [];
+  }
+}
+
+/** What the org's people call their own Claude ("זומי"), which a transcript must spell right. */
+async function claudeWakeWords(
+  supabase: DbClient,
+  tenantId: string,
+): Promise<Array<string>> {
+  try {
+    const { data } = await supabase
+      .from("tenant_claude_routes")
+      .select("wake_word")
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .limit(50);
+    return (data ?? []).flatMap((route) => route.wake_word?.trim() || []);
   } catch {
     return [];
   }
