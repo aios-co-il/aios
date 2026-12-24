@@ -1,7 +1,8 @@
 /**
- * Before an app chat message goes to a Claude (the owner's default project, or the member's own
- * Claude), the fast lane answers what needs no data, memory or action, as the live call does; it
- * hands everything else over in about a second, and only then does the Claude get the message.
+ * Before an app chat message goes to the owner's default Claude project, the fast lane answers
+ * what needs no data, memory or action, as the live call does; it hands everything else over in
+ * about a second, and only then does the project get the message. A member's own Claude is not
+ * asked here: there the Claude comes before any API key (route-run-to-org-claude.ts).
  * A message that names a project, carries pictures, drives a device or pins a model or skills
  * always goes straight on.
  */

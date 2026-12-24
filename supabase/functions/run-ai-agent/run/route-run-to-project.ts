@@ -27,8 +27,8 @@ import { answerFastFirst } from "./fast-answer-first.ts";
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
  * straight to that Claude project, without Carmen's model (aios#1624), and so do the chat's next
  * messages until one names Carmen (focus.ts). In the app, a message with no project goes to the
- * owner's default route, else to the member's own Claude (route-run-to-org-claude.ts), the fast
- * lane first (fast-answer-first.ts). Loads the caller's routes for contact_project either way.
+ * owner's default route after the fast lane (fast-answer-first.ts), else to the member's own
+ * Claude (route-run-to-org-claude.ts). Loads the caller's routes for contact_project either way.
  */
 export async function routeRunToProject(
   run: RunState,

@@ -12,7 +12,6 @@ import { addressesCarmen } from "../../_shared/project-routes/match.ts";
 import { appConversation } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import type { ConversationTurn } from "./conversation-history.ts";
-import { answerFastFirst } from "./fast-answer-first.ts";
 
 /** How many earlier turns of the chat go with the message, since each fire opens a new session. */
 const RECENT_TURNS = 6;
@@ -37,10 +36,6 @@ export async function routeRunToOrgClaude(
     }
     // Carmen answers in the chat this turn opened when the fire does not go out.
     run.conversation_id = conversation.id;
-    const fast = await answerFastFirst(run, caller, conversation);
-    if (fast) {
-      return fast;
-    }
     const { data, error } = await run.supabase.rpc("tenant_claude_app_fire", {
       p_tenant_id: run.resolvedTenantId,
       p_user_id: caller.userId,
