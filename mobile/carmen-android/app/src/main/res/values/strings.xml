@@ -62,6 +62,11 @@
     <string name="recordings_unreadable">לא הצלחתי לקרוא את הקובץ</string>
     <string name="recording_menu">אפשרויות להקלטה</string>
     <string name="recording_rename">שינוי שם</string>
+    <string name="recording_listen">האזנה</string>
+    <string name="recording_share_file">שיתוף הקובץ</string>
+    <string name="recording_file_loading">טוען את ההקלטה…</string>
+    <string name="recording_file_failed">לא הצלחתי לטעון את קובץ ההקלטה</string>
+    <string name="recording_no_player">אין בטלפון אפליקציה שמנגנת את הקובץ</string>
     <string name="recording_save">שמירה</string>
     <string name="recording_renamed">השם עודכן</string>
     <string name="recording_client">לקוח</string>

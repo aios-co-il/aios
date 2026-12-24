@@ -9,7 +9,8 @@
     android:orientation="vertical">
 
     <!-- The assistant in the middle, breathing, leaning out of her window: the picture rises above
-         the soft card behind it. A tap on לילו picks the skin she wears (LiloSkins). -->
+         the soft card behind it. A tap on לילו picks the skin she wears (LiloSkins); a tap on the
+         name under her opens the menu of whom to talk to and the wake word switch. -->
     <FrameLayout
         android:id="@+id/chat_header"
         android:layout_width="match_parent"
@@ -26,6 +27,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="36dp"
             android:background="@drawable/avatar_window"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
             android:paddingTop="54dp"
             android:paddingBottom="10dp"
@@ -44,34 +47,6 @@
             android:scaleType="centerCrop"
             android:src="@drawable/carmen_orb_icon" />
     </FrameLayout>
-
-    <!-- Wake word listening on or off (WakeWordSwitch). -->
-    <androidx.appcompat.widget.SwitchCompat
-        android:id="@+id/chat_wake_switch"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:paddingHorizontal="16dp"
-        android:saveEnabled="false"
-        android:text="@string/chat_wake_switch"
-        android:textColor="@color/carmen_muted"
-        android:textSize="14sp" />
-
-    <!-- Whom to talk to, filled by ChatActivity.showProjects for a user with Claude projects. -->
-    <HorizontalScrollView
-        android:id="@+id/chat_projects_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp"
-        android:scrollbars="none"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/chat_projects"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
 
     <View
         android:layout_width="match_parent"
