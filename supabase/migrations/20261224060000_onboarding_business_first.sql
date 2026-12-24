@@ -1,8 +1,9 @@
 -- Onboarding questions start from the business (David, 24.12): first the business itself (name,
 -- what it does today, what it sells), then the audience and its pain, competitors and the rest of
 -- the marketing brief, and last the vision: where the business is in 10 years and whether that is
--- possible in 3. Only sets whose questions are still exactly 20261223170000's change (md5 below),
--- so an org that edited its questions keeps them; intro, tone, closing and knowledge stay.
+-- possible in 3. The vision question has a new key (vision_10y), so an old x10_vision answer stays
+-- an earlier answer. Only sets whose questions are still exactly 20261223170000's change (md5
+-- below), so an org that edited its questions keeps them; intro, tone, closing and knowledge stay.
 UPDATE public.onboarding_question_sets AS s
 SET config = jsonb_set(s.config, '{questions}', $json$
 [
@@ -14,7 +15,7 @@ SET config = jsonb_set(s.config, '{questions}', $json$
   {"key": "past_marketing", "section": "שיווק עד היום", "text": "איפה פרסמתם עד היום, בערך כמה השקעתם, ומה עבד ומה לא?", "hint": "פלטפורמות (פייסבוק, גוגל, טיקטוק, שלטים, המלצות), סכום בערך בחודש, ומה הביא פניות או מכירות. 'עוד לא פרסמנו' זו תשובה טובה."},
   {"key": "goal", "section": "ציפיות", "text": "מה הציפיות שלך מהשיווק: לידים, מכירות או פגישות, וכמה בחודש?", "hint": "סוג התוצאה שרוצים ומספר בחודש, וגם כמה פניות מגיעות היום בחודש, מי חוזר אליהן, תוך כמה זמן, וכמה מהן נסגרות."},
   {"key": "revenue_budget", "section": "תקציב", "text": "מה המחזור החודשי בערך, וכמה תרצה להשקיע בפרסום כל חודש (סכום או אחוז)?", "hint": "מחזור לחודש (לא לשנה) בערך ותקציב מדיה חודשי, והאם התקציב כולל גם הפקת תוכן או רק פרסום. אם הוא נותן אחוז, חשבי את הסכום החודשי וחזרי עליו לאישור. אם קשה לו: מקובל 5%-10% מהמחזור."},
-  {"key": "x10_vision", "section": "חזון", "text": "איפה אתה רואה את העסק בעוד 10 שנים? ואתה חושב שאפשר להגיע לשם תוך 3 שנים?", "hint": "גודל, הכנסות, לקוחות וצוות בעוד 10 שנים, ואז מה צריך לקרות, בשיווק ובהצעה, כדי להגיע לזה תוך 3 שנים."}
+  {"key": "vision_10y", "section": "חזון", "text": "איפה אתה רואה את העסק בעוד 10 שנים? ואתה חושב שאפשר להגיע לשם תוך 3 שנים?", "hint": "גודל, הכנסות, לקוחות וצוות בעוד 10 שנים, ואז מה צריך לקרות, בשיווק ובהצעה, כדי להגיע לזה תוך 3 שנים."}
 ]
 $json$::jsonb),
     updated_at = now()

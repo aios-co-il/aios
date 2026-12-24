@@ -50,23 +50,23 @@ DECLARE
 BEGIN
   SELECT config INTO v_config FROM public.onboarding_question_sets
   WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b1';
-  IF jsonb_array_length(v_config -> 'questions') <> 9
-     OR v_config -> 'questions' -> 0 ->> 'key' <> 'business_offer'
-     OR v_config #>> '{closing,phone}' <> '0500000000' THEN
+  IF jsonb_array_length(v_config -> 'questions') IS DISTINCT FROM 9
+     OR v_config -> 'questions' -> 0 ->> 'key' IS DISTINCT FROM 'business_offer'
+     OR v_config #>> '{closing,phone}' IS DISTINCT FROM '0500000000' THEN
     RAISE EXCEPTION 'seed set was not moved to the marketing questions: %', v_config;
   END IF;
 
   SELECT config INTO v_config FROM public.onboarding_question_sets
   WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b2';
-  IF v_config -> 'questions' <> jsonb_set(v_seed -> 'questions', '{7,text}', '"שאלה שהארגון כתב"')
-     OR v_config -> 'questions' -> 0 ->> 'key' <> 'offering' THEN
+  IF v_config -> 'questions' IS DISTINCT FROM jsonb_set(v_seed -> 'questions', '{7,text}', '"שאלה שהארגון כתב"')
+     OR v_config -> 'questions' -> 0 ->> 'key' IS DISTINCT FROM 'offering' THEN
     RAISE EXCEPTION 'set with an edited later question was overwritten: %', v_config;
   END IF;
 
   SELECT config INTO v_config FROM public.onboarding_question_sets
   WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b3';
-  IF v_config ->> 'tone' <> 'טון שהארגון כתב'
-     OR v_config -> 'questions' <> v_seed -> 'questions' THEN
+  IF v_config ->> 'tone' IS DISTINCT FROM 'טון שהארגון כתב'
+     OR v_config -> 'questions' IS DISTINCT FROM v_seed -> 'questions' THEN
     RAISE EXCEPTION 'set with an edited tone was overwritten: %', v_config;
   END IF;
 END
@@ -89,23 +89,24 @@ DECLARE
 BEGIN
   SELECT config INTO v_config FROM public.onboarding_question_sets
   WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b1';
-  IF jsonb_array_length(v_config -> 'questions') <> 9
-     OR v_config -> 'questions' -> 0 ->> 'text' NOT LIKE 'ספר לנו על העסק%'
-     OR v_config -> 'questions' -> 8 ->> 'text' NOT LIKE '%10 שנים%3 שנים%'
-     OR v_config #>> '{closing,phone}' <> '0500000000' THEN
+  IF jsonb_array_length(v_config -> 'questions') IS DISTINCT FROM 9
+     OR coalesce(v_config -> 'questions' -> 0 ->> 'text', '') NOT LIKE 'ספר לנו על העסק%'
+     OR v_config -> 'questions' -> 8 ->> 'key' IS DISTINCT FROM 'vision_10y'
+     OR coalesce(v_config -> 'questions' -> 8 ->> 'text', '') NOT LIKE '%10 שנים%3 שנים%'
+     OR v_config #>> '{closing,phone}' IS DISTINCT FROM '0500000000' THEN
     RAISE EXCEPTION 'marketing set was not moved to the business-first questions: %', v_config;
   END IF;
 
   SELECT config INTO v_config FROM public.onboarding_question_sets
   WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b4';
-  IF v_config -> 'questions' -> 2 ->> 'text' <> 'קהל שהארגון כתב'
-     OR v_config -> 'questions' -> 0 ->> 'text' LIKE 'ספר לנו על העסק%' THEN
+  IF v_config -> 'questions' -> 2 ->> 'text' IS DISTINCT FROM 'קהל שהארגון כתב'
+     OR coalesce(v_config -> 'questions' -> 0 ->> 'text', 'ספר לנו על העסק') LIKE 'ספר לנו על העסק%' THEN
     RAISE EXCEPTION 'set with an edited 23.12 question was overwritten: %', v_config;
   END IF;
 
   SELECT config INTO v_config FROM public.onboarding_question_sets
   WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b2';
-  IF v_config -> 'questions' -> 0 ->> 'key' <> 'offering' THEN
+  IF v_config -> 'questions' -> 0 ->> 'key' IS DISTINCT FROM 'offering' THEN
     RAISE EXCEPTION 'set with an edited 22.12 question was overwritten: %', v_config;
   END IF;
 END
