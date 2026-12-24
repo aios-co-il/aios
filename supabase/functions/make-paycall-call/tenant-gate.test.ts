@@ -7,6 +7,7 @@ import {
 } from "../_shared/auth/tenant-member-gate.test-fixture.ts";
 
 const ENTRY = new URL("./index.ts", import.meta.url);
+const ROW_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const BODY = { to_number: "0521112222", tenant_id: TENANT };
 
 Deno.test(
@@ -36,12 +37,23 @@ for (const [table, key] of [
   Deno.test(
     `make-paycall-call refuses another tenant's ${table} row`,
     async () => {
-      const run = await runGated(ENTRY, { ...BODY, [key]: "row-1" }, "member", {
-        [table]: [{ id: "row-1", tenant_id: OTHER_TENANT }],
+      const run = await runGated(ENTRY, { ...BODY, [key]: ROW_ID }, "member", {
+        [table]: [{ id: ROW_ID, tenant_id: OTHER_TENANT }],
       });
 
       assertEquals(run.status, 403);
       assert(!wroteOrCalledOut(run.calls));
+    },
+  );
+
+  Deno.test(
+    `make-paycall-call accepts the tenant's own ${table} row`,
+    async () => {
+      const run = await runGated(ENTRY, { ...BODY, [key]: ROW_ID }, "member", {
+        [table]: [{ id: ROW_ID, tenant_id: TENANT }],
+      });
+
+      assertEquals(run.status, 422);
     },
   );
 }

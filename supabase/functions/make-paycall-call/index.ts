@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
     );
   } catch (error) {
     console.error("Error in make-paycall-call:", error);
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
