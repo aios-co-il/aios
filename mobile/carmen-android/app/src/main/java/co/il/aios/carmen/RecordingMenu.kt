@@ -157,8 +157,8 @@ class RecordingMenu(
         }
     }
 
-    private companion object {
-        const val TAG = "RecordingMenu"
+    internal companion object {
+        private const val TAG = "RecordingMenu"
         // Under cacheDir, the only folder res/xml/shared_files.xml lets other apps read.
         const val SHARED_FOLDER = "shared-recordings"
         private const val KEEP_SHARED_MS = 10 * 60_000L
