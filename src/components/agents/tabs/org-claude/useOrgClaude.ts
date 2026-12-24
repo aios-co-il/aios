@@ -97,33 +97,28 @@ export function useSetOrgClaudeEnabled(tenantId: string) {
 }
 
 /**
- * Saves the admin's routine (fire URL and token go to Vault through tenant_claude_link_save,
- * never to a table) and then the WhatsApp route (wake word and allowed phones), both for the line.
+ * Saves the user's routine (fire URL and token go to Vault, never to a table) and its WhatsApp
+ * route (wake word and allowed phones) for the line, both or neither.
  */
 export function useSaveOrgClaude(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (draft: OrgClaudeDraft) => {
-      const p_integration_id = draft.lineId ?? undefined;
-      const link = await supabase.rpc("tenant_claude_link_save", {
-        p_tenant_id: tenantId,
-        p_fire_url: draft.fireUrl.trim(),
-        p_fire_token: draft.fireToken.trim(),
-        p_integration_id,
-      });
-      if (link.error) {
-        throw link.error;
+      const { data, error } = await supabase.rpc(
+        "tenant_claude_connection_save",
+        {
+          p_tenant_id: tenantId,
+          p_fire_url: draft.fireUrl.trim(),
+          p_fire_token: draft.fireToken.trim(),
+          p_wake_word: draft.wakeWord.trim(),
+          p_allowed_phones: parsePhones(draft.phones),
+          p_integration_id: draft.lineId ?? undefined,
+        },
+      );
+      if (error) {
+        throw error;
       }
-      const route = await supabase.rpc("tenant_claude_route_save", {
-        p_tenant_id: tenantId,
-        p_wake_word: draft.wakeWord.trim(),
-        p_allowed_phones: parsePhones(draft.phones),
-        p_integration_id,
-      });
-      if (route.error) {
-        throw route.error;
-      }
-      return route.data;
+      return data;
     },
     onSuccess: () =>
       queryClient.invalidateQueries({

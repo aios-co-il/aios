@@ -33,8 +33,17 @@ const EMPTY: OrgClaudeDraft = {
  * them, and sets the wake word and the phones that may wake it. Each line keeps its own routine, so
  * saving one leaves the others. Shown only when the org has the switch on. The token is
  * written to Vault and never shown again.
+ *
+ * With memberPhone it is a member's own connection (MyClaudeCard): the admin set the phone, so the
+ * member sees it and cannot change it; the database enforces the same.
  */
-export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
+export function OrgClaudeCard({
+  tenantId,
+  memberPhone,
+}: {
+  tenantId: string;
+  memberPhone?: string;
+}) {
   const enabled = useOrgClaudeEnabled(tenantId);
   const save = useSaveOrgClaude(tenantId);
   const [draft, setDraft] = useState<OrgClaudeDraft>(EMPTY);
@@ -48,22 +57,26 @@ export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
   }
 
   function submit() {
-    save.mutate(draft, {
-      onSuccess: () => {
-        if (parsePhones(draft.phones).length > 0) {
-          toast.success(
-            "החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude",
-          );
-        } else {
-          toast.warning(
-            "החיבור נשמר בלי טלפונים מורשים, ולכן אף הודעה לא תעיר את Claude",
-          );
-        }
-        // The next line needs its own routine, so its fields start empty.
-        setDraft((d) => ({ ...d, fireUrl: "", fireToken: "" }));
+    const phones = memberPhone ?? draft.phones;
+    save.mutate(
+      { ...draft, phones },
+      {
+        onSuccess: () => {
+          if (parsePhones(phones).length > 0) {
+            toast.success(
+              "החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude",
+            );
+          } else {
+            toast.warning(
+              "החיבור נשמר בלי טלפונים מורשים, ולכן אף הודעה לא תעיר את Claude",
+            );
+          }
+          // The next line needs its own routine, so its fields start empty.
+          setDraft((d) => ({ ...d, fireUrl: "", fireToken: "" }));
+        },
+        onError: (e) => toast.error(`השמירה נכשלה: ${e.message}`),
       },
-      onError: (e) => toast.error(`השמירה נכשלה: ${e.message}`),
-    });
+    );
   }
 
   const ready =
@@ -72,13 +85,15 @@ export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
   return (
     <Card dir="rtl">
       <CardHeader>
-        <CardTitle className="text-base">Claude של הארגון בוואטסאפ</CardTitle>
+        <CardTitle className="text-base">
+          {memberPhone ? "ה-Claude שלי בוואטסאפ" : "Claude של הארגון בוואטסאפ"}
+        </CardTitle>
         <CardDescription>
-          הודעה בקו של הארגון, מטלפון שברשימה, שמתחילה במילת ההפעלה, מעירה את
-          המשימה (Routine) שלכם ב-Claude. בקו שבחרתם במפורש אין צורך במילה.
-          התשובה חוזרת לאותה שיחה בלבד. אפשר לחבר לכל קו משימה אחרת: בוחרים קו,
-          ממלאים ושומרים, וחוזרים על זה לקו הבא. ב-Claude: עריכת המשימה,
-          Trigger, API, ואז Generate token.
+          הודעה בקו של הארגון, {memberPhone ? "מהטלפון שלך" : "מטלפון שברשימה"},
+          שמתחילה במילת ההפעלה, מעירה את המשימה (Routine) שלכם ב-Claude. בקו
+          שבחרתם במפורש אין צורך במילה. התשובה חוזרת לאותה שיחה בלבד. אפשר לחבר
+          לכל קו משימה אחרת: בוחרים קו, ממלאים ושומרים, וחוזרים על זה לקו הבא.
+          ב-Claude: עריכת המשימה, Trigger, API, ואז Generate token.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -116,16 +131,25 @@ export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
             onChange={(e) => set("wakeWord")(e.target.value)}
           />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="org-claude-phones">טלפונים מורשים (אחד בשורה)</Label>
-          <Textarea
-            id="org-claude-phones"
-            dir="ltr"
-            rows={3}
-            value={draft.phones}
-            onChange={(e) => set("phones")(e.target.value)}
-          />
-        </div>
+        {memberPhone ? (
+          <p className="text-sm text-muted-foreground">
+            הטלפון שלך, כפי שהגדיר מנהל הארגון:{" "}
+            <span dir="ltr">{memberPhone}</span>
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <Label htmlFor="org-claude-phones">
+              טלפונים מורשים (אחד בשורה)
+            </Label>
+            <Textarea
+              id="org-claude-phones"
+              dir="ltr"
+              rows={3}
+              value={draft.phones}
+              onChange={(e) => set("phones")(e.target.value)}
+            />
+          </div>
+        )}
         <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
           שמירה
         </Button>

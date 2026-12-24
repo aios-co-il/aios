@@ -78,21 +78,14 @@ describe("OrgClaudeCard", () => {
     await user.click(await screen.findByRole("option", { name: "סליקה" }));
     await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(2));
+    await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls).toEqual([
       [
-        "tenant_claude_link_save",
+        "tenant_claude_connection_save",
         {
           p_tenant_id: "tenant-a",
           p_fire_url: FIRE_URL,
           p_fire_token: "token-1",
-          p_integration_id: "line-076",
-        },
-      ],
-      [
-        "tenant_claude_route_save",
-        {
-          p_tenant_id: "tenant-a",
           p_wake_word: "כרמן",
           p_allowed_phones: ["0501234567"],
           p_integration_id: "line-076",
@@ -107,9 +100,8 @@ describe("OrgClaudeCard", () => {
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
     await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(2));
+    await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls[0][1].p_integration_id).toBeUndefined();
-    expect(state.calls[1][1].p_integration_id).toBeUndefined();
   });
 
   it("warns when no phone may wake it", async () => {

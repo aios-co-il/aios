@@ -11,12 +11,15 @@ export function formatDuration(minutes: number | null): string | null {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")} ש׳` : `${m} דק׳`;
 }
 
-/** The recording's assignment: its client, else its team, else its agency. */
+/** The recording's assignment: its client, else its lead, its team, else its agency. */
 export function currentAssignment(
   rec: FeedRecording,
 ): EntityAssignmentSelection {
   if (rec.client_id) {
     return { type: "client", ids: [rec.client_id] };
+  }
+  if (rec.lead_id) {
+    return { type: "lead", ids: [rec.lead_id] };
   }
   if ((rec.campaigner_ids || []).length > 0) {
     return { type: "team", ids: rec.campaigner_ids || [] };
