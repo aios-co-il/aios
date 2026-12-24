@@ -62,10 +62,10 @@ export async function voiceNoteHints(
     systemKey ? claudeWakeWords(supabase, tenantId) : [],
     fetchKnownEntityNames(supabase, tenantId),
   ]);
-  // The words last among the names: the prompt drops names from the front to stay short.
+  // The words last in the prompt, which drops names from the front, and first in the clean-up's list, which is cut at its end.
   return {
     prompt: voiceNotePrompt([...active, ...wakeWords]),
-    knownNames: [...new Set([...knownNames, ...wakeWords])],
+    knownNames: [...new Set([...wakeWords, ...knownNames])],
   };
 }
 

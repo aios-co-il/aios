@@ -96,3 +96,13 @@ Deno.test(
     });
   },
 );
+
+Deno.test("ElevenLabs audio cut off midway speaks nothing", async () => {
+  const cutOff = new ReadableStream({
+    start: (controller) => controller.error(new Error("connection reset")),
+  });
+  const bytes = await elevenLabsVoiceNote("שלום", "v", signal, "k", () =>
+    Promise.resolve(new Response(cutOff)),
+  );
+  assertEquals(bytes, null);
+});
