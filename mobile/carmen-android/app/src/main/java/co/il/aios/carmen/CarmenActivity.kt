@@ -68,9 +68,7 @@ class CarmenActivity : AppCompatActivity() {
             CarmenLook.isCharacter(this) -> clips = CarmenClips(findViewById(R.id.carmen_clips))
             CarmenLook.isPicture(this) -> {
                 findViewById<TextView>(R.id.call_tile_name).text = voice.name
-                // Her lips move with her voice over the picture's own smile (TalkingMouth).
-                val mouth = CarmenLook.portraitPicture(this)?.let { TalkingMouth.attach(portrait, it) }
-                pictureMotion = AvatarMotion(portrait, followVoice = true, mouth = mouth)
+                pictureMotion = AvatarMotion(portrait, followVoice = true)
             }
             miniMeFigure != null -> {
                 miniMe = MiniMeMotion(miniMeFigure)

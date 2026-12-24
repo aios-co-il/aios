@@ -79,6 +79,23 @@ class RecordingListTest {
     }
 
     @Test
+    fun `a row carries its assignment and files, and an older server's row has none`() {
+        fun row(extra: String) = RecordingList.parse(
+            JSONArray("""[{"id":"a","topic":"t","created_at":"2026-12-23T13:00:00+00:00"$extra}]"""),
+            now,
+        ).single()
+
+        val assigned = row(""","assigned_kind":"lead","assigned_name":"דנה","file_paths":["org/app/u/1.m4a"]""")
+        assertEquals(RecordingAssignment(TargetKind.LEAD, "דנה"), assigned.assignment)
+        assertEquals(listOf("org/app/u/1.m4a"), assigned.filePaths)
+        val hidden = row(""","assigned_kind":"client","assigned_name":null""")
+        assertEquals(RecordingAssignment(TargetKind.CLIENT, null), hidden.assignment)
+        val older = row("")
+        assertNull(older.assignment)
+        assertEquals(emptyList<String>(), older.filePaths)
+    }
+
+    @Test
     fun `a function's bare value reads as text`() {
         assertEquals("שורה\nשנייה", RecordingList.parseText("\"שורה\\nשנייה\""))
         assertNull(RecordingList.parseText("null"))

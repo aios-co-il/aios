@@ -6,6 +6,7 @@ import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useUserRole } from "@/hooks/useUserRole";
 import { ProjectRoutesCard } from "../project-routes/ProjectRoutesCard";
 import { OrgClaudeCard } from "../org-claude/OrgClaudeCard";
+import { OrgClaudeMembers } from "../org-claude/OrgClaudeMembers";
 import { OrgClaudeSwitch } from "../org-claude/OrgClaudeSwitch";
 import { groupLabel } from "@/lib/agentChannelRouting";
 import type {
@@ -129,6 +130,7 @@ export function BrainConnectionsTab() {
       {isSuperAdmin && <ProjectRoutesCard tenantId={tenantId} />}
       {isSuperAdmin && <OrgClaudeSwitch tenantId={tenantId} />}
       <OrgClaudeCard tenantId={tenantId} />
+      <OrgClaudeMembers tenantId={tenantId} />
       {modelDialog && (
         <ModelBrainDialog
           tenantId={tenantId}
