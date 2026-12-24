@@ -3,9 +3,9 @@ import {
   elevenLabsBody,
   elevenLabsVoiceNote,
   isOggFile,
-  routeSpeaker,
-} from "./route-speaker.ts";
-import { DEFAULT_SPEECH_VOICE } from "../_shared/carmen/voices/voice-choice.ts";
+  voiceNoteSpeaker,
+} from "./voice-note-speaker.ts";
+import { DEFAULT_SPEECH_VOICE } from "./voice-choice.ts";
 
 const OGG = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 1]);
 const MP3 = new Uint8Array([0x49, 0x44, 0x33, 4, 0, 0]);
@@ -13,7 +13,7 @@ const signal = new AbortController().signal;
 
 function recorder(elevenResult: Uint8Array | null) {
   const calls: Array<string> = [];
-  const speaker = routeSpeaker({
+  const speaker = voiceNoteSpeaker({
     eleven: (_text, voiceId) => {
       calls.push(`eleven:${voiceId}`);
       return Promise.resolve(elevenResult);
@@ -32,7 +32,7 @@ Deno.test("isOggFile checks the OggS capture pattern", () => {
   assertEquals(isOggFile(new Uint8Array([0x4f, 0x67])), false);
 });
 
-Deno.test("an ElevenLabs route voice speaks through ElevenLabs", async () => {
+Deno.test("an ElevenLabs voice speaks through ElevenLabs", async () => {
   const { calls, speaker } = recorder(OGG);
   assertEquals(await speaker("שלום", signal, "yael"), OGG);
   assertEquals(calls, ["eleven:d4eLZ8u5dfBCsjp4YPyz"]);

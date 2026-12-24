@@ -118,7 +118,7 @@ Deno.test("chooseLineVoice (AIO-654)", async (t) => {
   );
 
   await t.step(
-    "an ElevenLabs pick falls back to the Carmen voice, then the default",
+    "an ElevenLabs voice is spoken, picked by the owner or set for Carmen",
     async () => {
       const tables = {
         tenant_users: [member],
@@ -127,20 +127,17 @@ Deno.test("chooseLineVoice (AIO-654)", async (t) => {
 
       assertEquals(
         await voiceOn(personal, { ...tables, ai_agents: [carmen("sage")] }),
-        "sage",
+        "yael",
       );
       assertEquals(
-        await voiceOn(personal, { ...tables, ai_agents: [carmen("danit")] }),
-        "shimmer",
+        await voiceOn(line(), { ...tables, ai_agents: [carmen("dalit")] }),
+        "dalit",
       );
     },
   );
 
   await t.step("no pick and no Carmen voice speaks the default", async () => {
-    assertEquals(
-      await voiceOn(personal, { tenant_users: [member] }),
-      "shimmer",
-    );
+    assertEquals(await voiceOn(personal, { tenant_users: [member] }), "danit");
   });
 
   await t.step(
@@ -164,7 +161,7 @@ Deno.test("chooseLineVoice (AIO-654)", async (t) => {
       assertEquals(
         // @ts-expect-error: a stand-in whose every read fails
         await chooseLineVoice(personal, dbLineVoiceReads(failing)),
-        "shimmer",
+        "danit",
       );
     },
   );

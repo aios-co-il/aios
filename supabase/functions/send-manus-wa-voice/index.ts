@@ -1,9 +1,9 @@
 // Carmen voice notes over the Manus WA gateway — the REAL sender (probe done).
 // Confirmed endpoint: POST {gateway}/api/v1/instances/{id}/send/file with
 // { to, fileUrl, filename } (2026-07-24; other /send/* audio paths fall through
-// to the SPA catch-all). Flow: TTS (OpenAI, ogg/opus) → public wa-voice bucket
+// to the SPA catch-all). Flow: TTS (ElevenLabs or OpenAI, ogg/opus) → public wa-voice bucket
 // → gateway fetches by URL. The request rules are in handler.ts.
-import { aiSpeak } from "../_shared/ai.ts";
+import { voiceNoteSpeaker } from "../_shared/carmen/voices/voice-note-speaker.ts";
 import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
 import { createVoiceNoteHandler, type VoiceLine } from "./handler.ts";
@@ -12,8 +12,11 @@ import { chooseLineVoice, dbLineVoiceReads } from "./line-voice.ts";
 
 const DEFAULT_GATEWAY = "https://whatsappgw-pzpyrrww.manus.space";
 const BUCKET = "wa-voice";
+/** How long one voice may take before the default voice speaks instead. */
+const SPEAK_TIMEOUT_MS = 30_000;
 
 const db = serviceClient();
+const speak = voiceNoteSpeaker();
 const voiceReads = dbLineVoiceReads(db);
 
 Deno.serve(
@@ -23,7 +26,8 @@ Deno.serve(
       loadVoiceLine(db, tenantId, integrationId),
     lineVoice: (line) => chooseLineVoice(line, voiceReads),
     spoken: (text, tenantId) => speakable(text, { db: () => db, tenantId }),
-    speak: (text, voice) => aiSpeak(text, { voice, format: "opus" }),
+    speak: (text, voice) =>
+      speak(text, AbortSignal.timeout(SPEAK_TIMEOUT_MS), voice),
     storeAudio: (tenantId, audio) => storeAudio(db, tenantId, audio),
     sendFile,
   }),
@@ -41,10 +45,18 @@ async function storeAudio(
       console.warn("[send-manus-wa-voice] createBucket", err),
     );
   const path = `${tenantId}/${crypto.randomUUID()}.ogg`;
-  const up = await sb.storage.from(BUCKET).upload(path, audio, {
-    contentType: "audio/ogg",
-    upsert: true,
-  });
+  const upload = () =>
+    sb.storage
+      .from(BUCKET)
+      .upload(path, audio, { contentType: "audio/ogg", upsert: true });
+  let up = await upload();
+  if (up.error) {
+    // Storage sometimes answers one upload with an HTML error page; the next one goes through.
+    console.warn(
+      `[send-manus-wa-voice] upload failed, trying once more: ${up.error.message}`,
+    );
+    up = await upload();
+  }
   if (up.error) {
     throw new Error(`upload failed: ${up.error.message}`);
   }
