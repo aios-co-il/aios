@@ -15,9 +15,10 @@ data class PersonaChoice(val style: String?, val name: String?) {
             "carmen_persona_choices?tenant_id=eq.$tenantId&user_id=eq.$userId&select=persona_key,custom_display_name"
 
         /** The pick in a read of [query] (a JSON array of at most one row). */
-        fun parse(body: String): PersonaChoice {
-            val row = JSONArray(body.ifEmpty { "[]" }).optJSONObject(0)
-            val name = row?.optString("custom_display_name")?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+        fun parse(rows: JSONArray): PersonaChoice {
+            val row = rows.optJSONObject(0)
+            val name = row?.takeUnless { it.isNull("custom_display_name") }
+                ?.optString("custom_display_name")?.trim()?.takeIf { it.isNotEmpty() }
             return PersonaChoice(styleOf(row?.optString("persona_key")), name)
         }
 
