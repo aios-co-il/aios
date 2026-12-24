@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
+import { recordsInTenant } from "../_shared/auth/tenant-records.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,6 +55,24 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );
+    }
+
+    const refused = await refuseUnlessTenantMember(
+      supabase,
+      tenant_id,
+      user.id,
+      corsHeaders,
+    );
+    if (refused) {
+      return refused;
+    }
+
+    if (!(await recordsInTenant(supabase, tenant_id, { client_id, lead_id }))) {
+      console.warn("[make-paycall-call] refused: record outside tenant");
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Check if Paycall is configured
@@ -142,7 +162,7 @@ Deno.serve(async (req) => {
     );
   } catch (error) {
     console.error("Error in make-paycall-call:", error);
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
