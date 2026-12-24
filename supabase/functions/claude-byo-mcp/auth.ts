@@ -5,6 +5,7 @@
 // - An OAuth access token from AIOS's OAuth 2.1 server (Supabase Auth), sent by a claude.ai
 //   connector after the user approved it on /oauth/consent. Auth verifies the token; its user
 //   and client_id map to the org and scope the user chose there (claude_oauth_grant_resolve).
+import { publicFunctionUrl } from "../_shared/public-api/url.ts";
 import {
   bearerFromHeader,
   containedOAuthClient,
@@ -110,8 +111,12 @@ export async function resolveCaller(
   return ctx && { ...ctx, scope: scopeForKeySource(ctx.scope, fromUrl) };
 }
 
-/** This function's public address; req.url inside the runtime is not the address clients use. */
-const PUBLIC_BASE = `${SUPABASE_URL}/functions/v1/claude-byo-mcp`;
+/**
+ * This function's public address (the custom domain where there is one); req.url inside the
+ * runtime is not the address clients use. Claude refuses a connector whose `resource` below is
+ * not the URL the person typed.
+ */
+const PUBLIC_BASE = publicFunctionUrl("claude-byo-mcp");
 
 /** The path that serves protectedResourceMetadata. */
 export const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource";
@@ -120,6 +125,7 @@ export const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource";
 export function protectedResourceMetadata(): Record<string, unknown> {
   return {
     resource: `${PUBLIC_BASE}/mcp`,
+    // The issuer in Auth's own metadata, which stays on SUPABASE_URL.
     authorization_servers: [`${SUPABASE_URL}/auth/v1`],
     bearer_methods_supported: ["header"],
   };
