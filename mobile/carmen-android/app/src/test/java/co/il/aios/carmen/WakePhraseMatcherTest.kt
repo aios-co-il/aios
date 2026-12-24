@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -156,5 +157,19 @@ class WakePhraseMatcherTest {
         listOf("hey lilo", "hi lilo", "hey lee low", "hi lee low", "hello", "lily").forEach {
             assertTrue("grammar lacks $it", WakePhraseMatcher.GRAMMAR.contains("\"$it\""))
         }
+    }
+
+    @Test
+    fun `hey zoomie and hi zoo me wake the assistant herself`() {
+        assertNotNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9)))
+        assertNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9))?.projectWord)
+        assertNotNull(matcher.match(words("hi" to 1.0, "zoo" to 0.9, "me" to 0.9)))
+    }
+
+    @Test
+    fun `look-alikes of zumi do not wake`() {
+        assertNull(matcher.match(words("hey" to 1.0, "zoom" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "zombie" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "zoo" to 1.0)))
     }
 }
