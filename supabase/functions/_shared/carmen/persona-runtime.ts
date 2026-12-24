@@ -1,11 +1,9 @@
 import type { DbClient } from "../supabase-clients.ts";
+import { loadOrgCharacterChoice } from "./org-character.ts";
 import {
-  ORG_STYLE_SETTING_KEY,
-  PERSONA_LOOKS,
+  type BuiltinPersonaKey,
   type PersonaProfile,
   type PersonaLook,
-  orgStylePersonaKey,
-  parseOrgStyle,
   usableCallWords,
 } from "./personas.ts";
 import { loadStoredPersona } from "./persona-rows.ts";
@@ -16,12 +14,14 @@ type Db = Pick<DbClient, "from">;
  * Whose character a turn speaks as: a member's pick only (a personal WhatsApp
  * line's owner), the organization's choice on its main WhatsApp line
  * (AIO-654), or the signed-in user's effective character in the app and voice
- * (their pick, else the organization's: `resolveEffectivePersona`).
+ * (their pick, else the organization's: `resolveEffectivePersona`), or the
+ * built-in character a WhatsApp line is named after (`linePersonaSource`).
  */
 export type PersonaSource =
   | { kind: "user"; userId: string }
   | { kind: "organization" }
-  | { kind: "effective"; userId: string };
+  | { kind: "effective"; userId: string }
+  | { kind: "line"; key: BuiltinPersonaKey };
 
 /** Who chose the character a turn speaks as: the user, or the organization (its Carmen style). */
 export type PersonaChooser = "user" | "organization";
@@ -66,6 +66,11 @@ export async function loadKeyedPersona(
   }
   if (source.kind === "user") {
     return loadCallerPick(db, tenantId, source.userId);
+  }
+  if (source.kind === "line") {
+    return tenantId
+      ? resolvePersona(db, tenantId, null, source.key, "organization")
+      : null;
   }
   const character =
     source.kind === "effective"
@@ -164,37 +169,15 @@ async function loadOrgCharacter(
   db: Db,
   tenantId: string | null,
 ): Promise<EffectiveCharacter> {
-  const style = (await loadOrgStyle(db, tenantId)) ?? PERSONA_LOOKS[0];
-  const key = orgStylePersonaKey(style);
+  const choice = await loadOrgCharacterChoice(db, tenantId);
   const picked =
-    tenantId && key
-      ? await resolvePersona(db, tenantId, null, key, "organization")
+    tenantId && choice.key
+      ? await resolvePersona(db, tenantId, null, choice.key, "organization")
       : null;
-  return { picked, look: style };
-}
-
-/**
- * The organization's Carmen style (Settings → Branding), or null with no
- * tenant or a failed read, which is logged.
- */
-async function loadOrgStyle(
-  db: Db,
-  tenantId: string | null,
-): Promise<PersonaLook | null> {
-  if (!tenantId) {
-    return null;
-  }
-  const { data, error } = await db
-    .from("tenant_settings")
-    .select("setting_value")
-    .eq("tenant_id", tenantId)
-    .eq("setting_key", ORG_STYLE_SETTING_KEY)
-    .maybeSingle();
-  if (error) {
-    console.error("[persona] organization style lookup failed", error.message);
-    return null;
-  }
-  return parseOrgStyle(data?.setting_value);
+  return {
+    picked,
+    look: choice.byName && picked ? picked.persona.look : choice.look,
+  };
 }
 
 /** The picked key as a character the user (or, with no user, the organization) may use. */
