@@ -1,4 +1,4 @@
--- AIOS × Claude members (20261224175000_claude_byo_members): only an org admin lets a member
+-- AIOS × Claude members (20261224182000_claude_byo_members): only an org admin lets a member
 -- connect and sets their phone; two members on one line with one wake word each reach their own
 -- Claude, and neither answers the other's messages; off the list or out of the org, a member's
 -- Claude stops. Synthetic users and orgs, rolled back.
