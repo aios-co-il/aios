@@ -57,6 +57,7 @@ class ChatActivity : AppCompatActivity() {
     /** Messages typed while Carmen answered: shown faded, sent one by one once she is free. */
     private val waiting = ArrayDeque<Pair<Outgoing, View>>()
     private var typing: TypingRow? = null
+    private val workingCue by lazy { ChatWorkingCue(this) }
     private lateinit var voice: AssistantVoice
     private lateinit var headerMotion: AvatarMotion
     private val live = LivePermissions(this)
@@ -155,6 +156,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        workingCue.stopAll()
         headerMotion.stop()
         wakeWord.stop()
         inbox.stop()
@@ -349,6 +351,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     private fun removeRow(row: TypingRow) {
+        workingCue.release()
         row.video?.stopPlayback()
         list.removeView(row.row)
     }
@@ -542,6 +545,7 @@ class ChatActivity : AppCompatActivity() {
             addView(bubble, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         list.addView(row, rowParams(mine = false))
+        workingCue.hold()
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
         return TypingRow(row, video, bubble)
     }
