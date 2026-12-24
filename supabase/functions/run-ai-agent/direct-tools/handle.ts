@@ -78,7 +78,7 @@ export async function handleDirectTool(
     { isCarmen: true, disabledTools },
   );
   const asMember = isMemberClaude(caller, scope);
-  const offered = asMember ? memberTools(pool) : pool;
+  const offered = asMember ? memberTools(pool, scope) : pool;
 
   if (req.action === "list") {
     return json({

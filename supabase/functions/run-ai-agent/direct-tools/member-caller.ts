@@ -16,10 +16,17 @@ export function isMemberClaude(caller: string, scope: DirectCaller): boolean {
   return caller === CLAUDE_BYO_CALLER && !isManager;
 }
 
-/** The tools such a member is offered: the ones member-scope.ts narrows. */
+/**
+ * The tools such a member is offered: the ones member-scope.ts narrows, and
+ * none to a member with no role in the tenant or whose roles were not read.
+ */
 export function memberTools<Tool extends { name: string }>(
   pool: Array<Tool>,
+  scope: DirectCaller,
 ): Array<Tool> {
+  if (scope.roles.length === 0) {
+    return [];
+  }
   return pool.filter((tool) => BYO_READ_TOOLS.has(tool.name));
 }
 
