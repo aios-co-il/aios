@@ -75,9 +75,10 @@ export function OrgClaudeCard({ tenantId }: { tenantId: string }) {
         <CardTitle className="text-base">Claude של הארגון בוואטסאפ</CardTitle>
         <CardDescription>
           הודעה בקו של הארגון, מטלפון שברשימה, שמתחילה במילת ההפעלה, מעירה את
-          המשימה (Routine) שלכם ב-Claude. התשובה חוזרת לאותה שיחה בלבד. אפשר
-          לחבר לכל קו משימה אחרת: בוחרים קו, ממלאים ושומרים, וחוזרים על זה לקו
-          הבא. ב-Claude: עריכת המשימה, Trigger, API, ואז Generate token.
+          המשימה (Routine) שלכם ב-Claude. בקו שבחרתם במפורש אין צורך במילה.
+          התשובה חוזרת לאותה שיחה בלבד. אפשר לחבר לכל קו משימה אחרת: בוחרים קו,
+          ממלאים ושומרים, וחוזרים על זה לקו הבא. ב-Claude: עריכת המשימה,
+          Trigger, API, ואז Generate token.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

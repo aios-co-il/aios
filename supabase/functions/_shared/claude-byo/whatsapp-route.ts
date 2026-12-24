@@ -2,11 +2,12 @@
  * AIOS × Claude stage 1: a private WhatsApp message on an org's own line, from a phone its route
  * allows and opening with the route's wake word (typed or spoken, a greeting is read past),
  * fires that org's own Claude routine (tenant_claude_whatsapp_fire). The chat's next messages
- * follow without the word (follow-up.ts), and each fire carries what the chat just said
- * (chat-history.ts). The routine answers with claude-byo-mcp's whatsapp_reply, which reaches
- * only this chat on this line. A routine connected to one line answers only there; one connected
- * to no line answers on every line of its org. Routes and lines come from the message's own org
- * only, so one org's message never reaches another org's Claude.
+ * follow without the word, and on the routine's own line no message needs it (follow-up.ts).
+ * Each fire carries what the chat just said (chat-history.ts). The routine answers with
+ * claude-byo-mcp's whatsapp_reply, which reaches only this chat on this line. A routine connected
+ * to one line answers only there; one connected to no line answers on every line of its org.
+ * Routes and lines come from the message's own org only, so one org's message never reaches
+ * another org's Claude.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";

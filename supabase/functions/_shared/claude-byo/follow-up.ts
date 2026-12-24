@@ -2,7 +2,8 @@
  * A private chat stays with the org's own Claude after a message woke it (AIOS × Claude stage 1),
  * as it does with a Claude project (project-routes/focus.ts): the next messages go there without
  * the wake word until the person names Carmen or 30 quiet minutes pass. The chat's last request
- * holds it, so there is no other state.
+ * holds it, so there is no other state. On the line a routine is connected to, its people never
+ * need the word: the whole chat is with that Claude, and only a message naming Carmen is hers.
  */
 import { parseWhatsAppDirectCommand } from "../agent-channel/whatsapp-direct-logic.ts";
 import { FOCUS_MINUTES } from "../project-routes/focus.ts";
@@ -16,7 +17,7 @@ import type { TenantClaudeMessage } from "./whatsapp-route.ts";
 /** A request may be answered this long after it opened (tenant_claude_requests.expires_at). */
 const REQUEST_LIFE_MS = 2 * 60 * 60 * 1000;
 
-/** The route the chat is still with and the whole message, or null when it is Carmen's. */
+/** The route the chat is with, by its line or its last request, and the whole message, or null when it is Carmen's. */
 export async function followedRoute(
   sb: DbClient,
   msg: TenantClaudeMessage,
@@ -38,6 +39,13 @@ export async function followedRoute(
     parseWhatsAppDirectCommand(msg.messageText)
   ) {
     return null;
+  }
+
+  const own = mine.find(
+    (candidate) => candidate.link?.integration_id === msg.integrationId,
+  );
+  if (own) {
+    return { route: own, message: msg.messageText.trim() };
   }
 
   const last = await lastRequest(sb, msg);
