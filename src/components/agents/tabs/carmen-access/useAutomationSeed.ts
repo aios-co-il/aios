@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isPrivateIdentity } from "@/lib/carmenPrivateIdentity";
 import { mergePrivatePhoneAllowlist } from "@/lib/carmenPrivatePhoneAllowlist";
 import { buildPolicyFromAutomation } from "@/lib/carmenAccessAutomation";
 import { persistAccessPolicy } from "./accessPolicyWrites";
@@ -80,12 +81,9 @@ export function useAutomationSeed(
     if (!tenantId || !automationCfg) {
       return;
     }
-    const identityPrivateCount = (identities || []).filter((id) => {
-      const surfaces = Array.isArray(id.surfaces)
-        ? id.surfaces
-        : ["whatsapp_private", "whatsapp_group"];
-      return surfaces.includes("whatsapp_private");
-    }).length;
+    const identityPrivateCount = (identities || []).filter(
+      isPrivateIdentity,
+    ).length;
     const automationPhoneCount =
       automationCfg.carmen_allowed_phones?.length ?? 0;
     const policyPhoneCount = policyPhones.length;
