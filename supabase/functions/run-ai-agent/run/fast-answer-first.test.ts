@@ -100,7 +100,23 @@ Deno.test("pictures, WhatsApp and approvals skip the fast lane", async () => {
     null,
   );
   assertEquals(
-    [withPictures, whatsapp, approval].map((fake) => fake.calls.length),
-    [0, 0, 0],
+    await answerFastFirst(device.run, appCaller, conversation),
+    null,
+  );
+  const workshop = fakeRun({ inWorkshopRequest: true });
+  assertEquals(
+    await answerFastFirst(workshop.run, appCaller, conversation),
+    null,
+  );
+  const skills = fakeRun({ task_skills: ["skill-a"] });
+  assertEquals(
+    await answerFastFirst(skills.run, appCaller, conversation),
+    null,
+  );
+  assertEquals(
+    [withPictures, whatsapp, approval, device, workshop, skills].map(
+      (fake) => fake.calls.length,
+    ),
+    [0, 0, 0, 0, 0, 0],
   );
 });
