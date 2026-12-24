@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
+import { isUnassigned } from "./card/recordingFacts";
 import { RecordingCard, type FeedRecording } from "./RecordingCard";
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -83,6 +84,20 @@ function renderCard(overrides: Partial<Parameters<typeof RecordingCard>[0]>) {
   );
   return props;
 }
+
+test("isUnassigned: a client, lead, team, agency or folder each takes a recording off the list", () => {
+  const free = { ...rec, client_id: null };
+  expect(isUnassigned(free)).toBe(true);
+  for (const owner of [
+    { client_id: "c1" },
+    { lead_id: "l1" },
+    { campaigner_ids: ["p1"] },
+    { agency_id: "a1" },
+    { folder_id: "f1" },
+  ]) {
+    expect(isUnassigned({ ...free, ...owner })).toBe(false);
+  }
+});
 
 describe("RecordingCard", () => {
   test("shows duration, transcription, the client link in the tenant path and summarize", () => {
