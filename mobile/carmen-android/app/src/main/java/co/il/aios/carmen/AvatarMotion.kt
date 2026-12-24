@@ -7,9 +7,14 @@ import kotlin.math.sin
 /**
  * A still picture of the assistant that lives: it breathes (a slow, even scale, so it never looks
  * squashed) and, on the call screen, swells and bobs a little with her voice while she speaks
- * ([CarmenSession.voiceLevel]). Runs on the frame clock until [stop] or the view leaves the screen.
+ * ([CarmenSession.voiceLevel]), its [mouth] opening and closing with each syllable. Runs on the
+ * frame clock until [stop] or the view leaves the screen.
  */
-class AvatarMotion(private val view: View, private val followVoice: Boolean = false) : Choreographer.FrameCallback {
+class AvatarMotion(
+    private val view: View,
+    private val followVoice: Boolean = false,
+    private val mouth: TalkingMouth? = null,
+) : Choreographer.FrameCallback {
     private var running = false
     private var voice = 0f
 
@@ -25,6 +30,7 @@ class AvatarMotion(private val view: View, private val followVoice: Boolean = fa
         view.scaleX = 1f
         view.scaleY = 1f
         view.translationY = 0f
+        mouth?.open = 0f
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -32,6 +38,7 @@ class AvatarMotion(private val view: View, private val followVoice: Boolean = fa
         val seconds = frameTimeNanos / 1_000_000_000.0
         val target = if (followVoice && CarmenSession.snapshot.state == CarmenSession.State.SPEAKING) CarmenSession.voiceLevel else 0f
         voice += (target - voice) * if (target > voice) ATTACK else RELEASE
+        mouth?.let { it.open = TalkingMouth.follow(it.open, target) }
         val (scale, lift) = pose(seconds, voice)
         view.scaleX = scale
         view.scaleY = scale
