@@ -48,6 +48,10 @@ import { useAssignableCampaigners } from "@/hooks/useAssignableCampaigners";
 import type { EntityAssignmentSelection } from "@/components/shared/EntityAssignmentDialog";
 import { cn } from "@/lib/utils";
 import { fetchRecordingsFeed } from "@/lib/recordingsFeedQuery";
+import {
+  leadDisplayName,
+  recordingAssignmentUpdate,
+} from "@/lib/recordingAssignment";
 import { fetchRecordingFolders } from "@/lib/recordingsFeed";
 import { recordingsPollInterval } from "@/lib/recordingsPollInterval";
 import { MANUAL_RECORDING_TOPIC } from "../../supabase/functions/_shared/manual-recording-topic.ts";
@@ -148,28 +152,13 @@ export default function Recordings() {
       recordingIds: Array<string>;
       selection: EntityAssignmentSelection;
     }) => {
-      const update: Record<string, unknown> = {
-        client_id: null,
-        lead_id: null,
-        suggested_client_id: null,
-        campaigner_ids: [],
-        agency_id: null,
-      };
-
-      if (selection?.type === "client") {
-        const clientId = selection.ids[0];
-        const client = clients.find((candidate) => candidate.id === clientId);
-        update.client_id = clientId;
-        update.agency_id = client?.agency_id || null;
-      } else if (selection?.type === "team") {
-        update.campaigner_ids = selection.ids;
-      } else if (selection?.type === "agency") {
-        update.agency_id = selection.ids[0];
+      if (!currentTenantId) {
+        throw new Error("No tenant");
       }
-
       const { error } = await (supabase as any)
         .from("zoom_recordings")
-        .update(update)
+        .update(recordingAssignmentUpdate(selection, clients))
+        .eq("tenant_id", currentTenantId)
         .in("id", recordingIds);
       if (error) {
         throw error;
@@ -509,6 +498,7 @@ export default function Recordings() {
     if (
       selection.kind === "unassigned" &&
       (rec.client_id ||
+        rec.lead_id ||
         rec.agency_id ||
         (rec.campaigner_ids || []).length > 0 ||
         rec.folder_id)
@@ -526,7 +516,10 @@ export default function Recordings() {
       const q = searchQuery.trim().toLowerCase();
       const clientName = rec.clients?.name?.toLowerCase() || "";
       const topic = (rec.meeting_topic || "").toLowerCase();
-      return topic.includes(q) || clientName.includes(q);
+      const leadName = rec.lead_id
+        ? leadDisplayName(rec.leads).toLowerCase()
+        : "";
+      return [topic, clientName, leadName].some((name) => name.includes(q));
     }
     return true;
   });

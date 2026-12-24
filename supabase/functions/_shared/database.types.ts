@@ -20350,14 +20350,30 @@ export type Database = {
         }
         Returns: Json
       }
+      carmen_app_assign_recording: {
+        Args: {
+          p_kind?: string
+          p_recording_id: string
+          p_target_id?: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       carmen_app_create_recording: {
         Args: { p_file_path: string; p_tenant_id: string; p_topic?: string }
         Returns: string
       }
+      carmen_app_delete_recording: {
+        Args: { p_recording_id: string; p_tenant_id: string }
+        Returns: undefined
+      }
       carmen_app_list_recordings: {
         Args: { p_limit?: number; p_tenant_id: string }
         Returns: {
+          assigned_kind: string
+          assigned_name: string
           created_at: string
+          file_paths: string[]
           has_transcript: boolean
           id: string
           topic: string
@@ -20382,6 +20398,14 @@ export type Database = {
           updated_at: string
         }[]
       }
+      carmen_app_recording_targets: {
+        Args: { p_kind: string; p_search?: string; p_tenant_id: string }
+        Returns: {
+          detail: string
+          id: string
+          name: string
+        }[]
+      }
       carmen_app_recording_transcript: {
         Args: { p_recording_id: string; p_tenant_id: string }
         Returns: string
@@ -20390,6 +20414,10 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: string
       }
+      carmen_app_rename_recording: {
+        Args: { p_recording_id: string; p_tenant_id: string; p_topic: string }
+        Returns: undefined
+      }
       carmen_app_set_task_status: {
         Args: {
           p_status: Database["public"]["Enums"]["task_status"]
@@ -20397,6 +20425,18 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      carmen_app_visible_targets: {
+        Args: { p_ids?: string[]; p_kind?: string; p_tenant_id: string }
+        Returns: {
+          agency_id: string
+          created_at: string
+          detail: string
+          id: string
+          is_active: boolean
+          kind: string
+          name: string
+        }[]
       }
       carmen_brain_secret_delete: {
         Args: { p_connection_id: string }

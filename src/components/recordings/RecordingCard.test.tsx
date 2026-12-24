@@ -22,6 +22,18 @@ vi.mock("@/hooks/useCarmenIdentity", () => ({
 vi.mock("@/hooks/useTenantPath", () => ({
   useTenantPath: () => ({ buildPath: (path: string) => `/acme${path}` }),
 }));
+vi.mock("@/hooks/useAssignableLeads", () => ({
+  useAssignableLeads: (search: string) => ({
+    data: [
+      { id: "l1", contact_name: "דנה", company_name: "אקמי", phone: null },
+      { id: "l2", contact_name: null, company_name: "בטא", phone: "050" },
+    ].filter((lead) =>
+      `${lead.contact_name} ${lead.company_name}`.includes(search),
+    ),
+    isFetching: false,
+    isError: false,
+  }),
+}));
 
 const rec: FeedRecording = {
   id: "r1",
@@ -124,5 +136,34 @@ describe("RecordingCard", () => {
     expect(props.onDelete).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole("button", { name: "מחק" }));
     expect(props.onDelete).toHaveBeenCalledWith(rec);
+  });
+
+  test("assigns to a lead found by its company and links an assigned lead", async () => {
+    const props = renderCard({});
+    await userEvent.click(screen.getByRole("button", { name: "" }));
+    await userEvent.click(await screen.findByText("ניהול שיוך"));
+    await userEvent.click(await screen.findByRole("tab", { name: "לידים" }));
+    await userEvent.type(screen.getByPlaceholderText(/חיפוש לידים/), "אקמי");
+    expect(screen.queryByText("בטא")).toBeNull();
+    await userEvent.click(screen.getByText("דנה"));
+    await userEvent.click(screen.getByRole("button", { name: "שמור שיוך" }));
+    expect(props.onAssignTarget).toHaveBeenCalledWith(rec, {
+      type: "lead",
+      ids: ["l1"],
+    });
+    cleanup();
+
+    renderCard({
+      rec: {
+        ...rec,
+        client_id: null,
+        clients: null,
+        lead_id: "l1",
+        leads: { contact_name: "דנה", company_name: "אקמי" },
+      },
+    });
+    expect(
+      screen.getByRole("link", { name: "ליד · דנה" }).getAttribute("href"),
+    ).toBe("/acme/leads?leadId=l1");
   });
 });
