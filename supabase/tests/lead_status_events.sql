@@ -120,14 +120,18 @@ BEGIN
     RAISE EXCEPTION 'other tenant: expected 2 rows with its own names, got %', v_count;
   END IF;
 
-  -- 7. A lead moved to another tenant with a new stage: the new tenant's name for
-  --    the new stage, and no name for the old key, which the other tenant named.
-  UPDATE public.leads SET tenant_id = v_tenant, agency_id = NULL, status = 'contacted' WHERE id = v_other_lead;
-  SELECT * INTO v_row FROM public.lead_status_events
-  WHERE lead_id = v_other_lead AND field = 'stage' ORDER BY changed_at DESC LIMIT 1;
-  IF v_row.old_value IS DISTINCT FROM 'new' OR v_row.old_label IS NOT NULL
-     OR v_row.new_label IS DISTINCT FROM 'QA Contacted' OR v_row.tenant_id <> v_tenant THEN
-    RAISE EXCEPTION 'moved lead: got %', to_jsonb(v_row);
+  -- 7. A lead moved to another tenant starts over there: its current values with
+  --    the new tenant's names, and nothing of what the other tenant recorded.
+  UPDATE public.leads SET tenant_id = v_tenant, agency_id = NULL WHERE id = v_other_lead;
+  SELECT count(*) INTO v_count FROM public.lead_status_events
+  WHERE lead_id = v_other_lead AND tenant_id = v_tenant AND kind = 'baseline'
+    AND old_value IS NULL AND old_label IS NULL
+    AND (field, new_value, new_label) IN (
+      ('stage', (SELECT status FROM public.leads WHERE id = v_other_lead), 'QA New'),
+      ('response_status', 'qa_waiting', 'QA Waiting'));
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'moved lead: expected 2 baseline rows, got %',
+      (SELECT jsonb_agg(to_jsonb(e)) FROM public.lead_status_events e WHERE lead_id = v_other_lead);
   END IF;
 
   -- 8. A deleted lead takes its history with it.
