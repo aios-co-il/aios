@@ -1,10 +1,15 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { matchTenantClaudeRoute, type TenantClaudeRoute } from "./wake-word.ts";
+import {
+  matchTenantClaudeRoute,
+  routesOnLine,
+  type TenantClaudeRoute,
+} from "./wake-word.ts";
 
 const route: TenantClaudeRoute = {
   id: "r1",
   wake_word: "קלוד",
   allowed_phones: ["972501234567"],
+  link: { integration_id: null, user_id: "u1" },
 };
 
 Deno.test(
@@ -84,5 +89,28 @@ Deno.test(
       matchTenantClaudeRoute([route], "972501234567", "קרמן מה המצב"),
       null,
     );
+  },
+);
+
+Deno.test(
+  "routesOnLine keeps the line's own routes, then any-line ones",
+  () => {
+    const anyLine = { ...route, id: "any" };
+    const zumi = {
+      ...route,
+      id: "zumi",
+      link: { integration_id: "052", user_id: "u1" },
+    };
+    const carmen = {
+      ...route,
+      id: "carmen",
+      link: { integration_id: "076", user_id: "u1" },
+    };
+    const all = [anyLine, zumi, carmen];
+    assertEquals(
+      routesOnLine(all, "052").map((r) => r.id),
+      ["zumi", "any"],
+    );
+    assertEquals(routesOnLine([zumi, { ...route, link: null }], "076"), []);
   },
 );
