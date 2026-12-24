@@ -1,4 +1,4 @@
--- AIOS × Claude memory per member (20261224090000_claude_byo_memory_per_user): two members of
+-- AIOS × Claude memory per member (20261224100000_claude_byo_memory_per_user): two members of
 -- an org keep their own note under the same key, one member still has one note per key, and
 -- signed-in members read no notes through the API. Rolled back.
 BEGIN;
