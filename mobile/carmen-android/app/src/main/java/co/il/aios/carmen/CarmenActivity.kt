@@ -22,6 +22,7 @@ class CarmenActivity : AppCompatActivity() {
     private var clips: CarmenClips? = null
     private var orb: OrbBuddyView? = null
     private var miniMe: MiniMeMotion? = null
+    private var pictureMotion: AvatarMotion? = null
     private lateinit var stateText: TextView
     private lateinit var voice: AssistantVoice
     private val closeAfterEnd = Runnable { if (!isFinishing) finish() }
@@ -61,11 +62,14 @@ class CarmenActivity : AppCompatActivity() {
             start()
         }
         // The look moves with her state: the character's clips, the Mini Me's picture, or the
-        // live orb; לילו's and זומי's own pictures stay still and glow.
+        // live orb; לילו's and זומי's own pictures breathe and move with her voice (AvatarMotion).
         val miniMeFigure = portrait.drawable as? MiniMeDrawable
         when {
             CarmenLook.isCharacter(this) -> clips = CarmenClips(findViewById(R.id.carmen_clips))
-            CarmenLook.isPicture(this) -> findViewById<TextView>(R.id.call_tile_name).text = voice.name
+            CarmenLook.isPicture(this) -> {
+                findViewById<TextView>(R.id.call_tile_name).text = voice.name
+                pictureMotion = AvatarMotion(portrait, followVoice = true)
+            }
             miniMeFigure != null -> {
                 miniMe = MiniMeMotion(miniMeFigure)
                 // The tile names whoever is on it; Carmen's title is hers alone.
@@ -120,6 +124,7 @@ class CarmenActivity : AppCompatActivity() {
         clips?.resume()
         orb?.start()
         miniMe?.start()
+        pictureMotion?.start()
     }
 
     override fun onPause() {
@@ -127,6 +132,7 @@ class CarmenActivity : AppCompatActivity() {
         clips?.pause()
         orb?.stop()
         miniMe?.stop()
+        pictureMotion?.stop()
         super.onPause()
     }
 

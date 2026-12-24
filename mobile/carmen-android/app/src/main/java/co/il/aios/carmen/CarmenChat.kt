@@ -253,17 +253,27 @@ object CarmenChat {
      * Returns how many were taken. Main thread.
      */
     fun attach(context: Context, uris: List<Uri>): Int {
-        val taken = uris.take(pending.begin(uris.size))
-        if (taken.isEmpty()) return 0
         val app = context.applicationContext
+        return attachEach(app, uris) { uri -> PictureShrink.shrink(app, uri, PictureLimits.CONTRACT.perPictureBudget) }
+    }
+
+    /** As [attach], for pictures made on the phone: a PDF's pages, a video's frames. Main thread. */
+    fun attachRendered(context: Context, pictures: List<Pair<String, Bitmap>>): Int =
+        attachEach(context.applicationContext, pictures) { (name, bitmap) ->
+            PictureShrink.shrink(name, bitmap, PictureLimits.CONTRACT.perPictureBudget)
+        }
+
+    private fun <T> attachEach(app: Context, sources: List<T>, shrink: (T) -> ShrunkPicture): Int {
+        val taken = sources.take(pending.begin(sources.size))
+        if (taken.isEmpty()) return 0
         val account = AiosAccount(app)
         val now = System.currentTimeMillis()
         onPicturesChanged?.invoke()
 
         thread(name = "carmen-chat-pictures") {
-            taken.forEachIndexed { index, uri ->
+            taken.forEachIndexed { index, source ->
                 val result = runCatching {
-                    val shrunk = PictureShrink.shrink(app, uri, PictureLimits.CONTRACT.perPictureBudget)
+                    val shrunk = shrink(source)
                     AttachedPicture(account.uploadChatPicture(shrunk.name, shrunk.jpeg, now, index), shrunk.thumbnail)
                 }
                 main.post {
