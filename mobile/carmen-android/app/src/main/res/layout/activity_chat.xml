@@ -8,34 +8,42 @@
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <!-- The assistant in the middle, breathing; a tap on לילו picks the skin she wears (LiloSkins). -->
-    <LinearLayout
+    <!-- The assistant in the middle, breathing, leaning out of her window: the picture rises above
+         the soft card behind it. A tap on לילו picks the skin she wears (LiloSkins). -->
+    <FrameLayout
         android:id="@+id/chat_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingTop="12dp"
-        android:paddingBottom="4dp">
-
-        <ImageView
-            android:id="@+id/chat_avatar"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:contentDescription="@string/app_name"
-            android:scaleType="centerCrop"
-            android:src="@drawable/carmen_orb_icon" />
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="56dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp">
 
         <TextView
             android:id="@+id/chat_name"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="36dp"
+            android:background="@drawable/avatar_window"
+            android:gravity="center"
+            android:paddingTop="54dp"
+            android:paddingBottom="10dp"
             android:text="@string/carmen_name"
             android:textColor="@color/carmen_text"
             android:textSize="17sp"
             android:textStyle="bold" />
-    </LinearLayout>
+
+        <ImageView
+            android:id="@+id/chat_avatar"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:layout_gravity="top|center_horizontal"
+            android:contentDescription="@string/app_name"
+            android:elevation="10dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/carmen_orb_icon" />
+    </FrameLayout>
 
     <!-- Wake word listening on or off (WakeWordSwitch). -->
     <androidx.appcompat.widget.SwitchCompat

@@ -281,9 +281,9 @@ class OrbBuddyView @JvmOverloads constructor(
         private const val MOUTH_ATTACK = 0.55f
         private const val MOUTH_RELEASE = 0.14f
         private val EYES_X = floatArrayOf(40f, 60f)
-        private const val TINT = 0xFF22B573.toInt()
-        private const val BACKDROP_CENTER = 0xFF1C334C.toInt()
-        private const val BACKDROP_EDGE = 0xFF0A1526.toInt()
+        private const val TINT = 0xFF7FBFA6.toInt()
+        private const val BACKDROP_CENTER = 0xFF26313E.toInt()
+        private const val BACKDROP_EDGE = 0xFF161D26.toInt()
 
         /** The call tile's dark glass behind the figure, for a [w]×[h] tile. */
         fun tileBackdrop(w: Float, h: Float): Shader =

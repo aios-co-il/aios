@@ -114,7 +114,14 @@ class ChatActivity : AppCompatActivity() {
             }
         })
         // The organization is picked in settings; the header is the assistant, who breathes.
-        headerMotion = AvatarMotion(findViewById(R.id.chat_avatar))
+        val headerAvatar = findViewById<ImageView>(R.id.chat_avatar).apply {
+            // A round face with a soft shadow, so she stands out of the window behind her.
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
+            }
+            clipToOutline = true
+        }
+        headerMotion = AvatarMotion(headerAvatar)
         findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
         send.setOnClickListener { onSendTapped() }
         findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { onAttachTapped() }
