@@ -70,7 +70,7 @@ export function CarmenPanel({
       if (isLoading) {
         return <p className="text-sm text-muted-foreground">טוען…</p>;
       }
-      if (isError) {
+      if (isError && !agent) {
         return (
           <p className="text-sm text-muted-foreground">
             טעינת ההגדרות של {assistantName} נכשלה. רעננו את הדף ונסו שוב.
