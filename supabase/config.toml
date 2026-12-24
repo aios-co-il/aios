@@ -802,6 +802,11 @@ verify_jwt = true
 entrypoint = "./functions/meeting-bot-webhook/entry.ts"
 verify_jwt = false
 
+# Live voice: Recall streams utterances here, the bot answers when addressed.
+[functions.meeting-voice-webhook]
+entrypoint = "./functions/meeting-voice-webhook/entry.ts"
+verify_jwt = false
+
 # Cron-driven retry for bot sessions the webhook could not finish.
 [functions.meeting-bot-reconcile]
 entrypoint = "./functions/meeting-bot-reconcile/entry.ts"

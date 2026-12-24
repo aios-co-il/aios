@@ -41,6 +41,8 @@ export interface BotRequest {
   bot_name: string;
   join_at: string | null;
   tenantId: string;
+  /** Live voice: where Recall streams the transcript; null for a silent bot. */
+  voice?: { webhookUrl: string } | null;
 }
 
 /** Short log detail when Recall already echoed a large body in createRecallBot. */
@@ -56,13 +58,14 @@ export async function sendBot(
   admin: SupabaseClient,
   sessionId: string,
   picture: Promise<string | null>,
-  { meeting_url, bot_name, join_at, tenantId }: BotRequest,
+  { meeting_url, bot_name, join_at, tenantId, voice }: BotRequest,
   createBotImpl: typeof createRecallBot = createRecallBot,
 ): Promise<string | Response> {
   const botOpts = {
     meeting_url,
     bot_name,
     join_at,
+    voice: voice ?? null,
     metadata: { session_id: sessionId, tenant_id: tenantId },
   };
   let bot;

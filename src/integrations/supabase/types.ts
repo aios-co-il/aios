@@ -11970,6 +11970,10 @@ export type Database = {
           video_store_attempts: number
           video_store_error: string | null
           video_store_failed_at: string | null
+          voice_last_reply_at: string | null
+          voice_mode: string
+          voice_muted: boolean
+          voice_reply_count: number
           zoom_recording_id: string | null
         }
         Insert: {
@@ -11998,6 +12002,10 @@ export type Database = {
           video_store_attempts?: number
           video_store_error?: string | null
           video_store_failed_at?: string | null
+          voice_last_reply_at?: string | null
+          voice_mode?: string
+          voice_muted?: boolean
+          voice_reply_count?: number
           zoom_recording_id?: string | null
         }
         Update: {
@@ -12026,6 +12034,10 @@ export type Database = {
           video_store_attempts?: number
           video_store_error?: string | null
           video_store_failed_at?: string | null
+          voice_last_reply_at?: string | null
+          voice_mode?: string
+          voice_muted?: boolean
+          voice_reply_count?: number
           zoom_recording_id?: string | null
         }
         Relationships: [
@@ -18352,6 +18364,7 @@ export type Database = {
           created_at: string
           id: string
           is_premium: boolean | null
+          meeting_voice_enabled: boolean
           name: string
           notes: string | null
           org_type: Database["public"]["Enums"]["org_type"]
@@ -18370,6 +18383,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_premium?: boolean | null
+          meeting_voice_enabled?: boolean
           name: string
           notes?: string | null
           org_type?: Database["public"]["Enums"]["org_type"]
@@ -18388,6 +18402,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_premium?: boolean | null
+          meeting_voice_enabled?: boolean
           name?: string
           notes?: string | null
           org_type?: Database["public"]["Enums"]["org_type"]
