@@ -1,0 +1,99 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { answerFastFirst } from "./fast-answer-first.ts";
+import type { RunState } from "./state.ts";
+import type { ProjectCaller } from "../project-routes/authorize.ts";
+
+type FastCall = {
+  conversationId: string | null;
+  message: string;
+  sharedMemoryUserId: string | null;
+};
+
+function fakeRun(
+  overrides: Record<string, unknown> = {},
+  answer: Response | null = new Response("fast"),
+) {
+  const calls: Array<FastCall> = [];
+  const run = {
+    command_text: "מה שלומך?",
+    isCarmenAgent: true,
+    resolvedTenantId: "tenant-a",
+    callerName: "דנה",
+    callerRole: "member",
+    callerManagedAgencyIds: [],
+    personaSource: null,
+    agent_id: "agent-a",
+    agent: { name: "לילו" },
+    projectRoutes: [],
+    input: { emit: () => {}, bodyJson: {}, surface: "aios" },
+    supabase: {},
+    dependencies: {
+      tryFastLane: (_db: unknown, _emit: unknown, turn: FastCall) => {
+        calls.push(turn);
+        return Promise.resolve(answer);
+      },
+    },
+    ...overrides,
+  } as unknown as RunState;
+  return { run, calls };
+}
+
+const appCaller = { channel: "app", userId: "user-a" } as ProjectCaller;
+const conversation = { id: "conv-a", history: [] };
+
+Deno.test(
+  "a small question in a routed app chat gets the fast answer",
+  async () => {
+    const { run, calls } = fakeRun();
+    const reply = await answerFastFirst(run, appCaller, conversation);
+    assertEquals(await reply?.text(), "fast");
+    assertEquals(calls[0].conversationId, "conv-a");
+    assertEquals(calls[0].sharedMemoryUserId, null);
+  },
+);
+
+Deno.test("a hand-over leaves the message for the Claude", async () => {
+  const { run } = fakeRun({}, null);
+  assertEquals(await answerFastFirst(run, appCaller, conversation), null);
+});
+
+Deno.test(
+  "only the owner with project routes reads the shared memory",
+  async () => {
+    const { run, calls } = fakeRun({ projectRoutes: [{ id: "route-a" }] });
+    await answerFastFirst(run, appCaller, conversation);
+    assertEquals(calls[0].sharedMemoryUserId, "user-a");
+  },
+);
+
+Deno.test("pictures, WhatsApp and approvals skip the fast lane", async () => {
+  const withPictures = fakeRun({
+    input: {
+      emit: () => {},
+      bodyJson: { attachments: [{ path: "x" }] },
+      surface: "aios",
+    },
+  });
+  assertEquals(
+    await answerFastFirst(withPictures.run, appCaller, conversation),
+    null,
+  );
+  const whatsapp = fakeRun();
+  assertEquals(
+    await answerFastFirst(
+      whatsapp.run,
+      { channel: "whatsapp", userId: "user-a" } as ProjectCaller,
+      conversation,
+    ),
+    null,
+  );
+  const approval = fakeRun({ command_text: "מאשר" });
+  assertEquals(
+    await answerFastFirst(approval.run, appCaller, conversation),
+    null,
+  );
+  assertEquals(
+    [withPictures, whatsapp, approval].map((fake) => fake.calls.length),
+    [0, 0, 0],
+  );
+});
