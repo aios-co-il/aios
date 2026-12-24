@@ -96,12 +96,14 @@ BEGIN
 
   IF TG_OP = 'INSERT' THEN
     v_kind := 'created';
-  ELSIF OLD.tenant_id IS DISTINCT FROM NEW.tenant_id THEN
-    v_kind := 'baseline';
-  ELSE
-    v_kind := 'changed';
-    v_old_stage := OLD.status;
-    v_old_response := lead_response_status_value(OLD.response_status);
+  ELSIF TG_OP = 'UPDATE' THEN
+    IF OLD.tenant_id IS DISTINCT FROM NEW.tenant_id THEN
+      v_kind := 'baseline';
+    ELSE
+      v_kind := 'changed';
+      v_old_stage := OLD.status;
+      v_old_response := lead_response_status_value(OLD.response_status);
+    END IF;
   END IF;
 
   INSERT INTO lead_status_events
