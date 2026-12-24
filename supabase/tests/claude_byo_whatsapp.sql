@@ -45,12 +45,12 @@ BEGIN
     (v_own, v_second_admin, 'admin'),
     (v_own, v_member, 'member');
   -- Two lines of one org: org-level rows are unique per type, so the second belongs to a user.
-  INSERT INTO public.tenant_integrations (tenant_id, integration_type)
-  VALUES (v_own, 'manus_wa') RETURNING id INTO v_own_line;
-  INSERT INTO public.tenant_integrations (tenant_id, integration_type, user_id)
-  VALUES (v_own, 'manus_wa', v_admin) RETURNING id INTO v_second_line;
-  INSERT INTO public.tenant_integrations (tenant_id, integration_type)
-  VALUES (v_other, 'manus_wa') RETURNING id INTO v_other_line;
+  INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
+  VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_own_line;
+  INSERT INTO public.tenant_integrations (tenant_id, integration_type, user_id, is_active)
+  VALUES (v_own, 'manus_wa', v_admin, true) RETURNING id INTO v_second_line;
+  INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
+  VALUES (v_other, 'manus_wa', true) RETURNING id INTO v_other_line;
 
   -- With the switch off, even an admin cannot save a routine.
   PERFORM pg_temp.qa_sign_in(v_admin);
