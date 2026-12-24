@@ -5,7 +5,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { recallApiKey, verifyRecallWebhook } from "../_shared/recall.ts";
 import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assistant.ts";
 import { loadCarmenAgent } from "../_shared/carmen/carmen-agent-row.ts";
-import { askBrain } from "./brain.ts";
+import { answerInMeeting } from "./brain.ts";
 import { sendRecallAudio } from "./play-audio.ts";
 import { decideVoiceAction } from "./decide.ts";
 import { speakMp3, toBase64 } from "./speak.ts";
@@ -70,11 +70,11 @@ export async function handleMeetingVoice(req: Request): Promise<Response> {
   const { data: session } = await db
     .from("meeting_bot_sessions")
     .select(
-      "id, tenant_id, created_by, bot_name, voice_mode, voice_muted, voice_reply_count, voice_last_reply_at",
+      "id, tenant_id, bot_name, voice_mode, voice_muted, voice_reply_count, voice_last_reply_at",
     )
     .eq("external_bot_id", botId)
     .maybeSingle();
-  if (!session || session.voice_mode !== "turn" || !session.created_by) {
+  if (!session || session.voice_mode !== "turn") {
     return ok();
   }
   // The bot's own voice comes back as a transcript line; never answer it.
@@ -126,11 +126,12 @@ export async function handleMeetingVoice(req: Request): Promise<Response> {
   }
 
   try {
-    const answer = await askBrain(
+    const answer = await answerInMeeting(
+      db,
       session.tenant_id,
-      session.created_by,
-      text,
+      assistantName,
       speaker,
+      text,
     );
     if (!answer) {
       return ok();
