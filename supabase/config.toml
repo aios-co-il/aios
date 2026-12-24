@@ -807,6 +807,15 @@ verify_jwt = false
 entrypoint = "./functions/meeting-voice-webhook/entry.ts"
 verify_jwt = false
 
+# Live page: a Realtime key and mute state for the page the bot opens (secret in its URL).
+[functions.meeting-voice-control]
+entrypoint = "./functions/meeting-voice-control/entry.ts"
+verify_jwt = true
+
+[functions.meeting-live-session]
+entrypoint = "./functions/meeting-live-session/entry.ts"
+verify_jwt = false
+
 # Cron-driven retry for bot sessions the webhook could not finish.
 [functions.meeting-bot-reconcile]
 entrypoint = "./functions/meeting-bot-reconcile/entry.ts"

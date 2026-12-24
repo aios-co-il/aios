@@ -148,7 +148,7 @@ export interface CreateRecallBotOpts {
   join_at?: string | null;
   metadata?: Record<string, string>;
   /** Live voice: where Recall streams the transcript; the bot may speak. */
-  voice?: { webhookUrl: string } | null;
+  voice?: Parameters<typeof applyVoiceConfig>[1] | null;
 }
 
 export interface RecallBotResponse {
@@ -200,7 +200,7 @@ export async function createRecallBot(
     body.join_at = opts.join_at;
   }
   if (opts.voice) {
-    applyVoiceConfig(body, opts.voice.webhookUrl);
+    applyVoiceConfig(body, opts.voice);
   }
 
   if (opts.picture_jpeg_b64) {

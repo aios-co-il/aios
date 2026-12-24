@@ -11971,6 +11971,7 @@ export type Database = {
           video_store_error: string | null
           video_store_failed_at: string | null
           voice_last_reply_at: string | null
+          voice_live_token_hash: string | null
           voice_mode: string
           voice_muted: boolean
           voice_reply_count: number
@@ -12003,6 +12004,7 @@ export type Database = {
           video_store_error?: string | null
           video_store_failed_at?: string | null
           voice_last_reply_at?: string | null
+          voice_live_token_hash?: string | null
           voice_mode?: string
           voice_muted?: boolean
           voice_reply_count?: number
@@ -12035,6 +12037,7 @@ export type Database = {
           video_store_error?: string | null
           video_store_failed_at?: string | null
           voice_last_reply_at?: string | null
+          voice_live_token_hash?: string | null
           voice_mode?: string
           voice_muted?: boolean
           voice_reply_count?: number

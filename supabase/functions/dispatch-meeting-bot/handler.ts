@@ -19,7 +19,7 @@ import { corsHeaders, json } from "./http.ts";
 import { loadMeetingBotPicture } from "./load-bot-picture.ts";
 import { insertSession, sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
-import { refuseUnsupportedUrl, resolveVoice } from "./voice-request.ts";
+import * as request from "./voice-request.ts";
 import { refuseOutsideTenant } from "./tenant-gate.ts";
 
 /** Waits out an abandoned picture fetch so its warnings stay on this request. */
@@ -79,7 +79,7 @@ export async function handleDispatchMeetingBot(
 
     const meeting_url = normalizeMeetingUrl(rawUrl);
     const platform = detectMeetingPlatform(meeting_url);
-    const unsupported = refuseUnsupportedUrl(meeting_url, platform);
+    const unsupported = request.refuseUnsupportedUrl(meeting_url, platform);
     if (unsupported) {
       return unsupported;
     }
@@ -105,7 +105,7 @@ export async function handleDispatchMeetingBot(
       fetch,
     });
 
-    const voice = await resolveVoice(admin, tenantId, body.voice_mode);
+    const voice = await request.resolveVoice(admin, tenantId, body.voice_mode);
     if (voice instanceof Response) {
       return voice;
     }
@@ -135,7 +135,7 @@ export async function handleDispatchMeetingBot(
       bot_name: botName,
       join_at: join_at || null,
       tenantId,
-      voice: voice.bot,
+      voice: request.botVoice(voice, sessionId),
     });
     if (botId instanceof Response) {
       return botId;
