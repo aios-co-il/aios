@@ -16,6 +16,9 @@ const BUCKET = "wa-voice";
 const SPEAK_TIMEOUT_MS = 30_000;
 
 const db = serviceClient();
+/** Voice notes AIOS speaks for one organization a day (UTC); the answer in text always goes. */
+const DAILY_NOTES_PER_ORG = 100;
+
 const speak = voiceNoteSpeaker();
 const voiceReads = dbLineVoiceReads(db);
 
@@ -26,12 +29,25 @@ Deno.serve(
       loadVoiceLine(db, tenantId, integrationId),
     lineVoice: (line) => chooseLineVoice(line, voiceReads),
     spoken: (text, tenantId) => speakable(text, { db: () => db, tenantId }),
+    claimNote,
     speak: (text, voice) =>
       speak(text, AbortSignal.timeout(SPEAK_TIMEOUT_MS), voice),
     storeAudio: (tenantId, audio) => storeAudio(db, tenantId, audio),
     sendFile,
   }),
 );
+
+/** Takes one of the org's notes for today. A failed read sends no note: the text already went. */
+async function claimNote(tenantId: string): Promise<boolean> {
+  const { data, error } = await db.rpc("claim_org_voice_note", {
+    p_tenant_id: tenantId,
+    p_daily_limit: DAILY_NOTES_PER_ORG,
+  });
+  if (error) {
+    throw new Error(`voice note claim failed: ${error.message}`);
+  }
+  return data === true;
+}
 
 /** Uploads the ogg/opus audio and returns its public URL for the gateway. */
 async function storeAudio(
@@ -45,10 +61,12 @@ async function storeAudio(
       console.warn("[send-manus-wa-voice] createBucket", err),
     );
   const path = `${tenantId}/${crypto.randomUUID()}.ogg`;
-  const upload = () =>
-    sb.storage
+  /** One upload of the note to its path. */
+  function upload() {
+    return sb.storage
       .from(BUCKET)
       .upload(path, audio, { contentType: "audio/ogg", upsert: true });
+  }
   let up = await upload();
   if (up.error) {
     // Storage sometimes answers one upload with an HTML error page; the next one goes through.

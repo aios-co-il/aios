@@ -12557,6 +12557,35 @@ export type Database = {
           },
         ]
       }
+      org_voice_note_usage: {
+        Row: {
+          note_count: number
+          tenant_id: string
+          updated_at: string
+          usage_date: string
+        }
+        Insert: {
+          note_count?: number
+          tenant_id: string
+          updated_at?: string
+          usage_date: string
+        }
+        Update: {
+          note_count?: number
+          tenant_id?: string
+          updated_at?: string
+          usage_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_voice_note_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_links: {
         Row: {
           amount: number
@@ -17583,6 +17612,7 @@ export type Database = {
           route_id: string
           status: string
           tenant_id: string
+          voice_note: boolean
         }
         Insert: {
           chat_phone: string
@@ -17598,6 +17628,7 @@ export type Database = {
           route_id: string
           status?: string
           tenant_id: string
+          voice_note?: boolean
         }
         Update: {
           chat_phone?: string
@@ -17613,6 +17644,7 @@ export type Database = {
           route_id?: string
           status?: string
           tenant_id?: string
+          voice_note?: boolean
         }
         Relationships: [
           {
@@ -20780,6 +20812,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      claim_org_voice_note: {
+        Args: { p_daily_limit: number; p_tenant_id: string }
+        Returns: boolean
       }
       claim_voice_transcription: {
         Args: { p_daily_limit: number; p_user_id: string }

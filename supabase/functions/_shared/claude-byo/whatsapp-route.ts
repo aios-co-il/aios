@@ -99,6 +99,9 @@ export async function routeToTenantClaude(
       const ownerUserId = hit.route.link?.user_id ?? null;
       return { matched: true, fired: false, error: reason, ownerUserId };
     }
+    if (isVoiceNoteText(msg.messageText)) {
+      await markVoiceNote(sb, msg.tenantId, String(requestId));
+    }
     console.log(
       `[claude-byo] whatsapp fire ${requestId} route ${hit.route.id}`,
     );
@@ -106,6 +109,24 @@ export async function routeToTenantClaude(
   } catch (e) {
     console.error("[claude-byo] whatsapp routing failed:", e);
     return { matched: false };
+  }
+}
+
+/** Notes that the request was spoken, so its answer is too. A failure leaves a written answer. */
+async function markVoiceNote(
+  sb: DbClient,
+  tenantId: string,
+  requestId: string,
+): Promise<void> {
+  const { error } = await sb
+    .from("tenant_claude_requests")
+    .update({ voice_note: true })
+    .eq("tenant_id", tenantId)
+    .eq("id", requestId);
+  if (error) {
+    console.error(
+      `[claude-byo] voice note not marked on request ${requestId}: ${error.message}`,
+    );
   }
 }
 

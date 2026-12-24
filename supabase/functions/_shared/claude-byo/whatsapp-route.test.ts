@@ -248,3 +248,15 @@ Deno.test(
     assertEquals(routed.ackSenderUserId, "dani");
   },
 );
+
+Deno.test("a voice question is marked on its own org's request", async () => {
+  const spoken = fakeDb();
+  await routeToTenantClaude(spoken.db, message("🎤 קלוד מה המצב"));
+  assertEquals(spoken.updates, [{ voice_note: true }]);
+  assert(spoken.filters.includes("tenant_claude_requests.tenant_id=org"));
+  assert(spoken.filters.includes("tenant_claude_requests.id=request-1"));
+
+  const written = fakeDb();
+  await routeToTenantClaude(written.db, message("קלוד מה המצב"));
+  assertEquals(written.updates, []);
+});
