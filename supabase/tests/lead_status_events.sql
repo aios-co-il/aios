@@ -1,4 +1,4 @@
--- Lead stage and response-status history (20261224120000_lead_status_events):
+-- Lead stage and response-status history (20261224124500_lead_status_events):
 -- every change of leads.status or leads.response_status leaves a dated row with
 -- the old and new value, their names and who made it; nobody but service_role
 -- reads the table, and only the trigger writes it. Synthetic users, tenants and
