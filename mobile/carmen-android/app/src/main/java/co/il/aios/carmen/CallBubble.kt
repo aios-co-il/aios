@@ -118,7 +118,7 @@ class CallBubble(private val context: Context) {
     }
 
     private fun openCallScreen() {
-        context.startActivity(Intent(context, CarmenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(ChatCallMode.chatIntent(context))
     }
 
     companion object {
