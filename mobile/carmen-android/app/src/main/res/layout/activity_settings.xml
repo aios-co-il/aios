@@ -124,6 +124,12 @@
                 android:text="@string/full_screen_settings" />
 
             <Button
+                android:id="@+id/call_bubble_button"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="8dp"
+                android:text="@string/call_bubble_settings" />
+
+            <Button
                 android:id="@+id/export_button"
                 style="@style/Carmen.OutlineButton"
                 android:layout_marginTop="8dp"

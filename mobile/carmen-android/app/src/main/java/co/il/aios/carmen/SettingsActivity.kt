@@ -65,6 +65,9 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
         findViewById<Button>(R.id.full_screen_button).setOnClickListener { openFullScreenSetting() }
+        findViewById<Button>(R.id.call_bubble_button).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
+        }
         findViewById<Button>(R.id.export_button).setOnClickListener { exportLog() }
         findViewById<Button>(R.id.command_center_button).setOnClickListener {
             startActivity(Intent(this, CommandCenterActivity::class.java))
