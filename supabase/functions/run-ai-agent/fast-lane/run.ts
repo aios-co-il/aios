@@ -1,7 +1,4 @@
-import type { ChatTurn } from "./answer.ts";
-import type { Surface } from "../surface.ts";
-import type { FastLaneCaller } from "./scope.ts";
-import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
+import type { FastLaneRequest } from "./request.ts";
 import { loadPersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
 import { personaPromptSection } from "../../_shared/carmen/persona-prompt.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
@@ -32,7 +29,7 @@ export async function tryFastLane(
   const startedAt = Date.now();
   const [target, brief, addressLine, speaker, sharedMemory] = await Promise.all(
     [
-      fastLaneTarget(supabase, turn.tenantId),
+      fastLaneTarget(supabase, turn.tenantId, turn.openRouter),
       fastLaneBriefScope(supabase, turn.caller).then((scope) =>
         loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
       ),
@@ -133,21 +130,3 @@ export async function tryFastLane(
     { headers: { ...corsHeaders, "Content-Type": "application/json" } },
   );
 }
-
-/** A chat turn the fast lane may answer, with what it needs to save the reply. */
-type FastLaneRequest = {
-  tenantId: string;
-  userId: string | null;
-  personaSource: PersonaSource | null;
-  callerName: string | null;
-  agentId: string;
-  agentName: string;
-  /** The AIOS chat's conversation; WhatsApp keeps its own history. */
-  conversationId: string | null;
-  history: Array<ChatTurn>;
-  message: string;
-  surface: Surface;
-  caller: FastLaneCaller;
-  /** The owner whose projects' shared memory the turn may read; null on any other turn. */
-  sharedMemoryUserId: string | null;
-};

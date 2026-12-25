@@ -1,5 +1,6 @@
-// Internal text work (cleaning transcripts, summaries, extraction) on Gemini first and then
-// OpenRouter, never OpenAI. OpenAI stays only in the onboarding and site chats.
+// Internal text work (cleaning transcripts, summaries, extraction) on OpenRouter first (the
+// owner's choice, so the work does not stop on Gemini credit) and then Gemini, never OpenAI.
+// OpenAI stays only in the onboarding and site chats.
 import { systemGeminiKey, systemOpenRouterKey } from "./system-keys.ts";
 
 /** One provider link of the chain, in order. */
@@ -14,18 +15,18 @@ export type ChatLink = {
 
 export const CHAT_CHAIN: Array<ChatLink> = [
   {
-    provider: "google",
-    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model: "gemini-2.5-flash-lite",
-    usdPerM: [0.1, 0.4],
-    key: systemGeminiKey,
-  },
-  {
     provider: "openrouter",
     url: "https://openrouter.ai/api/v1/chat/completions",
     model: "google/gemini-2.5-flash-lite",
     usdPerM: [0.1, 0.4],
     key: systemOpenRouterKey,
+  },
+  {
+    provider: "google",
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    model: "gemini-2.5-flash-lite",
+    usdPerM: [0.1, 0.4],
+    key: systemGeminiKey,
   },
 ];
 
