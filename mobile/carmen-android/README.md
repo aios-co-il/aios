@@ -56,6 +56,8 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 
 A live call goes on when you leave the app or lock the phone: its notification has **השתקה** and **ניתוק**. To also get a floating button (Carmen, mute, hang up) over other apps during a call, tap **הגדרות → כפתור צף בשיחה מעל אפליקציות אחרות** and allow Carmen to display over other apps (`CallBubble.kt`). Tap Carmen to go back to the call; drag her to move it.
 
+On an unlocked phone a live call runs inside the chat, with no screen of its own (`ChatCallMode.kt`): her avatar grows a little with a ring that glows with her speech, the messages stay on screen, and a bar above the composer shows what she hears and says, with mute and hang up for as long as the call runs. Over the lock screen the call keeps its own screen.
+
 ## How it works
 
 | Piece                                                              | File                                           |

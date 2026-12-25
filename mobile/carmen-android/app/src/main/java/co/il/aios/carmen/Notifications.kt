@@ -73,7 +73,7 @@ object Notifications {
         NotificationCompat.Builder(context, CHANNEL_ACTIVE)
             .setSmallIcon(R.drawable.ic_carmen)
             .setContentTitle(context.getString(R.string.carmen_listening))
-            .setContentIntent(activity(context, CarmenActivity::class.java, 2))
+            .setContentIntent(chat(context, 2))
             .setAutoCancel(true)
             .build()
 
@@ -92,11 +92,15 @@ object Notifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setUsesChronometer(true)
-            .setContentIntent(activity(context, CarmenActivity::class.java, 4))
+            .setContentIntent(chat(context, 4))
             .addAction(0, context.getString(muteText), service(context, WakeWordService.ACTION_TOGGLE_MUTE, 5))
             .addAction(0, context.getString(R.string.call_hang_up), service(context, WakeWordService.ACTION_SESSION_ENDED, 6))
             .build()
     }
+
+    /** The chat, where a call runs on an unlocked phone (ChatCallMode). */
+    private fun chat(context: Context, requestCode: Int): PendingIntent =
+        PendingIntent.getActivity(context, requestCode, ChatCallMode.chatIntent(context), IMMUTABLE)
 
     private fun service(context: Context, action: String, requestCode: Int): PendingIntent =
         PendingIntent.getService(context, requestCode, WakeWordService.intent(context, action), IMMUTABLE)

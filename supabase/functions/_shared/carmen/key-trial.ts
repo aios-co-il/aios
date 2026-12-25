@@ -18,7 +18,7 @@ export type KeyTrialDb = {
 /**
  * Takes one use from the trial of the user's org (their active org without `tenantId`) and
  * returns that org, or null when there is none: not a member, no running trial, or today's limit
- * is used up. A failed claim counts as none.
+ * is used up. A failed claim, or a `tenantId` that isn't an id, counts as none.
  */
 export async function claimKeyTrial(
   userId: string,
@@ -26,11 +26,13 @@ export async function claimKeyTrial(
   tenantId?: unknown,
   db: KeyTrialDb = serviceClient(),
 ): Promise<string | null> {
+  const org = tenantId ?? undefined;
+  if (org !== undefined && (typeof org !== "string" || !org)) {
+    return null;
+  }
   const { data, error } = await db.rpc("claim_org_key_trial", {
     p_user_id: userId,
-    ...(typeof tenantId === "string" && tenantId
-      ? { p_tenant_id: tenantId }
-      : {}),
+    ...(org ? { p_tenant_id: org } : {}),
     p_use: use,
   });
   if (error) {

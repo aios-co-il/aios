@@ -31,6 +31,17 @@ Deno.test(
   },
 );
 
+Deno.test("an org that isn't an id claims nothing", async () => {
+  for (const malformed of [123, "", {}]) {
+    const fake = db({ data: ORG, error: null });
+    assertStrictEquals(
+      await claimKeyTrial("user", "call", malformed, fake),
+      null,
+    );
+    assertEquals(fake.asked, []);
+  }
+});
+
 Deno.test("no trial and a failed claim both give nothing", async () => {
   const none = db({ data: null, error: null });
   assertStrictEquals(await claimKeyTrial("user", "chat", ORG, none), null);

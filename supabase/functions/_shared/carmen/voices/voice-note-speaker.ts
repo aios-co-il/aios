@@ -70,7 +70,14 @@ export async function elevenLabsVoiceNote(
     );
     return null;
   }
-  const bytes = new Uint8Array(await res.arrayBuffer());
+  const audio = await res.arrayBuffer().catch((e) => {
+    console.error("[voice-note] ElevenLabs audio was cut off", e);
+    return null;
+  });
+  if (!audio) {
+    return null;
+  }
+  const bytes = new Uint8Array(audio);
   if (!isOggFile(bytes)) {
     console.error("[voice-note] ElevenLabs audio is not an Ogg file");
     return null;

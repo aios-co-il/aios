@@ -80,7 +80,9 @@ Deno.test(
     const db = {
       from: (table: string) => {
         const rows =
-          table === "tenant_claude_routes" ? [{ wake_word: "זומי" }] : [];
+          table === "tenant_claude_routes"
+            ? [{ wake_word: "זומי" }]
+            : [{ name: "כוכב" }];
         const query: Record<string, unknown> = {
           eq: (column: string, value: unknown) => {
             filters.push(`${table}.${column}=${value}`);
@@ -96,8 +98,9 @@ Deno.test(
 
     const hints = await voiceNoteHints(db, "t1", true);
 
-    assert(hints.prompt.startsWith("זומי, "));
-    assertEquals(hints.knownNames, ["זומי"]);
+    assert(hints.prompt.startsWith("כוכב, זומי, "));
+    // First, since the clean-up reads only the start of a long list.
+    assertEquals(hints.knownNames[0], "זומי");
     assert(filters.includes("tenant_claude_routes.tenant_id=t1"));
   },
 );

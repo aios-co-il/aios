@@ -1,9 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { MODEL_CATALOG } from "../../_shared/models.ts";
-import {
-  FAST_LANE_MODELS,
-  LLM_FALLBACK_ORDER,
-} from "../llm/fallback-models.ts";
+import { LLM_FALLBACK_ORDER } from "../llm/fallback-models.ts";
 import { enginesThatSee, targetCanSee } from "./vision.ts";
 
 Deno.test("targetCanSee", async (t) => {
@@ -46,15 +43,11 @@ Deno.test("targetCanSee", async (t) => {
     );
   });
 
-  // Without the OpenAI link, every model of the fast lane and the failover chain sees.
-  await t.step(
-    "the fast lane and the failover chain hold only models that see",
-    () => {
-      assert(FAST_LANE_MODELS.every((label) => targetCanSee({ label })));
-      assert(LLM_FALLBACK_ORDER.every((label) => targetCanSee({ label })));
-      assert(targetCanSee({ label: LLM_FALLBACK_ORDER[0] }));
-    },
-  );
+  // Without the OpenAI link, every model of the failover chain sees. The fast lane sends text only.
+  await t.step("the failover chain holds only models that see", () => {
+    assert(LLM_FALLBACK_ORDER.every((label) => targetCanSee({ label })));
+    assert(targetCanSee({ label: LLM_FALLBACK_ORDER[0] }));
+  });
 });
 
 Deno.test("enginesThatSee names current catalog models that see", () => {

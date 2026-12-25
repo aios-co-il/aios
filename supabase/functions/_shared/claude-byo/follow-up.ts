@@ -41,15 +41,13 @@ export async function followedRoute(
     return null;
   }
 
-  const own = mine.find(
+  // Two people may each connect their Claude to one line: the chat stays with the one it used last.
+  const own = mine.filter(
     (candidate) => candidate.link?.integration_id === msg.integrationId,
   );
-  if (own) {
-    return { route: own, message: msg.messageText.trim() };
-  }
-
-  const last = await lastRequest(sb, msg);
-  const route = mine.find((candidate) => candidate.id === last?.route_id);
+  const last = own.length === 1 ? null : await lastRequest(sb, msg);
+  const route =
+    mine.find((candidate) => candidate.id === last?.route_id) ?? own[0];
   return route ? { route, message: msg.messageText.trim() } : null;
 }
 

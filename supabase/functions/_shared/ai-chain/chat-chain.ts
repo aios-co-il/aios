@@ -69,6 +69,8 @@ async function askLink(
 ): Promise<ChainAnswer | null> {
   const key = await link.key();
   if (!key) {
+    // A missing key is otherwise silent: the chain falls to the next provider with no trace.
+    console.info(`[ai-chain] ${link.provider} skipped: no key`);
     return null;
   }
   const body: Record<string, unknown> = {
