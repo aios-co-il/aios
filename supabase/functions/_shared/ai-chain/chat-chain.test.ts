@@ -70,6 +70,20 @@ Deno.test("chainChat", async (t) => {
     },
   );
 
+  await t.step("a skipped link without a key is logged", async () => {
+    const logged: Array<string> = [];
+    const original = console.error;
+    console.error = (...args: Array<unknown>) => {
+      logged.push(String(args[0]));
+    };
+    try {
+      await chainChat("שלום", { links: [link("openrouter", "")] });
+    } finally {
+      console.error = original;
+    }
+    assertEquals(logged, ["[ai-chain] openrouter skipped: no key"]);
+  });
+
   await t.step("json mode asks each provider for a JSON object", async () => {
     let body: Record<string, unknown> = {};
     await chainChat("{}", {
