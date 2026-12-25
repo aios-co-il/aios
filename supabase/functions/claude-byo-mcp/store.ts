@@ -54,6 +54,18 @@ export async function runDirect(
   return data;
 }
 
+/** What a member's own Claude must know about a tool that Carmen's own description leaves out. */
+const TOOL_HINTS: Record<string, string> = {
+  create_agent_task:
+    "[Use this for every 'remind me' request, instead of a timer or alarm on the phone: AIOS sends " +
+    "the reminder at that time to the user's own WhatsApp chat with you, with no approval, also as " +
+    'a voice note if they last wrote by voice. Pass task_skills ["reminder"], and in description ' +
+    "the exact words to send them, with their own title for each reminder. Confirm the time only " +
+    "from the answer's scheduled_at_israel; if that or reminder_phone is empty the reminder will not " +
+    "arrive (no reminder_phone: their WhatsApp chat with you is not connected, or " +
+    "they wrote to you from two chats in the last two hours), so tell them.] ",
+};
+
 // run-ai-agent builds the tool list per org and user role, so the cache is per org, user and scope.
 const toolsCache = new Map<string, { at: number; tools: Array<McpTool> }>();
 
@@ -69,7 +81,9 @@ export async function listTools(ctx: Ctx): Promise<Array<unknown>> {
         description:
           (t.requires_approval
             ? "[queued for your organization's approval] "
-            : "") + String(t.description || ""),
+            : "") +
+          (TOOL_HINTS[String(t.name)] ?? "") +
+          String(t.description || ""),
         inputSchema: t.parameters || { type: "object", properties: {} },
       }));
     cached = { at: Date.now(), tools };

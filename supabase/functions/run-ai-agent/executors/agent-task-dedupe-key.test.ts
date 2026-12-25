@@ -35,21 +35,30 @@ Deno.test(
   },
 );
 
-Deno.test("deliveryDestination separates private and group chats", () => {
-  assertEquals(deliveryDestination(null), "");
-  assertEquals(
-    deliveryDestination({ reminder_delivery: { message: "x" } }),
-    "",
-  );
-  assertEquals(
-    deliveryDestination({ notify: { chat_id: "972500000000@c.us" } }),
-    "972500000000@c.us",
-  );
-  assertEquals(
-    deliveryDestination({ notify: { chat_id: " 120363@g.us " } }),
-    "120363@g.us",
-  );
-});
+Deno.test(
+  "deliveryDestination separates private, group and own-Claude chats",
+  () => {
+    assertEquals(
+      deliveryDestination({
+        notify: { surface: "own_claude", chat_id: "972500000000@c.us" },
+      }),
+      "own_claude:972500000000@c.us",
+    );
+    assertEquals(deliveryDestination(null), "");
+    assertEquals(
+      deliveryDestination({ reminder_delivery: { message: "x" } }),
+      "",
+    );
+    assertEquals(
+      deliveryDestination({ notify: { chat_id: "972500000000@c.us" } }),
+      "972500000000@c.us",
+    );
+    assertEquals(
+      deliveryDestination({ notify: { chat_id: " 120363@g.us " } }),
+      "120363@g.us",
+    );
+  },
+);
 
 Deno.test(
   "recurringDedupeKey ignores the reminder prefix and punctuation",

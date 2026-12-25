@@ -18,6 +18,7 @@ import {
   directToolPool,
 } from "../../_shared/carmen-direct-tools.mjs";
 import { clientCardSendRefusal, runsAsCarmen } from "./peer-caller.ts";
+import { ownClaudeNotify } from "./own-claude-reminder.ts";
 import { ownClaudeSends } from "./own-claude-send.ts";
 import { isMemberClaude, memberScopeOf, memberTools } from "./member-caller.ts";
 
@@ -108,6 +109,7 @@ export async function handleDirectTool(
   }
 
   const agentId = agent.id;
+  const ownCall = { caller, name, tenantId, userId };
   async function runTool() {
     return dependencies.executeTool({
       name,
@@ -120,7 +122,7 @@ export async function handleDirectTool(
       callerRole: scope.role,
       callerManagedAgencyIds: scope.managedAgencyIds,
       callerPhone: null,
-      waNotify: null,
+      waNotify: await ownClaudeNotify(supabase, ownCall),
       surface: "agent_direct",
       conversationId: null,
       memberScope: asMember
