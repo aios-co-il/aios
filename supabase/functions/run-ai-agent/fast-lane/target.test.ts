@@ -22,7 +22,7 @@ function tenantWith(settings: Record<string, string>): DbClient {
 }
 
 Deno.test(
-  "the org's OpenRouter brain comes first, then OpenAI, then Gemini",
+  "OpenAI comes first, then the org's OpenRouter brain, then Gemini",
   async () => {
     const targets = await fastLaneTargets(
       tenantWith({ openai_api_key: "o", google_api_key: "g" }),
@@ -31,7 +31,11 @@ Deno.test(
     );
     assertEquals(
       targets.map((t) => t.label),
-      ["openrouter/auto", "openai/gpt-5.4", "google/gemini-3-flash-preview"],
+      [
+        "openai/gpt-5.4-mini",
+        "openrouter/auto",
+        "google/gemini-3-flash-preview",
+      ],
     );
   },
 );
@@ -46,7 +50,7 @@ Deno.test(
     );
     assertEquals(
       targets.map((t) => t.label),
-      ["openai/gpt-5.4"],
+      ["openai/gpt-5.4-mini"],
     );
   },
 );

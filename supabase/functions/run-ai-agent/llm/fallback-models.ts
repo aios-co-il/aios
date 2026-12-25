@@ -3,6 +3,8 @@ export const LLM_FALLBACK_ORDER = [
   "anthropic/claude-sonnet-4-6",
 ];
 
-// The chat's fast lane after the org's OpenRouter brain: OpenAI first, then Gemini, each on the
-// tenant's own key. A model whose key is missing, or whose call fails, gives way to the next.
-export const FAST_LANE_MODELS = ["openai/gpt-5.4", LLM_FALLBACK_ORDER[0]];
+// The chat's fast lane: the org's OpenAI key first (the model the site chat and onboarding run
+// on), then its OpenRouter brain, then Gemini. A model with no key, or whose call fails before it
+// shows text, gives way to the next. The lane sends text only, so its models need not see.
+export const FAST_LANE_OPENAI = "openai/gpt-5.4-mini";
+export const FAST_LANE_LAST = LLM_FALLBACK_ORDER[0];
