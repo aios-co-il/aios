@@ -13,10 +13,20 @@ async function daniChat(
   edit: (tables: ReturnType<typeof ownChatTables>) => void = () => {},
   tenantId = "org-1",
   phone?: string,
+  onRequestsRead: (tables: ReturnType<typeof ownChatTables>) => void = () => {},
 ) {
   const tables = ownChatTables();
   edit(tables);
-  const { fetch } = fakeSupabaseHttp({ supabaseUrl: URL_BASE, tables });
+  const http = fakeSupabaseHttp({ supabaseUrl: URL_BASE, tables });
+  /** The fake database; `onRequestsRead` changes it after each read of the requests. */
+  async function fetch(input: string | URL | Request, init?: RequestInit) {
+    const request = new Request(input, init);
+    const response = await http.fetch(request);
+    if (request.url.includes("/tenant_claude_requests")) {
+      onRequestsRead(tables);
+    }
+    return response;
+  }
   const sb = createClient<Database>(URL_BASE, "service", {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch },
@@ -78,6 +88,28 @@ describe("ownClaudeChat", () => {
         daniRequest({ expires_at, chat_phone: "972500000003" }),
       );
     });
+
+    assertEquals(chat, null);
+  });
+
+  it("does not guess when the other chat writes during the lookup", async () => {
+    const expires_at = "2999-01-01T00:00:00Z";
+    const chat = await daniChat(
+      (t) => {
+        t.tenant_claude_routes[0].allowed_phones = [
+          "972500000001",
+          "972500000003",
+        ];
+        t.tenant_claude_requests.push(daniRequest({ expires_at }));
+      },
+      "org-1",
+      undefined,
+      (t) => {
+        t.tenant_claude_requests.unshift(
+          daniRequest({ expires_at, chat_phone: "972500000003" }),
+        );
+      },
+    );
 
     assertEquals(chat, null);
   });

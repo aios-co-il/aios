@@ -33,12 +33,13 @@ export async function ownClaudeChat(
   if (routes.length === 0) {
     return null;
   }
+  const chat =
+    (await lastChat(sb, tenantId, routes, phone)) ?? onlyChat(routes, phone);
+  // Checked after the chat is read, so a message that lands in between is seen here.
   if (!phone && (await writingFromTwoChats(sb, tenantId, routes))) {
     return null;
   }
-  return (
-    (await lastChat(sb, tenantId, routes, phone)) ?? onlyChat(routes, phone)
-  );
+  return chat;
 }
 
 /** Whether messages their Claude may still answer came from more than one chat. */
