@@ -107,10 +107,11 @@ async function runTask(run: TaskRun): Promise<Response> {
     return await deliverReminder(run, reminderDelivery.message, reminderNotify);
   }
 
-  if (reminderDelivery?.message && reminderNotify?.surface === "own_claude") {
+  // Also with its text missing: that reminder is refused, never run as AI work.
+  if (reminderNotify?.surface === "own_claude") {
     return await deliverOwnClaudeReminder(
       run,
-      String(reminderDelivery.message),
+      String(reminderDelivery?.message ?? ""),
       reminderNotify,
     );
   }

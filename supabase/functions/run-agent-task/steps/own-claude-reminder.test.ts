@@ -41,6 +41,7 @@ async function runReminder({
   createdBy = "dani",
   chatId = "972500000001@c.us",
   text = TEXT,
+  proof: storedProof,
   edit,
 }: {
   sendStatus?: number;
@@ -48,9 +49,10 @@ async function runReminder({
   createdBy?: string;
   chatId?: string;
   text?: string;
+  proof?: unknown;
   edit?: (tables: ReturnType<typeof ownChatTables>) => void;
 } = {}) {
-  const proof = await daniProof();
+  const proof = storedProof === undefined ? await daniProof() : storedProof;
   const people = ownChatTables();
   people.tenant_claude_requests.push(daniRequest());
   edit?.(people);
@@ -151,17 +153,30 @@ describe("a reminder asked from a person's own Claude", () => {
     assertObjectMatch(saved, { result: { delivery_unknown: true } });
   });
 
-  it("goes nowhere when the person, chat or text of the stored task was edited", async () => {
+  it("goes nowhere when the person, chat, text or proof of the stored task was edited", async () => {
     for (const edited of [
       { createdBy: "raya" },
       { chatId: "972500000002@c.us" },
       { text: "טקסט אחר" },
+      { text: "" },
+      { proof: null },
     ]) {
       const { sends, saved } = await runReminder(edited);
 
       assertEquals(sends, []);
       assertEquals(saved.status, "failed");
     }
+  });
+
+  it("goes nowhere when the connection moved to another phone", async () => {
+    const { sends, saved } = await runReminder({
+      edit: (tables) => {
+        tables.tenant_claude_routes[0].allowed_phones = ["972500000003"];
+      },
+    });
+
+    assertEquals(sends, []);
+    assertEquals(saved.status, "failed");
   });
 
   it("goes nowhere once the person's connection is off", async () => {

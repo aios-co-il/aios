@@ -35,7 +35,12 @@ export async function deliverOwnClaudeReminder(
     chatId,
     message,
   };
-  if (!userId || !chatId || !(await isOwnReminder(reminder, notify.proof))) {
+  if (
+    !userId ||
+    !chatId ||
+    !message ||
+    !(await isOwnReminder(reminder, notify.proof))
+  ) {
     return await giveUp(
       run,
       "the stored reminder was changed after it was saved",
@@ -75,12 +80,13 @@ export async function deliverOwnClaudeReminder(
       : await giveUp(run, reason);
   }
 
-  if (chat.spoken) {
-    await speakReminder(task.tenant_id, chat, text);
-  }
+  // Recorded before the voice note, which may be slow: the text already went out.
   await markReminderDelivered(run, message, {
     ...(outcome.status === "delivery_unknown" && { delivery_unknown: true }),
   });
+  if (chat.spoken) {
+    await speakReminder(task.tenant_id, chat, text);
+  }
   return respond({ success: true, delivered: true, destination: "own_claude" });
 }
 

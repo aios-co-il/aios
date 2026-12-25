@@ -1,5 +1,8 @@
 /** A voice note in a private chat between a person and their own Claude, spoken by AIOS. */
 
+/** Longer than send-manus-wa-voice gives the speech itself, so a stuck line can't hold the caller. */
+const VOICE_NOTE_TIMEOUT_MS = 60_000;
+
 /** The org's line and the chat on it. */
 export type VoiceNoteTarget = {
   tenantId: string;
@@ -17,6 +20,7 @@ export async function sendOwnChatVoiceNote(
     `${Deno.env.get("SUPABASE_URL") ?? ""}/functions/v1/send-manus-wa-voice`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(VOICE_NOTE_TIMEOUT_MS),
       headers: {
         apikey: key,
         Authorization: `Bearer ${key}`,

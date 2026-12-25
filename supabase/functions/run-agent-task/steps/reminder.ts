@@ -65,7 +65,10 @@ export async function deliverReminder(
   });
 }
 
-/** Closes a reminder whose message went out. */
+/**
+ * Closes a reminder whose message went out. A failed update is tried once more, since a task left
+ * running is never picked up again; the message itself is not sent again.
+ */
 export async function markReminderDelivered(
   run: TaskRun,
   message: unknown,
@@ -73,22 +76,26 @@ export async function markReminderDelivered(
 ): Promise<void> {
   const { supabase, task, taskId, checkpoint, runCount } = run;
   const deliveredAt = new Date().toISOString();
-  const { error } = await supabase
-    .from("agent_tasks")
-    .update({
-      status: "completed",
-      completed_at: deliveredAt,
-      result: {
-        ...checkpoint,
-        delivered: true,
-        delivered_at: deliveredAt,
-        run_count: runCount,
-        completed: true,
-        final_output: message,
-        ...extra,
-      },
-    })
-    .eq("id", taskId);
+  async function close() {
+    return await supabase
+      .from("agent_tasks")
+      .update({
+        status: "completed",
+        completed_at: deliveredAt,
+        result: {
+          ...checkpoint,
+          delivered: true,
+          delivered_at: deliveredAt,
+          run_count: runCount,
+          completed: true,
+          final_output: message,
+          ...extra,
+        },
+      })
+      .eq("id", taskId);
+  }
+  const first = await close();
+  const { error } = first.error ? await close() : first;
   if (error) {
     console.error(
       `[run-agent-task] reminder ${taskId} sent but not closed: ${error.message}`,

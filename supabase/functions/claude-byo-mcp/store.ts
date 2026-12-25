@@ -62,7 +62,8 @@ const TOOL_HINTS: Record<string, string> = {
     'a voice note if they last wrote by voice. Pass task_skills ["reminder"], and in description ' +
     "the exact words to send them, with their own title for each reminder. Confirm the time only " +
     "from the answer's scheduled_at_israel; if that or reminder_phone is empty the reminder will not " +
-    "arrive (no reminder_phone: their WhatsApp chat with you is not connected), so tell them.] ",
+    "arrive (no reminder_phone: their WhatsApp chat with you is not connected, or " +
+    "they wrote to you from two chats in the last two hours), so tell them.] ",
 };
 
 // run-ai-agent builds the tool list per org and user role, so the cache is per org, user and scope.

@@ -12,6 +12,7 @@ const URL_BASE = "https://db.test";
 async function daniChat(
   edit: (tables: ReturnType<typeof ownChatTables>) => void = () => {},
   tenantId = "org-1",
+  phone?: string,
 ) {
   const tables = ownChatTables();
   edit(tables);
@@ -20,7 +21,7 @@ async function daniChat(
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch },
   });
-  return await ownClaudeChat(sb, tenantId, "dani");
+  return await ownClaudeChat(sb, tenantId, "dani", phone);
 }
 
 describe("ownClaudeChat", () => {
@@ -63,6 +64,34 @@ describe("ownClaudeChat", () => {
     });
 
     assertEquals(chat, null);
+  });
+
+  it("does not guess when messages from two chats are still open", async () => {
+    const expires_at = "2999-01-01T00:00:00Z";
+    const chat = await daniChat((t) => {
+      t.tenant_claude_routes[0].allowed_phones = [
+        "972500000001",
+        "972500000003",
+      ];
+      t.tenant_claude_requests.push(
+        daniRequest({ expires_at }),
+        daniRequest({ expires_at, chat_phone: "972500000003" }),
+      );
+    });
+
+    assertEquals(chat, null);
+  });
+
+  it("never answers for the phone asked about with another one", async () => {
+    assertEquals(await daniChat(undefined, "org-1", "972500000003"), null);
+  });
+
+  it("keeps a foreign number's own country code", async () => {
+    const chat = await daniChat((t) => {
+      t.tenant_claude_routes[0].allowed_phones = ["447700900123"];
+    });
+
+    assertEquals(chat?.phone, "447700900123");
   });
 
   it("is null in another org, off, disconnected or after leaving", async () => {

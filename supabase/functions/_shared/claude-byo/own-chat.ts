@@ -4,8 +4,9 @@
  * a caller sends can name another line, phone or org.
  */
 import type { DbClient } from "../supabase-clients.ts";
+import { mayUseOwnClaude, type OwnRoute, ownRoutes } from "./own-routes.ts";
 import { phoneListed } from "../project-routes/phones.ts";
-import { toGatewayPhone } from "../telephony/phone.ts";
+import { normalizeNotifyPhone } from "../carmen-notify-target.ts";
 
 export type OwnChat = {
   integrationId: string;
@@ -14,15 +15,10 @@ export type OwnChat = {
   spoken: boolean;
 };
 
-type OwnRoute = {
-  id: string;
-  allowed_phones: Array<string>;
-  link: { integration_id: string | null };
-};
-
 /**
  * The person's chat with their own Claude in this org, or null when none is connected. `phone` keeps
- * to the chat a reminder was asked from, since one connection may allow several phones.
+ * to the chat a reminder was asked from, since one connection may allow several phones; without it,
+ * a person writing from two chats at once gets null, because the call can't tell which one asked.
  */
 export async function ownClaudeChat(
   sb: DbClient,
@@ -37,74 +33,37 @@ export async function ownClaudeChat(
   if (routes.length === 0) {
     return null;
   }
-  return (await lastChat(sb, tenantId, routes, phone)) ?? onlyChat(routes);
-}
-
-/** The org's switch is on and the person is still a member of it. */
-async function mayUseOwnClaude(
-  sb: DbClient,
-  tenantId: string,
-  userId: string,
-): Promise<boolean> {
-  const [settings, member] = await Promise.all([
-    sb
-      .from("tenant_claude_settings")
-      .select("claude_byo_enabled")
-      .eq("tenant_id", tenantId)
-      .maybeSingle(),
-    sb
-      .from("tenant_users")
-      .select("user_id")
-      .eq("tenant_id", tenantId)
-      .eq("user_id", userId)
-      .limit(1),
-  ]);
-  const error = settings.error ?? member.error;
-  if (error) {
-    throw new Error(`own Claude access: ${error.message}`);
+  if (!phone && (await writingFromTwoChats(sb, tenantId, routes))) {
+    return null;
   }
   return (
-    settings.data?.claude_byo_enabled === true && (member.data ?? []).length > 0
+    (await lastChat(sb, tenantId, routes, phone)) ?? onlyChat(routes, phone)
   );
 }
 
-/** The active WhatsApp routes of the person's own connections. */
-async function ownRoutes(
+/** Whether messages their Claude may still answer came from more than one chat. */
+async function writingFromTwoChats(
   sb: DbClient,
   tenantId: string,
-  userId: string,
-): Promise<Array<OwnRoute>> {
-  const { data: links, error: linksError } = await sb
-    .from("tenant_claude_links")
-    .select("id, integration_id")
+  routes: ReadonlyArray<OwnRoute>,
+): Promise<boolean> {
+  const { data, error } = await sb
+    .from("tenant_claude_requests")
+    .select("integration_id, chat_phone")
     .eq("tenant_id", tenantId)
-    .eq("user_id", userId)
-    .neq("status", "disabled");
-  if (linksError) {
-    throw new Error(`own Claude links: ${linksError.message}`);
-  }
-  if (!links?.length) {
-    return [];
-  }
-  const { data: routes, error } = await sb
-    .from("tenant_claude_routes")
-    .select("id, link_id, allowed_phones")
-    .eq("tenant_id", tenantId)
-    .eq("active", true)
-    .eq("delivery", "routine_fire")
     .in(
-      "link_id",
-      links.map((link) => link.id),
-    );
+      "route_id",
+      routes.map((route) => route.id),
+    )
+    .not("chat_phone", "is", null)
+    .gt("expires_at", new Date().toISOString());
   if (error) {
-    throw new Error(`own Claude routes: ${error.message}`);
+    throw new Error(`own Claude open requests: ${error.message}`);
   }
-  return (routes ?? []).flatMap((route) => {
-    const link = links.find((candidate) => candidate.id === route.link_id);
-    return link
-      ? [{ id: route.id, allowed_phones: route.allowed_phones, link }]
-      : [];
-  });
+  const chats = (data ?? []).map(
+    (request) => `${request.integration_id}:${request.chat_phone}`,
+  );
+  return new Set(chats).size > 1;
 }
 
 /** The chat of the person's last WhatsApp message to their Claude, while the route still allows it. */
@@ -150,15 +109,18 @@ async function lastChat(
 }
 
 /** Before a first message: the one phone of a connection tied to a line; several phones are a guess. */
-function onlyChat(routes: ReadonlyArray<OwnRoute>): OwnChat | null {
+function onlyChat(
+  routes: ReadonlyArray<OwnRoute>,
+  phone?: string,
+): OwnChat | null {
   for (const route of routes) {
     const line = route.link.integration_id;
-    if (line && route.allowed_phones.length === 1) {
-      return {
-        integrationId: line,
-        phone: toGatewayPhone(route.allowed_phones[0]),
-        spoken: false,
-      };
+    const only =
+      route.allowed_phones.length === 1
+        ? normalizeNotifyPhone(route.allowed_phones[0])
+        : null;
+    if (line && only && (!phone || only === phone)) {
+      return { integrationId: line, phone: only, spoken: false };
     }
   }
   return null;
