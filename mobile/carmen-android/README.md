@@ -54,7 +54,7 @@ the Production app needs one uninstall first.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
 
-A live call goes on when you leave the app or lock the phone: its notification has **השתקה** and **ניתוק**. To also get a floating button (Carmen, mute, hang up) over other apps during a call, tap **הגדרות → כפתור צף בשיחה מעל אפליקציות אחרות** and allow Carmen to display over other apps (`CallBubble.kt`). Tap Carmen to go back to the call; drag her to move it.
+A live call goes on when you leave the app or lock the phone: its notification has **השתקה** and **ניתוק**. To also get a floating button (Carmen, mute, hang up) over other apps during a call, tap **הגדרות → כפתור צף בשיחה מעל אפליקציות אחרות** and allow Carmen to display over other apps (`CallBubble.kt`). Tap Carmen to go back to the call; drag her to move it. Opening the app while a call runs also brings the call screen back (`CallReturn.kt`).
 
 ## How it works
 

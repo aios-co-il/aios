@@ -179,6 +179,7 @@ class ChatActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        CallReturn.ifRunning(this)
         WakeWordService.resumeIfEnabled(this)
         wakeWord.start()
         headerMotion.start()
