@@ -17,6 +17,9 @@ import { saveConversationTurn } from "../run/save-conversation-turn.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
 import { corsHeaders } from "../runtime.ts";
 
+/** What the chat shows while the full brain takes a turn the fast model handed over. */
+export const ON_IT = "רגע, אני על זה.\n\n";
+
 /**
  * Lets a quick model answer the turn (fast-lane/). Returns the run's response when it answered,
  * or null when it handed the turn over, failed or has no model, so the full brain runs.
@@ -78,9 +81,12 @@ export async function tryFastLane(
       `[AGENT] fast lane handed over (${answer.reason}) after ${durationMs}ms`,
     );
 
-    // Words it already showed stay; the full answer starts on its own paragraph.
+    // Words it already showed stay; the full answer starts on its own paragraph. A hand-over
+    // with nothing shown yet says she is on it, so the chat flows on as one conversation.
     if (answer.shown) {
       emit?.({ type: "token", content: "\n\n" });
+    } else if (answer.reason === "handed_over") {
+      emit?.({ type: "token", content: ON_IT });
     }
 
     return null;

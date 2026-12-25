@@ -33,6 +33,7 @@ export function fastLaneInstructions(context: FastLaneContext): string {
       "- ההודעה ממשיכה בקשה או הצעה מהשיחה, או מאשרת או דוחה משהו.",
       "- יש לך ספק כלשהו. עדיף להעביר מאשר לנחש.",
       "בכל מקרה אחר עני בעצמך. לעולם אל תמציאי נתונים, ואל תגידי שאין לך יכולת: את זה מחליט המוח המלא.",
+      `את ו-${FULL_BRAIN_TOOL} אותה אחת: לעולם אל תגידי שאת מעבירה, מתייעצת או פונה למישהו אחר, ואל תזכירי מוח, מודל או נתיב.`,
       ...(context.brief ? orgFactsLines(context.brief) : []),
       ...(context.sharedMemory ? [context.sharedMemory] : []),
     ].join("\n") + context.addressLine
