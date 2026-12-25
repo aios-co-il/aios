@@ -57,8 +57,8 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var mic: ImageButton
     private lateinit var dictation: ChatDictation
     private lateinit var preview: LiveDictationPreview
-    // What the input held before dictation began; the live words and then the transcript follow it.
-    private var typedBeforeDictation = ""
+    // The dictation whose words the input shows, until its transcript lands or the user takes them over.
+    private var dictated: DictatedText? = null
     private var transcribing = false
     private lateinit var strip: LinearLayout
     private lateinit var stripScroll: HorizontalScrollView
@@ -169,7 +169,11 @@ class ChatActivity : AppCompatActivity() {
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = refreshSendButton()
+            override fun afterTextChanged(s: Editable?) {
+                // Sent, cleared or edited: the words are the user's now, and the old ones stay away.
+                if (dictated?.isIntact(input.text.toString()) == false) dropDictation()
+                refreshSendButton()
+            }
         })
         CarmenChat.onPicturesChanged = picturesChanged
         showAttached()
@@ -318,12 +322,7 @@ class ChatActivity : AppCompatActivity() {
 
     /** Leaving the screen drops a recording in progress and gives the microphone back. */
     override fun onStop() {
-        if (dictation.recording) {
-            preview.stop()
-            dictation.cancel()
-            WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
-            refreshMic()
-        }
+        if (dictation.recording) dropDictation()
         super.onStop()
     }
 
@@ -352,7 +351,8 @@ class ChatActivity : AppCompatActivity() {
         // The question is felt as asked: a light tap in the hand.
         send.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
 
-        input.text.clear()
+        // Not text.clear(): setText also restarts the keyboard, which may hold words it would type again.
+        input.setText("")
         ChatInputFocus.ready(window, input)
         showAttached()
         val outgoing = Outgoing(text, pictures)
@@ -445,7 +445,7 @@ class ChatActivity : AppCompatActivity() {
     private fun startDictation() {
         WakeWordService.send(this, WakeWordService.ACTION_APP_MIC)
         runCatching { dictation.start() }.onSuccess {
-            typedBeforeDictation = input.text.toString()
+            dictated = DictatedText(input.text.toString())
             preview.start()
         }.onFailure {
             Log.w(TAG, "Starting dictation failed", it)
@@ -462,7 +462,9 @@ class ChatActivity : AppCompatActivity() {
         val heardLive = preview.text
         val audio = dictation.stop()
         WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
+        val take = dictated
         if (audio == null) {
+            dictated = null
             refreshMic()
             return
         }
@@ -472,22 +474,37 @@ class ChatActivity : AppCompatActivity() {
             val result = runCatching { account.transcribe(audio) }
             audio.delete()
             runOnUiThread {
+                // Dropped meanwhile: the user sent or edited the words, or dictates again.
+                if (isDestroyed || dictated !== take) return@runOnUiThread
                 transcribing = false
-                if (isDestroyed) return@runOnUiThread
                 // The accurate transcript replaces the live words; if it fails, the live words stay.
                 result.onSuccess { text -> showDictated(text) }.onFailure {
                     Log.w(TAG, "Dictation failed", it)
                     if (heardLive.isBlank()) Toast.makeText(this, R.string.chat_dictation_failed, Toast.LENGTH_SHORT).show()
                 }
+                dictated = null
                 refreshMic()
             }
         }
     }
 
-    /** The dictated words after what was typed before dictation began. */
+    /** The dictated words so far, in place of the ones shown before. */
     private fun showDictated(words: String) {
-        input.setText(if (words.isBlank()) typedBeforeDictation else ChatDictation.appended(typedBeforeDictation, words))
+        val text = dictated?.withWords(words, input.text.toString()) ?: return
+        input.setText(text)
         input.setSelection(input.length())
+    }
+
+    /** Ends dictation and leaves the input as it is: nothing more of this take reaches it. */
+    private fun dropDictation() {
+        dictated = null
+        transcribing = false
+        if (dictation.recording) {
+            preview.stop()
+            dictation.cancel()
+            WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
+        }
+        refreshMic()
     }
 
     /** Mic while idle, stop while recording, dimmed while the recording is transcribed. */
