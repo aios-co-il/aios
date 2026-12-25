@@ -16,16 +16,13 @@ export function applyVoiceConfig(
   voice: VoiceBotConfig,
 ): void {
   if (voice.liveUrl) {
-    // The page is the whole agent: it hears the meeting and speaks into it. Unverified against
-    // a live Recall workspace: check the field names on the first Staging test.
+    // The page is the whole agent: it hears the meeting and speaks into it. Recall's docs
+    // (25.12) confirm camera takes a webpage source and variant {"zoom": "web_4_core"}; the
+    // google_meet and microsoft_teams variant keys are not documented, so only Zoom gets one.
     body.output_media = {
       camera: { kind: "webpage", config: { url: voice.liveUrl } },
     };
-    body.variant = {
-      zoom: "web_4_core",
-      google_meet: "web_4_core",
-      microsoft_teams: "web_4_core",
-    };
+    body.variant = { zoom: "web_4_core" };
     return;
   }
   const config = body.recording_config as Record<string, unknown>;
