@@ -286,10 +286,7 @@ export async function aiTranscribe(
   if (opts?.key) {
     return await whisperText(opts.key, audio, opts);
   }
-  const t = await transcribeAudio(audio, {
-    language: opts?.language,
-    filename: opts?.filename,
-  });
+  const t = await transcribeAudio(audio, opts);
   if (!t) {
     // Last resort, so a voice note is never lost while Scribe and Gemini are both out of
     // credit: Whisper on AIOS's own key.

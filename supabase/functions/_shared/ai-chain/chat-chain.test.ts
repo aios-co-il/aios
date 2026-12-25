@@ -97,3 +97,70 @@ Deno.test("chainChat", async (t) => {
     assertEquals(body.response_format, { type: "json_object" });
   });
 });
+
+Deno.test("chainChat over Anthropic", async (t) => {
+  const links = [link("anthropic", "a"), link("openai", "o")];
+
+  await t.step(
+    "sends a Messages request and reads its text and usage",
+    async () => {
+      let sent: { headers: Headers; body: Record<string, unknown> } | undefined;
+      const result = await chainChat("שלום", {
+        links,
+        fetchImpl: (_url, init) => {
+          sent = {
+            headers: new Headers(init?.headers),
+            body: JSON.parse(String(init?.body)),
+          };
+          return Promise.resolve(
+            Response.json({
+              content: [{ type: "text", text: "היי" }],
+              stop_reason: "end_turn",
+              usage: { input_tokens: 1_000_000, output_tokens: 500_000 },
+            }),
+          );
+        },
+      });
+      assertEquals(sent?.headers.get("x-api-key"), "a");
+      assertEquals(sent?.headers.get("anthropic-version"), "2023-06-01");
+      assertEquals(sent?.headers.get("authorization"), null);
+      assertEquals(sent?.body.thinking, { type: "disabled" });
+      assertEquals(result?.text, "היי");
+      assertEquals(result?.costUsd, 2);
+    },
+  );
+
+  await t.step("a refusal or a cut answer goes to the next link", async () => {
+    for (const stop_reason of ["refusal", "max_tokens"]) {
+      const result = await chainChat("שלום", {
+        links,
+        fetchImpl: (url) =>
+          Promise.resolve(
+            String(url).includes("anthropic")
+              ? Response.json({
+                  content: [{ type: "text", text: "חצי" }],
+                  stop_reason,
+                })
+              : answer("שלם"),
+          ),
+      });
+      assertEquals(result?.text, "שלם");
+    }
+  });
+
+  await t.step("a stalled link hands over at its deadline", async () => {
+    const result = await chainChat("שלום", {
+      links,
+      linkTimeoutMs: 20,
+      fetchImpl: (url, init) =>
+        String(url).includes("anthropic")
+          ? new Promise((_, reject) =>
+              init?.signal?.addEventListener("abort", () =>
+                reject(init.signal?.reason),
+              ),
+            )
+          : Promise.resolve(answer("מהשני")),
+    });
+    assertEquals(result?.text, "מהשני");
+  });
+});
