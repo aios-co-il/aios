@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.security.GeneralSecurityException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -45,7 +44,7 @@ class VaultFileTest {
     @Test
     fun `another key does not open it`() {
         val file = VaultFile.create(encrypting()).seal(entries)
-        assertThrows(GeneralSecurityException::class.java) { VaultFile.open(file, decrypting(file, newKey())) }
+        assertThrows(VaultDamaged::class.java) { VaultFile.open(file, decrypting(file, newKey())) }
     }
 
     @Test

@@ -7,6 +7,7 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -71,7 +72,12 @@ class VaultFile private constructor(private val phoneIv: ByteArray, private val 
             val iv = readBlock()
             val locked = readBlock()
 
-            val vault = VaultFile(phoneIv, lockedKey, phoneCipher.doFinal(lockedKey))
+            val dataKey = try {
+                phoneCipher.doFinal(lockedKey)
+            } catch (error: AEADBadTagException) {
+                throw VaultDamaged(error)
+            }
+            val vault = VaultFile(phoneIv, lockedKey, dataKey)
             val entries = try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(vault.dataKey, "AES"), GCMParameterSpec(TAG_BITS, iv))

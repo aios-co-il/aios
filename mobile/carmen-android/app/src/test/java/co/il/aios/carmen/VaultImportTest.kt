@@ -3,6 +3,7 @@ package co.il.aios.carmen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
@@ -16,8 +17,14 @@ class VaultImportTest {
 
     private fun problem(file: ByteArray) = assertThrows(VaultImportRefused::class.java) { VaultImport.read(file) }.problem
 
-    /** An xlsx with one sheet holding [rows] (XML), and [strings] as its shared texts. */
-    private fun xlsx(rows: String, strings: String = "", sheetHead: String = ""): ByteArray {
+    /** An xlsx whose first sheet holds [rows] (XML), its second [others], and its shared texts [strings]. */
+    private fun xlsx(
+        rows: String,
+        strings: String = "",
+        sheetHead: String = "",
+        others: String = "",
+        target: String = "worksheets/sheet2.xml",
+    ): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             fun part(name: String, content: String) {
@@ -25,7 +32,7 @@ class VaultImportTest {
                 zip.write(content.toByteArray())
             }
             // The first sheet of the book is not the first file.
-            part("xl/worksheets/sheet1.xml", "<worksheet><sheetData><row><c><v>9</v></c></row></sheetData></worksheet>")
+            part("xl/worksheets/sheet1.xml", "<worksheet><sheetData>$others</sheetData></worksheet>")
             part("xl/worksheets/sheet2.xml", "$sheetHead<worksheet><sheetData>$rows</sheetData></worksheet>")
             part("xl/sharedStrings.xml", "<sst>$strings</sst>")
             part(
@@ -36,7 +43,7 @@ class VaultImportTest {
             part(
                 "xl/_rels/workbook.xml.rels",
                 "<Relationships><Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\"/>" +
-                    "<Relationship Id=\"rId2\" Target=\"worksheets/sheet2.xml\"/></Relationships>",
+                    "<Relationship Id=\"rId2\" Target=\"$target\"/></Relationships>",
             )
         }
         return bytes.toByteArray()
@@ -93,6 +100,48 @@ class VaultImportTest {
             "<row><c r=\"B2\" t=\"s\"><v>2</v></c><c r=\"D2\" t=\"s\"><v>3</v></c></row>" +
             "<row><c r=\"B3\" t=\"inlineStr\"><is><t>קוד</t></is></c><c r=\"D3\"><v>1.23456789012E+11</v></c></row>"
         assertEquals(listOf("בנק" to "a_x0041_&b", "קוד" to "123456789012"), pairs(VaultImport.read(xlsx(rows, strings))))
+    }
+
+    @Test
+    fun `an Excel file is complete only when no other sheet holds anything`() {
+        val rows = "<row><c><v>1</v></c><c><v>2</v></c></row>"
+        assertTrue(VaultImport.read(xlsx(rows, others = "<row><c/></row>")).complete)
+        assertFalse(VaultImport.read(xlsx(rows, others = rows)).complete)
+    }
+
+    @Test
+    fun `Excel numbers, notes and paths are read as Excel shows them`() {
+        val rows = "<row><c><v>1</v></c><c><v>1.23e+16</v></c></row>" +
+            "<row><c><v>2</v></c><c><v>1E+1000000000</v></c></row>" +
+            "<row><c><v>3</v></c><c t=\"inlineStr\"><is><t>ab</t><rPh><t>x</t></rPh></is></c></row>"
+        val expected = listOf("1" to "12300000000000000", "2" to "1E+1000000000", "3" to "ab")
+        assertEquals(expected, pairs(VaultImport.read(xlsx(rows, target = "./worksheets/../worksheets/sheet2.xml"))))
+        assertEquals(expected, pairs(VaultImport.read(xlsx(rows, target = "/xl/worksheets/sheet2.xml"))))
+    }
+
+    @Test
+    fun `a small file cannot unpack to fill the memory`() {
+        val wide = "<row><c r=\"XFD1\"><v>1</v></c></row>".repeat(100)
+        assertThrows(PickRefused::class.java) { VaultImport.read(xlsx(wide)) }
+
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(ZipEntry("xl/media/unused.bin"))
+            repeat(41) { zip.write(ByteArray(1024 * 1024)) }
+        }
+        assertThrows(PickRefused::class.java) { VaultImport.read(bytes.toByteArray()) }
+    }
+
+    @Test
+    fun `a first row that may be a password is reported, not dropped in silence`() {
+        assertEquals(1, csv("Dana,password\nAvi,test-1").skipped)
+        assertTrue(csv("לקוח,סיסמה\nAvi,test-1").complete)
+    }
+
+    @Test
+    fun `an unclear separator is refused unless a title settles it`() {
+        assertEquals(VaultImportProblem.UNCLEAR_SEPARATOR, problem("a;x,1\nb;y,2".toByteArray()))
+        assertEquals(listOf("a" to "x,1", "b" to "y,2"), pairs(csv("name;password\na;x,1\nb;y,2")))
     }
 
     @Test
