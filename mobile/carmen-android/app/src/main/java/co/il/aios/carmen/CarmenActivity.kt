@@ -133,6 +133,7 @@ class CarmenActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        WakeWordService.send(this, WakeWordService.ACTION_CALL_SCREEN_SHOWN)
         face?.start()
         clips?.resume()
         orb?.start()
@@ -141,6 +142,8 @@ class CarmenActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        // Leaving the call screen while the call runs brings up the floating button.
+        if (!isFinishing) WakeWordService.send(this, WakeWordService.ACTION_CALL_SCREEN_HIDDEN)
         face?.stop()
         clips?.pause()
         orb?.stop()
