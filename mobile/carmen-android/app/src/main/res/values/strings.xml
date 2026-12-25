@@ -173,6 +173,7 @@
     <string name="voice_save_failed">הקול לא נשמר. בדקו את החיבור ונסו שוב</string>
     <string name="battery_settings">הגדרות חיסכון בסוללה</string>
     <string name="full_screen_settings">אישור הצגה על מסך נעול</string>
+    <string name="call_bubble_settings">כפתור צף בשיחה מעל אפליקציות אחרות</string>
     <string name="full_screen_not_needed">לא נדרש בגרסת Android זו</string>
     <string name="export_log">שיתוף יומן בדיקות</string>
     <string name="export_subject">{name} wake word test log</string>
@@ -226,4 +227,5 @@
     <string name="call_mute">השתקה</string>
     <string name="call_unmute">ביטול השתקה</string>
     <string name="call_hang_up">ניתוק</string>
+    <string name="call_bubble_open">חזרה לשיחה</string>
 </resources>
