@@ -23,6 +23,12 @@ export async function sendLineMessage(
   if (!file) {
     return await sendLineText(db, line, { to, message }, headers);
   }
+  if (message) {
+    return Response.json(
+      { success: false, error: "send the message and the file separately" },
+      { status: 400, headers },
+    );
+  }
   const { url, mimeType, filename } = file as FileFields;
   if (typeof url !== "string" || !inOwnStorage(url)) {
     return Response.json(

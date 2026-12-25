@@ -18,12 +18,18 @@ import type { TenantClaudeMessage } from "./whatsapp-route.ts";
 /** A request may be answered this long after it opened (tenant_claude_requests.expires_at). */
 const REQUEST_LIFE_MS = 2 * 60 * 60 * 1000;
 
+/**
+ * A line of several Claudes whose last request could not be read: whose chat it is must not be
+ * guessed. The person is told to try again, in the name of one of the line's members.
+ */
+type Undecided = { route: null; ackUserId: string | null };
+
 /** The route the chat is with, by its line or its last request, and the whole message, or null when it is Carmen's. */
 export async function followedRoute(
   sb: DbClient,
   msg: TenantClaudeMessage,
   routes: ReadonlyArray<TenantClaudeRoute>,
-): Promise<{ route: TenantClaudeRoute; message: string } | null> {
+): Promise<{ route: TenantClaudeRoute; message: string } | Undecided | null> {
   const mine = routes.filter((route) =>
     phoneListed(msg.senderPhone, route.allowed_phones),
   );
@@ -49,13 +55,15 @@ export async function followedRoute(
     own.length === 1
       ? null
       : await lastRequest(sb, msg).catch((error) => {
-          // On a line of its own the chat is Claude's whatever was asked last: the first one answers.
           if (own.length === 0) {
             throw error;
           }
           console.error("[claude-byo] last request not read:", error);
-          return null;
+          return "unread" as const;
         });
+  if (last === "unread") {
+    return { route: null, ackUserId: own[0].link?.user_id ?? null };
+  }
   const route =
     mine.find((candidate) => candidate.id === last?.route_id) ?? own[0];
   return route ? { route, message: writtenText(msg) } : null;

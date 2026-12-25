@@ -214,6 +214,27 @@ Deno.test(
       assertEquals(fired[0].includes("לא הצלחנו לקרוא"), true);
     });
 
+    await t.step("one with a voice note's sign in its words too", async () => {
+      const { db, fired, updates } = fakeDb({ line: "line" });
+      await routeToTenantClaude(db, { ...message("🎤 מה זה?"), picture });
+      assertEquals(FILE.test(fired[0]), true, fired[0]);
+      assertEquals(updates, []);
+    });
+
+    await t.step("one of an unknown member's is not kept", async () => {
+      const { db, fired, uploads } = fakeDb({
+        line: "line",
+        owners: ["dani", "raya"],
+        lastError: "down",
+      });
+      const outcome = await routeToTenantClaude(db, {
+        ...message("מה זה?"),
+        picture,
+      });
+      assertEquals(outcome.matched && !outcome.fired, true);
+      assertEquals([fired, uploads], [[], []]);
+    });
+
     await t.step("one Carmen keeps is never read", async () => {
       const { db, fired, uploads } = fakeDb({ line: "line" });
       const outcome = await routeToTenantClaude(db, {

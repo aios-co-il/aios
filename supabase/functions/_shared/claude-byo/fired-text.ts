@@ -31,7 +31,7 @@ export async function firedText(
   message: string,
 ): Promise<string> {
   const text = message || writtenText(msg);
-  if (isVoiceNoteText(msg.messageText)) {
+  if (isVoiceNoteText(msg.messageText) && !msg.picture) {
     return `(תמלול של הודעה קולית) ${text}`;
   }
   if (!msg.picture) {

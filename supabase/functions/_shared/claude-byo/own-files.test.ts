@@ -83,6 +83,13 @@ Deno.test(
   },
 );
 
+Deno.test("a list too long to send is not signed", async () => {
+  const signed: Array<string> = [];
+  const args = { files: Array(5).fill(`aios-file:${ID}.png`) };
+  assertEquals(await withFileLinks(signer(signed), DANI, args), args);
+  assertEquals(signed, []);
+});
+
 Deno.test(
   "an upload link names a new file in the member's folder",
   async () => {

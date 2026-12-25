@@ -12,6 +12,7 @@ async function sendFile(
   file: Record<string, unknown>,
   reply: () => Promise<Response> = () =>
     Promise.resolve(Response.json({ success: true })),
+  message?: string,
 ) {
   const gateway: Array<{ url: string; body: unknown }> = [];
   const realFetch = globalThis.fetch;
@@ -25,7 +26,7 @@ async function sendFile(
     const response = await sendLineMessage(
       db,
       { base: GATEWAY, instanceId: "i1", apiKey: "k", integration: null },
-      { to: "972500000001", file },
+      { to: "972500000001", file, message },
       {},
     );
     return { status: response.status, body: await response.json(), gateway };
@@ -69,6 +70,11 @@ Deno.test("a link outside our storage never reaches the gateway", async () => {
     const sent = await sendFile({ url, mimeType: "image/png" });
     assertEquals([sent.status, sent.gateway], [400, []]);
   }
+});
+
+Deno.test("a text beside a file is refused, not dropped", async () => {
+  const both = await sendFile({ url: OWN }, undefined, "שלום");
+  assertEquals([both.status, both.gateway], [400, []]);
 });
 
 Deno.test("a timeout is unknown, a refusal is an error", async () => {

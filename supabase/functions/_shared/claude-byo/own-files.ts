@@ -12,6 +12,7 @@ import {
   PROJECT_FILES_FOLDER,
   type ProjectFileStore,
 } from "../project-routes/files.ts";
+import { MAX_REPLY_FILES } from "../project-routes/reply-files.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
 /** The member whose Claude it is: always from the sign-in or the route, never from a request. */
@@ -75,7 +76,7 @@ export async function createOwnUpload(
 /**
  * The tool's arguments with every reference in `files` turned into a link that expires, so the
  * send tools and the person who approves a queued send see plain links. Throws on a reference
- * that names no file of the member's.
+ * that names no file of the member's. A list too long to send is left for the tool to refuse.
  */
 export async function withFileLinks(
   store: () => Pick<ProjectFileStore, "sign">,
@@ -83,7 +84,11 @@ export async function withFileLinks(
   args: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const files = args.files;
-  if (!Array.isArray(files) || !files.some(isReference)) {
+  if (
+    !Array.isArray(files) ||
+    files.length > MAX_REPLY_FILES ||
+    !files.some(isReference)
+  ) {
     return args;
   }
   const links = files.map(async (file: unknown) => {

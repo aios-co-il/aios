@@ -2,7 +2,6 @@ import { resolveLeadPipelineStageKey } from "../../_shared/lead-pipeline-stage.t
 import { sendTargetFor } from "../chat-scope/send-target.ts";
 import { updateLeadStatusInputSchema } from "../executors/lead-tools/update-lead-status.ts";
 import { gatewayLineFor } from "../executors/send-whatsapp-via-gateway.ts";
-import { fileLines } from "../approvals/file-lines.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 /** What the approver reads, and the exact input that runs after the approval. */
@@ -80,7 +79,7 @@ async function describeGatewayMessage(
   }
   return {
     title: `שליחת וואטסאפ אל ${String(args.phone ?? "")}`,
-    description: [args.message ?? "", ...fileLines(args.files)].join("\n"),
+    description: String(args.message ?? ""),
     input: { ...args, integrationId: line.integrationId },
   };
 }

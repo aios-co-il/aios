@@ -80,6 +80,10 @@ export async function routeToTenantClaude(
     if (!hit) {
       return { matched: false };
     }
+    if (!hit.route) {
+      const error = "the chat's last request was not read";
+      return { matched: true, fired: false, error, ownerUserId: hit.ackUserId };
+    }
     if (msg.inbound && !msg.inbound.seen) {
       markSeen(msg.inbound);
     }
@@ -108,7 +112,7 @@ export async function routeToTenantClaude(
       );
       return { matched: true, fired: false, error: reason, ownerUserId };
     }
-    if (isVoiceNoteText(msg.messageText)) {
+    if (isVoiceNoteText(msg.messageText) && !msg.picture) {
       await markVoiceNote(sb, msg.tenantId, String(requestId));
     }
     console.log(
