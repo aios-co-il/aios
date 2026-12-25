@@ -46,9 +46,9 @@ class ChatThreadTest {
                         CarmenChat.Message(CarmenChat.Role.CARMEN, "שני דברים"),
                     ),
                     watches = listOf(StoredWatch(conversation, "2026-12-22T07:00:00.123456+00:00", 5L, "העברתי ל-CTO ✅")),
-                    unread = true,
+                    unread = 3,
                 ),
-                StoredChat(key = null, conversation = null, messages = emptyList(), watches = emptyList(), unread = false),
+                StoredChat(key = null, conversation = null, messages = emptyList(), watches = emptyList(), unread = 0),
             ),
         )
 
@@ -56,9 +56,32 @@ class ChatThreadTest {
     }
 
     @Test
+    fun `messages add up as unread only while another conversation is on screen`() {
+        val chat = ChatThread(project)
+
+        chat.arrived(2, onScreen = false)
+        chat.arrived(1, onScreen = false)
+        chat.arrived(5, onScreen = true)
+
+        assertEquals(3, chat.unread)
+    }
+
+    @Test
+    fun `a phone's copy from before the count reads its unread mark as one message`() {
+        val stored = StoredChats(listOf(project), null, listOf(StoredChat("r1", null, emptyList(), emptyList(), 0)))
+        val old = ChatArchive.encode(stored)
+
+        val marked = ChatArchive.decode(old.replace("\"unread\":0", "\"unread\":true"))
+        val read = ChatArchive.decode(old.replace("\"unread\":0", "\"unread\":false"))
+
+        assertEquals(1, marked.chats.single().unread)
+        assertEquals(0, read.chats.single().unread)
+    }
+
+    @Test
     fun `the phone's copy keeps only the latest messages`() {
         val messages = (1..50).map { CarmenChat.Message(CarmenChat.Role.USER, "$it") }
-        val chats = StoredChats(listOf(project), null, listOf(StoredChat("r1", null, messages, emptyList(), false)))
+        val chats = StoredChats(listOf(project), null, listOf(StoredChat("r1", null, messages, emptyList(), 0)))
 
         val kept = ChatArchive.decode(ChatArchive.encode(chats)).chats.single().messages
 
