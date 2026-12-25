@@ -9,6 +9,9 @@ import { type Ctx, restHeaders, SUPABASE_URL } from "./store.ts";
 /** Where the answer goes: the request's own line and chat. */
 export type ReplyTarget = { integration_id: string; chat_phone: string };
 
+/** How long the lookup may hold the reply: the written answer has gone. */
+const LOOKUP_TIMEOUT_MS = 10_000;
+
 /** Speaks the answer when the request was a voice note; true when the note was sent. */
 export async function speakAnswer(
   ctx: Ctx,
@@ -52,7 +55,10 @@ async function wasVoiceNote(ctx: Ctx, requestId: string): Promise<boolean> {
   });
   const res = await fetch(
     `${SUPABASE_URL}/rest/v1/tenant_claude_requests?${query}`,
-    { headers: restHeaders },
+    {
+      headers: restHeaders,
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+    },
   );
   if (!res.ok) {
     throw new Error(`voice note lookup ${res.status}`);

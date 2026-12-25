@@ -11,11 +11,14 @@ export const VOICE_NOTE_VOICES: ReadonlyArray<NamedVoice> = [
   ...OPENAI_VOICES,
 ].map(({ id, label }) => ({ id, label }));
 
-/** The voice with this id, or whose label opens with this name; undefined for anything else. */
+/** The voice with this id, label or the name its label opens with; undefined for anything else. */
 export function voiceByNameOrId(text: string): NamedVoice | undefined {
   const wanted = text.trim().toLowerCase();
   return VOICE_NOTE_VOICES.find(
-    ({ id, label }) => id === wanted || nameOf(label) === wanted,
+    ({ id, label }) =>
+      id === wanted ||
+      label.toLowerCase() === wanted ||
+      nameOf(label) === wanted,
   );
 }
 
