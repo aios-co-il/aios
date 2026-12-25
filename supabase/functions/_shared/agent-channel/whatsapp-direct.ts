@@ -67,6 +67,7 @@ export async function sendWhatsAppDirect(
         : await launchCloudDirect(ctx, command.provider, undefined, undefined, {
             sessionMetadata,
             grokDestination,
+            sharedMemory: options.sharedMemory,
           });
     await setConversationStatus(sb, ctx.conversationId, result.status);
   } catch (e) {

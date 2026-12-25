@@ -28,6 +28,8 @@ export async function launchCloudDirect(
     allowCreate?: boolean;
     autoCreatePR?: boolean;
     grokDestination?: GrokWebhookDestination | null;
+    /** Add the owner's shared memory for a provider other than Grok, which always gets it. */
+    sharedMemory?: boolean;
   },
 ): Promise<SendResult> {
   if (
@@ -79,8 +81,8 @@ export async function launchCloudDirect(
     readOnly: !!parliament,
     callbackIntent: options?.callbackIntent,
   });
-  const grokMemory =
-    provider === "grok"
+  const ownerMemory =
+    provider === "grok" || options?.sharedMemory
       ? await grokSharedMemoryContext(sb, ctx.tenantId, ctx.userId)
       : "";
   const prompt =
@@ -92,9 +94,9 @@ export async function launchCloudDirect(
           history: ctx.history,
           attachments: ctx.attachments,
         }),
-      MAX_TEXT - callback.length - grokMemory.length,
+      MAX_TEXT - callback.length - ownerMemory.length,
     ) +
-    grokMemory +
+    ownerMemory +
     callback;
 
   const fired = await fireCloudAgent({
