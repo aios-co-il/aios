@@ -1,3 +1,6 @@
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
+import { createTaskCapacityLimiter } from "./capacity.ts";
+import type { Database, Tables } from "../_shared/database.types.ts";
 // Cron-driven dispatcher for scheduled agent_tasks.
 // Picks pending tasks whose scheduled_at <= now() (one-shot) or
 // cron-scheduled recurring tasks (schedule_type='recurring') whose next_run
@@ -25,48 +28,20 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const supabase = createClient<Database>(
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY,
+  );
   const nowIso = new Date().toISOString();
 
-  const dispatched: Array<any> = [];
-  const errors: Array<any> = [];
+  const dispatched: Array<DispatchedTask> = [];
+  const errors: Array<DispatchError> = [];
 
   // Per-tenant cap on agent tasks running at the same time
   // (tenant_heartbeat_settings.max_concurrent_tasks, default 3). Tasks left
   // "running" for over 30 minutes are treated as stuck and don't count.
-  const slots = new Map<string, number>();
   const stuckCutoffIso = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-  const takeSlot = async (tenantId: string | null): Promise<boolean> => {
-    if (!tenantId) {
-      return true;
-    }
-    if (!slots.has(tenantId)) {
-      const [{ data: settings }, { count }] = await Promise.all([
-        supabase
-          .from("tenant_heartbeat_settings")
-          .select("max_concurrent_tasks")
-          .eq("tenant_id", tenantId)
-          .maybeSingle(),
-        supabase
-          .from("agent_tasks")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", tenantId)
-          .eq("status", "running")
-          .gte("last_run", stuckCutoffIso),
-      ]);
-      const limit = Math.max(
-        1,
-        Number((settings as any)?.max_concurrent_tasks) || 3,
-      );
-      slots.set(tenantId, limit - (count ?? 0));
-    }
-    const left = slots.get(tenantId)!;
-    if (left <= 0) {
-      return false;
-    }
-    slots.set(tenantId, left - 1);
-    return true;
-  };
+  const takeSlot = createTaskCapacityLimiter(supabase, stuckCutoffIso);
   const deferred: Array<string> = [];
 
   try {
@@ -110,22 +85,27 @@ Deno.serve(async (req) => {
       errors.push({ stage: "cron_select", error: cronErr.message });
     }
 
-    const skipped: Array<any> = [];
+    const skipped: Array<{ id: string; missed: string | null }> = [];
     for (const task of cronDue || []) {
+      const previousResult =
+        typeof task.result === "object" && !Array.isArray(task.result)
+          ? task.result
+          : undefined;
       const decision = decideRecurringRun(task, new Date(nowIso));
       if (decision.action === "invalid") {
+        const fields: object = Object(task.result || {});
         await supabase
           .from("agent_tasks")
           .update({
             enabled: false,
             next_run: null,
             result: {
-              ...((task.result as Record<string, unknown>) || {}),
+              ...fields,
               last_error: `invalid cron_expression: ${task.cron_expression}`,
             },
           })
           .eq("id", task.id)
-          .eq("next_run", task.next_run);
+          .filter("next_run", "eq", task.next_run);
         errors.push({ id: task.id, error: "invalid cron_expression" });
         continue;
       }
@@ -134,7 +114,7 @@ Deno.serve(async (req) => {
           .from("agent_tasks")
           .update({ next_run: decision.nextRun })
           .eq("id", task.id)
-          .eq("next_run", task.next_run);
+          .filter("next_run", "eq", task.next_run);
         skipped.push({ id: task.id, missed: task.next_run });
         continue;
       }
@@ -154,10 +134,10 @@ Deno.serve(async (req) => {
           run_count: 0,
           started_at: nowIso,
           completed_at: null,
-          result: freshOccurrenceResult(task.result as Record<string, unknown>),
+          result: freshOccurrenceResult(previousResult),
         })
         .eq("id", task.id)
-        .eq("next_run", task.next_run)
+        .filter("next_run", "eq", task.next_run)
         .select("id")
         .maybeSingle();
       if (claimErr) {
@@ -180,12 +160,12 @@ Deno.serve(async (req) => {
           Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
         },
         body: JSON.stringify({ task_id: task.id }),
-      }).catch((e) =>
+      }).catch((e: unknown) => {
         console.error(
           `[dispatch-agent-tasks] invoke failed for ${task.id}:`,
-          e?.message,
-        ),
-      );
+          getErrorMessage(e),
+        );
+      });
       dispatched.push({
         id: task.id,
         title: task.title,
@@ -237,12 +217,12 @@ Deno.serve(async (req) => {
           Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
         },
         body: JSON.stringify({ task_id: task.id }),
-      }).catch((e) =>
+      }).catch((e: unknown) => {
         console.error(
           `[dispatch-agent-tasks] invoke failed for ${task.id}:`,
-          e?.message,
-        ),
-      );
+          getErrorMessage(e),
+        );
+      });
 
       dispatched.push({
         id: task.id,
@@ -266,11 +246,25 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       },
     );
-  } catch (e: any) {
+  } catch (e) {
     console.error("[dispatch-agent-tasks] error:", e);
-    return new Response(JSON.stringify({ ok: false, error: e.message }), {
+    const message = getErrorMessage(e);
+    return new Response(JSON.stringify({ ok: false, error: message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
+
+type DispatchedTask = Pick<
+  Tables<"agent_tasks">,
+  "id" | "title" | "schedule_type"
+> & {
+  next_run?: string | null;
+};
+
+interface DispatchError {
+  stage?: string;
+  id?: string;
+  error: string;
+}

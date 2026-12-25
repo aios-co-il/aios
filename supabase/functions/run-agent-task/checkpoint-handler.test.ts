@@ -1,5 +1,5 @@
 import { FakeTime } from "jsr:@std/testing@1/time";
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
 import {
   servedHandler,
@@ -145,5 +145,28 @@ Deno.test(
         0,
       );
     }
+  },
+);
+
+Deno.test(
+  "task completion retains opaque legacy notification metadata",
+  async () => {
+    const notify = { surface: "other", chat_id: 42 };
+    const { response, calls } = await runCheckpointTask({ notify });
+
+    assertEquals(response.status, 200);
+
+    const saved = calls.findLast(
+      (call) =>
+        call.method === "PATCH" && call.url.pathname === "/rest/v1/agent_tasks",
+    );
+
+    assertObjectMatch(saved?.body, { result: { notify } });
+    assertEquals(
+      calls.filter(
+        (call) => call.url.pathname === "/functions/v1/execute-action-step",
+      ).length,
+      0,
+    );
   },
 );

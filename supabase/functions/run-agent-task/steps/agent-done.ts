@@ -1,28 +1,9 @@
+import type { TablesUpdate } from "../../_shared/database.types.ts";
 import { readAgentExecution } from "../checkpoint-fields.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { sendTaskOutput } from "../notify/send-output.ts";
 import { selfInvoke } from "../self-invoke.ts";
 import { preservedNotify, respond, type TaskRun } from "../task-run.ts";
-
-/** What run-ai-agent answered for one run. */
-interface AgentRunResult {
-  output?: string;
-  tools_used?: Array<unknown>;
-  tool_log?: Array<unknown>;
-}
-
-/** Whether the AI output says the work is not finished yet. */
-function looksIncomplete(output: string, result: AgentRunResult): boolean {
-  return (
-    output.includes("הופסקה") ||
-    output.includes("לא הספקתי") ||
-    output.includes("ממשיכה") ||
-    output.includes("נותרו עוד") ||
-    ((result.tools_used?.length ?? 0) >= 20 &&
-      !output.includes("סיימתי") &&
-      !output.includes("הושלם"))
-  );
-}
 
 /** Saves the run; continues the task in a new invocation or completes and reports it. */
 export async function agentRunDone(
@@ -44,7 +25,15 @@ export async function agentRunDone(
 
   // Preserve `notify` so every per-run update keeps it.
   const notify = preservedNotify(run);
-  const updatedCheckpoint: Record<string, unknown> = {
+  const savedResult = task.result;
+  const storedNotify =
+    notify ||
+    (savedResult !== null &&
+    typeof savedResult === "object" &&
+    "notify" in savedResult
+      ? savedResult.notify
+      : null);
+  const updatedCheckpoint = {
     conversation_history: [
       ...(checkpoint.conversation_history || []),
       { role: "user", content: commandText },
@@ -55,10 +44,8 @@ export async function agentRunDone(
     run_count: runCount,
     last_output: output,
     execution_time_ms: elapsed,
+    ...(storedNotify ? { notify: storedNotify } : {}),
   };
-  if (notify) {
-    updatedCheckpoint.notify = notify;
-  }
 
   if (isIncomplete && runCount < 10) {
     // Save checkpoint and self-invoke to continue
@@ -67,7 +54,10 @@ export async function agentRunDone(
     );
     await supabase
       .from("agent_tasks")
-      .update({ status: "running", result: updatedCheckpoint })
+      .update({
+        status: "running",
+        result: updatedCheckpoint,
+      } satisfies TablesUpdate<"agent_tasks">)
       .eq("id", taskId);
     await selfInvoke(taskId);
     return respond({
@@ -84,9 +74,13 @@ export async function agentRunDone(
     .from("agent_tasks")
     .update({
       status: "completed",
-      result: { ...updatedCheckpoint, final_output: output, completed: true },
+      result: {
+        ...updatedCheckpoint,
+        final_output: output,
+        completed: true,
+      },
       completed_at: new Date().toISOString(),
-    })
+    } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", taskId);
 
   // Serial lane: let the next queued dangerous subtask run.
@@ -101,4 +95,20 @@ export async function agentRunDone(
     total_runs: runCount,
     total_tool_calls: newTotalToolCalls,
   });
+}
+
+/** Whether the AI output says the work is not finished yet. */
+function looksIncomplete(
+  output: string,
+  result: ReturnType<typeof readAgentExecution>,
+): boolean {
+  return (
+    output.includes("הופסקה") ||
+    output.includes("לא הספקתי") ||
+    output.includes("ממשיכה") ||
+    output.includes("נותרו עוד") ||
+    ((result.tools_used?.length ?? 0) >= 20 &&
+      !output.includes("סיימתי") &&
+      !output.includes("הושלם"))
+  );
 }

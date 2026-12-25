@@ -1,10 +1,7 @@
+import { buildHeartbeatSummary } from "./summary.ts";
+import type { Database } from "../_shared/database.types.ts";
+import { corsHeaders } from "../_shared/http/cors-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -15,7 +12,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
 
     // Get all tenants with heartbeat enabled
     const { data: settings, error: settingsError } = await supabase
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const actionsLog: Array<any> = [];
+      const actionsLog: Array<HeartbeatAction> = [];
       let tasksReviewed = 0;
 
       // 1. Find overdue tasks
@@ -163,24 +163,15 @@ Deno.serve(async (req) => {
         .order("created_at", { ascending: false })
         .limit(20);
 
-      const anomalyCount = anomalyTasks?.length || 0;
-
       // 6. Summary for heartbeat_logs
-      const summaryLines = [
-        `סקירת Heartbeat - ${now.toISOString().split("T")[0]}`,
-        `משימות שנסקרו: ${tasksReviewed}`,
-        `משימות באיחור: ${overdueTasks?.length || 0}`,
-        `משימות חסומות (סוכן): ${staleTasks?.length || 0}`,
-        `🚨 חריגות חשבונות (24 שעות): ${anomalyCount}`,
-        `פעולות שבוצעו: ${actionsLog.length}`,
-      ];
-      if (anomalyTasks && anomalyTasks.length > 0) {
-        summaryLines.push("", "חריגות שזוהו:");
-        for (const t of anomalyTasks.slice(0, 5)) {
-          summaryLines.push(`• ${t.title}`);
-        }
-      }
-      const summary = summaryLines.join("\n");
+      const summary = buildHeartbeatSummary({
+        date: now.toISOString().split("T")[0],
+        reviewed: tasksReviewed,
+        overdue: overdueTasks?.length || 0,
+        stale: staleTasks?.length || 0,
+        anomalies: anomalyTasks || [],
+        actions: actionsLog.length,
+      });
 
       // Heartbeat sends no WhatsApp; Carmen's morning brief owns digests.
 
@@ -240,3 +231,12 @@ Deno.serve(async (req) => {
     });
   }
 });
+
+/** An action recorded by one tenant heartbeat pass. */
+type HeartbeatAction = {
+  type: string;
+  task_id: string;
+  task_title?: string;
+  ok?: boolean;
+  error?: string;
+};

@@ -1,6 +1,7 @@
 // Zod readers for the agent_tasks.result jsonb checkpoint (written by
 // run-agent-task, spawnSubagent and run-ai-agent's task creation).
 import { z } from "npm:zod@3.25.76";
+import type { Tables } from "../_shared/database.types.ts";
 
 const optionalText = z
   .string()
@@ -98,11 +99,19 @@ const checkpointSchema = z
   })
   .catch(() => checkpointDefault({ conversation_history: [], tool_log: [] }));
 
-export type TaskCheckpoint = z.infer<typeof checkpointSchema>;
+export type TaskCheckpoint = ReturnType<typeof readTaskCheckpoint>;
 
 /** Known task checkpoint fields, validated before resume or reporting. */
-export function readTaskCheckpoint(value: unknown): TaskCheckpoint {
-  return checkpointSchema.parse(value);
+export function readTaskCheckpoint(
+  value: Tables<"agent_tasks">["result"] | undefined,
+) {
+  const parsed = checkpointSchema.parse(value);
+  const log =
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? value.tool_log
+      : undefined;
+
+  return { ...parsed, tool_log: retainedToolLog(log, parsed.tool_log) };
 }
 
 const agentExecutionSchema = z.object({
@@ -121,8 +130,40 @@ const agentExecutionSchema = z.object({
 });
 
 /** The run-ai-agent response consumed when advancing a task checkpoint. */
-export function readAgentExecution(value: unknown) {
-  return agentExecutionSchema.parse(value);
+export function readAgentExecution(
+  value: Tables<"agent_tasks">["result"] | undefined,
+) {
+  const parsed = agentExecutionSchema.parse(value);
+  const log =
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? value.tool_log
+      : undefined;
+
+  return { ...parsed, tool_log: retainedToolLog(log, parsed.tool_log) };
+}
+
+/** Keep decoded opaque values intact after the existing tool-log validation. */
+function retainedToolLog(
+  raw: Tables<"agent_tasks">["result"] | undefined,
+  parsed: Array<z.infer<typeof checkpointToolSchema>>,
+) {
+  if (!Array.isArray(raw) || raw.length !== parsed.length) {
+    return [];
+  }
+
+  return raw.flatMap((entry, index) => {
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      return [];
+    }
+
+    return [
+      {
+        tool: parsed[index].tool,
+        ...("args" in entry ? { args: entry.args } : {}),
+        ...("result" in entry ? { result: entry.result } : {}),
+      },
+    ];
+  });
 }
 
 /** Record rejected stored fields without logging private checkpoint contents. */
