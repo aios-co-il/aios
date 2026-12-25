@@ -1,4 +1,7 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { normalizeCheckpoint } from "./checkpoint.ts";
+import type { Database, TablesUpdate } from "../_shared/database.types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { extractCampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -36,7 +39,10 @@ export async function handleTask(req: Request): Promise<Response> {
       throw new Error("task_id is required");
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase: DbClient = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
 
     // Load the task
     const { data: task, error: taskError } = await supabase
@@ -64,10 +70,7 @@ export async function handleTask(req: Request): Promise<Response> {
     return await runTask(run);
   } catch (error) {
     console.error("[run-agent-task] Error:", error);
-    return respond(
-      { success: false, error: (error as { message?: string }).message },
-      500,
-    );
+    return respond({ success: false, error: getErrorMessage(error) }, 500);
   }
 }
 
@@ -83,7 +86,7 @@ async function startRun(
     .update({
       status: "running",
       started_at: task.started_at || new Date().toISOString(),
-    })
+    } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", taskId);
 
   const checkpoint = normalizeCheckpoint(task.result);
@@ -94,7 +97,7 @@ async function startRun(
     .update({
       run_count: runCount,
       last_run: new Date().toISOString(),
-    })
+    } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", taskId);
   return { supabase, task, taskId, checkpoint, runCount, startTime };
 }

@@ -1,3 +1,4 @@
+import type { TablesUpdate } from "../../_shared/database.types.ts";
 import { sendCarmenReplyViaActionStep } from "../../_shared/carmen.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { resolveNotifyAutomation } from "../notify/automation.ts";
@@ -17,7 +18,7 @@ import {
  */
 export async function deliverReminder(
   run: TaskRun,
-  message: unknown,
+  message: string,
   notify: TaskNotify,
 ): Promise<Response> {
   const { supabase, task } = run;
@@ -71,8 +72,8 @@ export async function deliverReminder(
  */
 export async function markReminderDelivered(
   run: TaskRun,
-  message: unknown,
-  extra: Record<string, unknown> = {},
+  message: string,
+  extra: { delivery_unknown?: boolean } = {},
 ): Promise<void> {
   const { supabase, task, taskId, checkpoint, runCount } = run;
   const deliveredAt = new Date().toISOString();
@@ -91,7 +92,7 @@ export async function markReminderDelivered(
           final_output: message,
           ...extra,
         },
-      })
+      } satisfies TablesUpdate<"agent_tasks">)
       .eq("id", taskId);
   }
   const first = await close();

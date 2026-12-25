@@ -1,15 +1,20 @@
+import { toolResultForStorage } from "../_shared/agent-runs/tool-result.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type {
+  Database,
+  Tables,
+  TablesUpdate,
+  TablesInsert,
+} from "../_shared/database.types.ts";
+import { corsHeaders, json } from "../_shared/http/cors-json.ts";
 // resume-agent-run — apply approval decision, log the outcome on the action trace,
 // and re-invoke run-ai-agent-v2 to continue the ReAct loop from the next step.
-// AIO-230: run steps only; reviewer gate and claim: ./authorize.ts.
+// Run steps only; reviewer gate and claim: ./authorize.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { requireAuth } from "../_shared/security.ts";
 import { authorizeRunDecision } from "./authorize.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
+import { reportsFailure } from "./execution-result.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -19,7 +24,7 @@ Deno.serve(async (req) => {
   try {
     const auth = await requireAuth(req);
     if (!auth) {
-      return json(401, { error: "unauthorized" });
+      return json({ error: "unauthorized" }, 401);
     }
 
     const { approval_id, decision, reviewer_id } = await req.json();
@@ -28,13 +33,10 @@ Deno.serve(async (req) => {
       !decision ||
       !["approved", "rejected"].includes(decision)
     ) {
-      return new Response(JSON.stringify({ error: "missing/invalid params" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ error: "missing/invalid params" }, 400);
     }
 
-    const supabase = createClient(
+    const supabase: DbClient = createClient<Database>(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
@@ -56,12 +58,13 @@ Deno.serve(async (req) => {
       reviewer_id,
     );
     if (!gate.ok) {
-      return json(gate.status, gate.body);
+      return json(gate.body, gate.status);
     }
 
     const { reviewerId } = gate;
 
-    let executionResult: any = null;
+    let executionResult: Tables<"agent_approval_queue">["execution_result"] =
+      null;
 
     if (decision === "approved" && approval.tool_name) {
       // Look up the tool handler
@@ -74,25 +77,25 @@ Deno.serve(async (req) => {
 
       if (tool?.handler_kind === "edge" && tool.handler_ref) {
         try {
-          const { data, error } = await supabase.functions.invoke(
-            tool.handler_ref,
-            {
-              body: {
-                ...(approval.tool_input ?? {}),
-                _approval_id: approval_id,
-                _approved_by: reviewerId,
-                _run_id: approval.run_id,
-                _tenant_id: approval.tenant_id,
-                _agent_id: approval.agent_id,
-              },
+          const fields: object = Object(approval.tool_input ?? {});
+          const { data, error } = await supabase.functions.invoke<
+            Parameters<typeof toolResultForStorage>[0]
+          >(tool.handler_ref, {
+            body: {
+              ...fields,
+              _approval_id: approval_id,
+              _approved_by: reviewerId,
+              _run_id: approval.run_id,
+              _tenant_id: approval.tenant_id,
+              _agent_id: approval.agent_id,
             },
-          );
+          });
           if (error) {
             throw error;
           }
-          executionResult = data ?? { ok: true };
-        } catch (e: any) {
-          executionResult = { ok: false, error: String(e?.message ?? e) };
+          executionResult = toolResultForStorage(data) ?? { ok: true };
+        } catch (e) {
+          executionResult = { ok: false, error: getErrorMessage(e) };
         }
       } else {
         executionResult = {
@@ -115,14 +118,14 @@ Deno.serve(async (req) => {
         status:
           decision !== "approved"
             ? "rejected"
-            : executionResult?.ok === false
+            : reportsFailure(executionResult)
               ? "failed"
               : "executed",
         approved_by: reviewerId,
         approved_at: new Date().toISOString(),
         executed_at: decision === "approved" ? new Date().toISOString() : null,
         execution_result: executionResult,
-      })
+      } satisfies TablesUpdate<"agent_approval_queue">)
       .eq("id", approval_id);
 
     // If the approval belongs to a run, attach the observation to the pending step
@@ -144,9 +147,9 @@ Deno.serve(async (req) => {
           .update({
             step_kind: "tool",
             observation: executionResult,
-            status: executionResult?.ok === false ? "error" : "success",
+            status: reportsFailure(executionResult) ? "error" : "success",
             action_type: "tool",
-          })
+          } satisfies TablesUpdate<"agent_action_log">)
           .eq("id", pendingLog.id);
       }
 
@@ -161,19 +164,10 @@ Deno.serve(async (req) => {
           .update({
             status: "failed",
             error_message: `resume failed: ${contErr.message}`,
-          })
+          } satisfies TablesUpdate<"agent_runs">)
           .eq("id", approval.run_id);
       }
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          executionResult,
-          continued: continueResult,
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+      return json({ ok: true, executionResult, continued: continueResult });
     }
 
     // Log standalone (legacy approval without run)
@@ -185,25 +179,12 @@ Deno.serve(async (req) => {
         tool_name: approval.tool_name,
         result: executionResult,
       },
-      status: executionResult?.ok === false ? "error" : "success",
-    });
+      status: reportsFailure(executionResult) ? "error" : "success",
+    } satisfies TablesInsert<"agent_action_log">);
 
-    return new Response(JSON.stringify({ ok: true, executionResult }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (e: any) {
-    console.error("[resume-agent-run] error:", e?.message);
-    return new Response(JSON.stringify({ error: String(e?.message ?? e) }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ ok: true, executionResult });
+  } catch (e) {
+    console.error("[resume-agent-run] error:", getErrorMessage(e));
+    return json({ error: getErrorMessage(e) }, 500);
   }
 });
-
-/** JSON response with this function's CORS headers. */
-function json(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}

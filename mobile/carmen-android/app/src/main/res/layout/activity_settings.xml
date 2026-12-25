@@ -107,6 +107,23 @@
 
         <TextView
             style="@style/Carmen.SectionTitle"
+            android:text="@string/vault_title" />
+
+        <LinearLayout style="@style/Carmen.Group">
+
+            <Button
+                android:id="@+id/vault_button"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="0dp"
+                android:text="@string/vault_open" />
+
+            <TextView
+                style="@style/Carmen.GroupNote"
+                android:text="@string/vault_settings_note" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Carmen.SectionTitle"
             android:text="@string/settings_device" />
 
         <LinearLayout style="@style/Carmen.Group">

@@ -1,3 +1,4 @@
+import { getErrorMessage } from "../../_shared/errors/error-message.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Tables } from "../../_shared/database.types.ts";
 import type { TaskNotify } from "../task-run.ts";
@@ -78,7 +79,7 @@ export async function maybeSendBatchReport(
   } catch (e) {
     console.error(
       `[run-agent-task] WA batch report failed for batch ${task?.batch_id}:`,
-      (e as { message?: string } | null)?.message,
+      getErrorMessage(e),
     );
   }
 }

@@ -1,6 +1,8 @@
+import type { Database } from "../_shared/database.types.ts";
 // replay-agent-run — creates a fresh run from an existing run's goal & context.
 // Body: { run_id, tenant_id, user_id? }
-// Who may replay, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
+// Who may replay, and in which tenant: ../_shared/agent-runs/run-request.ts.
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -14,7 +16,7 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-function jsonResponse(body: any, status = 200) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -26,7 +28,10 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
     const opened = await openRunRequest(req, supabase, requireAuth, {
       field: "run_id",
     });
@@ -73,8 +78,8 @@ Deno.serve(async (req) => {
     }
 
     return jsonResponse({ ok: true, ...invokeData });
-  } catch (e: any) {
-    console.error("[replay-agent-run]", e?.message);
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+  } catch (e) {
+    console.error("[replay-agent-run]", getErrorMessage(e));
+    return jsonResponse({ error: getErrorMessage(e) }, 500);
   }
 });
