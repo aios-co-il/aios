@@ -8,7 +8,8 @@ import {
   miniMeRenderFile,
 } from "../supabase/functions/_shared/carmen/minime-gender.ts";
 import {
-  LILO_MEETING_BOT_TILE,
+  CHARACTER_MEETING_BOT_TILES,
+  type CharacterMeetingBotTile,
   MEETING_BOT_PICTURE_SIZE,
   MEETING_BOT_SKIN,
   meetingBotPicturePath,
@@ -16,9 +17,6 @@ import {
 
 /** The one source of Mini Me renders, the folder `miniMeImages.ts` bundles for the site. */
 const RENDERS_DIR = "src/components/carmen/MiniMe/images";
-
-/** לילו's meeting picture in her pack (`minime-packs.ts` roleFiles.meeting_bot). */
-const LILO_RENDER_FILE = "public/brand/minime-packs/lilo/meeting_bot.jpg";
 
 /**
  * The figure's largest width on the tile: central enough for platforms that crop the video.
@@ -37,7 +35,7 @@ const JPEG_QUALITY = 90;
  * and serves it at `meetingBotPicturePath` (AIO-668). Recall takes a 16:9 JPEG and the renders
  * are square WebP, so the picture cannot be the source file itself; deriving it here means a
  * replaced render changes the next bot's picture with no other edit. A missing render fails the
- * build. לילו gets a tile of her own from her pack's meeting picture.
+ * build. Each character pack (לילו, זומי) gets a tile of its own from its meeting picture.
  */
 export function meetingBotPicture(): Plugin {
   let root = process.cwd();
@@ -58,14 +56,15 @@ export function meetingBotPicture(): Plugin {
           ),
         });
       }
-      this.emitFile({
-        type: "asset",
-        fileName: meetingBotPicturePath(LILO_MEETING_BOT_TILE).replace(
-          /^\//,
-          "",
-        ),
-        source: await renderMeetingBotPicture(liloMeetingBotRenderFile(root)),
-      });
+      for (const tile of CHARACTER_MEETING_BOT_TILES) {
+        this.emitFile({
+          type: "asset",
+          fileName: meetingBotPicturePath(tile).replace(/^\//, ""),
+          source: await renderMeetingBotPicture(
+            characterMeetingBotRenderFile(root, tile),
+          ),
+        });
+      }
     },
   };
 }
@@ -82,9 +81,13 @@ export function meetingBotRenderFile(
   );
 }
 
-/** לילו's source picture for her tile. */
-export function liloMeetingBotRenderFile(root: string): string {
-  return path.join(root, LILO_RENDER_FILE);
+/** A character pack's source picture for its tile. */
+export function characterMeetingBotRenderFile(
+  root: string,
+  tile: CharacterMeetingBotTile,
+): string {
+  // The pack's meeting picture (`minime-packs.ts` roleFiles.meeting_bot).
+  return path.join(root, `public/brand/minime-packs/${tile}/meeting_bot.jpg`);
 }
 
 /**

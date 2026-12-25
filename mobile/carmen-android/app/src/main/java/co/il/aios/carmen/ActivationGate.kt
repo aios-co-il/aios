@@ -47,7 +47,7 @@ class ActivationGate(
 
     companion object {
         const val DEFAULT_COOLDOWN_MS = 3_000L
-        // Backstop only: a live conversation ends itself after silence.
-        const val DEFAULT_MAX_SESSION_MS = 15 * 60_000L
+        // Backstop only: a live conversation ends itself after silence. OpenAI ends a Realtime session at 60 minutes.
+        const val DEFAULT_MAX_SESSION_MS = 60 * 60_000L
     }
 }

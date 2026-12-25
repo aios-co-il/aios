@@ -1,3 +1,4 @@
+import { syncWooSite } from "@/lib/syncWooSite";
 import { DashboardContinentsView } from "@/components/dynamic-tables/CampaignContinents/DashboardContinentsView";
 import { continentPlatforms } from "@/components/dynamic-tables/CampaignContinents/combinedContinents";
 import { continentsFallbackFilter } from "@/components/dynamic-tables/CampaignContinents/continentsFallback";
@@ -1483,9 +1484,7 @@ export default function DashboardView() {
         ((sites as Array<any>) || []).forEach((s: any) => {
           wooTasks.push({
             label: `WooCommerce (${s.site_name})`,
-            promise: supabase.functions.invoke("sync-woocommerce-data", {
-              body: { site_id: s.id },
-            }),
+            promise: syncWooSite(s.id),
           });
         });
       }
@@ -1766,17 +1765,17 @@ export default function DashboardView() {
         <>
           {platformFilter === "continents" ? (
             <DashboardContinentsView
+              settings={dashboard?.settings}
+              formatNumber={formatNumber}
               platforms={continentsBy}
               facebook={{
                 campaigns: facebookCampaignGroups,
                 records: filteredRecords,
                 tables,
-                formatNumber,
                 ...money.facebook,
               }}
               google={{
                 campaigns: googleAdsSummary.campaigns,
-                formatNumber,
                 ...money.google,
               }}
             />

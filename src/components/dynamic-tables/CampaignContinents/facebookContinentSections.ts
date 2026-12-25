@@ -15,6 +15,7 @@ import {
   campaignContinent,
   type Continent,
 } from "./campaignContinent";
+import type { MovedDestinations } from "./continentsReportSettings";
 import { generalLast } from "./continentInputs";
 import { recordCampaignNames } from "./continentSections";
 
@@ -37,17 +38,21 @@ export type FacebookContinentSection = {
  */
 export function facebookContinentSections(
   campaigns: DashboardFacebookCampaigns,
+  moved?: MovedDestinations,
 ): Array<FacebookContinentSection> {
   const byContinent = new Map<Continent, FacebookContinentSection>();
   for (const goal of REPORT_CAMPAIGN_GOALS) {
     for (const row of campaigns[goal]) {
-      sectionOf(byContinent, campaignContinent(row.name)).campaigns[goal].push(
-        row,
-      );
+      sectionOf(byContinent, campaignContinent(row.name, moved)).campaigns[
+        goal
+      ].push(row);
     }
   }
   for (const row of campaigns.all) {
-    sectionOf(byContinent, campaignContinent(row.name)).campaigns.all.push(row);
+    sectionOf(
+      byContinent,
+      campaignContinent(row.name, moved),
+    ).campaigns.all.push(row);
   }
   const sections = [...byContinent.values()].map((section) => {
     const resultRows = [

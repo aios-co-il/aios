@@ -9,9 +9,9 @@ import {
 } from "./carmenPersonas";
 
 describe("mergePersonas", () => {
-  it("lists the four built-ins when the org stored nothing", () => {
+  it("lists the five built-ins when the org stored nothing", () => {
     const keys = mergePersonas([], "me").map((persona) => persona.key);
-    expect(keys).toEqual(["carmen", "lilo", "minime", "aios"]);
+    expect(keys).toEqual(["carmen", "lilo", "minime", "aios", "zumi"]);
   });
 
   it("applies the org's edit to a built-in and keeps its key", () => {
@@ -47,8 +47,8 @@ describe("mergePersonas", () => {
       ],
       "me",
     );
-    expect(personas).toHaveLength(5);
-    expect(personas[4]).toMatchObject({
+    expect(personas).toHaveLength(6);
+    expect(personas[5]).toMatchObject({
       key: "own-1",
       builtinKey: null,
       ownerUserId: "me",
@@ -58,7 +58,7 @@ describe("mergePersonas", () => {
 
   it("reads an unknown stored look as the orb", () => {
     const personas = mergePersonas([row({ id: "x", look: "hologram" })], "me");
-    expect(personas[4].look).toBe("orbs");
+    expect(personas[5].look).toBe("orbs");
   });
 });
 
@@ -97,7 +97,7 @@ describe("mergePersonas with personal versions", () => {
       ],
       "me",
     );
-    expect(personas).toHaveLength(4);
+    expect(personas).toHaveLength(5);
     expect(personas[3].displayName).toBe("AIOS");
   });
 });
@@ -169,7 +169,7 @@ describe("saveTarget", () => {
   });
 
   it("edits a shared creation in place, never as a personal copy", () => {
-    const shared = mergePersonas([row({ id: "shared" })], "me")[4];
+    const shared = mergePersonas([row({ id: "shared" })], "me")[5];
     expect(saveTarget(shared, false, "me")).toEqual({
       kind: "update",
       rowId: "shared",
@@ -187,7 +187,7 @@ describe("saveTarget", () => {
 
 describe("canEditPersona", () => {
   it("lets a member edit built-ins and their own, and only owners the org's creations", () => {
-    const [carmen, , , , shared, mine] = mergePersonas(
+    const [carmen, , , , , shared, mine] = mergePersonas(
       [row({ id: "shared" }), row({ id: "own", owner_user_id: "me" })],
       "me",
     );

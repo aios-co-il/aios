@@ -10,55 +10,85 @@ import org.json.JSONArray
 import kotlin.concurrent.thread
 
 /**
- * How the organization shows Carmen, chosen on the web under Settings → Branding → סגנון כרמן
- * (`tenant_settings.carmen_avatar_style`): the glass orb by default, the Mini Me in the user's
- * male or female set, or the illustrated character. The last known choice is kept on the phone
- * so screens draw at once, and it is refreshed in the background on each home-screen visit.
+ * How the app shows the assistant, by the site's rule: the character the user picked in the
+ * organization (`carmen_persona_choices`, see [PersonaChoice]), else the style chosen on the web under Settings →
+ * Branding → סגנון כרמן (`tenant_settings.carmen_avatar_style`): the glass orb by default, the
+ * Mini Me in the user's male or female set, or the illustrated character. לילו and זומי draw as
+ * their own pictures. The last known look is kept on the phone so screens draw at once, and it is
+ * refreshed in the background on each home-screen visit.
  */
 object CarmenLook {
 
     /** Whether the organization chose the character over the orb, as last read. */
     fun isCharacter(context: Context): Boolean = stored(context).style == CHARACTER
 
+    /** Whether the look is לילו, who wears a skin per project or the one the user picked. */
+    fun isLilo(context: Context): Boolean = stored(context).style == LILO
+
+    /** Whether the look is a still picture of its own (לילו, זומי), drawn without the orb. */
+    fun isPicture(context: Context): Boolean = stored(context).style in PICTURE_STYLES
+
+    /** The still picture of a picture look (לילו, זומי) on the large screens, or null for the others. */
+    fun portraitPicture(context: Context): Int? = when (stored(context).style) {
+        LILO -> R.drawable.carmen_lilo
+        ZUMI -> R.drawable.carmen_zumi
+        else -> null
+    }
+
     /** The large picture on the home, call and sign-in screens. */
     fun showPortrait(view: ImageView) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_call)
+        LILO, ZUMI -> view.setImageResource(portraitPicture(view.context) ?: R.drawable.carmen_orb_call)
         MINIME -> view.setImageDrawable(MiniMeDrawable.tile(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_call)
     }
 
-    /** The small round picture beside her name in the chat. */
-    fun showAvatar(view: ImageView) = when (stored(view.context).style) {
+    /**
+     * The small round picture beside her name in the chat; לילו wears the skin of [project]'s
+     * role ([LiloSkins]).
+     */
+    fun showAvatar(view: ImageView, project: ProjectRoute? = null) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_character_icon)
+        LILO -> view.setImageResource(LiloSkins.picture(view.context, project))
+        ZUMI -> view.setImageResource(R.drawable.carmen_zumi)
         MINIME -> view.setImageDrawable(MiniMeDrawable.avatar(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_icon)
     }
 
     /**
      * Who the screens name, by the site's rule (`useAssistantVoice` in
-     * `src/components/shared/assistantVoice.ts`): the Mini Me under its style, addressed by
-     * its set, else Carmen, addressed as female.
+     * `src/components/shared/assistantVoice.ts`): the user's own name for the assistant, else
+     * the character's (לילו, addressed as female; זומי, as male), else the Mini Me under its
+     * style, addressed by its set, else Carmen, addressed as female.
      */
     fun voice(context: Context): AssistantVoice {
-        val miniMe = stored(context).style == MINIME
+        val look = stored(context)
+        val miniMe = look.style == MINIME
+        val name = when (look.style) {
+            LILO -> context.getString(R.string.lilo_name)
+            ZUMI -> context.getString(R.string.zumi_name)
+            MINIME -> context.getString(R.string.minime_name)
+            else -> context.getString(R.string.carmen_name)
+        }
         return AssistantVoice(
-            name = context.getString(if (miniMe) R.string.minime_name else R.string.carmen_name),
-            male = miniMe && miniMeSet(context) == MiniMeSet.MALE,
+            name = look.name ?: name,
+            male = look.style == ZUMI || (miniMe && miniMeSet(context) == MiniMeSet.MALE),
         )
     }
 
     /**
-     * Reads the organization's choice, and under the Mini Me style the user's set, and calls
-     * [onChanged] on the main thread if either changed.
+     * Reads the user's character and the organization's choice, and under the Mini Me style the
+     * user's set, and calls [onChanged] on the main thread if any of them changed.
      */
     fun refresh(context: Context, account: AiosAccount, onChanged: () -> Unit) {
         val app = context.applicationContext
         thread(name = "carmen-look") {
             val was = stored(app)
             val now = runCatching {
-                val style = account.carmenAvatarStyle()
+                val choice = account.personaChoice()
+                val style = choice.style ?: account.carmenAvatarStyle()
                 // Only the Mini Me has sets; under another style the last one read stays.
-                Look(style, if (style == MINIME) account.miniMeSet() else was.set)
+                Look(style, if (style == MINIME) account.miniMeSet() else was.set, choice.name)
             }
                 .onFailure { Log.w(TAG, "Reading Carmen's look failed; keeping the last one", it) }
                 .getOrNull() ?: return@thread
@@ -68,6 +98,7 @@ object CarmenLook {
                 putString(KEY_STYLE, now.style)
                 putString(KEY_SET, now.set.value)
                 putString(KEY_SET_OWNER, now.set.owner)
+                putString(KEY_NAME, now.name)
             }
             Handler(Looper.getMainLooper()).post(onChanged)
         }
@@ -78,6 +109,7 @@ object CarmenLook {
         prefs(context.applicationContext).edit {
             remove(KEY_SET)
             remove(KEY_SET_OWNER)
+            remove(KEY_NAME)
         }
     }
 
@@ -86,18 +118,22 @@ object CarmenLook {
      * is another style the app draws.
      */
     fun parseStyle(rows: JSONArray): String {
-        val style = rows.optJSONObject(0)?.optJSONObject("setting_value")?.optString("style")
+        val value = rows.optJSONObject(0)?.optJSONObject("setting_value")
+        // An org whose default is a built-in with its own picture names it (`builtin`).
+        PersonaChoice.styleOf(value?.optString("builtin"))?.takeIf { it in PICTURE_STYLES }?.let { return it }
+        val style = value?.optString("style")
         return DRAWN_STYLES.firstOrNull { it == style } ?: ORBS
     }
 
-    /** The look as last read: the organization's style and a user's stored Mini Me set. */
-    private data class Look(val style: String, val set: MiniMeSet.Stored)
+    /** The look as last read: the style, a user's stored Mini Me set and their own name for it. */
+    private data class Look(val style: String, val set: MiniMeSet.Stored, val name: String? = null)
 
     private fun stored(context: Context): Look {
         val prefs = prefs(context)
         return Look(
             prefs.getString(KEY_STYLE, ORBS) ?: ORBS,
             MiniMeSet.Stored(prefs.getString(KEY_SET_OWNER, null), prefs.getString(KEY_SET, null)),
+            prefs.getString(KEY_NAME, null),
         )
     }
 
@@ -110,10 +146,14 @@ object CarmenLook {
     const val ORBS = "orbs"
     const val MINIME = "minime"
     const val CHARACTER = "character"
+    const val LILO = "lilo"
+    const val ZUMI = "zumi"
     private val DRAWN_STYLES = listOf(ORBS, MINIME, CHARACTER)
+    private val PICTURE_STYLES = setOf(LILO, ZUMI)
     private const val PREFS = "carmen_look"
     private const val KEY_STYLE = "style"
     private const val KEY_SET = "minime_set"
     private const val KEY_SET_OWNER = "minime_set_owner"
+    private const val KEY_NAME = "name"
     private const val TAG = "CarmenLook"
 }

@@ -34,8 +34,9 @@ export async function answerLeadTurn(
   if (!turn) {
     return null;
   }
-  // A picture with no words: nothing to answer, and still not a message for Carmen.
-  if (!ctx.messageText.trim()) {
+  // A picture with no words, or a lead the org keeps for people: no answer, and still not a message
+  // for Carmen.
+  if (!ctx.messageText.trim() || !answersLead(turn)) {
     return SILENT;
   }
   const chat = {
@@ -104,6 +105,14 @@ export async function answerLeadTurn(
     return { handled: true, outcome: "error" };
   }
   return SILENT;
+}
+
+/** Does the lead's response status let the agent answer? With no statuses chosen, every lead does. */
+function answersLead({ automation, lead }: AgentTurn): boolean {
+  return (
+    automation.responseStatuses.length === 0 ||
+    automation.responseStatuses.includes(lead.response_status ?? "")
+  );
 }
 
 /** The model's answer to the conversation, as the agent the automation names. */

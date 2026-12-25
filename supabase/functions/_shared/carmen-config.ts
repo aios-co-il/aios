@@ -61,6 +61,7 @@ const configSchema = z
     carmen_open_member_groups: z.boolean().optional().catch(false),
     carmen_lid_aliases: lidAliasesSchema.optional(),
     carmen_instructions: optionalText,
+    carmen_lead_response_statuses: optionalStrings,
     carmen_lead_first_message: optionalText,
     carmen_lead_follow_up_hour: optionalText,
     carmen_lead_follow_up_day: optionalText,

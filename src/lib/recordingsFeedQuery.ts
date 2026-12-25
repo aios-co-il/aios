@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 /** Full feed select — disambiguated FKs (see #162). */
 export const RECORDINGS_FEED_SELECT =
-  "*, clients!zoom_recordings_client_id_fkey(name), leads(company_name), agencies!zoom_recordings_agency_id_fkey(name)";
+  "*, clients!zoom_recordings_client_id_fkey(name), leads(contact_name, company_name), agencies!zoom_recordings_agency_id_fkey(name)";
 
 const STALE_PROCESSING_MS = 10 * 60 * 1000;
 

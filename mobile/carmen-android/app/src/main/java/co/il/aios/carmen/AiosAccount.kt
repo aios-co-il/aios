@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import android.content.Context
 import androidx.core.content.edit
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -14,6 +15,7 @@ import org.json.JSONObject
 import android.net.Uri
 import androidx.core.net.toUri
 import android.util.Base64
+import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -145,6 +147,16 @@ class AiosAccount(context: Context) {
     }
 
     /**
+     * The character the user picked in the app's organization, from their own
+     * `carmen_persona_choices` row (its policy shows each user only their own, in orgs they
+     * belong to).
+     */
+    fun personaChoice(): PersonaChoice {
+        val session = session()
+        return PersonaChoice.parse(restGet(PersonaChoice.query(session.tenantId, session.userId)))
+    }
+
+    /**
      * Stores a finished voice call through `carmen_save_voice_conversation` ([VoiceMemory.saveRequest]
      * builds [body]) and returns the conversation's id. The function checks membership in the
      * app's organization: the table's own policies accept only the one the website has open.
@@ -270,6 +282,54 @@ class AiosAccount(context: Context) {
     fun createRecording(tenantId: String, path: String, topic: String): String =
         RecordingList.parseId(rpc("carmen_app_create_recording", RecordingList.createBody(tenantId, path, topic)))
 
+    /** Blocking. Gives one of [recordings] the name the user typed. Throws when it was not stored. */
+    fun renameRecording(recordingId: String, topic: String) {
+        rpc("carmen_app_rename_recording", RecordingTargets.renameBody(session().tenantId, recordingId, topic))
+    }
+
+    /** Blocking. The clients or leads of the app's organization that match [search] and the user may see. */
+    fun recordingTargets(kind: TargetKind, search: String): List<RecordingTarget> {
+        val rows = rpc("carmen_app_recording_targets", RecordingTargets.searchBody(session().tenantId, kind, search))
+        return RecordingTargets.parse(JSONArray(rows), kind)
+    }
+
+    /** Blocking. Assigns one of [recordings] to [target], or to nothing. Throws when it was not stored. */
+    fun assignRecording(recordingId: String, target: RecordingTarget?) {
+        rpc("carmen_app_assign_recording", RecordingTargets.assignBody(session().tenantId, recordingId, target))
+    }
+
+    /**
+     * Blocking. Deletes [recording] for good: its files first, so a failure leaves a row the
+     * user can delete again and never a file without one.
+     */
+    fun deleteRecording(recording: AppRecording) {
+        val session = session()
+        if (recording.filePaths.isNotEmpty()) removeFiles(RecordingList.BUCKET, recording.filePaths, session)
+        rpc("carmen_app_delete_recording", RecordingTargets.deleteBody(session.tenantId, recording.id))
+    }
+
+    /**
+     * Blocking. Copies a recording's file from [RecordingList.BUCKET] into [target] as the
+     * signed-in user, so the bucket's tenant-folder policy applies. Throws on failure.
+     */
+    fun downloadRecording(path: String, target: java.io.File) {
+        val session = session()
+        val url = "${BuildConfig.SUPABASE_URL}/storage/v1/object/authenticated/${RecordingList.BUCKET}/".toHttpUrl()
+            .newBuilder().addPathSegments(path).build()
+        val request = Request.Builder()
+            .url(url)
+            .header("apikey", BuildConfig.SUPABASE_KEY)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .get()
+            .build()
+        downloadHttp.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("download from ${RecordingList.BUCKET}: ${response.code}")
+            val body = response.body ?: throw IOException("download from ${RecordingList.BUCKET}: no body")
+            target.parentFile?.mkdirs()
+            target.outputStream().use { out -> body.byteStream().copyTo(out) }
+        }
+    }
+
     /** Blocking. Starts the transcription the site starts for its own uploads. Throws when it did not start. */
     fun startTranscription(recordingId: String) {
         callFunction("ingest-extension-recording", JSONObject().put("recording_id", recordingId)).use { response ->
@@ -289,6 +349,8 @@ class AiosAccount(context: Context) {
         VoicePreference.forget(app)
         CarmenLook.forget(app)
         chats.clear()
+        // Recording copies handed to other apps belong to the user who signed out.
+        File(app.cacheDir, RecordingMenu.SHARED_FOLDER).deleteRecursively()
     }
 
     /**
@@ -330,10 +392,14 @@ class AiosAccount(context: Context) {
      * Sends a dictation recording to `transcribe-voice` as the signed-in user and returns the
      * text. Throws on failure.
      */
-    fun transcribe(audio: java.io.File): String {
+    fun transcribe(
+        audio: java.io.File,
+        name: String = ChatDictation.FILE_NAME,
+        type: String = ChatDictation.CONTENT_TYPE,
+    ): String {
         val body = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
-            .addFormDataPart("audio", ChatDictation.FILE_NAME, audio.asRequestBody(ChatDictation.CONTENT_TYPE.toMediaType()))
+            .addFormDataPart("audio", name, audio.asRequestBody(type.toMediaType()))
             .build()
         val request = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/functions/v1/transcribe-voice")
@@ -374,6 +440,22 @@ class AiosAccount(context: Context) {
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IOException("upload $path: ${response.code} ${response.body?.string().orEmpty().take(200)}")
+            }
+        }
+    }
+
+    /** Removes [paths] from [bucket] as the user, under the bucket's own policy; a missing file is skipped. */
+    private fun removeFiles(bucket: String, paths: List<String>, session: Session) {
+        val request = Request.Builder()
+            .url("${BuildConfig.SUPABASE_URL}/storage/v1/object/$bucket")
+            .header("apikey", BuildConfig.SUPABASE_KEY)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .delete(RecordingTargets.removeFilesBody(paths).toString().toRequestBody(JSON))
+            .build()
+
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("remove from $bucket: ${response.code} ${response.body?.string().orEmpty().take(200)}")
             }
         }
     }
@@ -515,6 +597,8 @@ class AiosAccount(context: Context) {
         private val http = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
         // A picture of a few megabytes on a slow mobile connection takes longer than a JSON call.
         private val uploadHttp = OkHttpClient.Builder().callTimeout(120, TimeUnit.SECONDS).build()
+        // A long meeting can be hundreds of MB: no limit on the whole call, only on a stalled read.
+        private val downloadHttp = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
         // A long recording takes minutes: no limit on the whole call, only on a connection gone silent.
         private val recordingHttp = OkHttpClient.Builder()
             .writeTimeout(60, TimeUnit.SECONDS)

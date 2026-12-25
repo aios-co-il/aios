@@ -10,8 +10,8 @@
 // token gets a read-only allowlist; a 'write' token gets the user's whole direct pool, where
 // run-ai-agent applies their role, drops blocked tools and queues sends, deletes, access and
 // money changes in the org's approval queue (_shared/carmen-direct-tools.mjs). Plus pa_memory_read / pa_memory_write on
-// tenant_pa_memory for the token's org (pa_memory_write needs a write token): a write token holder can replace org-wide memory notes,
-// which later sessions read, so treat memory as untrusted input. See ./policy.ts. And
+// tenant_pa_memory for the token's org and user (pa_memory_write needs a write token): each member's
+// Claude keeps its own notes, which later sessions read, so treat memory as untrusted input. See ./policy.ts. And
 // whatsapp_reply for any scope: it answers only the WhatsApp chat that fired the session, gated
 // by that request's one-time key (./whatsapp-reply.ts).
 import {
@@ -37,11 +37,7 @@ import {
   toolText,
 } from "./rpc.ts";
 import { type Ctx, listTools, memoryTool, runDirect } from "./store.ts";
-import {
-  WHATSAPP_REPLY_TOOL,
-  whatsappReply,
-  whatsappReplyToolDef,
-} from "./whatsapp-reply.ts";
+import { REPLY_TOOL_DEFS, replyHandler } from "./reply-tools.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
 const MAX_RESULT = 60_000;
@@ -61,8 +57,9 @@ async function callTool(
   const args = (params.arguments ?? {}) as Record<string, unknown>;
   try {
     let result: unknown;
-    if (name === WHATSAPP_REPLY_TOOL) {
-      result = await whatsappReply(ctx, args);
+    const reply = replyHandler(name);
+    if (reply) {
+      result = await reply(ctx, args);
     } else if (isPaMemoryTool(name, ctx.scope)) {
       result = await memoryTool(ctx, name, args);
     } else if (isToolInScope(name, ctx.scope)) {
@@ -101,7 +98,7 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
         return rpcResult(id, {});
       case "tools/list":
         return rpcResult(id, {
-          tools: [...(await listTools(ctx)), whatsappReplyToolDef],
+          tools: [...(await listTools(ctx)), ...REPLY_TOOL_DEFS],
         });
       case "tools/call":
         return await callTool(id, params, ctx);

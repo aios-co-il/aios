@@ -77,6 +77,30 @@ object Notifications {
             .setAutoCancel(true)
             .build()
 
+    /**
+     * The call while it runs, like a phone call: it stays in the shade when the screen is left,
+     * a tap returns to it, and it mutes, unmutes or hangs up from there.
+     */
+    fun call(context: Context, muted: Boolean): Notification {
+        val voice = CarmenLook.voice(context)
+        val muteText = if (muted) R.string.call_unmute else R.string.call_mute
+        return NotificationCompat.Builder(context, CHANNEL_ACTIVE)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(voice.line(context.getString(R.string.call_title)))
+            .setContentText(context.getString(if (muted) R.string.call_muted else R.string.call_running))
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setUsesChronometer(true)
+            .setContentIntent(activity(context, CarmenActivity::class.java, 4))
+            .addAction(0, context.getString(muteText), service(context, WakeWordService.ACTION_TOGGLE_MUTE, 5))
+            .addAction(0, context.getString(R.string.call_hang_up), service(context, WakeWordService.ACTION_SESSION_ENDED, 6))
+            .build()
+    }
+
+    private fun service(context: Context, action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getService(context, requestCode, WakeWordService.intent(context, action), IMMUTABLE)
+
     /** After reboot Android does not let an app start the microphone by itself; ask for one tap. */
     fun resume(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_RESUME)
