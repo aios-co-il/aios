@@ -3,7 +3,8 @@
  * what needs no data, memory or action, as the live call does; it hands everything else over in
  * about a second, and only then does the project get the message. A member's own Claude is not
  * asked here: there the Claude comes before any API key (route-run-to-org-claude.ts).
- * A message that names a project, carries pictures, drives a device or pins a model or skills
+ * A message that names the default project, as the app's chat with it does, is asked too; one
+ * that names another project, carries pictures, drives a device or pins a model or skills
  * always goes straight on.
  */
 import type { RunState } from "./state.ts";
@@ -11,6 +12,12 @@ import type { ProjectCaller } from "../project-routes/authorize.ts";
 import type { ConversationTurn } from "./conversation-history.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
+import type { ChatTarget } from "../../_shared/project-routes/focus.ts";
+
+/** Whether the fast lane may answer before this project: only before the owner's default one. */
+export function fastFirstTarget(target: NonNullable<ChatTarget>): boolean {
+  return Boolean(target.byDefault || target.route.is_default);
+}
 
 /** The fast lane's answer for this turn, or null when the Claude should get it. */
 export async function answerFastFirst(
