@@ -61,7 +61,12 @@ class CallBubble(private val context: Context) {
         val bubble = view ?: return
         view = null
         CarmenSession.unobserve(showMuted)
-        windows.removeView(bubble)
+        try {
+            windows.removeView(bubble)
+        } catch (e: IllegalArgumentException) {
+            // Android already took the window away (the permission was withdrawn mid-call).
+            EventLog(context).record(EventLog.Event.ERROR, "Call bubble already gone: ${e.message}")
+        }
     }
 
     private fun renderMute() {
