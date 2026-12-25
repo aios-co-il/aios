@@ -11,6 +11,8 @@ export interface TaskNotify {
   automation_id?: string | null;
   connection_user_id: string | null;
   phone_number?: string | null;
+  /** Set on an own_claude reminder: AIOS itself saved it (_shared/claude-byo/reminder-proof.ts). */
+  proof?: string;
 }
 
 /** What earlier runs left on the task's result row. */

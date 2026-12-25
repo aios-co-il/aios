@@ -11,6 +11,7 @@ import type { LLMTarget } from "../llm/contracts.ts";
 import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
+import { withKeyTrial } from "../llm/key-trial-link.ts";
 
 /** Initializes the same internal/connected chain before round execution. */
 export async function loadProviderChain(
@@ -49,10 +50,17 @@ export async function loadProviderChain(
   if (runsInternal) {
     await openRouterBeforeGemini(llmChain, run.input.internalTail);
   }
-  const extendChain = lazyBrainTail<LLMTarget>(
+  const extendOwn = lazyBrainTail<LLMTarget>(
     llmChain,
     runsInternal ? run.input.internalTail : undefined,
   );
+  const extendChain = runsInternal
+    ? withKeyTrial(llmChain, extendOwn, {
+        appChatTurn: run.appChatTurn,
+        userId: run.callerUserId,
+        tenantId: run.agent.tenant_id,
+      })
+    : extendOwn;
 
   if (llmChain.length === 0) {
     await extendChain();

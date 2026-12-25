@@ -3,6 +3,7 @@
  * then as a voice note, as Carmen does. It goes to the request's own chat on its own line, both
  * named by the database, and the written answer has already gone, so a failure here is logged only.
  */
+import { sendOwnChatVoiceNote } from "../_shared/claude-byo/voice-note.ts";
 import { type Ctx, restHeaders, SUPABASE_URL } from "./store.ts";
 
 /** Where the answer goes: the request's own line and chat. */
@@ -19,25 +20,20 @@ export async function speakAnswer(
     if (!(await wasVoiceNote(ctx, requestId))) {
       return false;
     }
-    const res = await fetch(
-      `${SUPABASE_URL}/functions/v1/send-manus-wa-voice`,
+    const sent = await sendOwnChatVoiceNote(
       {
-        method: "POST",
-        headers: restHeaders,
-        body: JSON.stringify({
-          tenant_id: ctx.tenantId,
-          integration_id: target.integration_id,
-          to: `${target.chat_phone}@c.us`,
-          text,
-        }),
+        tenantId: ctx.tenantId,
+        integrationId: target.integration_id,
+        phone: target.chat_phone,
       },
+      text,
     );
-    if (!res.ok) {
+    if (!sent) {
       console.error(
-        `[claude-byo-mcp] voice answer to request ${requestId} not sent: ${res.status}`,
+        `[claude-byo-mcp] voice answer to request ${requestId} not sent`,
       );
     }
-    return res.ok;
+    return sent;
   } catch (error) {
     console.error(
       `[claude-byo-mcp] voice answer to request ${requestId} failed`,

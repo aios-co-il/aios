@@ -72,7 +72,11 @@ export interface ToolDispatchDependencies {
 }
 
 /** Legacy callers omit envelope fields; retain their exact delivery metadata. */
-export type ToolWhatsAppNotify = Partial<CarmenWaNotify> & {
+export type ToolWhatsAppNotify = Partial<Omit<CarmenWaNotify, "surface">> & {
+  /** own_claude: a person's own Claude asked, and only reminders are delivered there. */
+  surface?: CarmenWaNotify["surface"] | "own_claude";
+  /** On own_claude, signs the reminder's person, chat and text (claude-byo/reminder-proof.ts). */
+  proof?: string;
   integration_id?: string | null;
 };
 

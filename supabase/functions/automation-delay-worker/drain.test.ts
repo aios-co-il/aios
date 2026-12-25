@@ -12,6 +12,7 @@ function pausedRun(id: string): PausedRun {
     payload: {},
     status_guard: null,
     reply_guard: null,
+    approved_at: null,
   };
 }
 
@@ -22,6 +23,7 @@ function resumingDeps() {
     automationIsActive: () => Promise.resolve(true),
     delayStepExists: () => Promise.resolve(true),
     leadStatus: () => Promise.resolve(null),
+    holdForApproval: () => Promise.resolve(false),
     runStepsAfterDelay: (run) => {
       ran.push(run.id);
       return Promise.resolve(null);
@@ -63,6 +65,7 @@ Deno.test("resumeDueRuns", async (t) => {
       assertEquals(recorded, ["a:resumed", "b:resumed"]);
       assertEquals(counts, {
         resumed: 2,
+        awaiting_approval: 0,
         cancelled: 0,
         failed: 0,
         left_waiting: 0,

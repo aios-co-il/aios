@@ -36,6 +36,7 @@ export const CARMEN_EXECUTOR_TOOLS: ReadonlyArray<string> = Object.freeze([
   "update_client_retainer",
   "set_pulse_target",
   "send_lead_message",
+  "release_follow_up",
 ]);
 
 /** A row carmen-approval-execute knows how to run (not a run-ai-agent-v2 run step). */

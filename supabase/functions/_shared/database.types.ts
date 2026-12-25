@@ -2230,6 +2230,7 @@ export type Database = {
       }
       automation_delayed_runs: {
         Row: {
+          approved_at: string | null
           automation_id: string
           claimed_at: string | null
           created_at: string
@@ -2247,6 +2248,7 @@ export type Database = {
           trigger_type: string | null
         }
         Insert: {
+          approved_at?: string | null
           automation_id: string
           claimed_at?: string | null
           created_at?: string
@@ -2264,6 +2266,7 @@ export type Database = {
           trigger_type?: string | null
         }
         Update: {
+          approved_at?: string | null
           automation_id?: string
           claimed_at?: string | null
           created_at?: string
@@ -12632,6 +12635,73 @@ export type Database = {
           },
         ]
       }
+      org_key_trial_usage: {
+        Row: {
+          tenant_id: string
+          updated_at: string
+          usage_date: string
+          use_count: number
+          use_kind: string
+        }
+        Insert: {
+          tenant_id: string
+          updated_at?: string
+          usage_date: string
+          use_count?: number
+          use_kind: string
+        }
+        Update: {
+          tenant_id?: string
+          updated_at?: string
+          usage_date?: string
+          use_count?: number
+          use_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_key_trial_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_key_trials: {
+        Row: {
+          calls_per_day: number
+          chats_per_day: number
+          created_at: string
+          expires_at: string
+          speech_per_day: number
+          tenant_id: string
+        }
+        Insert: {
+          calls_per_day?: number
+          chats_per_day?: number
+          created_at?: string
+          expires_at: string
+          speech_per_day?: number
+          tenant_id: string
+        }
+        Update: {
+          calls_per_day?: number
+          chats_per_day?: number
+          created_at?: string
+          expires_at?: string
+          speech_per_day?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_key_trials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_voice_note_usage: {
         Row: {
           note_count: number
@@ -17501,19 +17571,25 @@ export type Database = {
       tenant_agent_approval_settings: {
         Row: {
           created_at: string
+          follow_ups_require_approval: boolean
           outbound_requires_approval: boolean
+          own_claude_requires_approval: boolean
           tenant_id: string
           updated_at: string
         }
         Insert: {
           created_at?: string
+          follow_ups_require_approval?: boolean
           outbound_requires_approval?: boolean
+          own_claude_requires_approval?: boolean
           tenant_id: string
           updated_at?: string
         }
         Update: {
           created_at?: string
+          follow_ups_require_approval?: boolean
           outbound_requires_approval?: boolean
+          own_claude_requires_approval?: boolean
           tenant_id?: string
           updated_at?: string
         }
@@ -20941,6 +21017,10 @@ export type Database = {
           priority: number
           tenant_id: string
         }[]
+      }
+      claim_org_key_trial: {
+        Args: { p_tenant_id?: string; p_use: string; p_user_id: string }
+        Returns: string
       }
       claim_org_voice_note: {
         Args: { p_daily_limit: number; p_tenant_id: string }
