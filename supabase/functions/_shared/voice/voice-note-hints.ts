@@ -104,21 +104,26 @@ async function activeClientNames(
   }
 }
 
-/** The org's active team members' names, or none when they can't be read. */
+/** The org's active team members' names; empty on any failure, so the note itself gets through. */
 async function activeTeamNames(
   supabase: DbClient,
   tenantId: string,
 ): Promise<Array<string>> {
-  const { data, error } = await supabase
-    .from("campaigners")
-    .select("full_name")
-    .eq("tenant_id", tenantId)
-    .eq("active", true)
-    .limit(100);
-  if (error) {
-    console.error("[voice-note] team names not read", error.message);
+  try {
+    const { data, error } = await supabase
+      .from("campaigners")
+      .select("full_name")
+      .eq("tenant_id", tenantId)
+      .eq("active", true)
+      .limit(100);
+    if (error) {
+      throw error;
+    }
+    return (data ?? []).map((member) => member.full_name ?? "");
+  } catch (e) {
+    console.error("[voice-note] team names not read", e);
+    return [];
   }
-  return (data ?? []).map((member) => member.full_name ?? "");
 }
 
 /** What the org's people call their own Claude ("זומי"), which a transcript must spell right. */
