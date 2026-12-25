@@ -3,33 +3,33 @@ import type { FastTarget } from "./answer.ts";
 import { FAST_LANE_MODELS } from "../llm/fallback-models.ts";
 import { resolveLLMTarget } from "../llm/target.ts";
 
-type Labelled = FastTarget & { label: string };
+export type Labelled = FastTarget & { label: string };
 
 /**
- * The org's OpenRouter brain when it has one (the owner's choice over Gemini credit), else the
- * first fast model the tenant has a key for that can stream, or null.
+ * The fast lane's models in order: the org's OpenRouter brain when it has one (the owner's
+ * choice), then each fast model the tenant has a key for. Empty when none is usable.
  */
-export async function fastLaneTarget(
+export async function fastLaneTargets(
   supabase: DbClient,
   tenantId: string,
   openRouter?: () => Promise<Array<Labelled>>,
-): Promise<Labelled | null> {
-  const routed = await openRouter?.().catch((error: unknown) => {
-    console.error("[AGENT] fast-lane OpenRouter lookup failed", error);
-    return [];
-  });
-  if (routed?.length) {
-    return routed[0];
-  }
+): Promise<Array<Labelled>> {
+  const routed = await (openRouter?.() ?? Promise.resolve([])).catch(
+    (error: unknown) => {
+      console.error("[AGENT] fast-lane OpenRouter lookup failed", error);
+      return [];
+    },
+  );
+  const targets: Array<Labelled> = routed.slice(0, 1);
   for (const label of FAST_LANE_MODELS) {
     try {
-      return { ...(await resolveLLMTarget(supabase, tenantId, label)), label };
-    } catch {
-      console.error("[AGENT] fast-lane target resolution failed", {
-        model: label,
+      targets.push({
+        ...(await resolveLLMTarget(supabase, tenantId, label)),
+        label,
       });
+    } catch {
+      console.warn("[AGENT] fast-lane model has no key", { model: label });
     }
   }
-
-  return null;
+  return targets;
 }

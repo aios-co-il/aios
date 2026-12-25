@@ -3,7 +3,7 @@ import { loadPersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
 import { personaPromptSection } from "../../_shared/carmen/persona-prompt.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { Emit } from "../run/emit.ts";
-import { fastLaneTarget } from "./target.ts";
+import { fastLaneTargets } from "./target.ts";
 import { fastLaneBriefScope } from "./scope.ts";
 import { loadOrgBrief } from "../../_shared/carmen/org-brief/brief.ts";
 import {
@@ -11,7 +11,7 @@ import {
   sharedMemoryPromptSection,
 } from "../../_shared/carmen/shared-memory.ts";
 import { callerAddressLine } from "../../_shared/carmen/user-address.ts";
-import { answerFast } from "./answer.ts";
+import { answerFast, type FastTarget } from "./answer.ts";
 import { fastLaneInstructions } from "./instructions.ts";
 import { saveConversationTurn } from "../run/save-conversation-turn.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
@@ -27,9 +27,9 @@ export async function tryFastLane(
   turn: FastLaneRequest,
 ): Promise<Response | null> {
   const startedAt = Date.now();
-  const [target, brief, addressLine, speaker, sharedMemory] = await Promise.all(
-    [
-      fastLaneTarget(supabase, turn.tenantId, turn.openRouter),
+  const [targets, brief, addressLine, speaker, sharedMemory] =
+    await Promise.all([
+      fastLaneTargets(supabase, turn.tenantId, turn.openRouter),
       fastLaneBriefScope(supabase, turn.caller).then((scope) =>
         loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
       ),
@@ -38,28 +38,39 @@ export async function tryFastLane(
       turn.sharedMemoryUserId
         ? loadSharedMemory(supabase, turn.tenantId, turn.sharedMemoryUserId)
         : Promise.resolve([]),
-    ],
-  );
+    ]);
 
-  if (!target) {
+  if (!targets.length) {
+    console.warn("[AGENT] fast lane has no model to run on");
     return null;
   }
 
-  const answer = await answerFast({
-    target,
-    instructions: fastLaneInstructions({
-      agentName: speaker?.persona.displayName ?? turn.agentName,
-      addressLine: speaker
-        ? addressLine + personaPromptSection(speaker)
-        : addressLine,
-      brief,
-      sharedMemory: sharedMemoryPromptSection(sharedMemory),
-      now: new Date(),
-    }),
-    history: turn.history,
-    message: turn.message,
-    onText: (content) => emit?.({ type: "token", content }),
+  const instructions = fastLaneInstructions({
+    agentName: speaker?.persona.displayName ?? turn.agentName,
+    addressLine: speaker
+      ? addressLine + personaPromptSection(speaker)
+      : addressLine,
+    brief,
+    sharedMemory: sharedMemoryPromptSection(sharedMemory),
+    now: new Date(),
   });
+  let target = targets[0];
+  let answer = await askFast(target, instructions, turn, emit);
+  // A model that refused the call (no credit, bad key) before showing anything gives way to the next.
+  for (const next of targets.slice(1)) {
+    if (!(
+      answer.kind === "escalate" &&
+      !answer.shown &&
+      answer.reason.startsWith("http_")
+    )) {
+      break;
+    }
+    console.warn(
+      `[AGENT] fast lane ${target.label} failed (${answer.reason}), trying ${next.label}`,
+    );
+    target = next;
+    answer = await askFast(target, instructions, turn, emit);
+  }
   const durationMs = Date.now() - startedAt;
 
   if (answer.kind === "escalate") {
@@ -129,4 +140,19 @@ export async function tryFastLane(
     }),
     { headers: { ...corsHeaders, "Content-Type": "application/json" } },
   );
+}
+
+function askFast(
+  target: FastTarget,
+  instructions: string,
+  turn: FastLaneRequest,
+  emit: Emit,
+) {
+  return answerFast({
+    target,
+    instructions,
+    history: turn.history,
+    message: turn.message,
+    onText: (content) => emit?.({ type: "token", content }),
+  });
 }

@@ -162,6 +162,9 @@ export async function resolveBrainEngine(
       await assertPublicTarget(url);
       const key = await connectionSecret(sb, c.id);
       if (!key) {
+        console.warn(
+          `[brain-engine] skipping ${c.slug}: its saved key is empty`,
+        );
         continue;
       }
       targets.push({
