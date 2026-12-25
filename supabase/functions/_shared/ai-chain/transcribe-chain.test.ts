@@ -30,6 +30,33 @@ Deno.test("transcribeAudio", async (t) => {
     },
   );
 
+  await t.step(
+    "a second language and names go to Scribe v3, at the keyterms price",
+    async () => {
+      let form: FormData | undefined;
+      const result = await transcribeAudio(audio, {
+        elevenLabsKey: "el",
+        secondaryLanguages: ["en"],
+        keyterms: ["כרמן", "Detailit"],
+        fetchImpl: (_url, init) => {
+          form = init?.body as FormData;
+          return Promise.resolve(
+            Response.json({ text: "hello", words: [{ end: 3600 }] }),
+          );
+        },
+      });
+      assertEquals(form?.get("model_id"), "scribe_v3");
+      assertEquals(form?.get("language_code"), "he");
+      assertEquals(form?.getAll("secondary_language_codes"), ["en"]);
+      assertEquals(form?.getAll("keyterms"), ["כרמן", "Detailit"]);
+      assertEquals(result, {
+        text: "hello",
+        model: "scribe_v3",
+        costUsd: 0.25,
+      });
+    },
+  );
+
   await t.step("a failed Scribe falls back to Gemini", async () => {
     const urls: Array<string> = [];
     const result = await transcribeAudio(audio, {

@@ -1,11 +1,12 @@
 /**
  * Name hints for transcribing a WhatsApp voice note (knowledge-hub skill
  * hebrew-voiceover, "Hebrew transcription"): Whisper gets a prompt of the names and
- * terms it should spell right, and the LLM clean-up gets the org's known names.
+ * terms it should spell right, Scribe gets them as keyterms, and the LLM clean-up gets the
+ * org's known names.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { fetchKnownEntityNames } from "../carmen/whatsapp-session/known-entities.ts";
-import { aiCleanTranscript, aiTranscribe } from "../ai.ts";
+import { cleanHints } from "../transcription-engines/hints.ts";
 
 /** Terms the team says in most voice notes; Whisper weighs the prompt's end most. */
 export const VOICE_NOTE_TERMS = [
@@ -41,11 +42,16 @@ export function voiceNotePrompt(clientNames: Array<string>): string {
   return [...names, tail].join(", ");
 }
 
-export type VoiceNoteHints = { prompt: string; knownNames: Array<string> };
+export type VoiceNoteHints = {
+  prompt: string;
+  /** What Scribe should spell right, most said first, within its limits. */
+  keyterms: Array<string>;
+  knownNames: Array<string>;
+};
 
 /**
- * The org's hints: active clients for Whisper, all clients and team for the clean-up (as before
- * this prompt existed). The Whisper prompt carries names only with the system's own OpenAI key
+ * The org's hints: active clients for Whisper, the team and active clients for Scribe, and all
+ * clients and team for the clean-up. The Whisper prompt carries names only with the system's own OpenAI key
  * (OPENAI_API_KEY): without it ai.ts may fall back to another org's integration key. Callers
  * pass a tenant only once it is certain (not a shared line's owner before its group).
  */
@@ -55,17 +61,28 @@ export async function voiceNoteHints(
   systemKey = Boolean(Deno.env.get("OPENAI_API_KEY")),
 ): Promise<VoiceNoteHints> {
   if (!supabase || !tenantId) {
-    return { prompt: voiceNotePrompt([]), knownNames: [] };
+    return {
+      prompt: voiceNotePrompt([]),
+      keyterms: cleanHints(VOICE_NOTE_TERMS),
+      knownNames: [],
+    };
   }
-  const [active, wakeWords, knownNames] = await Promise.all([
-    systemKey ? activeClientNames(supabase, tenantId) : [],
-    systemKey ? claudeWakeWords(supabase, tenantId) : [],
+  const [active, team, wakeWords, knownNames] = await Promise.all([
+    activeClientNames(supabase, tenantId),
+    activeTeamNames(supabase, tenantId),
+    claudeWakeWords(supabase, tenantId),
     fetchKnownEntityNames(supabase, tenantId),
   ]);
   // The words last in the prompt, which drops names from the front, and first in the clean-up's list, which is cut at its end.
   return {
-    prompt: voiceNotePrompt([...active, ...wakeWords]),
-    knownNames: [...new Set([...wakeWords, ...knownNames])],
+    prompt: voiceNotePrompt(systemKey ? [...active, ...wakeWords] : []),
+    keyterms: cleanHints([
+      ...VOICE_NOTE_TERMS,
+      ...wakeWords,
+      ...team,
+      ...active,
+    ]),
+    knownNames: [...new Set([...wakeWords, ...active, ...knownNames])],
   };
 }
 
@@ -87,6 +104,23 @@ async function activeClientNames(
   }
 }
 
+/** The org's active team members' names, or none when they can't be read. */
+async function activeTeamNames(
+  supabase: DbClient,
+  tenantId: string,
+): Promise<Array<string>> {
+  const { data, error } = await supabase
+    .from("campaigners")
+    .select("full_name")
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .limit(100);
+  if (error) {
+    console.error("[voice-note] team names not read", error.message);
+  }
+  return (data ?? []).map((member) => member.full_name ?? "");
+}
+
 /** What the org's people call their own Claude ("זומי"), which a transcript must spell right. */
 async function claudeWakeWords(
   supabase: DbClient,
@@ -103,20 +137,4 @@ async function claudeWakeWords(
   } catch {
     return [];
   }
-}
-
-/** A voice note's cleaned Hebrew transcript with the org's hints, or null. */
-export async function transcribeVoiceNoteAudio(
-  audio: Blob,
-  filename: string,
-  supabase?: DbClient,
-  tenantId?: string,
-): Promise<string | null> {
-  const hints = await voiceNoteHints(supabase, tenantId);
-  const t = await aiTranscribe(audio, {
-    language: "he",
-    filename,
-    prompt: hints.prompt,
-  });
-  return t?.trim() ? (await aiCleanTranscript(t, hints)).trim() : null;
 }

@@ -60,6 +60,7 @@ Deno.test(
     // A shared line before its group's tenant is known: nothing read, terms only.
     assertEquals(await voiceNoteHints(fakeDb(read), undefined, true), {
       prompt: voiceNotePrompt([]),
+      keyterms: VOICE_NOTE_TERMS,
       knownNames: [],
     });
     assertEquals(read, []);
@@ -70,6 +71,12 @@ Deno.test(
     const hints = await voiceNoteHints(fakeDb(read), "t1", true);
     assert(hints.prompt.startsWith("כוכב המקלחונים, "));
     assertEquals(hints.knownNames, ["כוכב המקלחונים", "פליקס"]);
+    // The terms, the team, then the active clients: Scribe takes only the first hundred.
+    assertEquals(hints.keyterms, [
+      ...VOICE_NOTE_TERMS,
+      "פליקס",
+      "כוכב המקלחונים",
+    ]);
   },
 );
 

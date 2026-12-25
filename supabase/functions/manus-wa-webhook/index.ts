@@ -5,7 +5,6 @@ import { checkWebhookSecret, recordSecretCheck } from "./webhook-secret.ts";
 // redeploy trigger: session identity is chat JID only — never newest session / speaker phone (2026-08-27)
 // redeploy trigger: refuse Carmen turns without a canonical chat_id (2026-08-27b)
 import { manusLineRole } from "../_shared/carmen-connection-role.ts";
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database, Json } from "../_shared/database.types.ts";
 import { serviceClient } from "../_shared/agent-channel/store.ts";
 import {
@@ -21,7 +20,6 @@ import {
   fingerprintText,
   isRepeatGroupTurn,
 } from "../_shared/group-repeat/claim.ts";
-import { transcribeVoiceNoteAudio } from "../_shared/voice/voice-note-hints.ts";
 import {
   VOICE_STATUSES,
   buildVoiceMeta,
@@ -48,7 +46,7 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
-import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
+import { hearVoiceNote, type MediaAuth, NOT_VOICE } from "./hear-voice-note.ts";
 import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
@@ -141,10 +139,6 @@ interface ManusMessageContainer {
 // ── Incoming voice notes → transcript (OpenAI Whisper) ────────────────
 // Returns structured result: clear 🎤 transcript when available, otherwise an
 // explicit status (no_audio_url / transcription_failed / …) — never silent.
-type MediaAuth = InboundMediaAuth & {
-  supabase?: SupabaseClient<Database>;
-  tenantId?: string;
-};
 type VoiceResolveResult = {
   messageText: string;
   isVoice: boolean;
@@ -340,37 +334,10 @@ async function resolveMessageText(
 
   const url = urlEarly;
   const isAudio = audioEarly;
-  let status: (typeof VOICE_STATUSES)[keyof typeof VOICE_STATUSES] = isAudio
-    ? url
-      ? VOICE_STATUSES.TRANSCRIPTION_FAILED
-      : VOICE_STATUSES.NO_AUDIO_URL
-    : VOICE_STATUSES.NOT_VOICE_MEDIA;
-  let source: "none" | "direct_whisper" | "inline_audio" = "none";
-  let transcript: string | null = null;
   // Our gateway sends a voice note's audio inline; older lines only name a URL.
-  const inline = isAudio ? voiceBlob(payload) : null;
-
-  if (isAudio && (inline || (url && auth?.gateway))) {
-    try {
-      const blob = inline ?? (url ? await fetchInboundMedia(url, auth) : null);
-      if (!blob) {
-        status = VOICE_STATUSES.DOWNLOAD_FAILED;
-      } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
-        status = VOICE_STATUSES.EMPTY_AUDIO;
-      } else {
-        const org = [auth?.supabase, auth?.tenantId] as const;
-        transcript = await transcribeVoiceNoteAudio(blob, "voice.ogg", ...org);
-        if (transcript) {
-          status = VOICE_STATUSES.OK;
-          source = inline ? "inline_audio" : "direct_whisper";
-        } else {
-          status = VOICE_STATUSES.TRANSCRIPTION_FAILED;
-        }
-      }
-    } catch (_) {
-      status = VOICE_STATUSES.TRANSCRIPTION_FAILED;
-    }
-  }
+  const { status, source, transcript, original } = isAudio
+    ? await hearVoiceNote(voiceBlob(payload), url, auth)
+    : NOT_VOICE;
 
   // URL-less Manus voice notes: reuse Green API transcript (keeps 🎤).
   if (status !== VOICE_STATUSES.OK) {
@@ -415,6 +382,7 @@ async function resolveMessageText(
   const meta = buildVoiceMeta({
     status,
     transcript,
+    original,
     source,
     messageId,
     audioUrl: url,
@@ -780,7 +748,9 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const resolvedMsg = await resolveMessageText(
       payload,
       msgContainer,
-      isGroup ? { ...mediaAuth, tenantId: undefined } : mediaAuth,
+      isGroup
+        ? { ...mediaAuth, tenantId: undefined }
+        : { ...mediaAuth, chatId: `${counterpartPhone}@c.us` },
     );
     const messageText = resolvedMsg.messageText;
     const voiceMeta = resolvedMsg.voiceMeta;
@@ -1397,6 +1367,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       const resolvedGroupMsg = await resolveMessageText(payload, msgContainer, {
         ...mediaAuth,
         tenantId: groupTenantId,
+        chatId: groupChatId,
       });
       const messageText = resolvedGroupMsg.messageText;
       const voiceMeta = resolvedGroupMsg.voiceMeta;

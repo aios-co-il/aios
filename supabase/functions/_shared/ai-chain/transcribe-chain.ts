@@ -1,10 +1,9 @@
 // Voice-note speech-to-text on ElevenLabs Scribe first and then Gemini, never OpenAI Whisper.
 // Scribe is the more accurate engine for Hebrew and costs less per minute than Whisper.
 import { toBase64 } from "../workshop/image-bytes.ts";
+import { scribeRequest } from "./scribe-request.ts";
 import { systemGeminiKey } from "./system-keys.ts";
 
-// ElevenLabs Scribe v2 API price per audio hour (elevenlabs.io/pricing/api).
-const SCRIBE_USD_PER_HOUR = 0.2;
 const SCRIBE_URL = "https://api.elevenlabs.io/v1/speech-to-text";
 const GEMINI_AUDIO_MODEL = "gemini-2.5-flash";
 // Gemini bills audio input by token, about 32 tokens a second.
@@ -14,11 +13,17 @@ const OPUS_BYTES_PER_SECOND = 12 * 1024;
 // Each engine gets this long, response body included, so a stalled one hands over to the next.
 const ENGINE_TIMEOUT_MS = 60_000;
 
+const LANGUAGE_NAMES: Record<string, string> = { he: "Hebrew", en: "English" };
+
 export type Transcript = { text: string; model: string; costUsd: number };
 
 export type TranscribeChainOptions = {
   /** ISO 639-1 language, "he" by default. */
   language?: string;
+  /** Other languages the speaker may use, which only Scribe v3 takes. */
+  secondaryLanguages?: Array<string>;
+  /** Names Scribe should spell right, already within its limits (cleanHints). */
+  keyterms?: Array<string>;
   filename?: string;
   fetchImpl?: typeof fetch;
   elevenLabsKey?: string;
@@ -43,11 +48,7 @@ async function scribe(
   if (!key) {
     return null;
   }
-  const form = new FormData();
-  form.append("file", audio, opts.filename || "audio.ogg");
-  form.append("model_id", "scribe_v2");
-  form.append("language_code", opts.language || "he");
-  form.append("tag_audio_events", "false");
+  const { form, model, usdPerHour } = scribeRequest(audio, opts);
   try {
     const r = await (opts.fetchImpl ?? fetch)(SCRIBE_URL, {
       method: "POST",
@@ -77,8 +78,8 @@ async function scribe(
     );
     return {
       text,
-      model: "scribe_v2",
-      costUsd: +((seconds / 3600) * SCRIBE_USD_PER_HOUR).toFixed(6),
+      model,
+      costUsd: +((seconds / 3600) * usdPerHour).toFixed(6),
     };
   } catch (e) {
     console.error("[ai-chain] scribe request failed", e);
@@ -94,7 +95,9 @@ async function gemini(
   if (!key) {
     return null;
   }
-  const language = (opts.language || "he") === "he" ? "Hebrew" : opts.language;
+  const language = [opts.language || "he", ...(opts.secondaryLanguages ?? [])]
+    .map((code) => LANGUAGE_NAMES[code] ?? code)
+    .join(" or ");
   const bytes = new Uint8Array(await audio.arrayBuffer());
   const body = {
     contents: [

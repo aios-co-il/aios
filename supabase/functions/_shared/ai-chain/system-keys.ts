@@ -1,4 +1,4 @@
-// AIOS's own Gemini and OpenRouter keys, the providers that replace OpenAI for internal AI
+// AIOS's own Gemini, OpenRouter and Claude keys, the providers that replace OpenAI for internal AI
 // work. Like the OpenAI key, they come from an edge-function secret or from AIOS's own system
 // org only; another org's key is never borrowed.
 import { tenantOpenRouterKey } from "../creative/openrouterImage.ts";
@@ -33,10 +33,18 @@ async function cached(
 /** The Gemini key: the GEMINI_API_KEY secret, else the system org's `llm` google_api_key. */
 export function systemGeminiKey(): Promise<string> {
   const secret = Deno.env.get("GEMINI_API_KEY")?.trim();
-  if (secret) {
-    return Promise.resolve(secret);
-  }
-  return cached("gemini", async () => {
+  return secret ? Promise.resolve(secret) : systemLlmKey("google_api_key");
+}
+
+/** The Claude key: the system org's `llm` anthropic_api_key. */
+export function systemAnthropicKey(): Promise<string> {
+  return systemLlmKey("anthropic_api_key");
+}
+
+function systemLlmKey(
+  field: "google_api_key" | "anthropic_api_key",
+): Promise<string> {
+  return cached(field, async () => {
     const { data, error } = await serviceClient()
       .from("tenant_integrations")
       .select("settings")
@@ -47,11 +55,11 @@ export function systemGeminiKey(): Promise<string> {
       .limit(1)
       .maybeSingle();
     if (error) {
-      console.error("[ai-chain] system org Gemini key lookup failed", error);
+      console.error(`[ai-chain] system org ${field} lookup failed`, error);
       return null;
     }
     const settings = data?.settings as Record<string, unknown> | null;
-    const key = settings?.google_api_key;
+    const key = settings?.[field];
     return typeof key === "string" ? key : "";
   });
 }
