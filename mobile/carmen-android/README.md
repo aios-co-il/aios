@@ -94,12 +94,23 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
+| Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
+| Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
+| Vault search and saved entries                                     | `VaultEntries.kt`                              |
+| Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
+| A text handed to the phone's WhatsApp                              | `WhatsAppShare.kt`                             |
 | Settings tab and test log                                          | `SettingsActivity.kt`                          |
 | Sign-in screen and Google sign-in callback                         | `SignInActivity.kt`, `AuthCallbackActivity.kt` |
 
 The wake word runs on the phone only (`SpeechModelStore.kt` downloads its model once). Audio goes to OpenAI only during a conversation after the
 wake word, using a short-lived key from `carmen-realtime-session`; the OpenAI key never reaches the
 phone. Carmen answers with the signed-in user's permissions, enforced by `run-ai-agent`.
+
+The password vault (**הגדרות → פתיחת הכספת**) keeps its passwords on this phone only, outside Android
+backups. Its key lives in the Android Keystore and works once for each opening of the phone's lock,
+so removing the screen lock makes the saved passwords unreadable. The vault locks 30 seconds after
+leaving its screen, and blocks screenshots. Vault code never logs, uploads or puts in an error
+message anything read from the vault or an imported file.
 
 ## Checks
 

@@ -22,7 +22,7 @@ import kotlin.concurrent.thread
 
 /**
  * The settings tab: listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
- * Command Center, setup shortcuts, counters and log export.
+ * Command Center, the password vault, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -71,6 +71,9 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<Button>(R.id.export_button).setOnClickListener { exportLog() }
         findViewById<Button>(R.id.command_center_button).setOnClickListener {
             startActivity(Intent(this, CommandCenterActivity::class.java))
+        }
+        findViewById<Button>(R.id.vault_button).setOnClickListener {
+            startActivity(Intent(this, VaultActivity::class.java))
         }
         accountSection = AccountSection(this, onSignedOut = ::renderAccountChoices)
         voicePreference = VoicePreference(this)
