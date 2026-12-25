@@ -13,14 +13,23 @@ export function readToolAction(value: unknown) {
   return parsed.success ? parsed.data : null;
 }
 
-const oauthSchema = z.object({ bearer: z.string().optional() }).catch(() => {
-  console.warn("[run-ai-agent-v2] ignored malformed MCP authorization");
-  return {};
+const oauthSchema = z.object({
+  bearer: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
 });
 
-/** OAuth fields used by an MCP connection. */
+/** A configured invalid credential must fail before transport instead of becoming anonymous. */
 export function readMcpOAuth(value: unknown) {
-  return oauthSchema.parse(value);
+  const parsed = oauthSchema.safeParse(value ?? {});
+
+  if (!parsed.success) {
+    console.warn("[run-ai-agent-v2] refused malformed MCP authorization");
+    throw new Error("Invalid MCP authorization configuration");
+  }
+
+  return parsed.data;
 }
 
 const mcpToolSchema = z.object({
@@ -45,4 +54,16 @@ export function readMcpResult(
   return typeof value === "object" && !Array.isArray(value) && "result" in value
     ? (value.result ?? value)
     : value;
+}
+
+/** Decode native tool JSON before any approval or dispatch can use substituted arguments. */
+export function readToolInput(
+  text: string | null | undefined,
+): Tables<"agent_approval_queue">["tool_input"] {
+  try {
+    return JSON.parse(text ?? "{}");
+  } catch {
+    console.warn("[run-ai-agent-v2] rejected malformed tool arguments");
+    throw new Error("Malformed model response");
+  }
 }

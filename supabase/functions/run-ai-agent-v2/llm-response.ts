@@ -1,40 +1,28 @@
 // Zod reader for the OpenAI chat-completions response the ReAct loop consumes.
 import { z } from "npm:zod@3.25.76";
 
-const toolCallSchema = z
-  .object({
-    id: z
+const toolCallSchema = z.object({
+  id: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
+  type: z
+    .literal("function")
+    .nullish()
+    .transform((value) => value ?? undefined),
+  extra_content: z
+    .record(z.unknown())
+    .nullish()
+    .transform((value) => value ?? undefined)
+    .catch(() => modelDefault("tool-call metadata", undefined)),
+  function: z.object({
+    name: z.string().min(1),
+    arguments: z
       .string()
       .nullish()
-      .transform((value) => value ?? undefined)
-      .catch(() => modelDefault("tool-call field", undefined)),
-    type: z
-      .literal("function")
-      .nullish()
-      .transform((value) => value ?? undefined)
-      .catch(() => modelDefault("tool-call field", undefined)),
-    extra_content: z
-      .record(z.unknown())
-      .nullish()
-      .transform((value) => value ?? undefined)
-      .catch(() => modelDefault("tool-call field", undefined)),
-    function: z
-      .object({
-        name: z
-          .string()
-          .nullish()
-          .transform((value) => value ?? undefined)
-          .catch(() => modelDefault("tool-call field", undefined)),
-        arguments: z
-          .string()
-          .min(1)
-          .nullish()
-          .transform((value) => value ?? "{}")
-          .catch(() => modelDefault("tool arguments", "{}")),
-      })
-      .catch(() => modelDefault("tool function", { arguments: "{}" })),
-  })
-  .catch(() => modelDefault("tool call", { function: { arguments: "{}" } }));
+      .transform((value) => value ?? "{}"),
+  }),
+});
 
 const EMPTY_MESSAGE = { content: null, tool_calls: [] };
 
@@ -50,8 +38,7 @@ const messageSchema = z
     tool_calls: z
       .array(z.unknown())
       .nullish()
-      .transform((calls) => (calls ?? []).map(readToolCall))
-      .catch(() => modelDefault("message array", [])),
+      .transform((calls) => (calls ?? []).map(readToolCall)),
   })
   .catch(() => modelDefault("message", EMPTY_MESSAGE));
 
@@ -94,9 +81,13 @@ const chatCompletionSchema = z
     modelDefault("response", { choices: EMPTY_MESSAGE, usage: EMPTY_USAGE }),
   );
 
-/** First choice's message and token usage; anything malformed reads as empty. */
+/** Recover non-action fields only when the response still carries usable work or text. */
 export function readChatCompletion(raw: unknown) {
   const { choices: message, usage } = chatCompletionSchema.parse(raw);
+
+  if (!message.content?.trim() && message.tool_calls.length === 0) {
+    return rejectModelResponse("unusable model response");
+  }
 
   return { message, usage };
 }
@@ -118,7 +109,13 @@ function readMessage(value: unknown) {
 
 /** Preserve tool and function extensions while applying field-level recovery. */
 function readToolCall(value: unknown) {
-  const call = toolCallSchema.parse(value);
+  const parsed = toolCallSchema.safeParse(value);
+
+  if (!parsed.success) {
+    return rejectModelResponse("malformed model tool call");
+  }
+
+  const call = parsed.data;
 
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return call;
@@ -145,4 +142,10 @@ function readToolCall(value: unknown) {
         ? { ...originalFunction, ...call.function }
         : call.function,
   };
+}
+
+/** Fail before dispatch or completion without including provider payloads in errors. */
+function rejectModelResponse(reason: string): never {
+  console.warn(`[run-ai-agent-v2] rejected ${reason}`);
+  throw new Error("Malformed model response");
 }

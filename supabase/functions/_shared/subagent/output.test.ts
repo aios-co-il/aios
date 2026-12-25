@@ -50,3 +50,27 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "absent checkpoints report defaults quietly while malformed envelopes warn",
+  () => {
+    const logs: Array<Array<unknown>> = [];
+    const original = console.warn;
+    console.warn = (...args: Array<unknown>) => logs.push(args);
+
+    try {
+      for (const value of [null, undefined]) {
+        assertEquals(subagentOutput(value), {
+          output: undefined,
+          error: null,
+          total_tool_calls: undefined,
+        });
+      }
+      assertEquals(logs, []);
+      subagentOutput("malformed");
+      assertEquals(logs, [["[subagent] ignored malformed reporting envelope"]]);
+    } finally {
+      console.warn = original;
+    }
+  },
+);

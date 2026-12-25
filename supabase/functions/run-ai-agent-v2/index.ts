@@ -19,7 +19,11 @@ import { logStep } from "./log-step.ts";
 // Who may start or resume a run: ./run-access.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { RuntimeTool, RunRow } from "./rows.ts";
-import { readToolAction, readMcpTool } from "./tool-contracts.ts";
+import {
+  readToolAction,
+  readMcpTool,
+  readToolInput,
+} from "./tool-contracts.ts";
 import type { RunMessage } from "./llm.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -260,12 +264,7 @@ Deno.serve(async (req) => {
       // Handle first tool call (sequential — simpler & checkpoint-friendly)
       const call = toolCalls[0];
       const toolName = call.function?.name;
-      let toolInput: TablesInsert<"agent_approval_queue">["tool_input"] = {};
-      try {
-        toolInput = JSON.parse(call.function?.arguments || "{}");
-      } catch {
-        // Keep the empty tool-input default when arguments are not valid JSON.
-      }
+      const toolInput = readToolInput(call.function?.arguments);
       const tool =
         typeof toolName === "string" ? toolsByName.get(toolName) : undefined;
 

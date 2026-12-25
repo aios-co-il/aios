@@ -31,7 +31,7 @@ const assistant = z.object({
 
 /** Read reporting fields without rewriting the stored checkpoint. */
 export function subagentOutput(value: unknown) {
-  const result = outputFields.parse(value);
+  const result = outputFields.parse(value ?? {});
   const previous = result.conversation_history?.findLast(
     (row) => assistant.safeParse(row).success,
   );
