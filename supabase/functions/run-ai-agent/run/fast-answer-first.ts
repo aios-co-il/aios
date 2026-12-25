@@ -66,6 +66,7 @@ export async function answerFastFirst(
       },
       // Only the owner's turns read what his projects shared (aios#1710), as on Carmen's chat.
       sharedMemoryUserId: run.projectRoutes?.length ? caller.userId : null,
+      openRouter: run.input.internalTail,
     })
     .catch((error: unknown) => {
       console.error("[AGENT] fast lane before a Claude failed", error);

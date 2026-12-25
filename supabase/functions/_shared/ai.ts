@@ -1,4 +1,5 @@
-// Shared AI helpers — OpenAI. Single place to configure the AI provider.
+// Shared AI helpers. Internal chat and voice-note transcription run on Gemini, OpenRouter and
+// ElevenLabs (ai-chain/); the OpenAI helpers below remain for callers that name an OpenAI model.
 // The OpenAI endpoints are wire-compatible with what the gateway exposed, so
 // callers keep parsing `choices[0].message.content` and `data[0].embedding`.
 //
@@ -10,8 +11,12 @@
 // row and used one org's key for all orgs, so org A's text reached org B's OpenAI account.
 // Callers that want a tenant's own key read that tenant's row themselves (run-ai-agent's
 // resolveLLMTarget).
+import { logAiUsage } from "./ai-usage-log.ts";
+export { logAiUsage };
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
-import { requestWhisper } from "./openai/whisper.ts";
+import { chainChat } from "./ai-chain/chat-chain.ts";
+import { transcribeAudio } from "./ai-chain/transcribe-chain.ts";
+import { requestWhisper, whisperText } from "./openai/whisper.ts";
 import type { TranscribeOptions } from "./openai/whisper-hebrew.ts";
 import { resolveOpenAIKey } from "./openai/resolve-key.ts";
 import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
@@ -19,8 +24,6 @@ import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 export { resolveOpenAIKey };
 
 const OPENAI_BASE = "https://api.openai.com/v1";
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 // Lightweight default for internal tasks (summaries, extraction, classification).
 export const AI_CHAT_MODEL = "gpt-4o-mini";
@@ -142,34 +145,6 @@ export function estimateOpenAICostUSD(
   return +((tokensIn * price[0] + tokensOut * price[1]) / 1e6).toFixed(6);
 }
 
-export function logAiUsage(row: {
-  source: string;
-  model?: string | null;
-  tokens_in?: number | null;
-  tokens_out?: number | null;
-  cost_usd?: number | null;
-  tenant_id?: string | null;
-  meta?: Record<string, unknown>;
-}): void {
-  try {
-    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-      return;
-    }
-    fetch(`${SUPABASE_URL}/rest/v1/ai_usage_log`, {
-      method: "POST",
-      headers: {
-        apikey: SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify(row),
-    }).catch(() => {});
-  } catch {
-    /* never break the caller */
-  }
-}
-
 /** Single-prompt chat completion → raw assistant string, or null. */
 export async function aiChat(
   prompt: string,
@@ -184,13 +159,33 @@ export async function aiChat(
     onUsage?: (usage: { costUsd: number }) => void;
   },
 ): Promise<string | null> {
+  // Internal work without a model of its own runs on Gemini, then OpenRouter, not OpenAI.
+  if (!opts?.model || opts.model === AI_CHAT_MODEL) {
+    const answer = await chainChat(prompt, {
+      jsonMode: opts?.jsonMode,
+      signal: opts?.signal,
+    });
+    if (!answer) {
+      return null;
+    }
+    logAiUsage({
+      source: opts?.source ?? "aiChat",
+      model: answer.model,
+      tokens_in: answer.tokensIn,
+      tokens_out: answer.tokensOut,
+      cost_usd: answer.costUsd,
+      tenant_id: opts?.tenantId,
+    });
+    opts?.onUsage?.({ costUsd: answer.costUsd });
+    return answer.text;
+  }
   const key = await resolveOpenAIKey();
   if (!key) {
     return null;
   }
   try {
     const body: any = {
-      model: opts?.model || AI_CHAT_MODEL,
+      model: opts.model,
       messages: [{ role: "user", content: prompt }],
     };
     if (opts?.jsonMode) {
@@ -209,7 +204,7 @@ export async function aiChat(
       return null;
     }
     const j = await r.json();
-    const model = opts?.model || AI_CHAT_MODEL;
+    const model = opts.model;
     const costUsd = estimateOpenAICostUSD(
       model,
       j?.usage?.prompt_tokens ?? 0,
@@ -282,35 +277,32 @@ export async function aiCleanTranscript(
   }
 }
 
-// Speech-to-text (OpenAI Whisper): the transcript or null. Defaults to Hebrew.
+// Speech-to-text: ElevenLabs Scribe, then Gemini, then Whisper. The transcript or null. Defaults to Hebrew.
+// A caller's own OpenAI key (`opts.key`, billed to them) keeps Whisper.
 export async function aiTranscribe(
   audio: Blob,
   opts?: TranscribeOptions,
 ): Promise<string | null> {
-  const key = opts?.key || (await resolveOpenAIKey());
-  if (!key) {
-    console.error(
-      "[aiTranscribe] no OpenAI key (env secret or llm integration)",
-    );
-    return null;
+  if (opts?.key) {
+    return await whisperText(opts.key, audio, opts);
   }
-  const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
-    model: "whisper-1",
-    language: opts?.language || "he",
-    ...(opts?.prompt ? { prompt: opts.prompt } : {}),
+  const t = await transcribeAudio(audio, {
+    language: opts?.language,
+    filename: opts?.filename,
   });
-  if (!j) {
-    return null;
+  if (!t) {
+    // Last resort, so a voice note is never lost while Scribe and Gemini are both out of
+    // credit: Whisper on AIOS's own key.
+    const key = await resolveOpenAIKey();
+    return key ? await whisperText(key, audio, opts ?? {}) : null;
   }
-  // Whisper bills $0.006/min; minutes estimated from size (opus ≈ 12KB/s).
-  const estMinutes = audio.size / (12 * 1024 * 60);
   logAiUsage({
     source: "aiTranscribe",
-    model: "whisper-1",
-    cost_usd: +(estMinutes * 0.006).toFixed(6),
+    model: t.model,
+    cost_usd: t.costUsd,
     meta: { bytes: audio.size, estimated: true },
   });
-  return (j.text ?? "").toString().trim() || null;
+  return t.text;
 }
 
 // Timestamped speech-to-text (OpenAI Whisper, verbose_json). Returns per-segment
