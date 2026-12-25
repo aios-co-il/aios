@@ -241,6 +241,8 @@ class ChatActivity : AppCompatActivity() {
                 LiloSkins.choose(this, skins[which])
                 findViewById<View>(R.id.chat_avatar).performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 showLook()
+                // The avatars beside her answers wear the new skin too.
+                showConversation()
             }
             .show()
     }
@@ -670,7 +672,10 @@ class ChatActivity : AppCompatActivity() {
     private fun addBubble(message: CarmenChat.Message) {
         if (message.callStart) list.addView(callMark(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         val mine = message.role == CarmenChat.Role.USER
-        list.addView(messageView(message.text, message.pictures, mine), rowParams(mine))
+        val signed = if (mine) MessageAuthor.Signed(null, message.text) else MessageAuthor.split(message.text) { label, emoji -> CarmenChat.routeNamed(label, emoji) != null }
+        val bubble = messageView(signed.body, message.pictures, mine)
+        val project = signed.label?.let { CarmenChat.routeNamed(it, signed.emoji.orEmpty()) } ?: CarmenChat.current.project
+        list.addView(if (mine) bubble else AuthorRow.wrap(this, bubble, project, signed.label ?: project?.label ?: voice.name), rowParams(mine).apply { if (!mine) width = LinearLayout.LayoutParams.MATCH_PARENT })
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
