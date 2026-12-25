@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RenderEffect
@@ -40,15 +41,26 @@ class ChatGlassLayout(context: Context, attributes: AttributeSet) : FrameLayout(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-    /** The frosted copy is drawn here, so it is drawn again whenever the messages change or scroll. */
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        // The glass follows a card that moved or grew.
+        if (glass != null) invalidate()
+    }
+
+    /**
+     * The frosted copy is recorded with this view's own drawing, so it is drawn again when the
+     * messages change or scroll, and only then: the header's motion (the assistant breathing)
+     * redraws the header alone.
+     */
     override fun onDescendantInvalidated(child: View, target: View) {
         super.onDescendantInvalidated(child, target)
         if (glass != null && child === messages) invalidate()
     }
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
-        if (glass == null || child !== messages || !canvas.isHardwareAccelerated) {
-            return super.drawChild(canvas, child, drawingTime)
+        if (glass == null || child !== messages) return super.drawChild(canvas, child, drawingTime)
+        if (!canvas.isHardwareAccelerated) {
+            return super.drawChild(canvas, child, drawingTime).also { glass.cover(canvas) }
         }
         val more = glass.record { super.drawChild(it, child, drawingTime) }
         glass.draw(canvas)
@@ -66,6 +78,7 @@ class ChatGlassLayout(context: Context, attributes: AttributeSet) : FrameLayout(
         }
         private val area = Rect()
         private val shape = Path()
+        private val ground = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.carmen_background) }
 
         fun record(drawMessages: (Canvas) -> Boolean): Boolean {
             picture.setPosition(0, 0, width, height)
@@ -75,13 +88,12 @@ class ChatGlassLayout(context: Context, attributes: AttributeSet) : FrameLayout(
                 picture.endRecording()
             }
 
-            area.set(0, 0, card.width, card.height)
-            offsetDescendantRectToMyCoords(card, area)
+            findCard()
             frosted.setPosition(area)
             try {
                 frosted.beginRecording().run {
                     // The blur needs a full picture: the ground first, then the messages behind the card.
-                    drawColor(context.getColor(R.color.carmen_background))
+                    drawColor(ground.color)
                     translate(-area.left.toFloat(), -area.top.toFloat())
                     drawRenderNode(picture)
                 }
@@ -93,15 +105,26 @@ class ChatGlassLayout(context: Context, attributes: AttributeSet) : FrameLayout(
 
         fun draw(canvas: Canvas) {
             canvas.drawRenderNode(picture)
+            canvas.save()
+            canvas.clipPath(shape)
+            canvas.drawRenderNode(frosted)
+            canvas.restore()
+        }
+
+        /** A software canvas has no blur: the messages behind the card are hidden, so the name stays readable. */
+        fun cover(canvas: Canvas) {
+            findCard()
+            canvas.drawPath(shape, ground)
+        }
+
+        private fun findCard() {
+            area.set(0, 0, card.width, card.height)
+            offsetDescendantRectToMyCoords(card, area)
             shape.rewind()
             shape.addRoundRect(
                 area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat(),
                 radius, radius, Path.Direction.CW,
             )
-            canvas.save()
-            canvas.clipPath(shape)
-            canvas.drawRenderNode(frosted)
-            canvas.restore()
         }
     }
 
