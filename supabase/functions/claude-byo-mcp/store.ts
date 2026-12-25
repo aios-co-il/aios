@@ -6,6 +6,7 @@ import {
   parseMemoryWrite,
   type TokenScope,
 } from "./policy.ts";
+import { UPLOAD_FILE_TOOL } from "./file-tools.ts";
 
 export const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -56,6 +57,9 @@ export async function runDirect(
 
 /** What a member's own Claude must know about a tool that Carmen's own description leaves out. */
 const TOOL_HINTS: Record<string, string> = {
+  send_whatsapp_via_gateway:
+    `[In files you may also pass the "file" value from ${UPLOAD_FILE_TOOL} or of a picture you ` +
+    "received.] ",
   create_agent_task:
     "[Use this for every 'remind me' request, instead of a timer or alarm on the phone: AIOS sends " +
     "the reminder at that time to the user's own WhatsApp chat with you, with no approval, also as " +

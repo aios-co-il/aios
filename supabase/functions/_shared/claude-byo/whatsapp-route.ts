@@ -10,6 +10,7 @@
  * another org's Claude.
  */
 import type { DbClient } from "../supabase-clients.ts";
+import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import type { DirectMessage } from "../agent-channel/whatsapp-direct-types.ts";
 import {
@@ -19,6 +20,7 @@ import {
 } from "../project-routes/inbound.ts";
 import { isVoiceNoteText } from "../project-routes/match.ts";
 import { withRecentChat } from "./chat-history.ts";
+import { firedText, writtenText } from "./fired-text.ts";
 import { followedRoute } from "./follow-up.ts";
 import { matchTenantClaudeRoute, routesOnLine } from "./wake-word.ts";
 
@@ -30,8 +32,8 @@ export type TenantClaudeMessage = {
   senderName?: string | null;
   messageText: string;
   outgoing: boolean;
-  /** The message's picture, which a fire cannot carry: such a follow-up stays with Carmen. */
-  picture?: unknown;
+  /** The message's picture, not downloaded yet: read only when it goes to the org's Claude. */
+  picture?: InboundPicture | null;
   /** The message on the line, for its 👀; null when unknown. */
   inbound?: InboundMessage | null;
 };
@@ -48,7 +50,7 @@ export async function routeToTenantClaude(
   sb: DbClient,
   msg: TenantClaudeMessage,
 ): Promise<TenantClaudeOutcome> {
-  if (msg.outgoing || !msg.messageText.trim()) {
+  if (msg.outgoing || !(writtenText(msg) || msg.picture)) {
     return { matched: false };
   }
   try {
@@ -78,17 +80,28 @@ export async function routeToTenantClaude(
     if (!hit) {
       return { matched: false };
     }
+    if (!hit.route) {
+      const error = "the chat's last request was not read";
+      return { matched: true, fired: false, error, ownerUserId: hit.ackUserId };
+    }
     if (msg.inbound && !msg.inbound.seen) {
       markSeen(msg.inbound);
     }
 
+    const ownerUserId = hit.route.link?.user_id ?? null;
+    const asked = await firedText(
+      sb,
+      { tenantId: msg.tenantId, userId: ownerUserId },
+      msg,
+      hit.message,
+    );
     const { data: requestId, error: fireError } = await sb.rpc(
       "tenant_claude_whatsapp_fire",
       {
         p_route_id: hit.route.id,
         p_integration_id: msg.integrationId,
         p_chat_phone: msg.senderPhone,
-        p_message: await withRecentChat(sb, msg, firedText(msg, hit.message)),
+        p_message: await withRecentChat(sb, msg, asked),
         p_sender_name: msg.senderName ?? undefined,
       },
     );
@@ -97,10 +110,9 @@ export async function routeToTenantClaude(
       console.error(
         `[claude-byo] whatsapp fire failed for route ${hit.route.id}: ${reason}`,
       );
-      const ownerUserId = hit.route.link?.user_id ?? null;
       return { matched: true, fired: false, error: reason, ownerUserId };
     }
-    if (isVoiceNoteText(msg.messageText)) {
+    if (isVoiceNoteText(msg.messageText) && !msg.picture) {
       await markVoiceNote(sb, msg.tenantId, String(requestId));
     }
     console.log(
@@ -129,14 +141,6 @@ async function markVoiceNote(
       `[claude-byo] voice note not marked on request ${requestId}: ${error.message}`,
     );
   }
-}
-
-/** What the person asked, marked when it is a transcript that may hold misheard words. */
-function firedText(msg: TenantClaudeMessage, message: string): string {
-  const text = message || msg.messageText.trim();
-  return isVoiceNoteText(msg.messageText)
-    ? `(תמלול של הודעה קולית) ${text}`
-    : text;
 }
 
 /**

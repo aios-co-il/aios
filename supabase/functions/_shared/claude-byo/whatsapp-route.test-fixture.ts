@@ -33,15 +33,28 @@ export function fakeDb(
     wakeWord?: string;
     /** The line the org's routine is connected to; any line when left out. */
     line?: string;
+    /** Whose routines the org has, one each; Dani's when left out. */
+    owners?: Array<string>;
     last?: LastRequest;
     chat?: Array<Record<string, unknown>>;
     chatError?: string;
+    lastError?: string;
     fireError?: string;
   } = {},
 ) {
   const fired: Array<string> = [];
   const filters: Array<string> = [];
   const updates: Array<unknown> = [];
+  const uploads: Array<string> = [];
+  /** The storage a sent picture is kept in. */
+  const storage = {
+    from: () => ({
+      upload: (path: string) => {
+        uploads.push(path);
+        return Promise.resolve({ error: null });
+      },
+    }),
+  };
   /** One query chain on a table; every filter is recorded. */
   function from(table: string) {
     /** What the chain resolves to. */
@@ -52,16 +65,21 @@ export function fakeDb(
       if (table === "tenant_claude_routes") {
         const wake_word = options.wakeWord ?? "קלוד";
         const allowed_phones = ["972501234567"];
-        const link = { integration_id: options.line ?? null, user_id: "dani" };
-        const row = { id: "r1", wake_word, allowed_phones, link };
-        return { data: [row], error: null };
+        const integration_id = options.line ?? null;
+        const data = (options.owners ?? ["dani"]).map((user_id, i) => {
+          const link = { integration_id, user_id };
+          return { id: `r${i + 1}`, wake_word, allowed_phones, link };
+        });
+        return { data, error: null };
       }
       if (table === "chat_messages") {
         return options.chatError
           ? { data: null, error: { message: options.chatError } }
           : { data: options.chat ?? [], error: null };
       }
-      return { data: options.last ?? null, error: null };
+      return options.lastError
+        ? { data: null, error: { message: options.lastError } }
+        : { data: options.last ?? null, error: null };
     }
     const chain: Record<string, unknown> = {
       maybeSingle: () => Promise.resolve(result()),
@@ -92,9 +110,10 @@ export function fakeDb(
     );
   }
   return {
-    db: { from, rpc } as unknown as DbClient,
+    db: { from, rpc, storage } as unknown as DbClient,
     fired,
     filters,
     updates,
+    uploads,
   };
 }
