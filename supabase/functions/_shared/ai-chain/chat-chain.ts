@@ -70,7 +70,7 @@ async function askLink(
   const key = await link.key();
   if (!key) {
     // A missing key is otherwise silent: the chain falls to the next provider with no trace.
-    console.error(`[ai-chain] ${link.provider} skipped: no key`);
+    console.info(`[ai-chain] ${link.provider} skipped: no key`);
     return null;
   }
   const body: Record<string, unknown> = {
