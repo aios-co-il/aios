@@ -72,6 +72,7 @@ class ChatActivity : AppCompatActivity() {
     private val workingCue by lazy { ChatWorkingCue(this) }
     private lateinit var voice: AssistantVoice
     private lateinit var headerMotion: AvatarMotion
+    private lateinit var callMode: ChatCallMode
     private val live = LivePermissions(this)
     private val wakeWord = WakeWordSwitch(this, live) { showProjects() }
     private val inbox = ProjectInbox()
@@ -155,6 +156,7 @@ class ChatActivity : AppCompatActivity() {
             clipToOutline = true
         }
         headerMotion = AvatarMotion(headerAvatar)
+        callMode = ChatCallMode(this, headerAvatar)
         findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
         // The name under the avatar opens the menu; the avatar itself keeps the skin picker.
         headerAvatar.setOnClickListener { pickLiloSkin() }
@@ -182,6 +184,7 @@ class ChatActivity : AppCompatActivity() {
         WakeWordService.resumeIfEnabled(this)
         wakeWord.start()
         headerMotion.start()
+        callMode.start()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
         OrganizationPicker.refreshFor(this, account, ::showLook) {}
         CarmenChat.onChanged = chatsChanged
@@ -193,6 +196,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onPause() {
         workingCue.stopAll()
         headerMotion.stop()
+        callMode.stop()
         wakeWord.stop()
         inbox.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
