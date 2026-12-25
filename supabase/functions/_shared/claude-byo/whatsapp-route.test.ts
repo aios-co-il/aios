@@ -55,10 +55,9 @@ Deno.test("routeToTenantClaude follow-ups", async (t) => {
     assertEquals(updates.length, 1);
   });
 
-  await t.step("leave approvals, pictures and other phones alone", async () => {
+  await t.step("leave approvals and other phones alone", async () => {
     for (const other of [
       message("כן 0518"),
-      { ...message("מה זה?"), picture: {} },
       { ...message("ומה עם מחר?"), senderPhone: "972509999999" },
       { ...message("ומה עם מחר?"), outgoing: true },
     ]) {
@@ -167,3 +166,62 @@ Deno.test("a voice question is marked on its own org's request", async () => {
   await routeToTenantClaude(written.db, message("קלוד מה המצב"));
   assertEquals(written.updates, []);
 });
+
+Deno.test(
+  "a picture goes to the org's Claude with a way to see it",
+  async (t) => {
+    const picture = {
+      read: () =>
+        Promise.resolve({
+          ok: true as const,
+          bytes: new Uint8Array([1]),
+          mime: "image/png" as const,
+        }),
+    };
+    const FILE = /file="aios-file:[0-9a-f-]{36}\.png"/;
+
+    await t.step("with or without words, in its owner's folder", async () => {
+      for (const [text, words] of [
+        ["מה זה?", "מה זה?"],
+        ["[מדיה]", ""],
+        ["", ""],
+      ]) {
+        const { db, fired, uploads } = fakeDb({ line: "line" });
+        const outcome = await routeToTenantClaude(db, {
+          ...message(text),
+          picture,
+        });
+        assertEquals(outcome.matched, true);
+        assertEquals(FILE.test(fired[0]), true, fired[0]);
+        assertEquals(fired[0].endsWith(words || '")'), true, fired[0]);
+        assertEquals(fired[0].includes("[מדיה]"), false);
+        assertEquals(uploads.length, 1);
+        assertEquals(
+          uploads[0].startsWith("project-files/org/claude/dani/"),
+          true,
+        );
+      }
+    });
+
+    await t.step("one that can't be read is said so, not guessed", async () => {
+      const { db, fired } = fakeDb({ line: "line" });
+      const unread = () =>
+        Promise.resolve({ ok: false as const, refusal: "too_large" as const });
+      await routeToTenantClaude(db, {
+        ...message("מה זה?"),
+        picture: { read: unread },
+      });
+      assertEquals(fired[0].includes("לא הצלחנו לקרוא"), true);
+    });
+
+    await t.step("one Carmen keeps is never read", async () => {
+      const { db, fired, uploads } = fakeDb({ line: "line" });
+      const outcome = await routeToTenantClaude(db, {
+        ...message("כרמן, מה זה?"),
+        picture,
+      });
+      assertEquals(outcome, { matched: false });
+      assertEquals([fired, uploads], [[], []]);
+    });
+  },
+);

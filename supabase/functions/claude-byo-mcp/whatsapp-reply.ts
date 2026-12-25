@@ -6,6 +6,11 @@ import {
   postManusWaSend,
   senderAccepted,
 } from "../_shared/whatsapp/manus-send.ts";
+import { keepEveryFile } from "../_shared/project-routes/files-to-send.ts";
+import { projectFileStore } from "../_shared/project-routes/files.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { FILES_PARAMETER } from "./file-tools.ts";
+import { sendFiles } from "./send-files.ts";
 import { type ReplyTarget, speakAnswer } from "./voice-answer.ts";
 import { type Ctx, restHeaders, SUPABASE_URL } from "./store.ts";
 
@@ -19,7 +24,8 @@ export const whatsappReplyToolDef = {
   name: WHATSAPP_REPLY_TOOL,
   description:
     "Answer the WhatsApp message that started this session. Pass the request_id and reply_key " +
-    "from the message, and your answer as text. It reaches only the chat the message came from. " +
+    "from the message, your answer as text, and in files any pictures or files to send with it. " +
+    "It reaches only the chat the message came from. " +
     "When the question was a voice note, AIOS also speaks your answer: write it to be heard.",
   inputSchema: {
     type: "object",
@@ -36,6 +42,7 @@ export const whatsappReplyToolDef = {
         type: "string",
         description: `Your answer, up to ${MAX_REPLY_CHARS} characters.`,
       },
+      files: FILES_PARAMETER,
     },
     required: ["request_id", "reply_key", "text"],
   },
@@ -69,6 +76,15 @@ export async function whatsappReply(
   const parsed = parseReplyArgs(args);
   if ("error" in parsed) {
     return parsed;
+  }
+  // Before the request's answer is counted: a refused file leaves the reply to be tried again.
+  const kept = await keepEveryFile(
+    () => projectFileStore(serviceClient()),
+    ctx.tenantId,
+    args.files,
+  );
+  if ("error" in kept) {
+    return kept;
   }
   const res = await fetch(
     `${SUPABASE_URL}/rest/v1/rpc/tenant_claude_request_reply`,
@@ -114,7 +130,12 @@ export async function whatsappReply(
     return { error: "the WhatsApp send failed" };
   }
   const spoken = await speakAnswer(ctx, parsed.requestId, target, parsed.text);
-  return spoken
-    ? { ok: true, sent: true, voice_note: true }
-    : { ok: true, sent: true };
+  const answer = {
+    ok: true,
+    sent: true,
+    ...(spoken ? { voice_note: true } : {}),
+  };
+  return kept.files.length
+    ? { ...answer, ...(await sendFiles(ctx, target, kept.files)) }
+    : answer;
 }

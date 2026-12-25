@@ -11,6 +11,7 @@ import { addressesCarmen } from "../project-routes/match.ts";
 import { phoneListed } from "../project-routes/phones.ts";
 import { staysWithCarmen } from "../project-routes/private-stays-with-carmen.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { writtenText } from "./fired-text.ts";
 import type { TenantClaudeRoute } from "./wake-word.ts";
 import type { TenantClaudeMessage } from "./whatsapp-route.ts";
 
@@ -34,7 +35,6 @@ export async function followedRoute(
     return null;
   }
   if (
-    msg.picture ||
     staysWithCarmen(msg.messageText) ||
     parseWhatsAppDirectCommand(msg.messageText)
   ) {
@@ -48,7 +48,7 @@ export async function followedRoute(
   const last = own.length === 1 ? null : await lastRequest(sb, msg);
   const route =
     mine.find((candidate) => candidate.id === last?.route_id) ?? own[0];
-  return route ? { route, message: msg.messageText.trim() } : null;
+  return route ? { route, message: writtenText(msg) } : null;
 }
 
 /** The chat's last request, when it or its answer is under 30 minutes old and Carmen was not named since. */

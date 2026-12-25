@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { keepReplyFiles, withLinks } from "./files.ts";
-import type { ProjectFileStore } from "../_shared/project-routes/files.ts";
+import { keepReplyFiles, withLinks } from "./reply-files.ts";
+import type { ProjectFileStore } from "./files.ts";
 
 /** A storage fake that records the paths it stores. */
 function fakeStore(uploads: Array<string>): ProjectFileStore {

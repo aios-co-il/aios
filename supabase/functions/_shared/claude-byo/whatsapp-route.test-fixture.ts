@@ -42,6 +42,16 @@ export function fakeDb(
   const fired: Array<string> = [];
   const filters: Array<string> = [];
   const updates: Array<unknown> = [];
+  const uploads: Array<string> = [];
+  /** The storage a sent picture is kept in. */
+  const storage = {
+    from: () => ({
+      upload: (path: string) => {
+        uploads.push(path);
+        return Promise.resolve({ error: null });
+      },
+    }),
+  };
   /** One query chain on a table; every filter is recorded. */
   function from(table: string) {
     /** What the chain resolves to. */
@@ -92,9 +102,10 @@ export function fakeDb(
     );
   }
   return {
-    db: { from, rpc } as unknown as DbClient,
+    db: { from, rpc, storage } as unknown as DbClient,
     fired,
     filters,
     updates,
+    uploads,
   };
 }

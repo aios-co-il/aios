@@ -4,12 +4,11 @@
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
+import { fileLinksOf } from "../_shared/project-routes/reply-files.ts";
 
 /** The longest answer kept; a longer one is cut with a note. */
 const MAX_ANSWER_CHARS = 40_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** The most files one answer carries, as claude_project_reply allows. */
-const MAX_FILES = 4;
 
 /** The request a reply answers, as carmen_project_requests holds it. */
 export type ProjectRequest = {
@@ -77,21 +76,6 @@ export async function readBody(req: Request): Promise<ReplyBody | null> {
     files: links,
     voice: typeof voice === "boolean" ? voice : null,
   };
-}
-
-/** The file links, none when absent, or null when they are not up to 4 https links. */
-function fileLinksOf(value: unknown): Array<string> | null {
-  if (value == null) {
-    return [];
-  }
-  if (!Array.isArray(value) || value.length > MAX_FILES) {
-    return null;
-  }
-  const links = value.filter(
-    (link): link is string =>
-      typeof link === "string" && /^https:\/\/\S+$/.test(link),
-  );
-  return links.length === value.length ? links : null;
 }
 
 /** The request with its project's label, or null when no such request exists. */
