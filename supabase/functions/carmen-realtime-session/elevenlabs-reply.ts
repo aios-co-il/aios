@@ -21,7 +21,8 @@ export type ElevenLabsReply = { status: number; body: unknown };
 
 /**
  * An ElevenLabs conversation (AIO-505). ElevenLabs has no personal keys, so it runs on the
- * org key and only for callers who may use it (`orgVoiceKeyAllowed`).
+ * org key and only for callers who may use it (`orgVoiceKeyAllowed`, or their
+ * org's key trial).
  */
 export async function elevenLabsReply(
   callerId: string,
