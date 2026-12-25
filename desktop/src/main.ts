@@ -52,6 +52,12 @@ function createWindow(): BrowserWindow {
       nodeIntegration: false,
     },
   });
+  // Google refuses sign-in from a user agent that names Electron.
+  window.webContents.setUserAgent(
+    window.webContents
+      .getUserAgent()
+      .replace(/\s(Electron|aios-desktop)\/\S+/g, ""),
+  );
   window.setMenuBarVisibility(false);
   window.webContents.setWindowOpenHandler(({ url }) => {
     openInBrowser(url);

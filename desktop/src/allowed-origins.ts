@@ -11,11 +11,15 @@ export function resolveEnv(value: string | undefined): DesktopEnv {
   return value === "staging" ? "staging" : "production";
 }
 
-/** The origins the window may stay on: the app itself and the Supabase API it signs in through. */
+/** The origins the window may stay on: the app, the Supabase API it signs in through and the sign-in pages of Google and Microsoft. */
 export function allowedOrigins(env: DesktopEnv): Set<string> {
   const origins = new Set<string>([new URL(APP_URLS[env]).origin]);
   origins.add("https://api.aios.co.il");
   origins.add("https://api-staging.aios.co.il");
+  // Social sign-in happens inside the window so the session returns to the app.
+  origins.add("https://accounts.google.com");
+  origins.add("https://login.microsoftonline.com");
+  origins.add("https://login.live.com");
   return origins;
 }
 

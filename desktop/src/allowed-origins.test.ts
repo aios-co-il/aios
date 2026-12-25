@@ -26,11 +26,22 @@ test("navigation stays on the app and its API only", () => {
     false,
   );
   assert.equal(isAllowedNavigation("not a url", "production"), false);
+  assert.equal(
+    isAllowedNavigation(
+      "https://accounts.google.com/o/oauth2/v2/auth",
+      "production",
+    ),
+    true,
+  );
 });
 
 test("only the app origin gets microphone access", () => {
   assert.equal(isAppOrigin("https://aios.co.il/x", "production"), true);
   assert.equal(isAppOrigin("https://api.aios.co.il/", "production"), false);
+  assert.equal(
+    isAppOrigin("https://accounts.google.com/", "production"),
+    false,
+  );
   assert.equal(
     isAppOrigin("https://aios.co.il.evil.com/", "production"),
     false,
