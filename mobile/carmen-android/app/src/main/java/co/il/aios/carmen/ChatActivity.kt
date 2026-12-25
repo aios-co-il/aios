@@ -191,6 +191,7 @@ class ChatActivity : AppCompatActivity() {
         showNew()
         CarmenChat.refreshRoutes(account)
         inbox.start()
+        if (!ChatCallMode.inCall(CarmenSession.snapshot.state)) ChatInputFocus.ready(window, input)
     }
 
     override fun onPause() {
@@ -352,12 +353,13 @@ class ChatActivity : AppCompatActivity() {
         send.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
 
         input.text.clear()
+        ChatInputFocus.ready(window, input)
         showAttached()
         val outgoing = Outgoing(text, pictures)
         if (CarmenChat.busy) {
             val pending = messageView(text, pictures.map { it.thumbnail }, mine = true).apply { alpha = 0.55f }
             list.addView(pending, rowParams(mine = true))
-            scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+            ChatInputFocus.scrollToEnd(scroll)
             waiting.addLast(outgoing to pending)
             return
         }
@@ -655,7 +657,7 @@ class ChatActivity : AppCompatActivity() {
         }
         list.addView(row, rowParams(mine = false))
         workingCue.hold()
-        scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        ChatInputFocus.scrollToEnd(scroll)
         return TypingRow(row, video, bubble)
     }
 
@@ -680,7 +682,7 @@ class ChatActivity : AppCompatActivity() {
         val bubble = messageView(signed.body, message.pictures, mine)
         val project = signed.label?.let { CarmenChat.routeNamed(it, signed.emoji.orEmpty()) } ?: CarmenChat.current.project
         list.addView(if (mine) bubble else AuthorRow.wrap(this, bubble, project, signed.label ?: project?.label ?: voice.name), rowParams(mine).apply { if (!mine) width = LinearLayout.LayoutParams.MATCH_PARENT })
-        scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        ChatInputFocus.scrollToEnd(scroll)
     }
 
     /** The line above a live conversation's transcript. */
