@@ -3,9 +3,7 @@ package co.il.aios.carmen
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
 import android.media.AudioFormat
-import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
@@ -17,7 +15,7 @@ import kotlin.concurrent.thread
 /**
  * Two-way call audio for the live conversation: mono PCM16 in and out at [sampleRate] (24 kHz
  * for OpenAI Realtime, 16 kHz for ElevenLabs), voice-communication mode so the phone's echo canceller keeps Carmen from
- * hearing herself, routed to a headset when one is connected and to the loudspeaker otherwise.
+ * hearing herself; [CallAudioRoute] picks the headset, car or loudspeaker.
  */
 class ConversationAudio(
     context: Context,
@@ -26,7 +24,7 @@ class ConversationAudio(
 ) {
     private val chunkBytes = sampleRate / 25 * 2 // 40 ms of 16-bit mono
 
-    private val audioManager = context.getSystemService(AudioManager::class.java)
+    private val route = CallAudioRoute(context)
     private val playQueue = LinkedBlockingQueue<ByteArray>()
     private var record: AudioRecord? = null
     private var track: AudioTrack? = null
@@ -37,8 +35,7 @@ class ConversationAudio(
     @SuppressLint("MissingPermission")
     fun start() {
         running = true
-        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-        routeOutput()
+        route.start()
         val recorder = AudioRecord(
             MediaRecorder.AudioSource.VOICE_COMMUNICATION, sampleRate, AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT, bufferSize(),
@@ -95,10 +92,7 @@ class ConversationAudio(
         effects.forEach { it.release() }
         record = null
         track = null
-        if (android.os.Build.VERSION.SDK_INT >= 31) audioManager.clearCommunicationDevice()
-        @Suppress("DEPRECATION")
-        audioManager.isSpeakerphoneOn = false
-        audioManager.mode = AudioManager.MODE_NORMAL
+        route.stop()
     }
 
     private fun captureLoop(recorder: AudioRecord) {
@@ -131,18 +125,6 @@ class ConversationAudio(
         return if (samples == 0) 0f else minOf(1.0, kotlin.math.sqrt(sum / samples) * 4).toFloat()
     }
 
-    private fun routeOutput() {
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            val devices = audioManager.availableCommunicationDevices
-            val device = devices.firstOrNull { it.type in HEADSET_TYPES }
-                ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            device?.let { audioManager.setCommunicationDevice(it) }
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager.isSpeakerphoneOn = true
-        }
-    }
-
     private fun bufferSize() = maxOf(
         AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT),
         chunkBytes * 4,
@@ -151,9 +133,5 @@ class ConversationAudio(
     companion object {
         const val OPENAI_SAMPLE_RATE = 24_000
         const val ELEVENLABS_SAMPLE_RATE = 16_000
-        private val HEADSET_TYPES = setOf(
-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
-        )
     }
 }
