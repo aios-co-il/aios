@@ -151,7 +151,10 @@ class VaultActivity : AppCompatActivity() {
     private val unlockAnswer = object : BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
             asking = false
-            if (!isDestroyed) open(result.cryptoObject.cipher)
+            if (isDestroyed) return
+            val cipher = result.cryptoObject?.cipher
+                ?: return fail(R.string.vault_open_failed, IllegalStateException("The approval came without its cipher"))
+            open(cipher)
         }
 
         override fun onAuthenticationError(errorCode: Int, message: CharSequence) {
