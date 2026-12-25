@@ -277,7 +277,7 @@ export async function aiCleanTranscript(
   }
 }
 
-// Speech-to-text: ElevenLabs Scribe, then Gemini. The transcript or null. Defaults to Hebrew.
+// Speech-to-text: ElevenLabs Scribe, then Gemini, then Whisper. The transcript or null. Defaults to Hebrew.
 // A caller's own OpenAI key (`opts.key`, billed to them) keeps Whisper.
 export async function aiTranscribe(
   audio: Blob,
@@ -291,8 +291,10 @@ export async function aiTranscribe(
     filename: opts?.filename,
   });
   if (!t) {
-    console.error("[aiTranscribe] no engine answered (Scribe, Gemini)");
-    return null;
+    // Last resort, so a voice note is never lost while Scribe and Gemini are both out of
+    // credit: Whisper on AIOS's own key.
+    const key = await resolveOpenAIKey();
+    return key ? await whisperText(key, audio, opts ?? {}) : null;
   }
   logAiUsage({
     source: "aiTranscribe",
