@@ -83,6 +83,7 @@ const WAIT_VALUES = {
   },
   reply_guard: null,
   resume_at: "2026-11-26T04:00:00.000Z",
+  approved_at: null,
 };
 
 Deno.test("pauseRunAtDelay", async (t) => {

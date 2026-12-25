@@ -9,6 +9,7 @@
 // unless the step stops on a lead reply), which changes the recorded insert.
 // Updated for AIO-708 (#1591): lead lookups by payload lead_id now filter by tenant_id.
 // Updated for the entry count: a resumed run's logged response carries `resumed: true`.
+// Updated for the follow-up approval: a paused delay now also stores approved_at: null.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { servedHandler } from "../_shared/testing/served-handler.ts";
@@ -20,7 +21,7 @@ const SEEDS = 3000;
 const CLOCK = Date.UTC(2026, 11, 12, 10, 30);
 // Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "ad96c543996d6d3dc87cafb13f85f1547832646aa51a38781ee31f958fb986ab";
+  "65495d7c380633005da6bb083f4bed8a73853ddc12f48fe36c10b66ca16bb5be";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

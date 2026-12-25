@@ -43,6 +43,23 @@ Deno.test("after a day the next text goes out", async () => {
   assertEquals((await run(org)).texts, ["היי דנה, מתי נוח לדבר?"]);
 });
 
+Deno.test("with only the follow-up switch on a follow-up waits", async () => {
+  const org = silentOrg(61);
+  org.tenant_agent_approval_settings = [
+    {
+      tenant_id: ORG,
+      outbound_requires_approval: false,
+      follow_ups_require_approval: true,
+    },
+  ];
+  const { followUps, sends } = await run(org);
+  assertEquals([followUps, sends], [1, []]);
+  assertEquals(
+    org.agent_approval_queue.map((row) => [row.tenant_id, row.status]),
+    [[ORG, "pending"]],
+  );
+});
+
 Deno.test("with the approval switch on a follow-up waits", async () => {
   const org = silentOrg(61);
   org.tenant_agent_approval_settings = [];

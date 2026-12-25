@@ -1,5 +1,6 @@
 import type { LeadStatusRow } from "../_shared/automation-delay/status-guard.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { holdForApproval } from "./hold-for-approval.ts";
 import { leadRepliedSince } from "./lead-replied.ts";
 import { postResume } from "./post-resume.ts";
 import type { ResumeDeps } from "./resume-run.ts";
@@ -45,6 +46,7 @@ export function resumeDeps(supabase: DbClient): ResumeDeps {
     },
     leadRepliedSince: (tenantId, leadId, since) =>
       leadRepliedSince(supabase, tenantId, leadId, since),
+    holdForApproval: (run) => holdForApproval(supabase, run),
     runStepsAfterDelay: postResume,
   };
 }
