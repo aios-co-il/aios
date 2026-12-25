@@ -128,6 +128,8 @@
     <string name="chat_dictate_stop">סיום ההכתבה</string>
     <string name="chat_dictating">מתמללים את ההכתבה…</string>
     <string name="chat_dictation_failed">לא הצלחתי לתמלל. נסו שוב.</string>
+    <string name="chat_suggestion">תיקון: %1$s</string>
+    <string name="chat_suggestion_dismiss">התעלמות מהתיקון</string>
     <string name="chat_mic_denied">כדי להכתיב צריך לאשר גישה למיקרופון</string>
     <string name="chat_mic_failed">לא הצלחתי לפתוח את המיקרופון</string>
     <string name="call_name">שיחה עם {name}</string>

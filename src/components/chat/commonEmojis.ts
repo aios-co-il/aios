@@ -1,0 +1,23 @@
+/** The emojis the chat box offers for a quick pick. */
+export const COMMON_EMOJIS = [
+  "😊",
+  "😂",
+  "❤️",
+  "👍",
+  "🙏",
+  "😍",
+  "🔥",
+  "💪",
+  "✅",
+  "👏",
+  "🎉",
+  "😁",
+  "🤔",
+  "💯",
+  "⭐",
+  "🙌",
+  "😎",
+  "💬",
+  "📞",
+  "✨",
+];
