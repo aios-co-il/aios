@@ -6,13 +6,19 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 
 /** Why a picked file gives no passwords. */
-enum class VaultImportProblem { OLD_OR_LOCKED_EXCEL, NOT_A_TABLE, NO_PASSWORDS }
+enum class VaultImportProblem { OLD_OR_LOCKED_EXCEL, NOT_A_TABLE, UNCLEAR_SEPARATOR, NO_PASSWORDS }
 
 /** Carries no file content, so it is safe to log. */
 class VaultImportRefused(val problem: VaultImportProblem) : IOException(problem.name)
 
-/** What a file held: its passwords, and how many rows were left out for a missing name or password. */
-class VaultImported(val entries: List<VaultEntry>, val skipped: Int)
+/**
+ * What a file held: its passwords, how many rows were left out, and whether it has more sheets that
+ * were not read.
+ */
+class VaultImported(val entries: List<VaultEntry>, val skipped: Int, val hasMoreSheets: Boolean) {
+    /** Every row was saved, so the file is not the only place that holds a password. */
+    val complete get() = skipped == 0 && !hasMoreSheets
+}
 
 /**
  * Reads names and passwords from a CSV or an Excel (xlsx) file. The columns are found by their
@@ -29,22 +35,27 @@ object VaultImport {
     private val OLD_EXCEL_START = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte())
 
     private val PASSWORD_TITLES = setOf("password", "pass", "סיסמה", "ססמה", "סיסמא", "ססמא")
-    private val NAME_TITLES =
-        setOf("name", "title", "site", "website", "service", "account", "שם", "אתר", "שירות", "חשבון", "שם האתר", "שם השירות")
+    private val NAME_TITLES = setOf(
+        "name", "title", "site", "website", "url", "service", "account", "client", "customer",
+        "שם", "אתר", "שירות", "חשבון", "לקוח", "שם האתר", "שם השירות", "שם הלקוח",
+    )
     private val USER_TITLES = setOf("username", "user", "login", "email", "שם משתמש", "משתמש", "אימייל", "מייל")
 
     fun read(file: ByteArray): VaultImported {
-        val rows = when {
-            file.startsWith(ZIP_START) -> VaultSpreadsheet.rows(file)
+        val table = when {
+            file.startsWith(ZIP_START) -> VaultSpreadsheet.read(file)
             file.startsWith(OLD_EXCEL_START) -> throw VaultImportRefused(VaultImportProblem.OLD_OR_LOCKED_EXCEL)
-            else -> VaultCsv.rows(decode(file))
+            else -> VaultTable(VaultCsv.rows(decode(file)))
         }
 
-        return fromRows(rows)
+        return fromTable(table)
     }
 
-    private fun fromRows(all: List<List<String>>): VaultImported {
-        val rows = all.filter { row -> row.any(String::isNotBlank) }
+    /** Whether [row] titles a password column. */
+    fun hasPasswordTitle(row: List<String>): Boolean = row.any { it.trim().lowercase() in PASSWORD_TITLES }
+
+    private fun fromTable(table: VaultTable): VaultImported {
+        val rows = table.rows.filter { row -> row.any(String::isNotBlank) }
         val titles = rows.firstOrNull()?.map { it.trim().lowercase() }.orEmpty()
         val titled = titles.indexOfFirst { it in PASSWORD_TITLES }
         val password = if (titled >= 0) titled else 1
@@ -60,7 +71,11 @@ object VaultImport {
         }
         if (entries.isEmpty()) throw VaultImportRefused(VaultImportProblem.NO_PASSWORDS)
 
-        return VaultImported(entries.distinct(), skipped = body.size - entries.size)
+        // "Dana,password" with no known title beside it can be a password that is a common word: the
+        // row still serves as titles, but counts as left out.
+        val unclearTitles = titled >= 0 && titles.none { it in NAME_TITLES || it in USER_TITLES }
+        val skipped = body.size - entries.size + if (unclearTitles) 1 else 0
+        return VaultImported(entries.distinct(), skipped, table.hasMore)
     }
 
     /** The titled name column, or else the first one that is not the password or the user. */
@@ -99,7 +114,13 @@ object VaultCsv {
         val named = SEPARATOR_LINE.find(text)
         if (named != null) return split(text.substring(named.range.last + 1), named.groupValues[1].single())
 
-        return SEPARATORS.map { split(text, it) }.maxBy(::regularRows)
+        val tables = SEPARATORS.map { split(text, it) }.filter { regularRows(it) > 0 }
+        tables.firstOrNull { VaultImport.hasPasswordTitle(it.first()) }?.let { return it }
+
+        val best = tables.filter { table -> regularRows(table) == tables.maxOf(::regularRows) }
+        // Two separators fit equally well: a guess could save half a password.
+        if (best.size > 1) throw VaultImportRefused(VaultImportProblem.UNCLEAR_SEPARATOR)
+        return best.firstOrNull().orEmpty()
     }
 
     /** How many rows share the most common width: the real separator cuts every row alike. */

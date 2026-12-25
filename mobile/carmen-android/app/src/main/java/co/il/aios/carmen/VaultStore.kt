@@ -54,17 +54,23 @@ class VaultStore(context: Context) {
         return vault to emptyList()
     }
 
-    /** Replaces the file as a whole: a write that fails leaves the earlier one. */
+    /**
+     * Replaces the file as a whole: a write that fails leaves the earlier one. Reads the file back,
+     * since [AtomicFile] only logs a failure to put the new one in place.
+     */
     fun save(vault: VaultFile, entries: List<VaultEntry>) {
         val sealed = vault.seal(entries)
         val output = file.startWrite()
         try {
             output.write(sealed)
-            file.finishWrite(output)
+            output.fd.sync()
         } catch (error: IOException) {
             file.failWrite(output)
             throw error
         }
+        file.finishWrite(output)
+
+        if (!file.readFully().contentEquals(sealed)) throw IOException("The vault file was not replaced")
     }
 
     /** Deletes the vault and its key. */

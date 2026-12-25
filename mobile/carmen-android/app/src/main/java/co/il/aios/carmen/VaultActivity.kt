@@ -28,6 +28,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.security.MessageDigest
 import javax.crypto.Cipher
 import kotlin.concurrent.thread
 
@@ -58,6 +59,7 @@ class VaultActivity : AppCompatActivity() {
     private var dialog: AlertDialog? = null
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
         picked = uri
         if (vault != null) importPicked()
     }
@@ -215,11 +217,18 @@ class VaultActivity : AppCompatActivity() {
     private fun importPicked() {
         val uri = picked ?: return
         picked = null
+        // One file at a time: a second one could take the first one's place while the vault is locked.
+        val button = findViewById<Button>(R.id.vault_import)
+        button.isEnabled = false
         thread(name = "carmen-vault-import") {
-            val imported = runCatching { VaultImport.read(readFile(uri)) }
+            val imported = runCatching {
+                val content = readFile(uri)
+                VaultImport.read(content) to Source(uri, digest(content))
+            }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                imported.onSuccess { if (vault == null) picked = uri else askHowToAdd(it, uri) }
+                button.isEnabled = true
+                imported.onSuccess { (found, source) -> if (vault == null) picked = uri else askHowToAdd(found, source) }
                     .onFailure { fail(importProblem(it), it) }
             }
         }
@@ -232,6 +241,11 @@ class VaultActivity : AppCompatActivity() {
             .toByteArray()
     }
 
+    /** The imported file, and the content it had then. */
+    private class Source(val uri: Uri, val digest: ByteArray)
+
+    private fun digest(content: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(content)
+
     @StringRes
     private fun importProblem(error: Throwable): Int = when {
         (error as? PickRefused)?.reason == PickRefusal.TOO_LARGE -> R.string.vault_import_too_large
@@ -239,11 +253,12 @@ class VaultActivity : AppCompatActivity() {
         else -> when (error.problem) {
             VaultImportProblem.OLD_OR_LOCKED_EXCEL -> R.string.vault_import_old_excel
             VaultImportProblem.NOT_A_TABLE -> R.string.vault_import_unreadable
+            VaultImportProblem.UNCLEAR_SEPARATOR -> R.string.vault_import_unclear
             VaultImportProblem.NO_PASSWORDS -> R.string.vault_import_nothing
         }
     }
 
-    private fun askHowToAdd(imported: VaultImported, source: Uri) {
+    private fun askHowToAdd(imported: VaultImported, source: Source) {
         if (entries.isEmpty()) return finishImport(imported.entries, imported, source)
 
         dialog = AlertDialog.Builder(this)
@@ -257,22 +272,33 @@ class VaultActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Saves first, and only then offers to delete the file the passwords came from. */
-    private fun finishImport(updated: List<VaultEntry>, imported: VaultImported, source: Uri) {
+    /** Saves first, and only then offers to delete the file, when all its rows were saved. */
+    private fun finishImport(updated: List<VaultEntry>, imported: VaultImported, source: Source) {
         if (!save(updated)) return
 
-        val skipped = if (imported.skipped == 0) "" else "\n" + getString(R.string.vault_import_skipped, imported.skipped)
-        dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.vault_import_done, imported.entries.size))
-            .setMessage(getString(R.string.vault_delete_source) + skipped)
-            .setPositiveButton(R.string.vault_delete_source_yes) { _, _ -> deleteSource(source) }
-            .setNegativeButton(R.string.vault_delete_source_no, null)
-            .show()
+        val done = AlertDialog.Builder(this).setTitle(getString(R.string.vault_import_done, imported.entries.size))
+        if (imported.complete) {
+            done.setMessage(R.string.vault_delete_source)
+                .setPositiveButton(R.string.vault_delete_source_yes) { _, _ -> deleteSource(source) }
+                .setNegativeButton(R.string.vault_delete_source_no, null)
+        } else {
+            val leftOut = listOfNotNull(
+                if (imported.skipped > 0) getString(R.string.vault_import_skipped, imported.skipped) else null,
+                if (imported.hasMoreSheets) getString(R.string.vault_import_more_sheets) else null,
+                getString(R.string.vault_import_check_file),
+            )
+            done.setMessage(leftOut.joinToString("\n")).setPositiveButton(R.string.close, null)
+        }
+        dialog = done.show()
     }
 
-    private fun deleteSource(source: Uri) {
+    /** Deletes the file only while it still holds what was imported. */
+    private fun deleteSource(source: Source) {
         thread(name = "carmen-vault-source") {
-            val deleted = runCatching { DocumentsContract.deleteDocument(contentResolver, source) }
+            val deleted = runCatching {
+                digest(readFile(source.uri)).contentEquals(source.digest) &&
+                    DocumentsContract.deleteDocument(contentResolver, source.uri)
+            }
                 .onFailure { logFailure(it) }
                 .getOrDefault(false)
             runOnUiThread {
