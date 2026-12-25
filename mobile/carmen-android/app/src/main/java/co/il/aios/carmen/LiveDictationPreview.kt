@@ -32,7 +32,8 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
     private var recognizer: SpeechRecognizer? = null
     private val heard = StringBuilder()
     private var partial = ""
-    private var active = false
+    // The recognizer now listening. A closed one can still deliver words, which are ignored.
+    private var session = 0
     private var restarts = 0
     @Volatile private var pipe: SoundPipe? = null
 
@@ -40,16 +41,15 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
     val text: String get() = joined(heard.toString(), partial)
 
     fun start() {
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) return
         heard.clear()
         partial = ""
         restarts = 0
-        active = true
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listenToRecording() else listen()
     }
 
     fun stop() {
-        active = false
+        session++
         pipe?.close()
         pipe = null
         recognizer?.destroy()
@@ -72,7 +72,7 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
             val created = SpeechRecognizer.createSpeechRecognizer(context)
             recognizer = created
             created.apply {
-                setRecognitionListener(listener)
+                setRecognitionListener(Listener(++session))
                 startListening(
                     baseIntent()
                         .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, sound.readSide)
@@ -95,7 +95,7 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
     private fun listen() {
         recognizer?.destroy()
         recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
-            setRecognitionListener(listener)
+            setRecognitionListener(Listener(++session))
             startListening(baseIntent())
         }
     }
@@ -105,26 +105,33 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE)
         .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
 
-    private val listener = object : RecognitionListener {
+    private inner class Listener(private val mine: Int) : RecognitionListener {
+        private val closed: Boolean get() = mine != session
+
         override fun onPartialResults(results: Bundle) {
+            if (closed) return
             partial = best(results)
             onText(text)
         }
 
         override fun onResults(results: Bundle) {
+            if (closed) return
             addHeard(results)
             again()
         }
 
-        override fun onSegmentResults(segmentResults: Bundle) = addHeard(segmentResults)
+        override fun onSegmentResults(segmentResults: Bundle) {
+            if (!closed) addHeard(segmentResults)
+        }
 
         override fun onEndOfSegmentedSession() = Unit
 
         override fun onError(error: Int) {
+            if (closed) return
             // A pause ends a microphone session (no match, timeout); anything else ends the preview.
             if (pipe == null && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) return again()
             Log.i(TAG, "Live dictation preview stopped (recognizer error $error)")
-            main.post { if (active) stop() }
+            main.post { if (!closed) stop() }
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -143,7 +150,7 @@ class LiveDictationPreview(private val context: Context, private val onText: (St
 
     private fun again() {
         if (pipe != null) return
-        if (!active || ++restarts > MAX_RESTARTS) return stop()
+        if (++restarts > MAX_RESTARTS) return stop()
         listen()
     }
 

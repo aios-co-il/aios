@@ -108,8 +108,8 @@ android {
         applicationId = "co.il.aios.carmen"
         minSdk = 30
         targetSdk = 35
-        versionCode = 49
-        versionName = "0.9.34"
+        versionCode = 50
+        versionName = "0.9.35"
         resValue("string", "carmen_name", assistantDefaultName)
         // 64-bit phones only: keeps the APK small enough to download reliably to a phone.
         ndk { abiFilters += listOf("arm64-v8a") }
