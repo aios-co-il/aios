@@ -49,6 +49,25 @@ BEGIN
     (v_tenant, v_auto, v_step, 'lead-2', '{}', now() + interval '7 days'),
     (v_other_tenant, v_auto, v_step, 'lead-1', '{}', now() + interval '7 days');
 
+  -- A run held for approval leaves room for a new wait, and cannot come back
+  -- beside it -----------------------------------------------------------------
+  UPDATE public.automation_delayed_runs SET status = 'awaiting_approval'
+  WHERE tenant_id = v_tenant AND delay_step_id = v_step AND entity_id = 'lead-2';
+  INSERT INTO public.automation_delayed_runs
+    (tenant_id, automation_id, delay_step_id, entity_id, payload, resume_at)
+  VALUES (v_tenant, v_auto, v_step, 'lead-2', '{}', now() + interval '7 days');
+  BEGIN
+    UPDATE public.automation_delayed_runs
+    SET status = 'waiting', resume_at = now(), approved_at = now()
+    WHERE tenant_id = v_tenant AND delay_step_id = v_step
+      AND entity_id = 'lead-2' AND status = 'awaiting_approval';
+    RAISE EXCEPTION 'approval: a run the lead restarted must not come back';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+  DELETE FROM public.automation_delayed_runs
+  WHERE tenant_id = v_tenant AND entity_id = 'lead-2' AND status = 'awaiting_approval';
+
   -- Restart: a new wait for the same lead updates the open row in place -----
   UPDATE public.automation_delayed_runs
   SET resume_at = now() - interval '1 minute', payload = '{"restarted": true}'

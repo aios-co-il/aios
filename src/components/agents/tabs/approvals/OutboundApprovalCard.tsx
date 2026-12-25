@@ -1,45 +1,25 @@
 import { Card } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import { useUserRole } from "@/hooks/useUserRole";
-import {
-  useOutboundApproval,
-  useSaveOutboundApproval,
-} from "./useOutboundApproval";
+import { ApprovalSwitch } from "./ApprovalSwitch";
 
-/** The org's "send only with approval" switch; only its owners change it. */
+/** The org's approval switches: for its agents, its members' own Claude and its automations' follow-ups. */
 export function OutboundApprovalCard() {
-  const { tenantId } = useCurrentTenant();
-  const { isOwner, isAgencyOwner, isSuperAdmin } = useUserRole();
-  const setting = useOutboundApproval(tenantId);
-  const save = useSaveOutboundApproval(tenantId);
-  const canManage = isOwner || isAgencyOwner || isSuperAdmin;
-
   return (
-    <Card className="p-4" dir="rtl">
-      <label className="flex items-start justify-between gap-3">
-        <span className="space-y-1">
-          <span className="block font-medium">לשלוח רק באישור</span>
-          <span className="block text-sm text-muted-foreground">
-            כשהמתג דולק, הודעת וואטסאפ לליד, ללקוח או למספר חופשי, ושינוי סטטוס
-            של ליד, מחכים כאן לאישור ולא מתבצעים מיד. ההגדרה חלה על כל הסוכנים
-            בארגון. הודעות לצוות והתשובה בשיחה עצמה לא מחכות.
-            {!canManage && " רק בעלי הארגון יכולים לשנות."}
-          </span>
-          {setting.error && (
-            <span className="block text-sm text-destructive">
-              לא הצלחתי לטעון את ההגדרה: {setting.error.message}
-            </span>
-          )}
-        </span>
-        <Switch
-          className="shrink-0"
-          aria-label="לשלוח רק באישור"
-          checked={setting.data ?? false}
-          disabled={!canManage || setting.data === undefined || save.isPending}
-          onCheckedChange={(required) => save.mutate(required)}
-        />
-      </label>
+    <Card className="space-y-4 p-4" dir="rtl">
+      <ApprovalSwitch
+        setting="outbound_requires_approval"
+        label="לשלוח רק באישור"
+        description="כשהמתג דולק, הודעת וואטסאפ לליד, ללקוח או למספר חופשי, ושינוי סטטוס של ליד, מחכים כאן לאישור ולא מתבצעים מיד. ההגדרה חלה על כל הסוכנים בארגון. הודעות לצוות והתשובה בשיחה עצמה לא מחכות."
+      />
+      <ApprovalSwitch
+        setting="own_claude_requires_approval"
+        label="הודעות מ-Claude אישי רק באישור"
+        description="כשהמתג דולק, הודעת וואטסאפ שה-Claude המחובר של משתמש בארגון יוזם מחכה כאן לאישור. כשהוא כבוי, היא יוצאת מיד מהקווים של הארגון ונרשמת בהיסטוריה, עד 30 הודעות בשעה. מעבר לזה היא מחכה לאישור. מחיקות, כספים ושינויי הגדרות מחכים תמיד."
+      />
+      <ApprovalSwitch
+        setting="follow_ups_require_approval"
+        label="פולואפים אוטומטיים רק באישור"
+        description="כשהמתג דולק, הודעת וואטסאפ או מייל שאוטומציה שולחת לליד או ללקוח אחרי שלב המתנה, ופולואפ של סוכן הלידים, מחכים כאן לאישור. דחייה עוצרת את המשך האוטומציה לאותו ליד. הודעות למספר, לקבוצה או לכתובת קבועים שהוגדרו באוטומציה לא מחכות."
+      />
     </Card>
   );
 }

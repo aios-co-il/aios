@@ -1,4 +1,7 @@
-import { loadOutboundApprovalRequired } from "../carmen/approvals/load-outbound-setting.ts";
+import {
+  loadFollowUpApprovalRequired,
+  loadOutboundApprovalRequired,
+} from "../carmen/approvals/load-outbound-setting.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { findLeadAutomations } from "./automation.ts";
 import { loadOrgRules } from "./eligibility.ts";
@@ -34,8 +37,9 @@ export async function sendTimedMessages(
   if (!reminding && !following) {
     return result;
   }
-  const [needsApproval, rules] = await Promise.all([
+  const [needsApproval, followUpsNeedApproval, rules] = await Promise.all([
     loadOutboundApprovalRequired(db, tenantId),
+    loadFollowUpApprovalRequired(db, tenantId),
     loadOrgRules(db, tenantId),
   ]);
   const shared = { db, tenantId, needsApproval, rules, fetchImpl, now };
@@ -49,7 +53,11 @@ export async function sendTimedMessages(
   }
   if (following) {
     const tried = await sendFollowUps(
-      { ...shared, automation: following },
+      {
+        ...shared,
+        needsApproval: needsApproval || followUpsNeedApproval,
+        automation: following,
+      },
       MAX_PER_RUN - result.reminders - result.failed,
     );
     const failed = tried.filter((one) => one === "failed").length;
