@@ -670,7 +670,10 @@ class ChatActivity : AppCompatActivity() {
     private fun addBubble(message: CarmenChat.Message) {
         if (message.callStart) list.addView(callMark(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         val mine = message.role == CarmenChat.Role.USER
-        list.addView(messageView(message.text, message.pictures, mine), rowParams(mine))
+        val signed = if (mine) MessageAuthor.Signed(null, message.text) else MessageAuthor.split(message.text)
+        val bubble = messageView(signed.body, message.pictures, mine)
+        val project = signed.label?.let(CarmenChat::routeNamed) ?: CarmenChat.current.project
+        list.addView(if (mine) bubble else AuthorRow.wrap(this, bubble, project), rowParams(mine))
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 

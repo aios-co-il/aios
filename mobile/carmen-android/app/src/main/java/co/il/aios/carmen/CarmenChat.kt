@@ -94,6 +94,9 @@ object CarmenChat {
         owner = null
     }
 
+    /** The user's project named [label] (a project answer's header), or null. */
+    fun routeNamed(label: String): ProjectRoute? = routes.firstOrNull { it.label == label }
+
     /** The picker's entries, the default project first; empty without projects. */
     fun choices(): List<Choice> {
         if (routes.isEmpty()) return emptyList()
