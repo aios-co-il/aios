@@ -94,6 +94,10 @@ object CarmenChat {
         owner = null
     }
 
+    /** The user's project whose answer header is [label] with [emoji], or null. */
+    fun routeNamed(label: String, emoji: String): ProjectRoute? =
+        routes.firstOrNull { it.label == label && MessageAuthor.headerEmoji(it.emoji) == emoji }
+
     /** The picker's entries, the default project first; empty without projects. */
     fun choices(): List<Choice> {
         if (routes.isEmpty()) return emptyList()

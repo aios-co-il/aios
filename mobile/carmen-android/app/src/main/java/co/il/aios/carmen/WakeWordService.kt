@@ -289,8 +289,9 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             getSystemService(KeyguardManager::class.java).isKeyguardLocked
         getSystemService(NotificationManager::class.java)
             .notify(Notifications.WAKE_ID, Notifications.activation(this, screenOffOrLocked))
-        // Opens directly when the app is visible; over the lock screen the full-screen notification does.
-        startActivity(Intent(this, CarmenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Over the lock screen the call has its own screen; otherwise it runs inside the chat
+        // (ChatCallMode), which opens directly when the app is visible.
+        startActivity(if (screenOffOrLocked) Intent(this, CarmenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else ChatCallMode.chatIntent(this))
     }
 
     private fun endSession(reason: String) {

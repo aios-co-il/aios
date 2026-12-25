@@ -37,6 +37,18 @@
             android:fontFamily="sans-serif-medium"
             android:textSize="16sp" />
 
+        <!-- On a call: a ring around her that glows with her speech (ChatCallMode). -->
+        <View
+            android:id="@+id/chat_glow"
+            android:layout_width="128dp"
+            android:layout_height="128dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="-8dp"
+            android:alpha="0"
+            android:background="@drawable/speaker_ring"
+            android:elevation="11dp"
+            android:visibility="gone" />
+
         <ImageView
             android:id="@+id/chat_avatar"
             android:layout_width="84dp"
@@ -66,6 +78,49 @@
             android:orientation="vertical"
             android:padding="16dp" />
     </ScrollView>
+
+    <!-- A live call stays in the chat: what she hears and says, and mute and hang up, always shown
+         while it runs (ChatCallMode). -->
+    <LinearLayout
+        android:id="@+id/chat_call_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/composer_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/chat_call_caption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="start"
+            android:maxLines="2"
+            android:paddingHorizontal="8dp"
+            android:textColor="@color/carmen_text"
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/chat_call_mute"
+            style="@style/Carmen.RoundIcon"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="@string/call_mute"
+            android:src="@drawable/ic_mic" />
+
+        <ImageButton
+            android:id="@+id/chat_call_end"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/end_call_button"
+            android:contentDescription="@string/call_hang_up"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_call_end" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

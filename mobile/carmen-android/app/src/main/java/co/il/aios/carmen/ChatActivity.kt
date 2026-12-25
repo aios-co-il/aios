@@ -72,6 +72,7 @@ class ChatActivity : AppCompatActivity() {
     private val workingCue by lazy { ChatWorkingCue(this) }
     private lateinit var voice: AssistantVoice
     private lateinit var headerMotion: AvatarMotion
+    private lateinit var callMode: ChatCallMode
     private val live = LivePermissions(this)
     private val wakeWord = WakeWordSwitch(this, live) { showProjects() }
     private val inbox = ProjectInbox()
@@ -155,6 +156,7 @@ class ChatActivity : AppCompatActivity() {
             clipToOutline = true
         }
         headerMotion = AvatarMotion(headerAvatar)
+        callMode = ChatCallMode(this, headerAvatar)
         findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
         // The name under the avatar opens the menu; the avatar itself keeps the skin picker.
         headerAvatar.setOnClickListener { pickLiloSkin() }
@@ -182,6 +184,7 @@ class ChatActivity : AppCompatActivity() {
         WakeWordService.resumeIfEnabled(this)
         wakeWord.start()
         headerMotion.start()
+        callMode.start()
         // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
         OrganizationPicker.refreshFor(this, account, ::showLook) {}
         CarmenChat.onChanged = chatsChanged
@@ -193,6 +196,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onPause() {
         workingCue.stopAll()
         headerMotion.stop()
+        callMode.stop()
         wakeWord.stop()
         inbox.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
@@ -241,6 +245,8 @@ class ChatActivity : AppCompatActivity() {
                 LiloSkins.choose(this, skins[which])
                 findViewById<View>(R.id.chat_avatar).performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 showLook()
+                // The avatars beside her answers wear the new skin too.
+                showConversation()
             }
             .show()
     }
@@ -670,7 +676,10 @@ class ChatActivity : AppCompatActivity() {
     private fun addBubble(message: CarmenChat.Message) {
         if (message.callStart) list.addView(callMark(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         val mine = message.role == CarmenChat.Role.USER
-        list.addView(messageView(message.text, message.pictures, mine), rowParams(mine))
+        val signed = if (mine) MessageAuthor.Signed(null, message.text) else MessageAuthor.split(message.text) { label, emoji -> CarmenChat.routeNamed(label, emoji) != null }
+        val bubble = messageView(signed.body, message.pictures, mine)
+        val project = signed.label?.let { CarmenChat.routeNamed(it, signed.emoji.orEmpty()) } ?: CarmenChat.current.project
+        list.addView(if (mine) bubble else AuthorRow.wrap(this, bubble, project, signed.label ?: project?.label ?: voice.name), rowParams(mine).apply { if (!mine) width = LinearLayout.LayoutParams.MATCH_PARENT })
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
