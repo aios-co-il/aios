@@ -62,8 +62,11 @@ Deno.test(
       fakeFetch(200, { signed_url: signed }, seen),
       "כן, אני איתך.",
     );
-    assertEquals(seen[0].headers.get("xi-api-key"), "key");
-    assertEquals(new URL(seen[0].url).searchParams.get("agent_id"), "agent_1");
+    assertEquals(seen[seen.length - 1].headers.get("xi-api-key"), "key");
+    assertEquals(
+      new URL(seen[seen.length - 1].url).searchParams.get("agent_id"),
+      "agent_1",
+    );
     assertEquals(result, {
       ok: true,
       session: {
