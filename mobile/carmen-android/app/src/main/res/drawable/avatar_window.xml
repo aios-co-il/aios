@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The soft, matte window the assistant leans out of in the chat header. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="22dp" />
+    <solid android:color="@color/carmen_card" />
+    <stroke android:width="1dp" android:color="@color/carmen_line" />
+</shape>

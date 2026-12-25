@@ -9,6 +9,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
 /**
@@ -22,6 +23,7 @@ class CarmenActivity : AppCompatActivity() {
     private var clips: CarmenClips? = null
     private var orb: OrbBuddyView? = null
     private var miniMe: MiniMeMotion? = null
+    private var pictureMotion: AvatarMotion? = null
     private lateinit var stateText: TextView
     private lateinit var voice: AssistantVoice
     private val closeAfterEnd = Runnable { if (!isFinishing) finish() }
@@ -32,6 +34,7 @@ class CarmenActivity : AppCompatActivity() {
         orb?.state = snapshot.state
         miniMe?.state = snapshot.state
         stateText.text = voice.line(getString(stateLabel(snapshot.state)))
+        showMuted()
         // The session is over: leave the lock screen so the display can turn off again.
         stateText.removeCallbacks(closeAfterEnd)
         if (snapshot.state == CarmenSession.State.ENDED) stateText.postDelayed(closeAfterEnd, CLOSE_AFTER_END_MS)
@@ -61,11 +64,16 @@ class CarmenActivity : AppCompatActivity() {
             start()
         }
         // The look moves with her state: the character's clips, the Mini Me's picture, or the
-        // live orb; לילו's and זומי's own pictures stay still and glow.
+        // live orb; לילו's and זומי's own pictures breathe and move with her voice (AvatarMotion).
         val miniMeFigure = portrait.drawable as? MiniMeDrawable
         when {
             CarmenLook.isCharacter(this) -> clips = CarmenClips(findViewById(R.id.carmen_clips))
-            CarmenLook.isPicture(this) -> findViewById<TextView>(R.id.call_tile_name).text = voice.name
+            CarmenLook.isPicture(this) -> {
+                findViewById<TextView>(R.id.call_tile_name).text = voice.name
+                // Her lips move with her voice over the picture's own smile (TalkingMouth).
+                val mouth = CarmenLook.portraitPicture(this)?.let { TalkingMouth.attach(portrait, it) }
+                pictureMotion = AvatarMotion(portrait, followVoice = true, mouth = mouth)
+            }
             miniMeFigure != null -> {
                 miniMe = MiniMeMotion(miniMeFigure)
                 // The tile names whoever is on it; Carmen's title is hers alone.
@@ -75,7 +83,13 @@ class CarmenActivity : AppCompatActivity() {
         }
         CarmenSession.observe(render)
         findViewById<ImageButton>(R.id.close_button).setOnClickListener { endCall() }
-        findViewById<ImageButton>(R.id.mute_button).setOnClickListener { toggleMute(it as ImageButton) }
+        findViewById<ImageButton>(R.id.mute_button).setOnClickListener { toggleMute() }
+        // Back leaves the call running, like a phone call; the red button hangs up.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (CarmenSession.snapshot.state == CarmenSession.State.ENDED) finish() else moveTaskToBack(true)
+            }
+        })
         findViewById<TextView>(R.id.false_activation_button).setOnClickListener {
             EventLog(this).record(EventLog.Event.FALSE_ACTIVATION)
             Toast.makeText(this, R.string.false_activation_recorded, Toast.LENGTH_SHORT).show()
@@ -93,8 +107,11 @@ class CarmenActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun toggleMute(button: ImageButton) {
-        CarmenSession.micMuted = !CarmenSession.micMuted
+    /** The service mutes, so the call's notification shows the same; [showMuted] follows. */
+    private fun toggleMute() = WakeWordService.send(this, WakeWordService.ACTION_TOGGLE_MUTE)
+
+    private fun showMuted() {
+        val button = findViewById<ImageButton>(R.id.mute_button)
         button.isSelected = CarmenSession.micMuted
         button.setImageResource(if (CarmenSession.micMuted) R.drawable.ic_mic_off else R.drawable.ic_mic)
     }
@@ -116,17 +133,22 @@ class CarmenActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        WakeWordService.send(this, WakeWordService.ACTION_CALL_SCREEN_SHOWN)
         face?.start()
         clips?.resume()
         orb?.start()
         miniMe?.start()
+        pictureMotion?.start()
     }
 
     override fun onPause() {
+        // Leaving the call screen while the call runs brings up the floating button.
+        if (!isFinishing) WakeWordService.send(this, WakeWordService.ACTION_CALL_SCREEN_HIDDEN)
         face?.stop()
         clips?.pause()
         orb?.stop()
         miniMe?.stop()
+        pictureMotion?.stop()
         super.onPause()
     }
 

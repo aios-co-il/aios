@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- AIOS palette (src/index.css dark theme, src/pages/Auth.tsx) -->
-    <color name="carmen_primary">#3BDCB9</color>
-    <color name="carmen_accent">#3BDCB9</color>
-    <color name="carmen_alert">#FBBF24</color>
-    <color name="carmen_background">#0A1526</color>
-    <color name="carmen_card">#0D2134</color>
-    <color name="carmen_text">#E8F1F8</color>
-    <color name="carmen_muted">#8FA3B8</color>
-    <color name="carmen_line">#1B3550</color>
+    <!-- AIOS palette, softened for the app: matte pastel tones on a soft slate ground, no shine. -->
+    <color name="carmen_primary">#8CCBB9</color>
+    <color name="carmen_accent">#B8A9D9</color>
+    <color name="carmen_alert">#E3C38A</color>
+    <color name="carmen_background">#161D26</color>
+    <color name="carmen_card">#1F2833</color>
+    <color name="carmen_text">#E3E7EB</color>
+    <color name="carmen_muted">#98A3AE</color>
+    <color name="carmen_line">#2B3542</color>
     <style name="Theme.Carmen" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/carmen_primary</item>
         <item name="colorAccent">@color/carmen_primary</item>

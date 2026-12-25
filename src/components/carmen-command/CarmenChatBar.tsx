@@ -187,7 +187,8 @@ export interface CarmenChatBarHandle {
 
 interface CarmenChatBarProps {
   tenantId: string | null;
-  brain: BrainChannel;
+  /** The brain channel, with the picked Claude project's trigger word when one is picked. */
+  brain: BrainChannel & { projectTrigger?: string | null };
   onConversationIdChange?: (id: string | null) => void;
   onFaceState: (state: CarmenFaceState) => void;
   audioLevelRef: React.MutableRefObject<number>;
@@ -845,6 +846,7 @@ export const CarmenChatBar = forwardRef<
       const { commandText: agentText, pictures } = carmenTurn(
         pendingAttachments,
         trimmed,
+        brain.projectTrigger,
       );
       setMessages((prev) => [
         ...prev,
@@ -871,7 +873,6 @@ export const CarmenChatBar = forwardRef<
         const history = seatMessages(messages, brain)
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({ role: m.role, content: m.content ?? "" }));
-        const route = sendRoute;
         const ctxMeta = isSidecar ? contextMetadata : null;
         const routed = await brain.send({
           content: trimmed || displayText,
@@ -879,7 +880,7 @@ export const CarmenChatBar = forwardRef<
           inputMode: mode,
           history,
           idempotencyKey: crypto.randomUUID(),
-          route,
+          route: sendRoute,
           contextMetadata: ctxMeta,
           attachments: pendingAttachments.length
             ? pendingAttachments
@@ -963,7 +964,7 @@ export const CarmenChatBar = forwardRef<
                     speaker: routed.speaker ?? routed.kind,
                     // The route's thread: "נתב חכם" replies keep its slug, spoken by
                     // whichever model it picked.
-                    channel: route?.slug ?? routed.kind,
+                    channel: sendRoute?.slug ?? routed.kind,
                     ...tagChatTurn("typed"),
                   },
                 ],

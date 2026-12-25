@@ -152,6 +152,7 @@ function startConversationFastLane(run: RunState): void {
         },
         // Only a turn that may reach the caller's projects reads what they shared (aios#1710).
         sharedMemoryUserId: run.projectRoutes?.length ? run.callerUserId : null,
+        openRouter: run.input.internalTail,
       })
       .catch((error: unknown) => {
         console.error("[AGENT] fast lane failed", error);

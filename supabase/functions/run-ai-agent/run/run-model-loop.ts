@@ -1,11 +1,11 @@
 import {
   firstChoiceMessage,
   isChatCompletionMessage,
-  readChatUsage,
 } from "./completion-contracts.ts";
 import { devicePauseAnswer } from "../device-turn/turn.ts";
 import { runStopCheck } from "../../_shared/carmen/run-stop.ts";
 import { loadProviderChain } from "./load-provider-chain.ts";
+import { recordRoundUsage } from "./record-round-usage.ts";
 import { createLoopTextEmitter, finalizeLoopText } from "./emit-loop-text.ts";
 import { requestModelRound } from "./request-model-round.ts";
 import { executeModelTool } from "./execute-model-tool.ts";
@@ -75,11 +75,7 @@ export async function runModelLoop(
       emittedTexts.push(streamedText.trim());
     }
 
-    const usage = readChatUsage(data);
-    if (usage) {
-      run.usageTokensIn += usage.input;
-      run.usageTokensOut += usage.output;
-    }
+    recordRoundUsage(run, data);
 
     const msg = firstChoiceMessage(data);
 

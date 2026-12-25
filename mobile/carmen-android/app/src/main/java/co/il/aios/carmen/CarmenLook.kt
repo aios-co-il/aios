@@ -22,14 +22,23 @@ object CarmenLook {
     /** Whether the organization chose the character over the orb, as last read. */
     fun isCharacter(context: Context): Boolean = stored(context).style == CHARACTER
 
+    /** Whether the look is לילו, who wears a skin per project or the one the user picked. */
+    fun isLilo(context: Context): Boolean = stored(context).style == LILO
+
     /** Whether the look is a still picture of its own (לילו, זומי), drawn without the orb. */
     fun isPicture(context: Context): Boolean = stored(context).style in PICTURE_STYLES
+
+    /** The still picture of a picture look (לילו, זומי) on the large screens, or null for the others. */
+    fun portraitPicture(context: Context): Int? = when (stored(context).style) {
+        LILO -> R.drawable.carmen_lilo
+        ZUMI -> R.drawable.carmen_zumi
+        else -> null
+    }
 
     /** The large picture on the home, call and sign-in screens. */
     fun showPortrait(view: ImageView) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_call)
-        LILO -> view.setImageResource(R.drawable.carmen_lilo)
-        ZUMI -> view.setImageResource(R.drawable.carmen_zumi)
+        LILO, ZUMI -> view.setImageResource(portraitPicture(view.context) ?: R.drawable.carmen_orb_call)
         MINIME -> view.setImageDrawable(MiniMeDrawable.tile(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_call)
     }
@@ -40,7 +49,7 @@ object CarmenLook {
      */
     fun showAvatar(view: ImageView, project: ProjectRoute? = null) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_character_icon)
-        LILO -> view.setImageResource(LiloSkins.forProject(project))
+        LILO -> view.setImageResource(LiloSkins.picture(view.context, project))
         ZUMI -> view.setImageResource(R.drawable.carmen_zumi)
         MINIME -> view.setImageDrawable(MiniMeDrawable.avatar(view.context, miniMeSet(view.context)))
         else -> view.setImageResource(R.drawable.carmen_orb_icon)

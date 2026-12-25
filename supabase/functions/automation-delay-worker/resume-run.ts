@@ -17,11 +17,12 @@ export type PausedRun = Pick<
   | "payload"
   | "status_guard"
   | "reply_guard"
+  | "approved_at"
 >;
 
 /** How a claimed wait ended, as stored on its row. */
 export type ResumeResult = {
-  status: "resumed" | "cancelled" | "failed";
+  status: "resumed" | "awaiting_approval" | "cancelled" | "failed";
   outcome: string | null;
 };
 
@@ -36,6 +37,8 @@ export type ResumeDeps = {
     leadId: string,
     since: string,
   ): Promise<boolean>;
+  /** Holds the run and queues its messages for approval; false when none has to wait or a person approved them as they are now. */
+  holdForApproval(run: PausedRun): Promise<boolean>;
   /** Runs the steps after the delay; resolves with a skip reason or null. */
   runStepsAfterDelay(run: PausedRun): Promise<string | null>;
 };
@@ -43,7 +46,9 @@ export type ResumeDeps = {
 /**
  * Resumes one paused run, or cancels it when it should no longer run: the
  * automation was switched off or deleted, its delay step was removed, the
- * lead left the status the delay step guards, or the lead replied.
+ * lead left the status the delay step guards, or the lead replied. A run whose
+ * messages need approval stops until a person approves them, then comes back
+ * here and passes the same checks.
  */
 export async function resumePausedRun(
   run: PausedRun,
@@ -53,6 +58,10 @@ export async function resumePausedRun(
     const cancelReason = await reasonToCancel(run, deps);
     if (cancelReason) {
       return { status: "cancelled", outcome: cancelReason };
+    }
+
+    if (await deps.holdForApproval(run)) {
+      return { status: "awaiting_approval", outcome: null };
     }
 
     const skipReason = await deps.runStepsAfterDelay(run);

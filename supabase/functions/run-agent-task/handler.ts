@@ -13,6 +13,7 @@ import { agentRunFailed } from "./steps/agent-failed.ts";
 import { callRunAiAgent, commandTextFor } from "./steps/call-agent.ts";
 import { runCampaignShutdown } from "./steps/campaign-shutdown.ts";
 import { requireTaskAgent } from "./steps/find-agent.ts";
+import { deliverOwnClaudeReminder } from "./steps/own-claude-reminder.ts";
 import { deliverReminder } from "./steps/reminder.ts";
 import { respond, type TaskRun } from "./task-run.ts";
 
@@ -104,6 +105,15 @@ async function runTask(run: TaskRun): Promise<Response> {
   const reminderNotify = run.checkpoint?.notify;
   if (reminderDelivery?.message && reminderNotify?.surface === "whatsapp") {
     return await deliverReminder(run, reminderDelivery.message, reminderNotify);
+  }
+
+  // Also with its text missing: that reminder is refused, never run as AI work.
+  if (reminderNotify?.surface === "own_claude") {
+    return await deliverOwnClaudeReminder(
+      run,
+      String(reminderDelivery?.message ?? ""),
+      reminderNotify,
+    );
   }
 
   const shutdownJob = extractCampaignShutdownJob(run.task);

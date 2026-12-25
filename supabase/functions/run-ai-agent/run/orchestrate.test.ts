@@ -24,7 +24,7 @@ Deno.test(
     const { result, calls } = await runFixture({
       settings: {
         google_api_key: "fake-google",
-        openai_api_key: "fake-openai",
+        anthropic_api_key: "fake-anthropic",
       },
       maxRounds: 1,
       modelResponses: [
@@ -41,7 +41,7 @@ Deno.test(
     const first = attempts[0].body as { model: string; messages: unknown };
     const second = attempts[1].body as { model: string; messages: unknown };
     assertEquals(first.model, "gemini-3-flash-preview");
-    assertEquals(second.model, "gpt-5.4-mini");
+    assertEquals(second.model, "claude-sonnet-4-6");
     assert(Array.isArray(first.messages));
     assert(
       first.messages.some(

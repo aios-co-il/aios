@@ -27,6 +27,7 @@ const notifyFieldsSchema = z.object({
   automation_id: z.string().nullish(),
   connection_user_id: z.string().nullish(),
   phone_number: z.string().nullish(),
+  proof: z.string().optional(),
   is_group: z
     .boolean()
     .nullish()
@@ -45,15 +46,15 @@ const notifyEnvelopeSchema = z.unknown().transform((value) => {
     parsed.error.issues.map((issue) => issue.path.join(".")),
   );
 
-  // Keep the WhatsApp route, but remove its destination so the existing origin
-  // guard refuses it before automation lookup or delivery can fall back.
+  // Keep the reminder's route, but remove its destination and proof so the route's
+  // own guard refuses it instead of the task running as AI work.
   if (
     value &&
     typeof value === "object" &&
     "surface" in value &&
-    value.surface === "whatsapp"
+    (value.surface === "whatsapp" || value.surface === "own_claude")
   ) {
-    return notifyFieldsSchema.parse({ surface: "whatsapp" });
+    return notifyFieldsSchema.parse({ surface: value.surface });
   }
 
   return undefined;

@@ -52,13 +52,21 @@ export function normalizeAgentTaskTitle(title: string): string {
     .trim();
 }
 
-/** The WhatsApp chat a reminder is delivered to (private or group), or "" when none is stored. */
+/**
+ * The WhatsApp chat a reminder is delivered to (private or group), or "" when none is stored. The
+ * same phone's chat with their own Claude is on another line than Carmen's, so it is told apart.
+ */
 export function deliveryDestination(result: Json | null): string {
   if (!isRecord(result) || !isRecord(result.notify)) {
     return "";
   }
   const chatId = result.notify.chat_id;
-  return typeof chatId === "string" ? chatId.trim() : "";
+  if (typeof chatId !== "string") {
+    return "";
+  }
+  return result.notify.surface === "own_claude"
+    ? `own_claude:${chatId.trim()}`
+    : chatId.trim();
 }
 
 /**

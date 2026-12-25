@@ -1,13 +1,15 @@
 package co.il.aios.carmen
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -41,6 +43,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     /** The project a tap asked for while the engine was still starting. */
     private var talkProject: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private lateinit var bubble: CallBubble
+
+    /** Whether the call screen is in front; the floating button shows only while it is not. */
+    private var callScreenShown = false
 
     private val endSessionOnTimeout = Runnable { endSession("timeout") }
     private val sampleBattery = object : Runnable {
@@ -56,6 +62,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         log = EventLog(this)
         voice = CarmenVoice(this, log)
         account = AiosAccount(this)
+        bubble = CallBubble(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -65,6 +72,9 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             ACTION_SESSION_ENDED -> endSession("closed")
             ACTION_APP_MIC -> lendMicrophoneToApp(true)
             ACTION_APP_MIC_DONE -> lendMicrophoneToApp(false)
+            ACTION_TOGGLE_MUTE -> setMuted(!CarmenSession.micMuted)
+            ACTION_CALL_SCREEN_SHOWN -> showCallScreen(true)
+            ACTION_CALL_SCREEN_HIDDEN -> showCallScreen(false)
             else -> {
                 ListeningPrefs.setEnabled(this, true)
                 startListening()
@@ -131,6 +141,8 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         status = Status.ACTIVE
         log.record(EventLog.Event.WAKE_DETECTED, detail)
         CarmenSession.begin()
+        // The call screen opens now, so the floating button waits until the user leaves it.
+        callScreenShown = true
         showCarmen()
         val activatedAt = System.currentTimeMillis()
         // Typing and "אני כבר איתך" at once; once connected Carmen greets herself (AIO-543).
@@ -156,6 +168,71 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             return
         }
         conversation = newConversation(activatedAt).also { it.start() }
+        // After the activation notification has opened the call screen (also over the lock screen).
+        handler.postDelayed(showCallNotification, CALL_NOTIFICATION_DELAY_MS)
+        watchPhoneCalls(true)
+        updateBubble()
+    }
+
+    private val showCallNotification = Runnable { postCallNotification() }
+
+    private fun postCallNotification() {
+        if (gate.state != ActivationGate.State.ACTIVE) return
+        getSystemService(NotificationManager::class.java)
+            .notify(Notifications.WAKE_ID, Notifications.call(this, CarmenSession.micMuted))
+    }
+
+    private fun showCallScreen(shown: Boolean) {
+        callScreenShown = shown
+        updateBubble()
+    }
+
+    /** The floating button follows the call: on while it runs with its screen away, off otherwise. */
+    private fun updateBubble() {
+        val callActive = gate.state == ActivationGate.State.ACTIVE && conversation != null
+        if (CallBubble.wanted(callActive, callScreenShown)) {
+            bubble.show()
+        } else {
+            bubble.hide()
+        }
+    }
+
+    /** Mutes or unmutes the call's microphone, from the call screen or its notification. */
+    private fun setMuted(muted: Boolean) {
+        if (gate.state != ActivationGate.State.ACTIVE) return
+        CarmenSession.micMuted = muted
+        if (!muted) phoneHold = false
+        CarmenSession.refresh()
+        if (!handler.hasCallbacks(showCallNotification)) postCallNotification()
+    }
+
+    /** Whether the microphone was muted for a phone call, so it comes back when the phone call ends. */
+    private var phoneHold = false
+
+    private var phoneWatch: AutoCloseable? = null
+
+    private fun onPhoneMode(mode: Int) {
+        when (PhoneCallHold.next(mode, phoneHold, CarmenSession.micMuted)) {
+            PhoneCallHold.Step.HOLD -> {
+                setMuted(true)
+                phoneHold = true
+            }
+            PhoneCallHold.Step.RESUME -> {
+                setMuted(false)
+                // The phone app left the audio in its own mode; the conversation needs its own back.
+                getSystemService(AudioManager::class.java).mode = AudioManager.MODE_IN_COMMUNICATION
+            }
+            PhoneCallHold.Step.NONE -> Unit
+        }
+    }
+
+    /** A phone call that rings or starts during the conversation mutes it, and its end unmutes it. */
+    private fun watchPhoneCalls(on: Boolean) {
+        phoneWatch?.close()
+        phoneWatch = null
+        if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            phoneWatch = PhoneCallWatch(this, ::onPhoneMode).also { it.start() }
+        }
     }
 
     /**
@@ -221,6 +298,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         conversation?.also { conversation = null }?.stop(reason)
         cue?.release()
         cue = null
+        handler.removeCallbacks(showCallNotification)
+        watchPhoneCalls(false)
+        bubble.hide()
+        phoneHold = false
         if (gate.state != ActivationGate.State.ACTIVE) return
         handler.removeCallbacks(endSessionOnTimeout)
         CarmenSession.setState(CarmenSession.State.ENDED)
@@ -300,6 +381,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         const val ACTION_SESSION_ENDED = "co.il.aios.carmen.SESSION_ENDED"
         const val ACTION_APP_MIC = "co.il.aios.carmen.APP_MIC"
         const val ACTION_APP_MIC_DONE = "co.il.aios.carmen.APP_MIC_DONE"
+        const val ACTION_TOGGLE_MUTE = "co.il.aios.carmen.TOGGLE_MUTE"
+        const val ACTION_CALL_SCREEN_SHOWN = "co.il.aios.carmen.CALL_SCREEN_SHOWN"
+        const val ACTION_CALL_SCREEN_HIDDEN = "co.il.aios.carmen.CALL_SCREEN_HIDDEN"
+        private const val CALL_NOTIFICATION_DELAY_MS = 1_500L
         private const val EXTRA_PROJECT = "project"
         private const val BATTERY_SAMPLE_MS = 15 * 60 * 1000L
         private const val SIGNED_OUT_SESSION_MS = 8_000L
