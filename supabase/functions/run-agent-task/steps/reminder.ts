@@ -20,7 +20,7 @@ export async function deliverReminder(
   message: unknown,
   notify: TaskNotify,
 ): Promise<Response> {
-  const { supabase, task, taskId, checkpoint, runCount } = run;
+  const { supabase, task } = run;
   if (!originatingNotifyIsValid(notify)) {
     return await requeueForRetry(
       run,
@@ -57,8 +57,23 @@ export async function deliverReminder(
     );
   }
 
+  await markReminderDelivered(run, message);
+  return respond({
+    success: true,
+    delivered: true,
+    destination: notify.is_group ? "group" : "private",
+  });
+}
+
+/** Closes a reminder whose message went out. */
+export async function markReminderDelivered(
+  run: TaskRun,
+  message: unknown,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
+  const { supabase, task, taskId, checkpoint, runCount } = run;
   const deliveredAt = new Date().toISOString();
-  await supabase
+  const { error } = await supabase
     .from("agent_tasks")
     .update({
       status: "completed",
@@ -70,13 +85,14 @@ export async function deliverReminder(
         run_count: runCount,
         completed: true,
         final_output: message,
+        ...extra,
       },
     })
     .eq("id", taskId);
+  if (error) {
+    console.error(
+      `[run-agent-task] reminder ${taskId} sent but not closed: ${error.message}`,
+    );
+  }
   await maybeAdvanceLane(supabase, task);
-  return respond({
-    success: true,
-    delivered: true,
-    destination: notify.is_group ? "group" : "private",
-  });
 }

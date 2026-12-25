@@ -27,6 +27,7 @@ const notifyFieldsSchema = z.object({
   automation_id: z.string().nullish(),
   connection_user_id: z.string().nullish(),
   phone_number: z.string().nullish(),
+  proof: z.string().optional(),
   is_group: z
     .boolean()
     .nullish()
