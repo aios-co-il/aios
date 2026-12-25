@@ -2,10 +2,11 @@
 // owner's choice, so the work does not stop on Gemini credit) and then Gemini, never OpenAI.
 // OpenAI stays only in the onboarding and site chats.
 import { systemGeminiKey, systemOpenRouterKey } from "./system-keys.ts";
+import { anthropicWire, openAiWire } from "./wire.ts";
 
 /** One provider link of the chain, in order. */
 export type ChatLink = {
-  provider: "google" | "openrouter";
+  provider: "google" | "openrouter" | "anthropic" | "openai";
   url: string;
   model: string;
   /** USD per million input and output tokens. */
@@ -41,6 +42,8 @@ export type ChainAnswer = {
 export type ChainOptions = {
   jsonMode?: boolean;
   signal?: AbortSignal;
+  /** Each link gets this long, so a stalled one hands over to the next. */
+  linkTimeoutMs?: number;
   links?: Array<ChatLink>;
   fetchImpl?: typeof fetch;
 };
@@ -73,22 +76,13 @@ async function askLink(
     console.info(`[ai-chain] ${link.provider} skipped: no key`);
     return null;
   }
-  const body: Record<string, unknown> = {
-    model: link.model,
-    messages: [{ role: "user", content: prompt }],
-  };
-  if (opts.jsonMode) {
-    body.response_format = { type: "json_object" };
-  }
+  const wire = link.provider === "anthropic" ? anthropicWire : openAiWire;
   try {
     const r = await (opts.fetchImpl ?? fetch)(link.url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: opts.signal,
+      headers: { ...wire.headers(key), "Content-Type": "application/json" },
+      body: JSON.stringify(wire.body(link.model, prompt, opts.jsonMode)),
+      signal: linkSignal(opts),
     });
     if (!r.ok) {
       const detail = (await r.text()).slice(0, 200);
@@ -96,13 +90,11 @@ async function askLink(
       return null;
     }
     const j = await r.json();
-    const text = j?.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) {
+    const { text, tokensIn, tokensOut } = wire.answer(j);
+    if (!text.trim()) {
       console.error(`[ai-chain] ${link.provider} returned no text`);
       return null;
     }
-    const tokensIn = Number(j?.usage?.prompt_tokens) || 0;
-    const tokensOut = Number(j?.usage?.completion_tokens) || 0;
     const [usdIn, usdOut] = link.usdPerM;
     return {
       text,
@@ -117,4 +109,13 @@ async function askLink(
     }
     return null;
   }
+}
+
+/** The caller's signal and the link's own deadline, whichever comes first. */
+function linkSignal(opts: ChainOptions): AbortSignal | undefined {
+  if (!opts.linkTimeoutMs) {
+    return opts.signal;
+  }
+  const deadline = AbortSignal.timeout(opts.linkTimeoutMs);
+  return opts.signal ? AbortSignal.any([opts.signal, deadline]) : deadline;
 }

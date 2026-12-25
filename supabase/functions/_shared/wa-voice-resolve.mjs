@@ -78,7 +78,8 @@ export function formatVoiceMessageText({ transcript, status, isVoice }) {
  *   source?: string,
  *   messageId?: string | null,
  *   audioUrl?: string | null,
- *   isVoice?: boolean
+ *   isVoice?: boolean,
+ *   original?: string | null
  * }} options
  */
 export function buildVoiceMeta({
@@ -88,6 +89,7 @@ export function buildVoiceMeta({
   messageId = null,
   audioUrl = null,
   isVoice = false,
+  original = null,
 }) {
   const text = formatVoiceMessageText({ transcript, status, isVoice });
   return {
@@ -100,6 +102,10 @@ export function buildVoiceMeta({
     audio_url: audioUrl || null,
     message_text: text,
     has_transcript: status === VOICE_STATUSES.OK && !!stripVoiceMarker(text),
+    // What the engine heard, kept when the live correction changed it.
+    ...(original && original !== transcript
+      ? { original_transcript: original }
+      : {}),
   };
 }
 
