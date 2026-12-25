@@ -53,8 +53,9 @@ class AvatarMotion(
         /** The scale (the same on both axes) and the lift in dp at [seconds], with [voice] 0..1. */
         fun pose(seconds: Double, voice: Float): Pair<Float, Float> {
             val breath = sin(seconds * BREATHS_PER_SECOND * 2 * Math.PI).toFloat()
-            val scale = 1f + 0.02f * breath + 0.05f * voice
-            val lift = 1.5f * breath.coerceAtLeast(0f) + 6f * voice
+            // The voice only nudges her: a face that grows toward the user at each word is too much.
+            val scale = 1f + 0.02f * breath + 0.008f * voice
+            val lift = 1.5f * breath.coerceAtLeast(0f) + 1f * voice
             return scale to lift
         }
 

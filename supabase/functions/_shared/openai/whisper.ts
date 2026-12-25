@@ -2,6 +2,7 @@
 // with its HTTP status and body (never the key) and a credit outage alerts
 // David on WhatsApp (aios#1672). The error used to be swallowed, leaving only
 // "transcription_failed" with no reason.
+import { logAiUsage } from "../ai-usage-log.ts";
 import { isOpenAIQuotaError, notifyOpenAIQuotaOut } from "./quota-alert.ts";
 import { withWhisperHebrewHints } from "./whisper-hebrew.ts";
 
@@ -94,6 +95,31 @@ async function reportWhisperFailure(r: Response, bytes: number): Promise<void> {
       reason: `Whisper החזיר ${r.status} insufficient_quota — הקרדיט ב-OpenAI נגמר`,
     });
   }
+}
+
+/** Whisper's plain transcript on a caller's own key, or null. */
+export async function whisperText(
+  key: string,
+  audio: Blob,
+  opts: { language?: string; filename?: string; prompt?: string },
+): Promise<string | null> {
+  const j = await requestWhisper(key, audio, opts.filename || "audio.ogg", {
+    model: "whisper-1",
+    language: opts.language || "he",
+    ...(opts.prompt ? { prompt: opts.prompt } : {}),
+  });
+  if (!j) {
+    return null;
+  }
+  // Whisper bills $0.006/min; minutes estimated from size (opus ≈ 12KB/s).
+  const estMinutes = audio.size / (12 * 1024 * 60);
+  logAiUsage({
+    source: "aiTranscribe",
+    model: "whisper-1",
+    cost_usd: +(estMinutes * 0.006).toFixed(6),
+    meta: { bytes: audio.size, estimated: true },
+  });
+  return (j.text ?? "").toString().trim() || null;
 }
 
 export { logScribeFailure, logScribeHttpError } from "../fetch-error-log.ts";

@@ -15,11 +15,12 @@ class AvatarMotionTest {
     }
 
     @Test
-    fun herVoiceMakesHerSwellAndRise() {
+    fun herVoiceOnlyNudgesHer() {
         val (quiet, quietLift) = AvatarMotion.pose(0.0, voice = 0f)
         val (loud, loudLift) = AvatarMotion.pose(0.0, voice = 1f)
         assertEquals(1f, quiet, 0.001f)
-        assertEquals(1.05f, loud, 0.001f)
+        assertEquals(1.008f, loud, 0.001f)
+        assertTrue(loudLift - quietLift <= 1f)
         assertTrue(loudLift > quietLift)
     }
 }

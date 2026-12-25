@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import android.content.Context
 import androidx.core.content.edit
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -14,6 +15,7 @@ import org.json.JSONObject
 import android.net.Uri
 import androidx.core.net.toUri
 import android.util.Base64
+import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -306,6 +308,28 @@ class AiosAccount(context: Context) {
         rpc("carmen_app_delete_recording", RecordingTargets.deleteBody(session.tenantId, recording.id))
     }
 
+    /**
+     * Blocking. Copies a recording's file from [RecordingList.BUCKET] into [target] as the
+     * signed-in user, so the bucket's tenant-folder policy applies. Throws on failure.
+     */
+    fun downloadRecording(path: String, target: java.io.File) {
+        val session = session()
+        val url = "${BuildConfig.SUPABASE_URL}/storage/v1/object/authenticated/${RecordingList.BUCKET}/".toHttpUrl()
+            .newBuilder().addPathSegments(path).build()
+        val request = Request.Builder()
+            .url(url)
+            .header("apikey", BuildConfig.SUPABASE_KEY)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .get()
+            .build()
+        downloadHttp.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("download from ${RecordingList.BUCKET}: ${response.code}")
+            val body = response.body ?: throw IOException("download from ${RecordingList.BUCKET}: no body")
+            target.parentFile?.mkdirs()
+            target.outputStream().use { out -> body.byteStream().copyTo(out) }
+        }
+    }
+
     /** Blocking. Starts the transcription the site starts for its own uploads. Throws when it did not start. */
     fun startTranscription(recordingId: String) {
         callFunction("ingest-extension-recording", JSONObject().put("recording_id", recordingId)).use { response ->
@@ -325,6 +349,8 @@ class AiosAccount(context: Context) {
         VoicePreference.forget(app)
         CarmenLook.forget(app)
         chats.clear()
+        // Recording copies handed to other apps belong to the user who signed out.
+        File(app.cacheDir, RecordingMenu.SHARED_FOLDER).deleteRecursively()
     }
 
     /**
@@ -571,6 +597,8 @@ class AiosAccount(context: Context) {
         private val http = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
         // A picture of a few megabytes on a slow mobile connection takes longer than a JSON call.
         private val uploadHttp = OkHttpClient.Builder().callTimeout(120, TimeUnit.SECONDS).build()
+        // A long meeting can be hundreds of MB: no limit on the whole call, only on a stalled read.
+        private val downloadHttp = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
         // A long recording takes minutes: no limit on the whole call, only on a connection gone silent.
         private val recordingHttp = OkHttpClient.Builder()
             .writeTimeout(60, TimeUnit.SECONDS)

@@ -100,11 +100,6 @@
         "body": null
       },
       {
-        "url": "https://example.supabase.co/rest/v1/tenant_integrations?select=settings&tenant_id=eq.t1&integration_type=eq.llm&is_active=eq.true&order=updated_at.desc&limit=1",
-        "method": "GET",
-        "body": null
-      },
-      {
         "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         "method": "POST",
         "body": {
@@ -228,11 +223,6 @@
       },
       {
         "url": "https://example.supabase.co/rest/v1/ai_skills?select=slug%2Csystem_prompt%2Coutput_template%2Callowed_tools%2Ctriggers%2Ctrigger_phrases%2Cgoal%2Cconstraints%2Chandoff_slugs%2Csteps%2Cversion%2Cscope%2Ctenant_id&is_active=eq.true&or=%28scope.eq.global%2Cand%28scope.eq.tenant%2Ctenant_id.eq.t1%29%29",
-        "method": "GET",
-        "body": null
-      },
-      {
-        "url": "https://example.supabase.co/rest/v1/tenant_integrations?select=settings&tenant_id=eq.t1&integration_type=eq.llm&is_active=eq.true&order=updated_at.desc&limit=1",
         "method": "GET",
         "body": null
       },
