@@ -45,7 +45,17 @@ export async function followedRoute(
   const own = mine.filter(
     (candidate) => candidate.link?.integration_id === msg.integrationId,
   );
-  const last = own.length === 1 ? null : await lastRequest(sb, msg);
+  const last =
+    own.length === 1
+      ? null
+      : await lastRequest(sb, msg).catch((error) => {
+          // On a line of its own the chat is Claude's whatever was asked last: the first one answers.
+          if (own.length === 0) {
+            throw error;
+          }
+          console.error("[claude-byo] last request not read:", error);
+          return null;
+        });
   const route =
     mine.find((candidate) => candidate.id === last?.route_id) ?? own[0];
   return route ? { route, message: writtenText(msg) } : null;

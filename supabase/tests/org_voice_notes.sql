@@ -45,7 +45,7 @@ INSERT INTO org_voice_results VALUES
 DO $check$
 DECLARE failed text;
 BEGIN
-  SELECT string_agg(test, ', ') INTO failed FROM org_voice_results WHERE NOT passed;
+  SELECT string_agg(test, ', ') INTO failed FROM org_voice_results WHERE passed IS NOT TRUE;
   IF failed IS NOT NULL THEN
     RAISE EXCEPTION 'org voice note tests failed: %', failed;
   END IF;

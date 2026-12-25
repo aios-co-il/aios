@@ -36,6 +36,7 @@ export function fakeDb(
     last?: LastRequest;
     chat?: Array<Record<string, unknown>>;
     chatError?: string;
+    lastError?: string;
     fireError?: string;
   } = {},
 ) {
@@ -71,7 +72,9 @@ export function fakeDb(
           ? { data: null, error: { message: options.chatError } }
           : { data: options.chat ?? [], error: null };
       }
-      return { data: options.last ?? null, error: null };
+      return options.lastError
+        ? { data: null, error: { message: options.lastError } }
+        : { data: options.last ?? null, error: null };
     }
     const chain: Record<string, unknown> = {
       maybeSingle: () => Promise.resolve(result()),

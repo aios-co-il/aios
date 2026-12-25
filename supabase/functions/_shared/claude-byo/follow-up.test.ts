@@ -58,5 +58,9 @@ Deno.test(
     const hit = await followedRoute(db, message("ומה עוד?"), routes);
 
     assertEquals(hit?.route.id, "r2");
+
+    const unread = fakeDb({ lastError: "down" }).db;
+    const first = await followedRoute(unread, message("ומה עוד?"), routes);
+    assertEquals(first?.route.id, "r1");
   },
 );
