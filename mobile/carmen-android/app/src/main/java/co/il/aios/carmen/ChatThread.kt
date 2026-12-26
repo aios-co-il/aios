@@ -8,8 +8,13 @@ class ChatThread(var project: ProjectRoute?, private val restored: OrgConversati
     val messages = mutableListOf<CarmenChat.Message>()
     val watches = mutableListOf<ReplyWatch>()
 
-    /** Something was added while another conversation was on screen. */
-    var unread = false
+    /** How many messages were added while another conversation was on screen. */
+    var unread = 0
+
+    /** Counts [count] new messages as unread, unless this conversation is the one [onScreen]. */
+    fun arrived(count: Int, onScreen: Boolean) {
+        if (!onScreen) unread += count
+    }
 
     private var brain: CarmenBrain? = null
 

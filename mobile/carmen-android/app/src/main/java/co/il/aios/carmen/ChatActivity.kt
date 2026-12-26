@@ -167,7 +167,6 @@ class ChatActivity : AppCompatActivity() {
         }
         headerMotion = AvatarMotion(headerAvatar)
         callMode = ChatCallMode(this, headerAvatar)
-        findViewById<View>(R.id.chat_header).setOnClickListener { pickLiloSkin() }
         // The name under the avatar opens the menu; the avatar itself keeps the skin picker.
         headerAvatar.setOnClickListener { pickLiloSkin() }
         findViewById<View>(R.id.chat_name).setOnClickListener(::showHeaderMenu)
@@ -289,16 +288,18 @@ class ChatActivity : AppCompatActivity() {
     }
 
     /**
-     * The name under the avatar is the menu: the open conversation's name with ▾, and a dot when
-     * another one has an unread answer.
+     * The name under the avatar is the menu: the open conversation's name with ▾, and a badge
+     * with how many messages wait unread in the others.
      */
     private fun showProjects() {
         val choices = CarmenChat.choices()
         val current = choices.firstOrNull { it.project?.id == CarmenChat.selectedKey }
         val name = current?.project?.label ?: CarmenChat.current.project?.label ?: voice.name
-        val unread = choices.any { it.unread && it !== current }
-        findViewById<TextView>(R.id.chat_name).text =
-            getString(if (unread) R.string.chat_project_menu_unread else R.string.chat_project_menu, name)
+        val unread = choices.filter { it !== current }.sumOf { it.unread }
+        findViewById<TextView>(R.id.chat_name).apply {
+            text = UnreadBadge.label(context, getString(R.string.chat_project_menu, name), unread)
+            contentDescription = UnreadBadge.spoken(context, name, unread)
+        }
     }
 
     /** Whom to talk to, names only, and below them the wake word switch. */
@@ -308,7 +309,8 @@ class ChatActivity : AppCompatActivity() {
         if (choices.size > 1) {
             choices.forEachIndexed { index, choice ->
                 val name = choice.project?.label ?: voice.name
-                menu.menu.add(PROJECTS_GROUP, index, index, if (choice.unread) getString(R.string.chat_project_unread, name) else name)
+                menu.menu.add(PROJECTS_GROUP, index, index, UnreadBadge.label(this, name, choice.unread))
+                    .contentDescription = UnreadBadge.spoken(this, name, choice.unread)
             }
         }
         menu.menu.add(WAKE_GROUP, WAKE_ITEM, choices.size, R.string.chat_wake_switch).apply {

@@ -29,7 +29,8 @@ Deno.test(
     // gained start_date and end_date with null-clearing descriptions, and when the pulse
     // tools named a client with no running campaign inactive, and when
     // create_meeting_summary_link followed the report-schedule tools, and when
-    // transcribe_recording followed it, and when change_carmen_voice followed get_carmen_skins.
+    // transcribe_recording followed it, and when change_carmen_voice followed get_carmen_skins,
+    // and when send_whatsapp_via_gateway learned to send files.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -40,7 +41,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "43cd61d7d7289463c202ae43360106739c66c38925cf3361ffc1efd392844b5b",
+      "d2b5ceec978c6fe7f87df5940191093b3c20f0c00cb29476e42f9944336a0074",
     );
   },
 );
