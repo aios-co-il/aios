@@ -14,18 +14,12 @@ export type ToolRow = Pick<
   | "enabled"
 >;
 
-/** A legacy MCP descriptor crosses the provider wire before recovery validation lands. */
-export type McpToolWire = Omit<
-  ToolRow,
-  "description" | "requires_approval" | "handler_kind" | "input_schema"
-> & {
-  description: unknown;
+/** Validated MCP descriptors retain an opaque provider input schema. */
+export type McpToolWire = Omit<ToolRow, "input_schema"> & {
   input_schema: unknown;
-  requires_approval: false;
-  handler_kind: "mcp";
 };
 
-/** Tools originate either in typed rows or in unvalidated MCP wire descriptors. */
+/** Database tools and validated virtual MCP tools share one execution contract. */
 export type RuntimeTool = ToolRow | McpToolWire;
 
 /** Persisted run columns used by execution and its authorization gate. */

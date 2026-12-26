@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../_shared/errors/error-message.ts";
+import { corsHeaders, json } from "../_shared/http/cors-json.ts";
 import { createTaskCapacityLimiter } from "./capacity.ts";
 import type { Database, Tables } from "../_shared/database.types.ts";
 // Cron-driven dispatcher for scheduled agent_tasks.
@@ -12,12 +12,7 @@ import {
   decideRecurringRun,
   freshOccurrenceResult,
 } from "../_shared/agent-task-schedule.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -87,6 +82,14 @@ Deno.serve(async (req) => {
 
     const skipped: Array<{ id: string; missed: string | null }> = [];
     for (const task of cronDue || []) {
+      const nextRun = task.next_run;
+      if (nextRun === null) {
+        console.error(
+          `[dispatch-agent-tasks] null next_run from scheduled query: ${task.id}`,
+        );
+        continue;
+      }
+
       const previousResult =
         typeof task.result === "object" && !Array.isArray(task.result)
           ? task.result
@@ -234,25 +237,16 @@ Deno.serve(async (req) => {
     console.log(
       `[dispatch-agent-tasks] dispatched ${dispatched.length} tasks at ${nowIso}`,
     );
-    return new Response(
-      JSON.stringify({
-        ok: true,
-        count: dispatched.length,
-        dispatched,
-        deferred,
-        errors,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
+    return json({
+      ok: true,
+      count: dispatched.length,
+      dispatched,
+      deferred,
+      errors,
+    });
   } catch (e) {
     console.error("[dispatch-agent-tasks] error:", e);
-    const message = getErrorMessage(e);
-    return new Response(JSON.stringify({ ok: false, error: message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ ok: false, error: getErrorMessage(e) }, 500);
   }
 });
 

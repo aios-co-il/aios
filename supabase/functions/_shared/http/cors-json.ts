@@ -9,10 +9,14 @@ export const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-/** A JSON response with the CORS headers. */
-export function json(body: unknown, status = 200): Response {
+/** A JSON response using supplied CORS headers or the existing default headers. */
+export function json(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = corsHeaders,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json" },
   });
 }
