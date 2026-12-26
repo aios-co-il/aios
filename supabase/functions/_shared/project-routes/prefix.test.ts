@@ -10,9 +10,9 @@ Deno.test("projectHeader", async (t) => {
   await t.step("opens with the route's symbol and bold label", () => {
     assertEquals(projectHeader("שיווק", "📣"), "📣 *שיווק*");
   });
-  await t.step("shows 🤖 for a route without a symbol", () => {
-    assertEquals(projectHeader("PA", null), "🤖 *PA*");
-    assertEquals(projectHeader("PA", " "), "🤖 *PA*");
+  await t.step("shows the bold label alone for a route without a symbol", () => {
+    assertEquals(projectHeader("PA", null), "*PA*");
+    assertEquals(projectHeader("PA", " "), "*PA*");
   });
 });
 
@@ -22,7 +22,7 @@ Deno.test("quotedRoute", async (t) => {
       quotedRoute("📣 *שיווק*\nהקמפיין עלה", ROUTES)?.label,
       "שיווק",
     );
-    assertEquals(quotedRoute("🤖 *PA*\nמחר פנוי", ROUTES)?.label, "PA");
+    assertEquals(quotedRoute("*PA*\nמחר פנוי", ROUTES)?.label, "PA");
   });
   await t.step("takes the older [label] opening too", () => {
     assertEquals(quotedRoute("[PA] מחר פנוי", ROUTES)?.label, "PA");

@@ -26,8 +26,8 @@ class MessageAuthorTest {
     }
 
     @Test
-    fun `a route with no emoji matches the default one`() {
-        assertEquals("שיווק", split("🤖 *שיווק*\nמוכן.").label)
+    fun `a route with no emoji opens with its bold label alone`() {
+        assertEquals(MessageAuthor.Signed("שיווק", "מוכן.", ""), split("*שיווק*\nמוכן."))
     }
 
     @Test
@@ -49,7 +49,7 @@ class MessageAuthorTest {
 
     @Test
     fun `the header emoji of a route`() {
-        assertEquals("🤖", MessageAuthor.headerEmoji("  "))
+        assertEquals("", MessageAuthor.headerEmoji("  "))
         assertEquals("🐙", MessageAuthor.headerEmoji("🐙"))
     }
 }
