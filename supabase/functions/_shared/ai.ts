@@ -284,7 +284,7 @@ export async function aiTranscribe(
   opts?: TranscribeOptions,
 ): Promise<string | null> {
   if (opts?.key) {
-    return await whisperText(opts.key, audio, opts);
+    return await whisperText(opts.key, audio, { ...opts, callersKey: true });
   }
   const t = await transcribeAudio(audio, opts);
   if (!t) {

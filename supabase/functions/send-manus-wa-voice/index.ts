@@ -6,6 +6,7 @@
 import { voiceNoteSpeaker } from "../_shared/carmen/voices/voice-note-speaker.ts";
 import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
+import { orgSpeechKeys } from "../_shared/voice/speech-keys.ts";
 import { createVoiceNoteHandler, type VoiceLine } from "./handler.ts";
 import { loadVoiceLine } from "./line.ts";
 import { chooseLineVoice, dbLineVoiceReads } from "./line-voice.ts";
@@ -30,8 +31,9 @@ Deno.serve(
     lineVoice: (line) => chooseLineVoice(line, voiceReads),
     spoken: (text, tenantId) => speakable(text, { db: () => db, tenantId }),
     claimNote,
-    speak: (text, voice) =>
-      speak(text, AbortSignal.timeout(SPEAK_TIMEOUT_MS), voice),
+    orgKeys: (tenantId) => orgSpeechKeys(db, tenantId),
+    speak: (text, voice, orgKeys) =>
+      speak(text, AbortSignal.timeout(SPEAK_TIMEOUT_MS), voice, orgKeys),
     storeAudio: (tenantId, audio) => storeAudio(db, tenantId, audio),
     sendFile,
   }),
