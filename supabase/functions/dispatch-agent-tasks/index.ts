@@ -1,5 +1,6 @@
 import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { createTaskCapacityLimiter } from "./capacity.ts";
+import { claimOneTimeTask, claimRecurringTask } from "./claim.ts";
 import type { Database, Tables } from "../_shared/database.types.ts";
 // Cron-driven dispatcher for scheduled agent_tasks.
 // Picks pending tasks whose scheduled_at <= now() (one-shot) or
@@ -122,24 +123,15 @@ Deno.serve(async (req) => {
         deferred.push(task.id);
         continue;
       }
-      // Claim: guard on the next_run we read so overlapping ticks can't
-      // double-fire, then start a fresh occurrence (no carried-over
-      // conversation, fresh retry budget).
-      const { data: claimed, error: claimErr } = await supabase
-        .from("agent_tasks")
-        .update({
-          status: "running",
-          last_run: nowIso,
-          next_run: decision.nextRun,
-          run_count: 0,
-          started_at: nowIso,
-          completed_at: null,
+      const { data: claimed, error: claimErr } = await claimRecurringTask(
+        supabase,
+        task,
+        {
+          nowIso,
+          nextRun: decision.nextRun,
           result: freshOccurrenceResult(previousResult),
-        })
-        .eq("id", task.id)
-        .filter("next_run", "eq", task.next_run)
-        .select("id")
-        .maybeSingle();
+        },
+      );
       if (claimErr) {
         // A failed claim is an error, not a lost race: say so in the response.
         console.error(
@@ -184,15 +176,11 @@ Deno.serve(async (req) => {
         deferred.push(task.id);
         continue;
       }
-      // Claim by stamping last_run and flipping status to running; the null
-      // guard stops overlapping ticks from double-firing.
-      const { data: claimed, error: claimErr } = await supabase
-        .from("agent_tasks")
-        .update({ last_run: nowIso, status: "running" })
-        .eq("id", task.id)
-        .is("last_run", null)
-        .select("id")
-        .maybeSingle();
+      const { data: claimed, error: claimErr } = await claimOneTimeTask(
+        supabase,
+        task.id,
+        nowIso,
+      );
       if (claimErr) {
         // A failed claim is an error, not a lost race: say so in the response.
         console.error(
@@ -203,7 +191,7 @@ Deno.serve(async (req) => {
         continue;
       }
       if (!claimed) {
-        // Another worker got it
+        // Another tick took it, or it was cancelled meanwhile.
         continue;
       }
 
