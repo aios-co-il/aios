@@ -22,7 +22,6 @@ export async function scopeRunTools(
             (run.isCarmenAgent && t.name === "get_carmen_skins"),
         )
       : ALL_TOOLS;
-  run.toolPoolBeforeRouting = run.filteredTools;
   // Access control (denylist): subtract tools turned OFF in settings. Default
   // (empty) = no change, so Carmen keeps access to everything by default.
   const disabledTools = run.agent.disabled_tools || [];
@@ -59,6 +58,10 @@ export async function scopeRunTools(
       (t) => t.name !== "query_system_graph",
     );
   }
+
+  // Discovery searches this pool: taken after every access filter above, and copied since
+  // later stages add tools to filteredTools in place.
+  run.toolPoolBeforeRouting = [...run.filteredTools];
 
   run.cmd = (run.command_text || "").toString();
   run.isStoredPulseRequest =

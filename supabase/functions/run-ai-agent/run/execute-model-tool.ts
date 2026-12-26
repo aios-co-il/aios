@@ -4,7 +4,6 @@ import { errorMessage, toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
 import { lastAssistantText } from "../../_shared/workshop/tapped-answers.ts";
 import { workshopToolRefusal } from "../../_shared/workshop/blocked-tools.ts";
-import { searchToolsFromIndex } from "../../_shared/carmen-token-optimizer.ts";
 import { isDevEscalationTool } from "../../_shared/dev-escalation-auth.ts";
 import { isDevEscalationToolAllowed } from "../../_shared/dev-escalation-auth.ts";
 import { DEV_ESCALATION_BUGFIX_ONLY_REFUSAL_HE } from "../../_shared/dev-escalation-auth.ts";
@@ -20,8 +19,10 @@ import { bindApprovalToConversation } from "../approvals/binding.ts";
 import type { ExecutedToolResult } from "./contracts.ts";
 import type { ModelToolExecution } from "./loop-contracts.ts";
 import { runningAgentTaskIdFrom } from "./running-agent-task-id.ts";
+import { discoverAgentTools } from "./discover-agent-tools.ts";
+import { disabledToolRefusal, isToolDisabled } from "./disabled-tool.ts";
 
-/** Applies workshop, escalation and approval checks before executing and binding one tool. */
+/** Applies workshop, disabled-tool, escalation and approval checks before executing and binding one tool. */
 export async function executeModelTool(
   run: RunState,
   tc: NonNullable<ChatCompletionMessage["tool_calls"]>[number],
@@ -51,30 +52,12 @@ export async function executeModelTool(
       };
     } else if (workshopRefusal) {
       result = workshopRefusal;
+    } else if (isToolDisabled(run, toolName)) {
+      result = disabledToolRefusal();
     } else if (run.deviceTurn.handles(toolName)) {
       result = await run.deviceTurn.call(toolName, toolArgs);
     } else if (toolName === "search_agent_tools") {
-      const discovered = (
-        await searchToolsFromIndex(
-          run.supabase,
-          String(toolArgs.query || run.command_text || ""),
-          run.toolPoolBeforeRouting,
-          typeof toolArgs.limit === "number" ? toolArgs.limit : 12,
-        )
-      ).filter((tool) => run.workshopToolAllowed(tool.name));
-      run.expandAgentTools(discovered);
-      result = {
-        success: true,
-        count: discovered.length,
-        tools: discovered.map((t) => ({
-          name: t.name,
-          description: (t.description || "").slice(0, 160),
-        })),
-        message:
-          discovered.length > 0
-            ? "הכלים זמינים מסבב הבא — המשיכי לבצע."
-            : "לא נמצאו כלים תואמים — נסי ניסוח אחר.",
-      };
+      result = await discoverAgentTools(run, toolArgs);
     } else if (
       isDevEscalationTool(toolName) &&
       !isDevEscalationToolAllowed(toolName, run.devEscalationTier)
