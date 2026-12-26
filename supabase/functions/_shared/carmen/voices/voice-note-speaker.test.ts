@@ -106,3 +106,27 @@ Deno.test("ElevenLabs audio cut off midway speaks nothing", async () => {
   );
   assertEquals(bytes, null);
 });
+
+Deno.test(
+  "an org on its own keys is never spoken for with AIOS's",
+  async () => {
+    const keys: Array<string | undefined> = [];
+    const speaker = voiceNoteSpeaker({
+      eleven: (_text, _voiceId, _signal, key) => {
+        keys.push(key);
+        return Promise.resolve(null);
+      },
+      openai: (_text, options) => {
+        keys.push(options?.key);
+        return Promise.resolve(OGG);
+      },
+    });
+
+    await speaker("שלום", signal, "dalit", { elevenLabs: "e", openai: "o" });
+    assertEquals(keys.splice(0), ["e", "o"]);
+
+    const none = { elevenLabs: null, openai: null };
+    assertEquals(await speaker("שלום", signal, "dalit", none), null);
+    assertEquals(keys, [""]);
+  },
+);

@@ -18,6 +18,7 @@ export async function dictateForMember(
     filename: fileName(audio),
     supabase,
     tenantId: await callerTenant(supabase, userId, requestedTenantId),
+    inApp: true,
     recentMessages: (db, tenantId) => recentAppMessages(db, tenantId, userId),
   });
 }
