@@ -9,7 +9,13 @@ import { throwIf } from "../../_shared/manager-round/db-error.ts";
 import { type Contact, loadContacts } from "./contacts.ts";
 import { profilePhone, profilesBy } from "./profiles.ts";
 
-export type ClientInfo = { id: string; agency_id: string; name: string };
+export type ClientInfo = {
+  id: string;
+  agency_id: string;
+  name: string;
+  /** The campaigner the card names as responsible (always on the client's team). */
+  responsible_campaigner_id?: string | null;
+};
 
 export type CampaignerAssignment = {
   campaigner_id: string;
@@ -77,7 +83,7 @@ export function createPeopleDirectory(db: DbClient): PeopleDirectory {
         : `tenant_id.eq.${tenantId}`;
       const { data, error } = await db
         .from("clients")
-        .select("id, agency_id, name")
+        .select("id, agency_id, name, responsible_campaigner_id")
         .eq("id", clientId)
         .or(scope)
         .maybeSingle();

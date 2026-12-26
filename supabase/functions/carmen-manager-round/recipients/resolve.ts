@@ -1,6 +1,7 @@
 /**
- * Who is responsible for a client: its active campaigners (campaign role
- * first), its managers (team managers and agency owners who manage the
+ * Who is responsible for a client: the campaigner its card names as
+ * responsible when that one is active, else its active campaigners (campaign
+ * role first), its managers (team managers and agency owners who manage the
  * client's agency); above them the brief recipients (default: the tenant
  * owners). Phones are normalised the way sendStaffAlert normalises them, so a
  * recipient without a phone here is exactly one the send would refuse.
@@ -41,9 +42,14 @@ export async function resolveClientRecipients(
   if (!client) {
     return { client: null, campaigners: [], managers: [] };
   }
-  const assignments = (
+  const active = (
     await directory.campaigners(input.tenantId, client.id)
   ).filter((assignment) => isActiveOn(assignment, input.today));
+  const responsible = active.filter(
+    (assignment) =>
+      assignment.campaigner_id === client.responsible_campaigner_id,
+  );
+  const assignments = responsible.length ? responsible : active;
   const managing = input.staff.filter((member) =>
     member.managed_agency_ids.includes(client.agency_id),
   );
