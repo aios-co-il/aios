@@ -7,7 +7,14 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import type { CancelAgentTaskArgs } from "./task-mutations.ts";
 
 export type CancelAgentTaskResult =
-  { success: true; cancelled_id: string; title: string } | { error: string };
+  | {
+      success: true;
+      cancelled_id: string;
+      title: string;
+      /** A recurring task's run that had already started: it still finishes. */
+      run_in_progress: boolean;
+    }
+  | { error: string };
 
 /**
  * Switches off a reminder or scheduled task its caller asked for. The row stays, disabled, so the
@@ -33,14 +40,19 @@ export async function executeCancelAgentTask(
     .eq("enabled", true)
     // A recurring task goes back to "completed" between runs; a one-time task that ran is over.
     .or("status.eq.pending,schedule_type.eq.recurring")
-    .select("id, title")
+    .select("id, title, status")
     .maybeSingle();
   if (error) {
     throw error;
   }
 
   return data
-    ? { success: true, cancelled_id: data.id, title: data.title }
+    ? {
+        success: true,
+        cancelled_id: data.id,
+        title: data.title,
+        run_in_progress: data.status === "running",
+      }
     : {
         error:
           "לא בוטלה משימה: היא לא קיימת, כבר רצה או בוטלה, או שמשתמש אחר ביקש אותה.",

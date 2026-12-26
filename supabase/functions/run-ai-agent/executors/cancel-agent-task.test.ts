@@ -8,9 +8,13 @@ const USER_ID = "22222222-2222-4222-8222-222222222222";
 
 describe("cancel_agent_task", () => {
   it("disables only the caller's own task in their org", async () => {
-    const fixture = executorClient([{ id: TASK_ID, title: "לשתות מים" }], 200, {
-      actorUserId: USER_ID,
-    });
+    const fixture = executorClient(
+      [{ id: TASK_ID, title: "לשתות מים", status: "pending" }],
+      200,
+      {
+        actorUserId: USER_ID,
+      },
+    );
 
     const result = await executeCancelAgentTask(
       { agent_task_id: TASK_ID },
@@ -21,6 +25,7 @@ describe("cancel_agent_task", () => {
       success: true,
       cancelled_id: TASK_ID,
       title: "לשתות מים",
+      run_in_progress: false,
     });
     assertEquals(fixture.calls.length, 1);
     const [call] = fixture.calls;
@@ -35,6 +40,21 @@ describe("cancel_agent_task", () => {
       query.get("or"),
       "(status.eq.pending,schedule_type.eq.recurring)",
     );
+  });
+
+  it("says when a recurring task's run had already started", async () => {
+    const fixture = executorClient(
+      [{ id: TASK_ID, title: "סיכום בוקר", status: "running" }],
+      200,
+      { actorUserId: USER_ID },
+    );
+
+    const result = await executeCancelAgentTask(
+      { agent_task_id: TASK_ID },
+      fixture.context,
+    );
+
+    assert("success" in result && result.run_in_progress);
   });
 
   it("says nothing was cancelled when no row matched", async () => {

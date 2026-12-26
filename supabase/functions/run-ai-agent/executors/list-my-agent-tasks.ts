@@ -55,7 +55,7 @@ export async function executeListMyAgentTasks(
         id: t.id,
         title: t.title,
         status: t.status,
-        cancelled: t.enabled === false,
+        enabled: t.enabled !== false,
         schedule_type: t.schedule_type,
         scheduled_at_israel: fmtIl(t.scheduled_at),
         next_run_israel: fmtIl(t.next_run),
