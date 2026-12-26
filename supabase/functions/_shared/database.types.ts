@@ -20467,6 +20467,16 @@ export type Database = {
         Args: { p_file_path: string; p_tenant_id: string; p_topic?: string }
         Returns: string
       }
+      carmen_app_create_task: {
+        Args: {
+          p_campaigner_id?: string
+          p_client_id: string
+          p_due_date?: string
+          p_tenant_id: string
+          p_title: string
+        }
+        Returns: string
+      }
       carmen_app_delete_recording: {
         Args: { p_recording_id: string; p_tenant_id: string }
         Returns: undefined
@@ -20529,6 +20539,13 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      carmen_app_task_campaigners: {
+        Args: { p_search?: string; p_tenant_id: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
       }
       carmen_app_visible_targets: {
         Args: { p_ids?: string[]; p_kind?: string; p_tenant_id: string }
