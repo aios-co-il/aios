@@ -4,12 +4,14 @@
  * straight to the project. Carmen does not wake and no Carmen session opens; the answer comes
  * back to the same chat, and so does a reply that quotes a project's answer. The chat's next
  * messages follow the project until they name Carmen or 30 quiet minutes pass (focus.ts). A
- * listed phone's message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). Any other
+ * listed phone's message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). A message the
+ * default project fails to take goes to Cursor, then to Carmen (cursor-backup.ts). Any other
  * message goes on to the org's own Claude (claude-byo), Claude Direct's words, then Carmen.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeOrgClaudeOrDirect } from "../claude-byo/whatsapp-route.ts";
 import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
+import { cursorBacksUp } from "./cursor-backup.ts";
 import { grokTakesOver } from "./grok-fallback.ts";
 import { engineCommand, sendToEngine } from "./engine.ts";
 import { chatTarget } from "./focus.ts";
@@ -150,6 +152,11 @@ export async function routePrivateToProject(
     park: !trigger.byDefault,
     watch: { integrationId: message.integrationId },
   });
+  const backup = await cursorBacksUp(message, trigger, outcome);
+  if (backup) {
+    await settleReaction(inbound, REACTION.done);
+    return { handled: true, provider: "cursor", ack: backup };
+  }
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };
   }

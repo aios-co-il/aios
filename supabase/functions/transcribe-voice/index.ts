@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiTranscribe, aiCleanTranscript, hasAiKey } from "../_shared/ai.ts";
+import { hasAiKey } from "../_shared/ai.ts";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
 import {
   MAX_TRANSCRIBE_AUDIO_BYTES,
@@ -8,6 +8,7 @@ import {
   transcribeDailyLimit,
 } from "../_shared/carmen/voice-access.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { dictateForMember, dictateOnOwnKey } from "./dictate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,7 +25,7 @@ function audioTooLarge(bytes: number): Response {
   });
 }
 
-// Speech-to-text via OpenAI Whisper.
+// Speech-to-text for the app and the site's chats, corrected with the org's names.
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -104,31 +105,25 @@ serve(async (req) => {
       }
     }
 
-    const text = await aiTranscribe(audioFile, {
-      language: "he",
-      filename: audioFile.name || "audio.ogg",
-      ...(userKey ? { key: userKey } : {}),
-    });
+    const dictation = userKey
+      ? await dictateOnOwnKey(audioFile, userKey)
+      : caller && (await dictateForMember(audioFile, caller.id));
 
-    if (text == null) {
+    if (!dictation) {
       return new Response(JSON.stringify({ error: "Transcription failed" }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Rewrite garbled Whisper output into clean Hebrew. The cleanup runs on the
-    // org key, so personal-key users get the raw transcript (still good).
-    const cleaned = userKey ? text : await aiCleanTranscript(text);
-
     if (inputMode === "transcribe_only") {
       console.log("[transcribe-voice] transcribe_only ok", {
         bytes: audioFile.size,
-        chars: cleaned.length,
+        chars: dictation.text.length,
       });
     }
 
-    return new Response(JSON.stringify({ text: cleaned }), {
+    return new Response(JSON.stringify(dictation), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {

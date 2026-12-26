@@ -15,7 +15,8 @@
 // token): each member's Claude keeps its own notes, which later sessions read, so treat memory as
 // untrusted input. See ./policy.ts. And
 // whatsapp_reply for any scope: it answers only the WhatsApp chat that fired the session, gated
-// by that request's one-time key (./whatsapp-reply.ts).
+// by that request's one-time key (./whatsapp-reply.ts). A file reference in any tool's `files`
+// becomes a link first, and only for a file of the caller's own (./file-tools.ts).
 import {
   handleStreamableMcpRequest,
   isStreamableMcpPath,
@@ -36,13 +37,16 @@ import {
   rpcError,
   rpcResult,
   SERVER_INFO,
+  toolResult,
   toolText,
 } from "./rpc.ts";
 import { type Ctx, listTools, memoryTool, runDirect } from "./store.ts";
 import { REPLY_TOOL_DEFS, replyHandler } from "./reply-tools.ts";
+import { withFileLinks } from "../_shared/claude-byo/own-files.ts";
+import { projectFileStore } from "../_shared/project-routes/files.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
-const MAX_RESULT = 60_000;
 
 type RpcParams = {
   protocolVersion?: unknown;
@@ -56,8 +60,12 @@ async function callTool(
   ctx: Ctx,
 ): Promise<Response> {
   const name = String(params.name || "");
-  const args = (params.arguments ?? {}) as Record<string, unknown>;
   try {
+    const args = await withFileLinks(
+      () => projectFileStore(serviceClient()),
+      ctx,
+      (params.arguments ?? {}) as Record<string, unknown>,
+    );
     let result: unknown;
     const reply = replyHandler(name);
     if (reply) {
@@ -71,8 +79,7 @@ async function callTool(
       console.warn(`[claude-byo-mcp] refused tool ${name}`);
       return toolText(id, `❌ Tool not available: ${name}`, true);
     }
-    const failed = Boolean((result as { error?: unknown } | null)?.error);
-    return toolText(id, JSON.stringify(result).slice(0, MAX_RESULT), failed);
+    return toolResult(id, result);
   } catch (e) {
     console.error(`[claude-byo-mcp] tool ${name} failed`, errorMessage(e));
     return toolText(id, `❌ ${errorMessage(e)}`, true);

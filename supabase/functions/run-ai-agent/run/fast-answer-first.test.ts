@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { answerFastFirst } from "./fast-answer-first.ts";
+import { answerFastFirst, fastFirstTarget } from "./fast-answer-first.ts";
 import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
 
@@ -119,4 +119,15 @@ Deno.test("pictures, WhatsApp and approvals skip the fast lane", async () => {
     ),
     [0, 0, 0, 0, 0, 0],
   );
+});
+
+Deno.test("only the owner's default project gets the fast lane first", () => {
+  const route = (is_default: boolean) =>
+    ({ id: "r", label: "לילו", is_default }) as never;
+  assertEquals(
+    fastFirstTarget({ route: route(false), content: "x", byDefault: true }),
+    true,
+  );
+  assertEquals(fastFirstTarget({ route: route(true), content: "x" }), true);
+  assertEquals(fastFirstTarget({ route: route(false), content: "x" }), false);
 });

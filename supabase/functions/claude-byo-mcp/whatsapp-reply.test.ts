@@ -1,4 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { sendFiles } from "./send-files.ts";
 import type { Ctx } from "./store.ts";
 import { parseReplyArgs, whatsappReply } from "./whatsapp-reply.ts";
 
@@ -87,3 +88,81 @@ for (const { org, user, line, phone } of MEMBERS) {
     },
   );
 }
+
+Deno.test(
+  "whatsappReply sends nothing when a file can't go with it",
+  async () => {
+    const realFetch = globalThis.fetch;
+    const called: Array<string> = [];
+    globalThis.fetch = (input) => {
+      called.push(String(input));
+      return Promise.resolve(Response.json({}));
+    };
+    try {
+      const ctx = {
+        tenantId: "org-1",
+        userId: "user-1",
+        scope: "read" as const,
+      };
+      const answer = await whatsappReply(ctx, {
+        ...ok,
+        files: ["http://x/a.png"],
+      });
+      assertEquals("error" in (answer as object), true);
+      assertEquals(called, []);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  },
+);
+
+Deno.test(
+  "sendFiles reaches the request's own chat and line, and reports a file that failed",
+  async () => {
+    const realFetch = globalThis.fetch;
+    const sent: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (input, init) => {
+      assertEquals(String(input).endsWith("/send-manus-wa-file"), true);
+      sent.push(JSON.parse(String(init?.body)));
+      return Promise.resolve(
+        sent.length === 1
+          ? Response.json({ success: true })
+          : Response.json(
+              { success: false, delivered: "unknown" },
+              { status: 202 },
+            ),
+      );
+    };
+    const file = (name: string, mime: string) => ({
+      kept: true as const,
+      mime,
+      path: name,
+      attachment: {
+        name,
+        url: `https://signed/${name}`,
+        type: "file" as const,
+      },
+    });
+    try {
+      const report = await sendFiles(
+        { tenantId: "org-1", userId: "user-1", scope: "read" },
+        { integration_id: "line-1", chat_phone: "972500000001" },
+        [file("a.png", "image/png"), file("b.pdf", "application/pdf")],
+      );
+      assertEquals(report.files_sent, 1);
+      assertEquals(report.files_not_confirmed, ["b.pdf"]);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    assertEquals(sent[0], {
+      integrationId: "line-1",
+      tenantId: "org-1",
+      phoneNumber: "972500000001",
+      senderUserId: "user-1",
+      fileUrl: "https://signed/a.png",
+      mimeType: "image/png",
+      filename: "a.png",
+      sendKind: "staff_alert",
+    });
+  },
+);

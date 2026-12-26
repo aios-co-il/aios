@@ -73,6 +73,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
 | Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |
 | Call routing (audio focus, Bluetooth/LE Audio/car, wired, speaker) | `CallAudioRoute.kt`, `CallDevicePick.kt`       |
+| Chat input focus (cursor stays after send, ready on open)          | `ChatInputFocus.kt`                            |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Typing heard while a call checks something                         | `WaitingSound.kt`                              |
@@ -92,6 +93,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Requests of the recording menu                                     | `RecordingTargets.kt`                          |
 | A recording shared from another app                                | `ShareRecordingActivity.kt`                    |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
+| Dictated words in the input: replaced as heard, never after a send | `DictatedText.kt`                              |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
 | Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |

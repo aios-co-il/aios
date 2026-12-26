@@ -11,18 +11,25 @@ import { addressesCarmen } from "../project-routes/match.ts";
 import { phoneListed } from "../project-routes/phones.ts";
 import { staysWithCarmen } from "../project-routes/private-stays-with-carmen.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { writtenText } from "./fired-text.ts";
 import type { TenantClaudeRoute } from "./wake-word.ts";
 import type { TenantClaudeMessage } from "./whatsapp-route.ts";
 
 /** A request may be answered this long after it opened (tenant_claude_requests.expires_at). */
 const REQUEST_LIFE_MS = 2 * 60 * 60 * 1000;
 
+/**
+ * A line of several Claudes whose last request could not be read: whose chat it is must not be
+ * guessed. The person is told to try again, in the name of one of the line's members.
+ */
+type Undecided = { route: null; ackUserId: string | null };
+
 /** The route the chat is with, by its line or its last request, and the whole message, or null when it is Carmen's. */
 export async function followedRoute(
   sb: DbClient,
   msg: TenantClaudeMessage,
   routes: ReadonlyArray<TenantClaudeRoute>,
-): Promise<{ route: TenantClaudeRoute; message: string } | null> {
+): Promise<{ route: TenantClaudeRoute; message: string } | Undecided | null> {
   const mine = routes.filter((route) =>
     phoneListed(msg.senderPhone, route.allowed_phones),
   );
@@ -34,7 +41,6 @@ export async function followedRoute(
     return null;
   }
   if (
-    msg.picture ||
     staysWithCarmen(msg.messageText) ||
     parseWhatsAppDirectCommand(msg.messageText)
   ) {
@@ -45,10 +51,22 @@ export async function followedRoute(
   const own = mine.filter(
     (candidate) => candidate.link?.integration_id === msg.integrationId,
   );
-  const last = own.length === 1 ? null : await lastRequest(sb, msg);
+  const last =
+    own.length === 1
+      ? null
+      : await lastRequest(sb, msg).catch((error) => {
+          if (own.length === 0) {
+            throw error;
+          }
+          console.error("[claude-byo] last request not read:", error);
+          return "unread" as const;
+        });
+  if (last === "unread") {
+    return { route: null, ackUserId: own[0].link?.user_id ?? null };
+  }
   const route =
     mine.find((candidate) => candidate.id === last?.route_id) ?? own[0];
-  return route ? { route, message: msg.messageText.trim() } : null;
+  return route ? { route, message: writtenText(msg) } : null;
 }
 
 /** The chat's last request, when it or its answer is under 30 minutes old and Carmen was not named since. */
