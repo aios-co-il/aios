@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { jsonObject } from "@functions/_shared/pulse/json.ts";
 import type { PulseCrmRecord, PulsePeriodBounds } from "./types";
 
-/** PostgREST returns at most 1000 rows per request. */
+/** The most rows PostgREST and the pulse_campaign_records RPC return per request. */
 const PULSE_RECORD_PAGE_SIZE = 1000;
 
 const PULSE_TABLE_ID_CHUNK = 40;

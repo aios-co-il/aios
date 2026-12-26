@@ -156,6 +156,14 @@ BEGIN
     RAISE EXCEPTION 'read % pages for 144 rows', v_pages;
   END IF;
 
+  -- Part of a page key would skip rows, so it is refused.
+  BEGIN
+    PERFORM public.pulse_campaign_records(v_tables, '2026-11-17', '2026-12-22', v_tables[1]);
+    RAISE EXCEPTION 'a partial page key must be refused' USING ERRCODE = 'P0001';
+  EXCEPTION
+    WHEN invalid_parameter_value THEN NULL;
+  END;
+
   IF has_function_privilege('anon',
     'public.pulse_campaign_records(uuid[], text, text, uuid, text, uuid, integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not run pulse_campaign_records';

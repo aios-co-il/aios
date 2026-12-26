@@ -12,12 +12,13 @@
 
 -- The first 10 characters hold the day, and keep any stored value within what an
 -- index entry may take. The build blocks writes to crm_records while it runs
--- (0.1 s for 100k synthetic rows on a local database).
+-- (0.5 s for 420k synthetic rows on a local database).
 CREATE INDEX IF NOT EXISTS idx_crm_records_table_day
   ON public.crm_records USING btree (table_id, "left"(data ->> 'date', 10), id);
 
 -- One page of the tables' campaign-level rows dated p_from..p_to (YYYY-MM-DD) that
--- the caller may read, in (table_id, day, id) order after the p_after_* row.
+-- the caller may read, in (table_id, day, id) order after the p_after_* row
+-- (all three of its keys, or none for the first page). At most 1000 rows a page.
 CREATE OR REPLACE FUNCTION public.pulse_campaign_records(
   p_table_ids uuid[],
   p_from text,
@@ -45,6 +46,9 @@ DECLARE
 BEGIN
   IF v_user IS NULL THEN
     RETURN;
+  END IF;
+  IF num_nulls(p_after_table_id, p_after_day, p_after_id) NOT IN (0, 3) THEN
+    RAISE EXCEPTION 'p_after_table_id, p_after_day and p_after_id go together' USING ERRCODE = '22023';
   END IF;
 
   v_all := coalesce(public.is_super_admin(v_user), false);
@@ -75,7 +79,8 @@ BEGIN
         OR ("left"(r.data ->> 'date', 10), r.id) > (p_after_day, p_after_id)
       )
       AND lower(coalesce(nullif(r.data ->> 'entity_level', ''), 'campaign')) = 'campaign'
-      -- The rule of the crm_records SELECT policies.
+      -- The crm_records policies "Users can view records in their tenant" and
+      -- "Users can view records from shared agencies"; change them together.
       AND (v_all OR r.tenant_id = v_tenant OR r.agency_id = ANY (v_shared_agencies))
     ORDER BY "left"(r.data ->> 'date', 10), r.id
     LIMIT v_left;
