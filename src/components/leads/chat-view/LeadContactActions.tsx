@@ -29,9 +29,9 @@ export function LeadContactActions({
             <PhoneCall className="h-3.5 w-3.5" />
           </Button>
           <Button variant="outline" size="sm" className="h-8 gap-1" asChild>
-            <a href={`tel:${lead.phone}`}>
+            <a href={`tel:${lead.phone}`} title="התקשר">
               <Phone className="h-3.5 w-3.5" />
-              {lead.phone}
+              <span className="hidden md:inline">{lead.phone}</span>
             </a>
           </Button>
         </>
@@ -39,7 +39,7 @@ export function LeadContactActions({
 
       {lead.email && (
         <Button variant="outline" size="sm" className="h-8 gap-1" asChild>
-          <a href={`mailto:${lead.email}`}>
+          <a href={`mailto:${lead.email}`} title="שלח מייל">
             <Mail className="h-3.5 w-3.5" />
           </a>
         </Button>

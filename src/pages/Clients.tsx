@@ -490,9 +490,10 @@ export default function Clients() {
 
   return (
     // Desktop: the list fills the module and the side panel sits at its left.
-    <div className="flex h-full min-h-0 max-h-full gap-4 overflow-hidden p-4">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-        <div className="md:hidden">
+    // Phones: an open client takes the whole screen, so the list bar steps aside.
+    <div className="group/clients flex h-full min-h-0 max-h-full gap-4 overflow-hidden p-2 md:p-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:gap-4">
+        <div className="md:hidden group-has-[[data-client-open=true]]/clients:hidden">
           <ClientsToolbar
             filters={filters}
             onFilterChange={setFilter}
@@ -573,7 +574,7 @@ export default function Clients() {
               initialTab={deepLinkTab}
             />
           ) : viewMode === "grid" ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {visibleClients?.map((client) => (
                 <ClientGridCard
                   key={client.id}
