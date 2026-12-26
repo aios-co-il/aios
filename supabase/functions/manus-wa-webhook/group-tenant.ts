@@ -22,13 +22,13 @@ export function pickGroupChatId(
 /**
  * The org a group message belongs to. One WhatsApp bot may sit in groups of DIFFERENT orgs,
  * so Carmen answers for the org that registered the group (and the org's keys pay for its
- * voice notes). An unregistered group, or a failed lookup, stays with the bot's own org.
+ * voice notes). An unregistered group stays with the bot's own org. Null when a read failed.
  */
 export async function resolveGroupTenant(
   sb: Pick<DbClient, "from">,
   tenantId: string,
   groupChatId: string,
-): Promise<string> {
+): Promise<string | null> {
   // tenant-scope: the group's org is what this read finds out; only org ids come back.
   const { data: rows, error } = await sb
     .from("whatsapp_groups")
@@ -36,11 +36,7 @@ export async function resolveGroupTenant(
     .eq("group_chat_id", groupChatId)
     .limit(10);
   if (error) {
-    console.error("[manus-wa group] org lookup failed", {
-      groupChatId,
-      error: error.message,
-    });
-    return tenantId;
+    return unknownOrg(groupChatId, error.message);
   }
   if (!rows?.length || rows.some((row) => row.tenant_id === tenantId)) {
     return tenantId;
@@ -49,7 +45,17 @@ export async function resolveGroupTenant(
   // The bot's own org has no claim here. A group is often registered under ANOTHER org just
   // because the operator's green_api phone synced it: that must NOT steal events from a
   // Carmen whose own org runs in open-member-groups mode, where membership is the claim.
-  if (await inOpenMemberMode(sb, tenantId)) {
+  const { data: steps, error: stepsError } = await sb
+    .from("automation_flow_steps")
+    .select("configuration")
+    .eq("tenant_id", tenantId)
+    .eq("step_type", "trigger")
+    .eq("action_type", "carmen_whatsapp_session")
+    .limit(10);
+  if (stepsError) {
+    return unknownOrg(groupChatId, stepsError.message);
+  }
+  if (steps?.some((step) => isOpenMemberMode(step.configuration))) {
     return tenantId;
   }
   const groupTenant = rows[0].tenant_id;
@@ -61,20 +67,13 @@ export async function resolveGroupTenant(
   return groupTenant;
 }
 
-async function inOpenMemberMode(
-  sb: Pick<DbClient, "from">,
-  tenantId: string,
-): Promise<boolean> {
-  const { data: steps } = await sb
-    .from("automation_flow_steps")
-    .select("configuration")
-    .eq("tenant_id", tenantId)
-    .eq("step_type", "trigger")
-    .eq("action_type", "carmen_whatsapp_session")
-    .limit(10);
-  return (steps ?? []).some(
-    ({ configuration }) =>
-      isRecord(configuration) &&
-      configuration.carmen_open_member_groups === true,
+function isOpenMemberMode(configuration: unknown): boolean {
+  return (
+    isRecord(configuration) && configuration.carmen_open_member_groups === true
   );
+}
+
+function unknownOrg(groupChatId: string, error: string): null {
+  console.error("[manus-wa group] org lookup failed", { groupChatId, error });
+  return null;
 }

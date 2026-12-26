@@ -45,13 +45,15 @@ Deno.test("resolveGroupTenant", async (t) => {
     assertEquals(await tenantOf(tables), BOT_ORG);
   });
 
-  await t.step("the bot's own org when unknown or unread", async () => {
+  await t.step("the bot's own org when nobody registered it", async () => {
     assertEquals(await tenantOf({}), BOT_ORG);
-    const failing = { whatsapp_groups: "down" };
-    assertEquals(
-      await tenantOf({ whatsapp_groups: [REGISTERED] }, failing),
-      BOT_ORG,
-    );
+  });
+
+  await t.step("unknown when a read failed", async () => {
+    const tables = { whatsapp_groups: [REGISTERED] };
+    for (const table of ["whatsapp_groups", "automation_flow_steps"]) {
+      assertEquals(await tenantOf(tables, { [table]: "down" }), null);
+    }
   });
 });
 
@@ -91,55 +93,67 @@ const VOICE_NOTE = {
   media: { kind: "audio", mimetype: "audio/ogg", ptt: true, base64: "AAAA" },
 };
 
+/** The engines that heard a group's voice note, when these tables cannot be read. */
+async function enginesHearing(failing: Record<string, string>) {
+  const heardOn: Array<string> = [];
+  const db = fakeSupabaseHttp({
+    supabaseUrl: SUPABASE_URL,
+    tables: {
+      tenant_integrations: [LINE, GROUP_ORG_KEYS],
+      whatsapp_groups: [REGISTERED],
+    },
+    failing,
+  });
+  function fakeFetch(
+    input: URL | RequestInfo,
+    init?: RequestInit,
+  ): Promise<Response> {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (url.origin !== SUPABASE_URL) {
+      const key = request.headers.get("authorization");
+      heardOn.push(`${url.host} ${key}`);
+      return Promise.resolve(Response.json({ text: "שלום" }));
+    }
+    // The message was handled already, so the webhook stops right after hearing it.
+    return url.pathname.endsWith("/processed_webhook_messages")
+      ? Promise.resolve(Response.json({ code: "23505" }, { status: 409 }))
+      : db.fetch(input, init);
+  }
+  const env = {
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: "service",
+    ELEVENLABS_API_KEY: "aios-elevenlabs",
+    GEMINI_API_KEY: "aios-gemini",
+    OPENAI_API_KEY: "aios-openai",
+  };
+  const response = await withRuntime({ env, fetch: fakeFetch }, async () => {
+    const handler = await servedHandler(new URL("./index.ts", import.meta.url));
+    return handler(
+      new Request("http://webhook.test", {
+        method: "POST",
+        body: JSON.stringify(VOICE_NOTE),
+      }),
+    );
+  });
+  assertEquals(await response.json(), { received: true, duplicate: true });
+  return heardOn;
+}
+
 Deno.test({
-  name: "a group's voice note is heard once, on the keys its org chose",
+  name: "a group's voice note",
   // supabase-js starts an unref'd auth refresh timer per client.
   sanitizeOps: false,
   sanitizeResources: false,
-  fn: async () => {
-    const heardOn: Array<string> = [];
-    const db = fakeSupabaseHttp({
-      supabaseUrl: SUPABASE_URL,
-      tables: {
-        tenant_integrations: [LINE, GROUP_ORG_KEYS],
-        whatsapp_groups: [REGISTERED],
-      },
+  fn: async (t) => {
+    await t.step("is heard once, on the keys its org chose", async () => {
+      assertEquals(await enginesHearing({}), [
+        "api.openai.com Bearer sk-group-org",
+      ]);
     });
-    function fakeFetch(
-      input: URL | RequestInfo,
-      init?: RequestInit,
-    ): Promise<Response> {
-      const request = new Request(input, init);
-      const url = new URL(request.url);
-      if (url.origin !== SUPABASE_URL) {
-        const key = request.headers.get("authorization");
-        heardOn.push(`${url.host} ${key}`);
-        return Promise.resolve(Response.json({ text: "שלום" }));
-      }
-      // The message was handled already, so the webhook stops right after hearing it.
-      return url.pathname.endsWith("/processed_webhook_messages")
-        ? Promise.resolve(Response.json({ code: "23505" }, { status: 409 }))
-        : db.fetch(input, init);
-    }
-    const env = {
-      SUPABASE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: "service",
-      ELEVENLABS_API_KEY: "aios-elevenlabs",
-      GEMINI_API_KEY: "aios-gemini",
-      OPENAI_API_KEY: "aios-openai",
-    };
-    const response = await withRuntime({ env, fetch: fakeFetch }, async () => {
-      const handler = await servedHandler(
-        new URL("./index.ts", import.meta.url),
-      );
-      return handler(
-        new Request("http://webhook.test", {
-          method: "POST",
-          body: JSON.stringify(VOICE_NOTE),
-        }),
-      );
+
+    await t.step("is not heard when its org is unknown", async () => {
+      assertEquals(await enginesHearing({ whatsapp_groups: "down" }), []);
     });
-    assertEquals(await response.json(), { received: true, duplicate: true });
-    assertEquals(heardOn, ["api.openai.com Bearer sk-group-org"]);
   },
 });

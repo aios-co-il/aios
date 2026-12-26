@@ -749,12 +749,13 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     // A group may belong to another org than the line's: find it first, so a voice note is
     // heard once, on that org's keys.
     const groupChatId = pickGroupChatId({ fromRaw, toRaw, chatIdRaw }, payload);
-    const groupTenantId = isGroup
+    const messageTenant = isGroup
       ? await resolveGroupTenant(supabase, tenantId, groupChatId)
       : tenantId;
+    const groupTenantId = messageTenant ?? tenantId;
     const resolvedMsg = await resolveMessageText(payload, msgContainer, {
       ...mediaAuth,
-      tenantId: groupTenantId,
+      tenantId: messageTenant ?? undefined,
       chatId: isGroup ? groupChatId : `${counterpartPhone}@c.us`,
     });
     const messageText = resolvedMsg.messageText;
