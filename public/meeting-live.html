@@ -29,6 +29,21 @@
         font-size: 28px;
         opacity: 0.75;
       }
+      #face {
+        width: 360px;
+        height: 360px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: none;
+        box-shadow: 0 0 calc(20px + var(--level, 0) * 120px)
+          calc(var(--level, 0) * 40px) rgba(58, 210, 159, 0.85);
+        transition: box-shadow 0.08s linear;
+      }
+      #face.muted {
+        box-shadow: none;
+        filter: grayscale(1);
+        opacity: 0.6;
+      }
       #dot {
         width: 28px;
         height: 28px;
@@ -45,6 +60,7 @@
   </head>
   <body>
     <main>
+      <img id="face" alt="" />
       <div id="dot"></div>
       <div id="name"></div>
       <div id="status">מתחברת…</div>

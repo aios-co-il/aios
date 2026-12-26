@@ -25,7 +25,11 @@ export function refuseUnsupportedUrl(
 /** How a speaking bot is set up for Recall; null for a silent recorder. */
 export type VoiceSetup = {
   /** Extra session columns: empty for a silent recorder, so its insert is unchanged. */
-  row: { voice_mode?: "turn" | "live"; voice_live_token_hash?: string };
+  row: {
+    voice_mode?: "turn" | "live";
+    voice_live_token_hash?: string;
+    voice_live_picture_b64?: string;
+  };
   bot: { webhookUrl: string } | null;
   /** The secret in a live page's URL (only its hash is stored). */
   liveToken?: string;
@@ -92,4 +96,16 @@ export function botVoice(
   page.searchParams.set("t", setup.liveToken);
   page.searchParams.set("api", `${Deno.env.get("SUPABASE_URL")}/functions/v1`);
   return { liveUrl: page.toString() };
+}
+
+/** The session columns for this bot; a live one also keeps the picture the bot joins with. */
+export async function rowWithPicture(
+  setup: VoiceSetup,
+  picture: Promise<string | null>,
+): Promise<VoiceSetup["row"]> {
+  if (setup.row.voice_mode !== "live") {
+    return setup.row;
+  }
+  const b64 = await picture;
+  return b64 ? { ...setup.row, voice_live_picture_b64: b64 } : setup.row;
 }

@@ -16,6 +16,7 @@ export function useJoinForm(
     defaultClientId ? "client" : "agency",
   );
   const [targetId, setTargetId] = useState(defaultClientId || "");
+  const [liveVoice, setLiveVoice] = useState(false);
 
   useEffect(() => {
     if (targetType === "agency" && !targetId && agencies.length > 0) {
@@ -31,6 +32,9 @@ export function useJoinForm(
     targetType,
     targetId,
     setTargetId,
+    /** Whether the bot also talks in the meeting (only offered when the org has voice on). */
+    liveVoice,
+    setLiveVoice,
     /** Picks a target type; an agency meeting starts on the default agency, others on none. */
     pickTargetType: (value: MeetingTargetType) => {
       setTargetType(value);
@@ -41,6 +45,7 @@ export function useJoinForm(
       setMeetingTopic("");
       setTargetType(defaultClientId ? "client" : "agency");
       setTargetId(defaultClientId || "");
+      setLiveVoice(false);
     },
   };
 }

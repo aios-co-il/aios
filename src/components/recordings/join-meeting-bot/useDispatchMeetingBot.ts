@@ -37,6 +37,7 @@ export function useDispatchMeetingBot({
               targetType === "campaigner" && targetId ? [targetId] : [],
             agency_id: targetType === "agency" ? targetId || null : null,
             meeting_topic: form.meetingTopic.trim() || null,
+            ...(form.liveVoice ? { voice_mode: "live" } : {}),
           },
         },
       );
