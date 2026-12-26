@@ -10,10 +10,13 @@ Deno.test("projectHeader", async (t) => {
   await t.step("opens with the route's symbol and bold label", () => {
     assertEquals(projectHeader("שיווק", "📣"), "📣 *שיווק*");
   });
-  await t.step("shows the bold label alone for a route without a symbol", () => {
-    assertEquals(projectHeader("PA", null), "*PA*");
-    assertEquals(projectHeader("PA", " "), "*PA*");
-  });
+  await t.step(
+    "shows the bold label alone for a route without a symbol",
+    () => {
+      assertEquals(projectHeader("PA", null), "*PA*");
+      assertEquals(projectHeader("PA", " "), "*PA*");
+    },
+  );
 });
 
 Deno.test("quotedRoute", async (t) => {
