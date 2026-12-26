@@ -12,8 +12,8 @@ import kotlin.concurrent.thread
 /**
  * The voice Carmen speaks in, as the signed-in user picked it on any surface (AIO-657): the
  * pick lives in the user's row (`carmen_user_choices.voice`) and this is the phone's cache of
- * it, kept so a call starts at once. Nothing picked means Carmen's configured voice on OpenAI,
- * as on the web. The rules are in [StoredVoice].
+ * it, kept so a call starts at once. Nothing picked means Dalit ([StoredVoice.DEFAULT]), so a
+ * user who just installed the app hears her until they pick another. The rules are in [StoredVoice].
  */
 class VoicePreference(context: Context, private val account: AiosAccount = AiosAccount(context)) {
 
@@ -24,8 +24,11 @@ class VoicePreference(context: Context, private val account: AiosAccount = AiosA
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** The signed-in user's pick as last read, or null when they have none. Never blocks. */
-    val selected: Choice? get() = cache().pickFor(account.choiceOwner)
+    /** The signed-in user's own pick as last read, or null when they have none. Never blocks. */
+    val picked: Choice? get() = cache().pickFor(account.choiceOwner)
+
+    /** The voice Carmen speaks in: the user's pick, else [StoredVoice.DEFAULT] (Dalit). Never blocks. */
+    val selected: Choice get() = picked ?: StoredVoice.DEFAULT
 
     /**
      * Reads the row in the background and calls [onChanged] on the main thread if the pick
@@ -54,7 +57,7 @@ class VoicePreference(context: Context, private val account: AiosAccount = AiosA
 
     /** Brings the cache in line with the row; true when the pick this user sees changed. */
     private fun sync(): Boolean {
-        val shown = selected
+        val shown = picked
         val row = account.carmenVoice()
         val legacy = prefs.getString(KEY_LEGACY_ID, null)
         val cached = cache()
@@ -66,7 +69,7 @@ class VoicePreference(context: Context, private val account: AiosAccount = AiosA
         if (adopted != null) account.saveCarmenVoice(adopted.id, expectedOwner = row.owner)
 
         store(row.owner, adopted ?: StoredVoice.find(row.voice, voices))
-        return selected != shown
+        return picked != shown
     }
 
     private fun cache() = StoredVoice.Cache(
