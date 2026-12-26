@@ -32,6 +32,15 @@
     <string name="tasks_mark_done">סימון כבוצעה</string>
     <string name="tasks_mark_open">החזרה לפתוחה</string>
     <string name="tasks_marked_done">כל הכבוד, המשימה הושלמה</string>
+    <string name="task_new">משימה חדשה</string>
+    <string name="task_new_title_hint">מה צריך לעשות?</string>
+    <string name="task_new_pick_client">בחירת לקוח</string>
+    <string name="task_new_pick_campaigner">שיוך לקמפיינר (לא חובה)</string>
+    <string name="task_new_no_campaigner">בלי קמפיינר</string>
+    <string name="task_new_pick_date">תאריך יעד (לא חובה)</string>
+    <string name="task_new_save">שמירה</string>
+    <string name="task_new_saved">המשימה נוספה</string>
+    <string name="task_new_failed">המשימה לא נשמרה. ייתכן שאין לך הרשאה להוסיף משימות לארגון הזה.</string>
     <string name="tasks_update_failed">המשימה לא עודכנה. נסו שוב.</string>
     <string name="recordings_share_label">תמלול הקלטה</string>
     <string name="recordings_upload">העלאת הקלטה לתמלול</string>

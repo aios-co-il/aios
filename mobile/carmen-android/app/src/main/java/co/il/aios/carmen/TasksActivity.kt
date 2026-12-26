@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
 
 /**
  * The tasks tab: the user's AIOS tasks in the app's organization (TaskList), under today, open
- * and done. A tap on a task's circle marks it done, or open again.
+ * and done. A tap on a task's circle marks it done, or open again; "+" adds one (NewTaskDialog).
  */
 class TasksActivity : AppCompatActivity() {
 
@@ -35,6 +35,9 @@ class TasksActivity : AppCompatActivity() {
         list = findViewById(R.id.tasks_list)
         note = findViewById(R.id.tasks_note)
         organizationPicker = OrganizationPicker(this, findViewById(R.id.tasks_organization_button), onLookChanged = ::load, nameOnly = true)
+        findViewById<Button>(R.id.tasks_add_button).setOnClickListener {
+            NewTaskDialog(this, AiosAccount(applicationContext), onCreated = ::load).show()
+        }
         chips[TaskFilter.TODAY] = findViewById(R.id.tasks_chip_today)
         chips[TaskFilter.OPEN] = findViewById(R.id.tasks_chip_open)
         chips[TaskFilter.DONE] = findViewById(R.id.tasks_chip_done)
