@@ -8,76 +8,80 @@
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <!-- The assistant in the middle, breathing, leaning out of her window: the picture rises above
-         the soft card behind it. A tap on לילו picks the skin she wears (LiloSkins); a tap on the
-         name under her opens the menu of whom to talk to and the wake word switch. -->
-    <FrameLayout
-        android:id="@+id/chat_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingHorizontal="56dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="6dp">
-
-        <TextView
-            android:id="@+id/chat_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
-            android:background="@drawable/avatar_window"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingTop="54dp"
-            android:paddingBottom="10dp"
-            android:text="@string/carmen_name"
-            android:textColor="@color/carmen_text"
-            android:fontFamily="sans-serif-medium"
-            android:textSize="16sp" />
-
-        <!-- On a call: a ring around her that glows with her speech (ChatCallMode). -->
-        <View
-            android:id="@+id/chat_glow"
-            android:layout_width="128dp"
-            android:layout_height="128dp"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="-8dp"
-            android:alpha="0"
-            android:background="@drawable/speaker_ring"
-            android:elevation="11dp"
-            android:visibility="gone" />
-
-        <ImageView
-            android:id="@+id/chat_avatar"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:layout_gravity="top|center_horizontal"
-            android:contentDescription="@string/app_name"
-            android:elevation="10dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/carmen_orb_icon" />
-    </FrameLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/carmen_line" />
-
-    <ScrollView
-        android:id="@+id/chat_scroll"
+    <!-- The messages run under the header, which has no background of its own; ChatGlassLayout
+         keeps the first one clear of it and frosts what passes behind the card (chat_name). -->
+    <co.il.aios.carmen.ChatGlassLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/chat_list"
+        <ScrollView
+            android:id="@+id/chat_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/chat_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp" />
+        </ScrollView>
+
+        <!-- The assistant in the middle, breathing, leaning out of her window: the picture rises above
+             the glass card behind it. A tap on לילו picks the skin she wears (LiloSkins); a tap on the
+             name under her opens the menu of whom to talk to and the wake word switch. -->
+        <FrameLayout
+            android:id="@+id/chat_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp" />
-    </ScrollView>
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="56dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/chat_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="36dp"
+                android:background="@drawable/avatar_window"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingTop="54dp"
+                android:paddingBottom="10dp"
+                android:text="@string/carmen_name"
+                android:textColor="@color/carmen_text"
+                android:fontFamily="sans-serif-medium"
+                android:textSize="16sp" />
+
+            <!-- On a call: a ring around her that glows with her speech (ChatCallMode). It reaches the
+                 header's top edge, where it would be cut, so it can't grow without more top padding. -->
+            <View
+                android:id="@+id/chat_glow"
+                android:layout_width="122dp"
+                android:layout_height="122dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="-5dp"
+                android:alpha="0"
+                android:background="@drawable/speaker_ring"
+                android:elevation="11dp"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/chat_avatar"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="top|center_horizontal"
+                android:contentDescription="@string/app_name"
+                android:elevation="10dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/carmen_orb_icon" />
+        </FrameLayout>
+    </co.il.aios.carmen.ChatGlassLayout>
 
     <!-- A live call stays in the chat: what she hears and says, and mute and hang up, always shown
          while it runs (ChatCallMode). -->

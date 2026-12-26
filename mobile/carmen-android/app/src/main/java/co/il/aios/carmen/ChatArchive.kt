@@ -19,7 +19,7 @@ data class StoredChat(
     val conversation: OrgConversation?,
     val messages: List<CarmenChat.Message>,
     val watches: List<StoredWatch>,
-    val unread: Boolean,
+    val unread: Int,
 )
 
 /** A [ReplyWatch] at rest; [after] is the last answer already shown. */
@@ -73,8 +73,12 @@ class ChatArchive(context: Context) {
             conversation = row.optJSONObject("conversation")?.let(::readConversation),
             messages = row.getJSONArray("messages").objects().map(::readMessage),
             watches = row.getJSONArray("watches").objects().map(::readWatch),
-            unread = row.optBoolean("unread"),
+            unread = readUnread(row),
         )
+
+        /** Up to app 0.9.35 the phone kept only whether something was unread: that reads as one message. */
+        private fun readUnread(row: JSONObject): Int =
+            if (row.opt("unread") == true) 1 else row.optInt("unread")
 
         private fun conversation(conversation: OrgConversation): JSONObject =
             JSONObject().put("tenant", conversation.tenantId).put("id", conversation.id)
