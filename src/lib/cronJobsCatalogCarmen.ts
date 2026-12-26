@@ -12,6 +12,15 @@ export const CARMEN_CRON_JOBS: Record<string, CronJobMeta> = {
     sendsNote:
       "רק במצב 'רק לבעלים' או 'צוות מלא'; במצב צפייה הכול בדשבורד בלבד.",
   },
+  "client-weekly-update-drafts": {
+    label: "טיוטות עדכון שבועי ללקוחות",
+    description:
+      "כל יום ראשון ב-05:00 UTC: כרמן מכינה עדכון שבועי מנתוני הדופק לכל לקוח שהופעל לו עדכון שבועי, ומכניסה אותו לתור האישורים.",
+    category: "carmen",
+    icon: "📝",
+    sends: "dashboard",
+    sendsNote: "יוצא לקבוצת הלקוח רק אחרי שמישהו מאשר את הטיוטה בתור האישורים.",
+  },
   "carmen-reconcile-nightly": {
     label: "בדיקת דוחות לילית",
     description:
