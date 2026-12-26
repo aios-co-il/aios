@@ -1,6 +1,7 @@
 /** Where a project's answer is recorded: its conversation, and when the request was answered. */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { insertMessage } from "../_shared/agent-channel/store.ts";
+import { privateChatMark } from "../_shared/project-routes/conversation.ts";
 import type { ChannelAttachment } from "../_shared/agent-channel/types.ts";
 import type { ProjectRequest } from "./request.ts";
 
@@ -22,6 +23,7 @@ export async function saveAnswer(
       project_label: request.label,
       project_emoji: request.emoji,
       project_request_id: request.id,
+      ...privateChatMark(request.reply_whatsapp),
       ...(attachments.length ? { attachments } : {}),
     },
   });

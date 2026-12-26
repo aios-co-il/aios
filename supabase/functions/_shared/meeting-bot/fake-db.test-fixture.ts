@@ -1,5 +1,5 @@
 // In-memory stand-in for the supabase-js calls the meeting-bot finalize and its
-// ingest claim make: select/update with eq/neq, single/maybeSingle. Updates
+// ingest claim make: select/update/upsert with eq/neq, single/maybeSingle. Updates
 // apply to the stored rows, so a compare-and-swap behaves like it does in SQL.
 
 import type { DbClient } from "../supabase-clients.ts";
@@ -8,7 +8,7 @@ export type Row = Record<string, unknown>;
 
 export interface FakeCall {
   table: string;
-  op: "select" | "update";
+  op: "select" | "update" | "upsert";
   values?: Row;
 }
 
@@ -32,6 +32,11 @@ export function fakeClient(db: FakeDb): DbClient {
     from: (table: string) => new FakeQuery(db, table),
     storage: {
       from: () => ({
+        createSignedUrl: (path: string) =>
+          Promise.resolve({
+            data: { signedUrl: `https://storage.test/${path}` },
+            error: null,
+          }),
         download: () =>
           Promise.resolve({
             data: null,
@@ -46,6 +51,9 @@ class FakeQuery implements PromiseLike<Result> {
   private op: FakeCall["op"] = "select";
   private values: Row | undefined;
   private predicates: Array<(row: Row) => boolean> = [];
+  private conflict: { onConflict: string; ignoreDuplicates?: boolean } = {
+    onConflict: "",
+  };
   private mode: "many" | "maybe" | "one" = "many";
   private db: FakeDb;
   private table: string;
@@ -63,6 +71,16 @@ class FakeQuery implements PromiseLike<Result> {
   update(values: Row) {
     this.op = "update";
     this.values = values;
+    return this;
+  }
+
+  upsert(
+    values: Row,
+    opts: { onConflict: string; ignoreDuplicates?: boolean },
+  ) {
+    this.op = "upsert";
+    this.values = values;
+    this.conflict = opts;
     return this;
   }
 
@@ -86,6 +104,15 @@ class FakeQuery implements PromiseLike<Result> {
     return this;
   }
 
+  order() {
+    return this;
+  }
+
+  not(column: string, _operator: "is", value: null) {
+    this.predicates.push((row) => (row[column] ?? null) !== value);
+    return this;
+  }
+
   maybeSingle() {
     this.mode = "maybe";
     return this;
@@ -103,9 +130,30 @@ class FakeQuery implements PromiseLike<Result> {
     return Promise.resolve(this.run()).then(onFulfilled, onRejected);
   }
 
+  /** Inserts or updates the row; like SQL, returns nothing for an ignored duplicate. */
+  private applyUpsert(rows: Array<Row>): Array<Row> {
+    const values = this.values ?? {};
+    const keys = this.conflict.onConflict.split(",");
+    const existing = rows.find((row) =>
+      keys.every((key) => row[key] === values[key]),
+    );
+    if (!existing) {
+      rows.push({ ...values });
+      return rows.slice(-1);
+    }
+    if (this.conflict.ignoreDuplicates) {
+      return [];
+    }
+    Object.assign(existing, values);
+    return [existing];
+  }
+
   private run(): Result {
     const rows = (this.db.tables[this.table] ??= []);
-    const matched = rows.filter((row) => this.predicates.every((p) => p(row)));
+    const matched =
+      this.op === "upsert"
+        ? this.applyUpsert(rows)
+        : rows.filter((row) => this.predicates.every((p) => p(row)));
     if (this.op === "update") {
       matched.forEach((row) => Object.assign(row, this.values));
     }

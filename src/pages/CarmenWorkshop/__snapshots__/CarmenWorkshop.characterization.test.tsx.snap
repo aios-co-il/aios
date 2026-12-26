@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CarmenWorkshop characterization > keeps the default board selection and Carmen context on load 1`] = `
+{
+  "clientId": null,
+  "clientName": null,
+  "projectId": "p-1",
+  "selectedArtifactId": null,
+  "selectedSceneId": null,
+  "selectedSceneNumber": null,
+  "title": "סרט כרמן",
+}
+`;

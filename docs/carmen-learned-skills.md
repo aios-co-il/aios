@@ -397,7 +397,7 @@ MarketingCaptain (slug `marketingcaptain`) and
 
 - **Skin slug:** `wa_private_direct_chat_routing` (tenant: `2dcdaac6-41bf-42cc-86bf-9a0b4b2e6019`)
 - **What Carmen can now do:** Answer authorized private WhatsApp chats (David + Ana) in the **same originating chat**. Ana’s private DMs must not be attributed to David’s chat and must not notify David unless she explicitly asks or escalation is required. Groups still answer whoever addresses Carmen (with phone/identity verification). Outbound third-party guard preserved (David messaging contacts without “כרמן” does not wake Carmen).
-- **How:** Deterministic `@lid` → phone resolve only (`payload` / `carmen_lid_aliases` / `wa_lid_map` / single allowed phone). **Never** “freshest active session” when multiple phones are allowed. `pickPrivateCarmenTarget` keeps replies on the counterpart. Ana LID `79564420182139` → `972545612156`. Shared helper: `_shared/carmen-private-routing`.
+- **How:** Deterministic `@lid` → phone resolve only (`payload` / `carmen_lid_aliases` / `wa_lid_map`); otherwise the sender stays unresolved. **Never** guess from the allowed phones or the “freshest active session”. `pickPrivateCarmenTarget` keeps replies on the counterpart. Ana LID `79564420182139` → `972545612156`. Shared helper: `_shared/carmen-private-routing`.
 - **Origin:** Carmen → Cursor DEV TASK — Ana private messages were hijacked into David’s chat (“היי דוד”).
 
 ### 2026-08-04 — WhatsApp voice notes: clear transcript + honest capability

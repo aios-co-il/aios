@@ -68,7 +68,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
     "AIO-261(b) staff notices, override phones",
   "scheduled-report-worker/email-channel.ts": "AIO-261(b) report emails",
   "send-manus-wa-voice/index.ts": "AIO-246 no caller or tenant check yet",
-  "send-resend-email/index.ts": "AIO-246 no caller or tenant check yet",
+  "send-resend-email/resend/post-email.ts":
+    "AIO-246 no caller or tenant check yet",
   "telegram-send/index.ts": "AIO-246 no caller or tenant check yet",
   "_shared/calendar-conference/google-event.mjs":
     "AIO-248 Carmen's calendar invites, moved from _shared/calendar-conference.mjs",

@@ -1,6 +1,7 @@
 import {
   isMeaningfulEventTitle,
   isZoomCalendarEvent,
+  linksAnotherZoomMeeting,
   matchClientFromCalendarParticipants,
   matchClientFromCalendarTitle,
   normalizeCalendarMatchText,
@@ -19,6 +20,9 @@ import type {
 
 const EVENT_START_TOLERANCE_MS = 30 * 60 * 1000;
 const EVENT_OVERLAP_TOLERANCE_MS = 10 * 60 * 1000;
+// People often open a new Zoom instead of the event's link, so an event with
+// another link still matches when both started together.
+const OTHER_LINK_START_TOLERANCE_MS = 10 * 60 * 1000;
 
 function eventDateTime(value?: {
   dateTime?: string;
@@ -34,6 +38,7 @@ export function chooseCalendarRecordingMatch(
     | "duration"
     | "meeting_topic"
     | "source"
+    | "meeting_url"
     | "host_email"
     | "summary_scope"
   >,
@@ -86,6 +91,12 @@ export function chooseCalendarRecordingMatch(
         eventStart <= recordingEnd + EVENT_OVERLAP_TOLERANCE_MS &&
         eventEnd >= recordingStart - EVENT_OVERLAP_TOLERANCE_MS;
       if (startDelta > EVENT_START_TOLERANCE_MS && !overlaps) {
+        return [];
+      }
+      if (
+        startDelta > OTHER_LINK_START_TOLERANCE_MS &&
+        linksAnotherZoomMeeting(event, recording.meeting_url)
+      ) {
         return [];
       }
 

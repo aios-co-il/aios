@@ -1,5 +1,6 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
+  delayEndsAt,
   delayMs,
   delayStatusGuard,
   MAX_INLINE_DELAY_MS,
@@ -129,6 +130,44 @@ Deno.test("delayStatusGuard", async (t) => {
         value: "proposal_sent",
         stop_response_statuses: ["not_relevant"],
       },
+    );
+  });
+});
+
+Deno.test("delayEndsAt", async (t) => {
+  // Thursday 24.12.2026 10:00 Israel time.
+  const thursday = new Date("2026-12-24T08:00:00Z");
+  function days(value: number, skip?: boolean) {
+    return {
+      delay_value: value,
+      delay_unit: "days",
+      delay_skip_shabbat: skip,
+    };
+  }
+  const sundayMorning = "2026-12-27T06:30:00.000Z";
+
+  await t.step("a wait that would end on Shabbat ends Sunday 08:30", () => {
+    assertStrictEquals(
+      delayEndsAt(days(2, true), thursday).toISOString(),
+      sundayMorning,
+    );
+  });
+
+  await t.step("a wait that ends on another day keeps its length", () => {
+    assertStrictEquals(
+      delayEndsAt(days(1, true), thursday).toISOString(),
+      "2026-12-25T08:00:00.000Z",
+    );
+    assertStrictEquals(
+      delayEndsAt(days(3, true), thursday).toISOString(),
+      "2026-12-27T08:00:00.000Z",
+    );
+  });
+
+  await t.step("without the setting Shabbat is not skipped", () => {
+    assertStrictEquals(
+      delayEndsAt(days(2), thursday).toISOString(),
+      "2026-12-26T08:00:00.000Z",
     );
   });
 });

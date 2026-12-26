@@ -23,6 +23,12 @@ object StoredVoice {
         }
     }
 
+    /**
+     * The voice of a user who picked none, or whose pick was not read yet: Dalit on ElevenLabs
+     * (`dalit` in the server's list, `elevenlabs-voices.ts`), as David asked for every new user.
+     */
+    val DEFAULT = VoicePreference.Choice("dalit", "דלית – טבעית וקלילה", LiveConversation.ELEVENLABS)
+
     /** The stamp a cached pick carries: the user and the organization of its row. */
     fun owner(userId: String, tenantId: String): String = "$tenantId/$userId"
 

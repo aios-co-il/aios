@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The password vault (VaultActivity): locked, or open with import, search and the list. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/carmen_background"
+    android:importantForAutofill="noExcludeDescendants"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/Carmen.TopBar">
+
+        <TextView
+            style="@style/Carmen.ScreenTitle"
+            android:text="@string/vault_title" />
+
+        <Button
+            android:id="@+id/vault_lock"
+            style="@style/Carmen.Pill"
+            android:text="@string/vault_lock" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/vault_locked"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/vault_locked_note"
+            style="@style/Carmen.GroupText"
+            android:gravity="center"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/vault_unlock"
+            style="@style/Carmen.PrimaryButton"
+            android:layout_marginTop="16dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/vault_open"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp">
+
+        <EditText
+            android:id="@+id/vault_search"
+            style="@style/Carmen.Input"
+            android:hint="@string/vault_search"
+            android:imeOptions="actionSearch|flagNoPersonalizedLearning"
+            android:inputType="textNoSuggestions"
+            android:textAlignment="viewStart" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginVertical="12dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/vault_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="8dp" />
+
+            <TextView
+                android:id="@+id/vault_note"
+                style="@style/Carmen.GroupText"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="24dp"
+                android:textColor="@color/carmen_muted"
+                android:textSize="15sp" />
+        </FrameLayout>
+
+        <!-- Hidden during a search, which leaves the list the room above the keyboard. -->
+        <LinearLayout
+            android:id="@+id/vault_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="16dp">
+
+            <Button
+                android:id="@+id/vault_import"
+                style="@style/Carmen.PrimaryButton"
+                android:text="@string/vault_import" />
+
+            <Button
+                android:id="@+id/vault_clear"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="8dp"
+                android:text="@string/vault_clear" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

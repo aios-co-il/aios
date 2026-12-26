@@ -25,6 +25,22 @@ export function isZoomCalendarEvent(event: CalendarEventLike): boolean {
   );
 }
 
+function zoomMeetingIds(text: string): Array<string> {
+  return [
+    ...text.matchAll(/zoom\.(?:us|com)\/(?:j|w|s|wc\/join)\/(\d+)/gi),
+  ].map((match) => match[1]);
+}
+
+/** Whether the event links to a different Zoom meeting than the one recorded; false when either has no meeting id. */
+export function linksAnotherZoomMeeting(
+  event: CalendarEventLike,
+  meetingUrl?: string | null,
+): boolean {
+  const [recordedId] = zoomMeetingIds(meetingUrl ?? "");
+  const eventIds = zoomMeetingIds(calendarEventText(event));
+  return !!recordedId && eventIds.length > 0 && !eventIds.includes(recordedId);
+}
+
 export function normalizeCalendarMatchText(value: string): string {
   return value
     .normalize("NFKD")

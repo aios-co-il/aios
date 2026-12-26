@@ -10,8 +10,9 @@ import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test
 import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
+// Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 const DIGEST =
-  "324a964dca6fa1c12ec35f64355317b264bf3df00a239fc3dde2fc818fd4f1af";
+  "09ff21778d131181aba88aebf2723a713f4db84a06e75730d9801fe5115b14df";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

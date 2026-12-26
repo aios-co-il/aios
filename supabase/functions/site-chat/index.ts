@@ -3,9 +3,11 @@
 // model with the public prompt and this conversation only, store the answer, and once Lilo has a
 // name and an Israeli phone, create one lead in the site's org with the transcript and WhatsApp
 // the owner. The org comes from site_sites, never from the request; no org data or tool is read.
-import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { answerOrWait } from "../_shared/public-chat/answer-or-wait.ts";
+import { publicChatProviders } from "../_shared/public-chat/providers.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { SITE_CHAT_MODEL } from "./limits.ts";
 import { askLilo } from "./llm.ts";
 import { type ChatTurn, checkTurn, hashIp, visitorIp } from "./request.ts";
 import { offerOnboarding } from "./onboarding.ts";
@@ -21,6 +23,8 @@ const LIMIT_REPLY: Record<string, string> = {
 };
 const BOT_REPLY = "תודה! נחזור אליכם בהקדם.";
 const ERROR_REPLY = "משהו השתבש אצלי. נסו לשלוח שוב בעוד רגע.";
+const WAIT_REPLY =
+  "רגע, יש לי עיכוב קטן בצד שלי. מה שכתבתם נשמר, ואני חוזרת אליכם עוד רגע. אפשר לשלוח שוב בעוד דקה.";
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
@@ -54,14 +58,9 @@ Deno.serve(async (request) => {
 /** One visitor turn after its body passed the checks. */
 async function handleTurn(request: Request, turn: ChatTurn): Promise<Response> {
   const db = serviceClient();
-  const [tenantId, apiKey] = await Promise.all([
-    siteTenantId(db),
-    resolveOpenAIKey(),
-  ]);
-  if (!tenantId || !apiKey) {
-    console.error(
-      `site-chat not_configured site=${!!tenantId} model_key=${!!apiKey}`,
-    );
+  const tenantId = await siteTenantId(db);
+  if (!tenantId) {
+    console.error("site-chat not_configured: no site org");
     return reply({ error: "not_configured", reply: ERROR_REPLY }, 503);
   }
 
@@ -83,18 +82,25 @@ async function handleTurn(request: Request, turn: ChatTurn): Promise<Response> {
   }
 
   const { sessionId } = claim;
-  const answer = await askLilo(
-    apiKey,
-    await loadMessages(db, tenantId, sessionId),
-    tenantId,
+  const [providers, history] = await Promise.all([
+    publicChatProviders(db, SITE_CHAT_MODEL),
+    loadMessages(db, tenantId, sessionId),
+  ]);
+  const answer = await answerOrWait(db, tenantId, "site-chat", () =>
+    askLilo(providers, history, tenantId),
   );
+  if (!answer) {
+    return reply({ reply: WAIT_REPLY, session_id: sessionId, retry: true });
+  }
   await saveReply(db, tenantId, sessionId, answer.reply);
   const leadId = await saveLeadOnce(db, tenantId, sessionId, turn, answer);
   return reply({
     reply: answer.reply,
     session_id: sessionId,
     lead_saved: leadId !== null,
-    ...(leadId ? await offerOnboarding(db, tenantId, leadId) : {}),
+    ...(leadId
+      ? await offerOnboarding(db, tenantId, leadId, answer.lead ?? {})
+      : {}),
   });
 }
 

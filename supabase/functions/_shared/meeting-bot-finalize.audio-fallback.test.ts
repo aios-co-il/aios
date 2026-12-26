@@ -58,7 +58,6 @@ describe("finalizeMeetingBotSession audio_fallback logging", () => {
   let pipelineLogs: Array<string>;
 
   beforeEach(() => {
-    Deno.env.delete("MEETING_BOT_RETRANSCRIBE_SCRIBE");
     Deno.env.set("RECALL_API_KEY", "recall-key");
     pipelineLogs = [];
     console.error = (...args: Array<unknown>) => {

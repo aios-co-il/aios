@@ -43,23 +43,23 @@
 
 ### מה כרמן יכולה היום
 
-| פעולה              | כלי                                        | סטטוס                                                             |
-| ------------------ | ------------------------------------------ | ----------------------------------------------------------------- |
-| יצירת משימה        | `create_task`                              | ✅ (+ auto calendar אם due_date+due_time)                         |
-| רשימה / חיפוש      | `list_tasks`, `search_tasks`               | ✅                                                                |
-| עדכון שדות / סטטוס | `update_task`, `update_task_status`        | ✅                                                                |
-| מחיקה              | `delete_task`                              | ✅                                                                |
-| הערה               | `add_task_update`                          | ✅                                                                |
-| שיתוף פעולה        | `manage_task_collaborators`                | ✅ (חסר list)                                                     |
-| תעדוף              | `prioritize_tasks`                         | ✅ (המלצה בלבד)                                                   |
-| בעלות סוכן         | `take_task`, `complete_task_step`          | ⚠️ באג: `complete_task_step` כותב status=`done` במקום `completed` |
-| משימות עצמיות      | `create_agent_task`, `list_my_agent_tasks` | ⚠️ אין עדכון/ביטול                                                |
+| פעולה              | כלי                                                             | סטטוס                                                             |
+| ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| יצירת משימה        | `create_task`                                                   | ✅ (+ auto calendar אם due_date+due_time)                         |
+| רשימה / חיפוש      | `list_tasks`, `search_tasks`                                    | ✅                                                                |
+| עדכון שדות / סטטוס | `update_task`, `update_task_status`                             | ✅                                                                |
+| מחיקה              | `delete_task`                                                   | ✅                                                                |
+| הערה               | `add_task_update`                                               | ✅                                                                |
+| שיתוף פעולה        | `manage_task_collaborators`                                     | ✅ (חסר list)                                                     |
+| תעדוף              | `prioritize_tasks`                                              | ✅ (המלצה בלבד)                                                   |
+| בעלות סוכן         | `take_task`, `complete_task_step`                               | ⚠️ באג: `complete_task_step` כותב status=`done` במקום `completed` |
+| משימות עצמיות      | `create_agent_task`, `list_my_agent_tasks`, `cancel_agent_task` | ⚠️ אין עדכון: מבטלים ויוצרים מחדש                                 |
 
 ### פערים
 
 1. **`update_task` לא מסנכרן יומן** כשמשנים תאריך/שעה (רק `create_task` מסנכרן).
 2. באג `complete_task_step` → status `'done'` vs enum `'completed'`.
-3. אין list collaborators / אין update/cancel ל-`agent_tasks`.
+3. אין list collaborators / אין update ל-`agent_tasks`.
 4. אין העלאת קבצים להערת משימה (UI תומך attachments).
 
 ---

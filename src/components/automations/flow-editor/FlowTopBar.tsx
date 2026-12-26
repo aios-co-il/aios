@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { AddStepMenu } from "../AddStepMenu";
+import { EntryCount } from "../entry-count/EntryCount";
 import type { FlowNodeData } from "../FlowNode";
 import { LeadRunButtons } from "../LeadRunButtons";
 
@@ -68,6 +69,7 @@ export function FlowTopBar(p: FlowTopBarProps) {
           onCheckedChange={(v) => editable && p.onToggleActive(v)}
         />
         <Label className="text-xs">{p.active ? "פעיל" : "מושהה"}</Label>
+        <EntryCount automationId={p.automationId} />
       </div>
 
       <div className="flex-1" />

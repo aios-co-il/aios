@@ -101,6 +101,68 @@ describe("planMeetingDetailsUpdate", () => {
     assertEquals(plan.topic, null);
     assertEquals(plan.client?.client_id, "c-bilbi");
   });
+
+  it("replaces a guessed team with the client the summary names", () => {
+    const plan = planMeetingDetailsUpdate(
+      {
+        ...UNASSIGNED,
+        campaigner_ids: ["t-1", "t-2"],
+        summary_scope: "campaigner",
+      },
+      { title: "בילבי — היכרות", clientId: "c-bilbi" },
+      CLIENTS,
+      { ...AUTO, guessedCampaignerIds: ["t-2", "t-1"] },
+    );
+    assertEquals(plan.client, {
+      client_id: "c-bilbi",
+      agency_id: "agency-1",
+      summary_scope: "client",
+      suggested_client_id: null,
+      campaigner_ids: [],
+    });
+  });
+
+  it("keeps a guessed team when the summary names no client", () => {
+    const plan = planMeetingDetailsUpdate(
+      {
+        ...UNASSIGNED,
+        campaigner_ids: ["t-1"],
+        summary_scope: "campaigner",
+      },
+      { title: "סטטוס צוות", clientId: null },
+      CLIENTS,
+      { ...AUTO, guessedCampaignerIds: ["t-1"] },
+    );
+    assertEquals(plan.client, null);
+  });
+
+  it("keeps a team a person chose after the guess", () => {
+    const plan = planMeetingDetailsUpdate(
+      {
+        ...UNASSIGNED,
+        campaigner_ids: ["t-1", "t-3"],
+        summary_scope: "campaigner",
+      },
+      { title: "בילבי — היכרות", clientId: "c-bilbi" },
+      CLIENTS,
+      { ...AUTO, guessedCampaignerIds: ["t-1", "t-2"] },
+    );
+    assertEquals(plan.client, null);
+  });
+
+  it("keeps a team with a member added when the guess repeats an id", () => {
+    const plan = planMeetingDetailsUpdate(
+      {
+        ...UNASSIGNED,
+        campaigner_ids: ["t-1", "t-2"],
+        summary_scope: "campaigner",
+      },
+      { title: "בילבי — היכרות", clientId: "c-bilbi" },
+      CLIENTS,
+      { ...AUTO, guessedCampaignerIds: ["t-1", "t-1"] },
+    );
+    assertEquals(plan.client, null);
+  });
 });
 
 describe("parseMeetingDetails", () => {

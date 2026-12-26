@@ -151,8 +151,7 @@ Deno.test(
     );
     assertEquals(failure.status, 500);
     assertEquals(await failure.json(), {
-      error: "boom",
-      details: { code: "42P01", message: "boom" },
+      error: "CRM request failed",
     });
   },
 );
@@ -206,5 +205,8 @@ Deno.test("DELETE removes the field by id", async () => {
   assertEquals([missing.status, empty.status], [400, 400]);
   assertEquals([res.status, await res.json()], [200, { success: true }]);
   assertEquals(calls.filter((c) => c.op === "delete").length, 1);
-  assertEquals([failed.status, (await failed.json()).error], [500, "rls"]);
+  assertEquals(
+    [failed.status, (await failed.json()).error],
+    [500, "CRM request failed"],
+  );
 });

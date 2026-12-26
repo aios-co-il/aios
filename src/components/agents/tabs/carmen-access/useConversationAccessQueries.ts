@@ -83,6 +83,8 @@ export function useConversationAccessQueries(
         policyPhones,
         identities,
         automationPhones: automationCfg?.carmen_allowed_phones,
+        // An empty saved list is seeded from the identities (useAutomationSeed).
+        savedPolicy: policyPhones.length > 0,
       }),
     [policyPhones, identities, automationCfg?.carmen_allowed_phones],
   );

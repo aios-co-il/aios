@@ -60,6 +60,13 @@ export const whatsappTools = [
         },
         phone: { type: "string", description: "מספר טלפון (עם או בלי קידומת)" },
         message: { type: "string", description: "תוכן ההודעה" },
+        files: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 4,
+          description:
+            "עד 4 תמונות, סרטונים, קובצי קול או PDF שיישלחו אחרי הטקסט, עד 16MB כל אחד: קישורי https שנפתחים בלי התחברות",
+        },
       },
       required: ["phone", "message"],
     },

@@ -3,99 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { ArrowRight, Brain, Key, AlertCircle } from "lucide-react";
 import {
-  ArrowRight,
-  Brain,
-  Key,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-} from "lucide-react";
-
-// LLM providers the user can connect their own API keys for.
-const PROVIDERS = [
-  {
-    key: "openai_api_key",
-    name: "OpenAI (GPT)",
-    placeholder: "sk-...",
-    help: "platform.openai.com/api-keys",
-    helpUrl: "https://platform.openai.com/api-keys",
-    color: "from-emerald-500 to-teal-600",
-  },
-  {
-    key: "anthropic_api_key",
-    name: "Anthropic (Claude)",
-    placeholder: "sk-ant-...",
-    help: "console.anthropic.com",
-    helpUrl: "https://console.anthropic.com/settings/keys",
-    color: "from-orange-500 to-amber-600",
-  },
-  {
-    key: "google_api_key",
-    name: "Google (Gemini)",
-    placeholder: "AIza...",
-    help: "aistudio.google.com/app/apikey",
-    helpUrl: "https://aistudio.google.com/app/apikey",
-    color: "from-blue-500 to-indigo-600",
-  },
-  {
-    key: "elevenlabs_api_key",
-    name: "ElevenLabs (סצנות וסאונד)",
-    placeholder: "xi-...",
-    help: "elevenlabs.io/app/settings/api-keys",
-    helpUrl: "https://elevenlabs.io/app/settings/api-keys",
-    color: "from-zinc-700 to-zinc-900",
-  },
-  {
-    key: "higgsfield_api_key_id",
-    name: "Higgsfield — מזהה מפתח",
-    placeholder: "key id",
-    help: "docs.higgsfield.ai",
-    helpUrl: "https://docs.higgsfield.ai/docs",
-    color: "from-fuchsia-500 to-pink-600",
-  },
-  {
-    key: "higgsfield_api_key_secret",
-    name: "Higgsfield — סוד המפתח",
-    placeholder: "key secret",
-    help: "docs.higgsfield.ai",
-    helpUrl: "https://docs.higgsfield.ai/docs",
-    color: "from-fuchsia-500 to-pink-600",
-  },
-  {
-    key: "kling_access_key",
-    name: "Kling — Access Key",
-    placeholder: "access key",
-    help: "app.klingai.com/global/dev",
-    helpUrl: "https://app.klingai.com/global/dev/api-key",
-    color: "from-sky-500 to-cyan-600",
-  },
-  {
-    key: "kling_secret_key",
-    name: "Kling — Secret Key",
-    placeholder: "secret key",
-    help: "app.klingai.com/global/dev",
-    helpUrl: "https://app.klingai.com/global/dev/api-key",
-    color: "from-sky-500 to-cyan-600",
-  },
-] as const;
-
-const emptyKeyForm = (): Record<ProviderKey, string> =>
-  Object.fromEntries(PROVIDERS.map((provider) => [provider.key, ""])) as Record<
-    ProviderKey,
-    string
-  >;
-
-type ProviderKey = (typeof PROVIDERS)[number]["key"];
+  emptyKeyForm,
+  PROVIDERS,
+  type ProviderKey,
+} from "@/components/llm-settings/providers";
+import { ProviderKeyCard } from "@/components/llm-settings/ProviderKeyCard";
+import { updateLlmSettings } from "@/components/llm-settings/updateLlmSettings";
+import { SpeechKeysCard } from "@/components/llm-settings/SpeechKeysCard";
+import { AiUsageCard } from "@/components/ai-usage/AiUsageCard";
 
 export type LLMSettingsProps = {
   /** Render inside a host screen (e.g. Carmen's side panel): no page chrome, no navigation. */
@@ -157,42 +79,33 @@ export default function LLMSettings({
         throw new Error("משתמש לא מחובר");
       }
 
-      // Merge: only overwrite a provider's key when a new value was typed.
-      const mergedSettings: Record<string, string> = { ...savedSettings };
-      let changed = false;
+      // Only the keys that were typed: an empty input keeps the saved one.
+      const typed: Record<string, string> = {};
       for (const p of PROVIDERS) {
         const v = form[p.key].trim();
         if (v) {
-          mergedSettings[p.key] = v;
-          changed = true;
+          typed[p.key] = v;
         }
       }
-      if (!changed && integration) {
+      if (integration && Object.keys(typed).length === 0) {
         return integration.id; // nothing new typed
       }
 
-      const payload: any = {
+      const row = {
         tenant_id: tenantId,
         user_id: userId,
-        integration_type: "llm",
+        integration_type: "llm" as const,
         is_active: true,
         display_name: "מודלי AI (LLMs)",
-        settings: mergedSettings,
       };
 
       if (integration) {
-        const { error } = await supabase
-          .from("tenant_integrations")
-          .update(payload)
-          .eq("id", integration.id);
-        if (error) {
-          throw error;
-        }
+        await updateLlmSettings(tenantId, integration.id, typed, row);
         return integration.id;
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .insert([payload])
+        .insert([{ ...row, settings: typed }])
         .select("id")
         .single();
       if (error) {
@@ -267,58 +180,13 @@ export default function LLMSettings({
       ) : (
         <div className="grid gap-4">
           {PROVIDERS.map((p) => (
-            <Card key={p.key}>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`p-2 rounded-lg bg-gradient-to-br ${p.color}`}
-                    >
-                      <Key className="h-4 w-4 text-white" />
-                    </div>
-                    <CardTitle className="text-lg">{p.name}</CardTitle>
-                    {hasKey(p.key) ? (
-                      <Badge
-                        variant="default"
-                        className="bg-green-500/10 text-green-700 dark:text-green-400"
-                      >
-                        <CheckCircle2 className="h-3 w-3 ml-1" />
-                        מחובר
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">לא מוגדר</Badge>
-                    )}
-                  </div>
-                  <a
-                    href={p.helpUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                  >
-                    {p.help} <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <Label htmlFor={p.key}>מפתח API</Label>
-                  <Input
-                    id={p.key}
-                    type="password"
-                    dir="ltr"
-                    placeholder={
-                      hasKey(p.key)
-                        ? `מחובר • מסתיים ב-${last4(p.key)} (השאר ריק כדי לא לשנות)`
-                        : p.placeholder
-                    }
-                    value={form[p.key]}
-                    onChange={(e) =>
-                      setForm({ ...form, [p.key]: e.target.value })
-                    }
-                  />
-                </div>
-              </CardContent>
-            </Card>
+            <ProviderKeyCard
+              key={p.key}
+              provider={p}
+              last4={last4(p.key)}
+              value={form[p.key]}
+              onChange={(value) => setForm({ ...form, [p.key]: value })}
+            />
           ))}
 
           <div className="flex justify-end">
@@ -332,6 +200,19 @@ export default function LLMSettings({
           </div>
         </div>
       )}
+      {tenantId && !isLoading && (
+        <div className="my-4">
+          <SpeechKeysCard
+            tenantId={tenantId}
+            integration={
+              integration
+                ? { id: integration.id, settings: savedSettings }
+                : null
+            }
+          />
+        </div>
+      )}
+      <AiUsageCard />
     </div>
   );
 }

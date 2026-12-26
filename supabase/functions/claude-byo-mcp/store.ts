@@ -1,11 +1,12 @@
 // Data access of claude-byo-mcp: Carmen's tools through run-ai-agent, and the
-// org's PA memory. The org and user always come from the resolved caller (Ctx, ./auth.ts).
+// caller's own PA memory. The org and user always come from the resolved caller (Ctx, ./auth.ts).
 import {
   isToolInScope,
   paMemoryToolDefs,
   parseMemoryWrite,
   type TokenScope,
 } from "./policy.ts";
+import { UPLOAD_FILE_TOOL } from "./file-tools.ts";
 
 export const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -54,6 +55,21 @@ export async function runDirect(
   return data;
 }
 
+/** What a member's own Claude must know about a tool that Carmen's own description leaves out. */
+const TOOL_HINTS: Record<string, string> = {
+  send_whatsapp_via_gateway:
+    `[In files you may also pass the "file" value from ${UPLOAD_FILE_TOOL} or of a picture you ` +
+    "received.] ",
+  create_agent_task:
+    "[Use this for every 'remind me' request, instead of a timer or alarm on the phone: AIOS sends " +
+    "the reminder at that time to the user's own WhatsApp chat with you, with no approval, also as " +
+    'a voice note if they last wrote by voice. Pass task_skills ["reminder"], and in description ' +
+    "the exact words to send them, with their own title for each reminder. Confirm the time only " +
+    "from the answer's scheduled_at_israel; if that or reminder_phone is empty the reminder will not " +
+    "arrive (no reminder_phone: their WhatsApp chat with you is not connected, or " +
+    "they wrote to you from two chats in the last two hours), so tell them.] ",
+};
+
 // run-ai-agent builds the tool list per org and user role, so the cache is per org, user and scope.
 const toolsCache = new Map<string, { at: number; tools: Array<McpTool> }>();
 
@@ -69,7 +85,9 @@ export async function listTools(ctx: Ctx): Promise<Array<unknown>> {
         description:
           (t.requires_approval
             ? "[queued for your organization's approval] "
-            : "") + String(t.description || ""),
+            : "") +
+          (TOOL_HINTS[String(t.name)] ?? "") +
+          String(t.description || ""),
         inputSchema: t.parameters || { type: "object", properties: {} },
       }));
     cached = { at: Date.now(), tools };
@@ -78,17 +96,18 @@ export async function listTools(ctx: Ctx): Promise<Array<unknown>> {
   return [...cached.tools, ...paMemoryToolDefs(ctx.scope)];
 }
 
+/** Reads or saves the caller's own notes: another member's Claude never sees or replaces them. */
 export async function memoryTool(
   ctx: Ctx,
   name: string,
   args: Record<string, unknown>,
 ): Promise<unknown> {
-  const tenant = encodeURIComponent(ctx.tenantId);
   if (name === "pa_memory_read") {
     const key = typeof args.key === "string" ? args.key : "";
     const filter = key ? `&key=eq.${encodeURIComponent(key)}` : "";
+    const owner = `tenant_id=eq.${encodeURIComponent(ctx.tenantId)}&user_id=eq.${encodeURIComponent(ctx.userId)}`;
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/tenant_pa_memory?select=key,content,updated_at&tenant_id=eq.${tenant}${filter}&order=key&limit=200`,
+      `${SUPABASE_URL}/rest/v1/tenant_pa_memory?select=key,content,updated_at&${owner}${filter}&order=key&limit=200`,
       { headers: restHeaders },
     );
     if (!res.ok) {
@@ -102,7 +121,7 @@ export async function memoryTool(
     return { error: parsed.error };
   }
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/tenant_pa_memory?on_conflict=tenant_id,key`,
+    `${SUPABASE_URL}/rest/v1/tenant_pa_memory?on_conflict=tenant_id,user_id,key`,
     {
       method: "POST",
       headers: {
@@ -111,6 +130,7 @@ export async function memoryTool(
       },
       body: JSON.stringify({
         tenant_id: ctx.tenantId,
+        user_id: ctx.userId,
         key: parsed.key,
         content: parsed.content,
         updated_by: ctx.userId,

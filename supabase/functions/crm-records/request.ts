@@ -1,3 +1,4 @@
+import { crmFailureResponse } from "../_shared/crm/http-error.ts";
 import type { RecordBody, RecordCall } from "./call.ts";
 import type { Clients } from "./clients.ts";
 import { corsHeaders, jsonResponse } from "./http.ts";
@@ -15,7 +16,7 @@ const METHODS: Record<string, (call: RecordCall) => Promise<Response>> = {
 /**
  * The crm-records request handler: authenticates the caller, resolves their
  * tenant, then routes by method with the service client, which reads past RLS
- * row limits. Any thrown error answers 500 with its message.
+ * row limits. Unexpected exceptions are logged and answer a generic 500.
  */
 export function createHandler(clients: Clients) {
   return async function handle(req: Request): Promise<Response> {
@@ -25,10 +26,8 @@ export function createHandler(clients: Clients) {
     try {
       return await route(req, clients);
     } catch (error) {
-      return jsonResponse(
-        { error: (error as { message?: string }).message },
-        500,
-      );
+      console.error("Error in crm-records function:", error);
+      return crmFailureResponse(corsHeaders);
     }
   };
 }

@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   chooseRealtimeVoice,
   chooseSpeechVoice,
+  chooseVoiceNoteVoice,
   DEFAULT_SPEECH_VOICE,
   REALTIME_VOICES,
   SPEECH_VOICES,
@@ -49,7 +50,7 @@ Deno.test("chooseSpeechVoice", async (t) => {
         {
           voice: "yael",
           reason:
-            "an ElevenLabs voice, whose audio is not confirmed as a WhatsApp voice note",
+            "an ElevenLabs voice, which OpenAI text-to-speech cannot speak",
         },
       ],
     });
@@ -79,4 +80,12 @@ Deno.test("chooseSpeechVoice", async (t) => {
       assertEquals(SPEECH_VOICES.has(voice), true, voice);
     }
   });
+});
+
+Deno.test("a voice note speaks an ElevenLabs voice, else danit", () => {
+  assertEquals(chooseVoiceNoteVoice([null, "dalit", "sage"]), {
+    voice: "dalit",
+    skipped: [],
+  });
+  assertEquals(chooseVoiceNoteVoice(["robot"]).voice, "danit");
 });

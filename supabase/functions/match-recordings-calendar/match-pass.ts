@@ -4,6 +4,7 @@ import {
   chooseCalendarRecordingMatch,
   enrichRecordingFromCalendar,
   loadCalendarMatchContext,
+  withBotMeetingUrls,
 } from "../_shared/calendar-recording-match.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -64,7 +65,10 @@ export async function runMatchPass(
   });
 
   const matches: Array<Record<string, unknown>> = [];
-  for (const recording of grouped.values()) {
+  const recordings = await withBotMeetingUrls(admin, opts.tenantId, [
+    ...grouped.values(),
+  ]);
+  for (const recording of recordings) {
     const match = chooseCalendarRecordingMatch(
       recording,
       context.events,

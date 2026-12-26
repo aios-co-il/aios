@@ -10,6 +10,8 @@ export type ProjectRoute = {
   label: string;
   description: string | null;
   cloud_session_id: string;
+  /** The Claude project (chan_…) the session belongs to; null when it is not recorded. */
+  claude_project_id?: string | null;
   allowed_phones: Array<string>;
   /** The symbol its replies open with; null shows the default. */
   emoji: string | null;

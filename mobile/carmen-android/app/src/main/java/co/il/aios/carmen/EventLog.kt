@@ -1,6 +1,7 @@
 package co.il.aios.carmen
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.BatteryManager
 import android.util.Log
 import androidx.core.content.edit
@@ -65,6 +66,15 @@ object ListeningPrefs {
 
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_ENABLED, enabled) }
+    }
+
+    /** Calls [onChanged] on the main thread at each change, until [stopObserving] gets the returned handle. */
+    fun observe(context: Context, onChanged: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChanged() }
+            .also { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(it) }
+
+    fun stopObserving(context: Context, handle: SharedPreferences.OnSharedPreferenceChangeListener) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(handle)
     }
 
     /** True once listening was ever turned on or off, so the home screen stops turning it on. */

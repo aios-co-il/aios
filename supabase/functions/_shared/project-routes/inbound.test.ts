@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { inboundHandle, markSeen } from "./inbound.ts";
+import { inboundHandle, markSeen, settleReaction } from "./inbound.ts";
 
 /** A handle that records its reactions. */
 function recorded(accepts = true) {
@@ -77,4 +77,16 @@ Deno.test("seenByCarmen", async (t) => {
     await handle.settleCarmenTurn({ handled: true, outcome: "active" });
     assertEquals(reactions, ["👀", "✅"]);
   });
+});
+
+Deno.test("settleReaction leaves 👀 on long enough to be seen", async () => {
+  const shownAt: Array<number> = [];
+  const handle = inboundHandle(null, () => {
+    shownAt.push(Date.now());
+    return Promise.resolve(true);
+  });
+  markSeen(handle);
+  await settleReaction(handle, "✅");
+  const [seen, verdict] = shownAt;
+  assertEquals(verdict - seen >= 500, true);
 });

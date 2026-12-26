@@ -2,6 +2,7 @@ import {
   type MeetingSummaryJob,
   type MeetingSummaryTargetType,
 } from "../meeting-summary-prompts.ts";
+import { guessedCampaignersField } from "./job.ts";
 
 /** Metadata Cursor saves with the summary callback. */
 export function buildMeetingSummaryJob(args: {
@@ -14,6 +15,7 @@ export function buildMeetingSummaryJob(args: {
   clientId?: string | null;
   briefSource?: string;
   assignClientFromSummary?: boolean;
+  guessedCampaignerIds?: Array<string>;
 }): MeetingSummaryJob {
   return {
     recording_id: args.recordingId,
@@ -26,5 +28,6 @@ export function buildMeetingSummaryJob(args: {
       args.clientId ?? (args.targetType === "client" ? args.targetId : null),
     brief_source: args.briefSource || "zoom_meeting",
     assign_client_from_summary: !!args.assignClientFromSummary,
+    ...guessedCampaignersField(args.guessedCampaignerIds),
   };
 }

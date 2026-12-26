@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 
 import {
@@ -72,10 +73,13 @@ function routed() {
 }
 
 /** What run-agent-supervisor answers to one request. */
-function supervise(call: RunCall) {
+async function supervise(call: RunCall) {
+  using time = new FakeTime();
+  void time;
+
   const entry = new URL("./index.ts", import.meta.url);
 
-  return callRunFunction(entry, TABLES, call, routed);
+  return await callRunFunction(entry, TABLES, call, routed);
 }
 
 /** MEMBER_A giving a supervisor a goal under a tenant. */

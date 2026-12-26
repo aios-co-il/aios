@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     return json(401, { error: "Unauthorized" });
   }
 
-  let body: any;
+  let body: ParliamentWireBody;
   try {
     body = await req.json();
   } catch {
@@ -146,3 +146,17 @@ Deno.serve(async (req) => {
   });
   return json(200, result);
 });
+
+/** Native request fields; existing coercions and downstream contracts stay unchanged. */
+interface ParliamentWireBody {
+  tenant_id?: unknown;
+  action?: unknown;
+  provider?: unknown;
+  content?: unknown;
+  question?: unknown;
+  goal?: unknown;
+  idempotency_key?: unknown;
+  brain_route_id?: Parameters<typeof loadRoute>[2]["routeId"];
+  conversation_id?: Parameters<typeof ensureConversation>[1]["conversationId"];
+  conversation_history?: Parameters<typeof startParliament>[0]["history"];
+}

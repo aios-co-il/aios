@@ -18,6 +18,8 @@ export interface SaveSummaryOptions {
    * reclassified (AIO-563).
    */
   assign_client_from_summary?: boolean;
+  /** The team an automatic guess filed the meeting under, which a client may replace. */
+  guessed_campaigner_ids?: Array<string>;
   /** The model that wrote the summary, saved on the recording (aios#1769). */
   model?: string | null;
   /** Short version and tasks the writer already made; null skips them, unset derives them. */
@@ -143,6 +145,7 @@ export async function saveSummaryForTarget(
       recordingId: recording_id,
       summary,
       assignClient: !!assign_client_from_summary,
+      guessedCampaignerIds: opts.guessed_campaigner_ids,
       renameMeeting: firstSummary,
     });
   }

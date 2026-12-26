@@ -14,12 +14,17 @@
  * `audio_url`, a short-lived https link the gateway fetches as it is: no
  * speech, no copy here.
  *
+ * AIOS pays for the speech, so each organization has a daily number of spoken
+ * notes; past it no note is sent and the text the caller already sent stands. An
+ * organization that chose its own keys (speech-keys.ts) pays itself and has no limit.
+ *
  * POST body: { tenant_id: string, integration_id: string, to: string,
  * text: string } or { …, audio_url: string } instead of text
  */
 import { isServiceRoleRequest } from "../_shared/auth/edge-caller-auth.ts";
 import type { CarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
 import { DEFAULT_SPEECH_VOICE } from "../_shared/carmen/voices/voice-choice.ts";
+import type { OrgSpeechKeys } from "../_shared/voice/speech-keys.ts";
 import {
   gatewayRefusedResponse,
   isLineGatewayRefusedError,
@@ -49,7 +54,17 @@ export type VoiceNoteDeps = {
   ) => Promise<VoiceLine | null>;
   /** The voice the line speaks (chooseLineVoice). */
   lineVoice: (line: VoiceLine) => Promise<string>;
-  speak: (text: string, voice: string) => Promise<Uint8Array | null>;
+  /** The text as it is said (speakable), with the pronunciations of the line's tenant. */
+  spoken: (text: string, tenantId: string) => Promise<string>;
+  /** Takes one of the org's spoken notes for today; false when none is left. */
+  claimNote: (tenantId: string) => Promise<boolean>;
+  /** The org's own speech keys when it chose to pay itself, else null for AIOS's. */
+  orgKeys: (tenantId: string) => Promise<OrgSpeechKeys | null>;
+  speak: (
+    text: string,
+    voice: string,
+    orgKeys: OrgSpeechKeys | null,
+  ) => Promise<Uint8Array | null>;
   /** Stores the audio and returns the URL the gateway fetches it from. */
   storeAudio: (tenantId: string, audio: Uint8Array) => Promise<string>;
   /** Sends the stored file from the line; false when the gateway rejects it. */
@@ -119,7 +134,20 @@ async function sendVoiceNote(
     return json({ success: true });
   }
 
-  const audio = await speakInLineVoice(deps, line, request.text);
+  const orgKeys = await deps.orgKeys(line.tenantId);
+  if (!orgKeys && !(await deps.claimNote(line.tenantId))) {
+    console.warn(
+      `[send-manus-wa-voice] no voice note: tenant ${line.tenantId} used its spoken notes for today`,
+    );
+    return json({ error: "Daily voice limit reached" }, 429);
+  }
+
+  const audio = await speakInLineVoice(
+    deps,
+    line,
+    await deps.spoken(request.text, line.tenantId),
+    orgKeys,
+  );
   if (!audio) {
     console.error(
       `[send-manus-wa-voice] no voice note: text-to-speech failed (line ${line.id})`,
@@ -143,9 +171,10 @@ async function speakInLineVoice(
   deps: VoiceNoteDeps,
   line: VoiceLine,
   text: string,
+  orgKeys: OrgSpeechKeys | null,
 ): Promise<Uint8Array | null> {
   const voice = await deps.lineVoice(line);
-  const audio = await deps.speak(text, voice);
+  const audio = await deps.speak(text, voice, orgKeys);
   if (audio || voice === DEFAULT_SPEECH_VOICE) {
     return audio;
   }
@@ -153,7 +182,7 @@ async function speakInLineVoice(
   console.warn(
     `[send-manus-wa-voice] text-to-speech refused voice "${voice}" (line ${line.id}); speaking ${DEFAULT_SPEECH_VOICE}`,
   );
-  return await deps.speak(text, DEFAULT_SPEECH_VOICE);
+  return await deps.speak(text, DEFAULT_SPEECH_VOICE, orgKeys);
 }
 
 const CORS_JSON = {

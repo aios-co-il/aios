@@ -74,6 +74,8 @@ USING (
 - ✅ tenant_inactive_members
 - ✅ carmen_user_choices
 - ✅ carmen_device_actions
+- ✅ tenant_transcription_settings: חברי הארגון קוראים, רק בעלים כותבים
+- ✅ recording_transcripts: קורא מי שרואה את ההקלטה עצמה, רק ה-service role כותב
 
 ### 5. טבלאות גלובליות (ללא tenant_id)
 
@@ -90,6 +92,8 @@ USING (
 - **ביישום:** הגישה לדשבורד היא ההרשאה, כלומר share token פעיל או קריאה דרך RLS. אחריה קוראים את ישויות הלקוח לפי `client_id` של הדשבורד שאושר, בלי סינון לפי ה-`tenant_id` של הדשבורד. כל קריאה שבאה אחר כך, כמו חיבור או טוקן, מסוננת לפי ה-`tenant_id` של הישות שנמצאה. אף פעם לא משתמשים ב-`tenant_id` שהגיע בגוף הבקשה. `ga-event-users` עובד כך: הוא מוצא את טבלת ה-GA לפי הלקוח, ומעדיף את הטבלה של טננט הדשבורד. את החיבור הוא קורא לפי הטננט של הטבלה. `public-dashboard` מוצא את טבלאות הלקוח לפי `client_id`, אבל את חיבור ה-Search Console הוא בוחר מרשימת הטננטים של ה-SEO ולא מהטננט של הטבלה. זה פער ידוע.
 
 ## כללי אבטחה
+
+CRM table listing requires a resolved caller tenant before reading own, shared-agency or foreign-client tables (`crm-tables/list-tables.ts`). If resolution fails, a missing `tenant_id` returns 400 and an explicit unresolved tenant returns 404; the membership-checked default-tenant fallback remains. Unexpected exceptions in the CRM table, record and field request handlers are logged on the server and return the generic response from `_shared/crm/http-error.ts`; explicit authentication and permission responses keep their own status and payload.
 
 ### ✅ דברים שחייבים להתקיים:
 

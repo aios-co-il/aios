@@ -16,6 +16,7 @@ export async function nameMeetingFromSummary(
     recordingId: string;
     summary: string;
     assignClient: boolean;
+    guessedCampaignerIds?: Array<string>;
     renameMeeting: boolean;
   },
 ): Promise<void> {
@@ -29,7 +30,11 @@ export async function nameMeetingFromSummary(
       tenantId,
       recordingId,
       summary,
-      policy: { assignClient, renameMeeting },
+      policy: {
+        assignClient,
+        renameMeeting,
+        guessedCampaignerIds: opts.guessedCampaignerIds,
+      },
       keys: { openRouterKey: await tenantSummaryKey(admin, tenantId) },
     });
     console.log("[meeting-summary] meeting details", recordingId, outcome);

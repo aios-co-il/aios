@@ -8,61 +8,123 @@
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <LinearLayout style="@style/Carmen.TopBar">
-
-        <ImageView
-            android:id="@+id/chat_avatar"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="10dp"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/carmen_orb_icon" />
-
-        <TextView
-            android:id="@+id/chat_name"
-            style="@style/Carmen.ScreenTitle"
-            android:text="@string/carmen_name" />
-
-        <Button
-            android:id="@+id/chat_organization_button"
-            style="@style/Carmen.Pill" />
-    </LinearLayout>
-
-    <!-- Whom to talk to, filled by ChatActivity.showProjects for a user with Claude projects. -->
-    <HorizontalScrollView
-        android:id="@+id/chat_projects_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp"
-        android:scrollbars="none"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/chat_projects"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/carmen_line" />
-
-    <ScrollView
-        android:id="@+id/chat_scroll"
+    <!-- The messages run under the header, which has no background of its own; ChatGlassLayout
+         keeps the first one clear of it and frosts what passes behind the card (chat_name). -->
+    <co.il.aios.carmen.ChatGlassLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/chat_list"
+        <ScrollView
+            android:id="@+id/chat_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/chat_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp" />
+        </ScrollView>
+
+        <!-- The assistant in the middle, breathing, leaning out of her window: the picture rises above
+             the glass card behind it. A tap on לילו picks the skin she wears (LiloSkins); a tap on the
+             name under her opens the menu of whom to talk to and the wake word switch. -->
+        <FrameLayout
+            android:id="@+id/chat_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp" />
-    </ScrollView>
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="56dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/chat_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="36dp"
+                android:background="@drawable/avatar_window"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingTop="54dp"
+                android:paddingBottom="10dp"
+                android:text="@string/carmen_name"
+                android:textColor="@color/carmen_text"
+                android:fontFamily="sans-serif-medium"
+                android:textSize="16sp" />
+
+            <!-- On a call: a ring around her that glows with her speech (ChatCallMode). It reaches the
+                 header's top edge, where it would be cut, so it can't grow without more top padding. -->
+            <View
+                android:id="@+id/chat_glow"
+                android:layout_width="122dp"
+                android:layout_height="122dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="-5dp"
+                android:alpha="0"
+                android:background="@drawable/speaker_ring"
+                android:elevation="11dp"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/chat_avatar"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="top|center_horizontal"
+                android:contentDescription="@string/app_name"
+                android:elevation="10dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/carmen_orb_icon" />
+        </FrameLayout>
+    </co.il.aios.carmen.ChatGlassLayout>
+
+    <!-- A live call stays in the chat: what she hears and says, and mute and hang up, always shown
+         while it runs (ChatCallMode). -->
+    <LinearLayout
+        android:id="@+id/chat_call_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/composer_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/chat_call_caption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="start"
+            android:maxLines="2"
+            android:paddingHorizontal="8dp"
+            android:textColor="@color/carmen_text"
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/chat_call_mute"
+            style="@style/Carmen.RoundIcon"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="@string/call_mute"
+            android:src="@drawable/ic_mic" />
+
+        <ImageButton
+            android:id="@+id/chat_call_end"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/end_call_button"
+            android:contentDescription="@string/call_hang_up"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_call_end" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -71,7 +133,7 @@
         android:layout_marginBottom="8dp"
         android:background="@drawable/composer_card"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:padding="6dp">
 
         <!-- The pictures attached to the next message, filled by ChatActivity.showAttached. -->
         <HorizontalScrollView
@@ -89,25 +151,10 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <EditText
-            android:id="@+id/chat_input"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@null"
-            android:imeOptions="actionSend"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLines="5"
-            android:minHeight="40dp"
-            android:paddingHorizontal="6dp"
-            android:textColor="@color/carmen_text"
-            android:textColorHint="@color/carmen_muted"
-            android:textSize="16sp" />
-
+        <!-- One slim row: attach, the text, dictate, and live / send / stop. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -115,17 +162,28 @@
                 android:id="@+id/chat_attach"
                 style="@style/Carmen.RoundIcon"
                 android:contentDescription="@string/chat_attach"
-                android:src="@drawable/ic_attach_picture" />
+                android:src="@drawable/ic_attach_file" />
 
-            <Space
+            <EditText
+                android:id="@+id/chat_input"
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:imeOptions="actionSend"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="5"
+                android:minHeight="40dp"
+                android:paddingHorizontal="8dp"
+                android:textColor="@color/carmen_text"
+                android:textColorHint="@color/carmen_muted"
+                android:textSize="15sp" />
 
             <ImageButton
                 android:id="@+id/chat_mic"
                 style="@style/Carmen.RoundIcon"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 android:contentDescription="@string/chat_dictate"
                 android:src="@drawable/ic_mic" />
 
@@ -140,6 +198,41 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_live"
                 app:tint="@color/carmen_background" />
+        </LinearLayout>
+
+        <!-- What was typed with its mistakes fixed: a tap takes it (TypingSuggestion). -->
+        <LinearLayout
+            android:id="@+id/chat_suggestion_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/chat_suggestion"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="3"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:textColor="@color/carmen_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/chat_suggestion_dismiss"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/chat_suggestion_dismiss"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="@color/carmen_muted"
+                android:textSize="16sp" />
         </LinearLayout>
     </LinearLayout>
 

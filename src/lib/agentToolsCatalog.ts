@@ -124,6 +124,7 @@ export const AGENT_TOOLS_CATALOG: Array<AgentToolEntry> = [
   { name: "list_agents", label: "רשימת סוכנים", group: "ניהול AI" },
   { name: "create_agent", label: "יצירת סוכן", group: "ניהול AI" },
   { name: "update_agent", label: "עדכון סוכן", group: "ניהול AI" },
+  { name: "change_carmen_voice", label: "החלפת קול", group: "ניהול AI" },
   {
     name: "delegate_to_github_agent",
     label: "האצלה ל-GitHub Agent",

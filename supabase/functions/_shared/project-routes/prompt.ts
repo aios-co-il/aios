@@ -12,14 +12,8 @@ const CHANNEL_NAME = {
 
 import type { ProjectFile } from "./files.ts";
 import type { GroupSenderRole } from "./group-sender.ts";
-
-/** One daily-picture item from the user's shared memory (aios#1752). */
-export type DailyPictureItem = {
-  /** Who wrote it ("כרמן · סיכום בוקר"). */
-  source_label: string;
-  content: string;
-  updated_at: string;
-};
+import type { SharedMemoryItem } from "../carmen/shared-memory.ts";
+import { sharedMemorySection } from "./prompt-memory.ts";
 
 /** The prompt sent into the project's session. */
 export function buildProjectPrompt(args: {
@@ -38,8 +32,10 @@ export function buildProjectPrompt(args: {
   files?: ReadonlyArray<ProjectFile>;
   /** The user sent a voice note on WhatsApp; the answer is still text unless they ask to hear it. */
   voiceNote?: boolean;
-  /** The owner's daily picture from the shared memory; only on the route owner's own requests. */
-  dailyPicture?: ReadonlyArray<DailyPictureItem>;
+  /** The owner's shared memory; only on the route owner's own requests, null on any other. */
+  sharedMemory?: ReadonlyArray<SharedMemoryItem> | null;
+  /** The project's own id (chan_…), which its memory calls take; null when the route has none. */
+  projectId?: string | null;
 }): string {
   const from = args.callerName ? ` from ${args.callerName}` : "";
   const project = args.supabaseProjectRef
@@ -48,7 +44,9 @@ export function buildProjectPrompt(args: {
   return [
     args.content,
     ...filesSection(args.files ?? []),
-    ...dailyPictureSection(args.dailyPicture ?? []),
+    ...(args.sharedMemory
+      ? sharedMemorySection(args.sharedMemory, args.projectId ?? null)
+      : []),
     "",
     `--- AIOS · Carmen ${args.label} ---`,
     `Sent through Carmen${from}, via ${CHANNEL_NAME[args.channel]}.`,
@@ -124,46 +122,6 @@ function voiceNoteSection(voiceNote: boolean): Array<string> {
     "The user sent this as a voice note, so your answer goes back as a voice note with its",
     "text, even without voice = true; pass voice = false only for an answer that must stay written.",
   ];
-}
-
-/**
- * The daily picture Carmen saved when she created it (morning brief, pulse), so a "what's new
- * today" request is answered at once instead of checking everything again (aios#1752).
- */
-function dailyPictureSection(
-  items: ReadonlyArray<DailyPictureItem>,
-): Array<string> {
-  if (items.length === 0) {
-    return [];
-  }
-  return [
-    "",
-    "The user's daily picture, saved in the shared memory when it was created:",
-    ...items.flatMap((item) => [
-      `[${item.source_label}, updated ${jerusalemTime(item.updated_at)}]`,
-      item.content,
-    ]),
-    "When the user asks for a daily update, a status or what is new, answer at once from this",
-    "picture and from claude_project_memory, without checking the systems again; check only a",
-    "detail missing here or one they ask to refresh, and say how fresh the answer is. When you",
-    "write the user a summary or a status, save it too with",
-    "select public.claude_project_remember('<your project id>', 'short', 'daily.<subject>', '<text>');",
-  ];
-}
-
-/** "10.12 08:00" in Israel time. */
-function jerusalemTime(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Jerusalem",
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-  const part = (type: string) =>
-    parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("day")}.${part("month")} ${part("hour")}:${part("minute")}`;
 }
 
 /** The files the user sent, one link each, or nothing when there are none. */

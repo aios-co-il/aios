@@ -1,5 +1,4 @@
 import type { DbClient } from "../supabase-clients.ts";
-import { describeFetchFailureForLog } from "../fetch-error-log.ts";
 import { meetingBotMediaPath, RECORDINGS_BUCKET } from "./video-storage.ts";
 
 export type FetchSmallMedia = (
@@ -65,38 +64,4 @@ export async function storeMeetingBotMixedAudio(
     return false;
   }
   return true;
-}
-
-export async function loadMeetingBotMixedAudio(
-  admin: DbClient,
-  tenantId: string,
-  audioPath: string | null | undefined,
-  audioUrl: string | null,
-  maxBytes: number,
-): Promise<Blob | null> {
-  if (audioPath) {
-    const { data, error } = await admin.storage
-      .from(RECORDINGS_BUCKET)
-      .download(audioPath);
-    if (!error && data) {
-      return data;
-    }
-    console.error(
-      "[meeting-bot] storage audio download failed",
-      error?.message,
-    );
-  }
-  if (audioUrl) {
-    try {
-      const { blob } = await fetchMediaIfSmallEnough(audioUrl, maxBytes);
-      return blob;
-    } catch (err) {
-      console.error(
-        "[meeting-bot] Recall audio download failed",
-        describeFetchFailureForLog(err, audioUrl),
-      );
-      return null;
-    }
-  }
-  return null;
 }

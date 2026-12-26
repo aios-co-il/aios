@@ -6,6 +6,7 @@ import { clientsTools } from "./tool-schemas/clients.ts";
 import { messagingTools } from "./tool-schemas/messaging.ts";
 import { reportScheduleTools } from "./tool-schemas/report-schedules.ts";
 import { meetingSummaryLinkTools } from "./tool-schemas/meeting-summary-link.ts";
+import { transcribeRecordingTools } from "./tool-schemas/transcribe-recording.ts";
 import { searchTools } from "./tool-schemas/search.ts";
 import { delegationTools } from "./tool-schemas/delegation.ts";
 import { facebookInspectionTools } from "./tool-schemas/facebook-inspection.ts";
@@ -69,6 +70,7 @@ export const ALL_TOOLS = [
   ...messagingTools,
   ...reportScheduleTools,
   ...meetingSummaryLinkTools,
+  ...transcribeRecordingTools,
   ...searchTools,
   ...delegationTools,
   ...facebookInspectionTools,

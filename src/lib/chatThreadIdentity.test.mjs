@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import {
   buildChatThreadFilter,
+  chatThreadPhoneVariants,
   normalizeChatThreadPhone,
 } from "./chatThreadIdentity.mjs";
 
@@ -60,4 +61,30 @@ test("unknown contacts and groups retain their canonical identity", () => {
       phone: null,
     }),
   ).toBe("group_id.eq.group-id");
+});
+
+test("an Israeli phone lists every stored form, however it was typed", () => {
+  const stored = [
+    "972507677613",
+    "+972507677613",
+    "0507677613",
+    "507677613",
+  ].sort();
+  for (const typed of ["972507677613", "0507677613", "507677613"]) {
+    expect(chatThreadPhoneVariants(typed)).toEqual(
+      expect.arrayContaining(stored),
+    );
+  }
+  expect(chatThreadPhoneVariants("+972-50-767-7613").sort()).toEqual(stored);
+});
+
+test("a foreign phone keeps its country code, and an id has no phone form", () => {
+  expect(chatThreadPhoneVariants("+1 212 555 1234")).toEqual([
+    "12125551234",
+    "+12125551234",
+  ]);
+  expect(
+    chatThreadPhoneVariants("f29112f1-4a1b-4c0e-9a11-76224905317b"),
+  ).toEqual([]);
+  expect(chatThreadPhoneVariants(null)).toEqual([]);
 });

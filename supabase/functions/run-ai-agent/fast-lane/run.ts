@@ -1,12 +1,9 @@
-import type { ChatTurn } from "./answer.ts";
-import type { Surface } from "../surface.ts";
-import type { FastLaneCaller } from "./scope.ts";
-import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
+import type { FastLaneRequest } from "./request.ts";
 import { loadPersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
 import { personaPromptSection } from "../../_shared/carmen/persona-prompt.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { Emit } from "../run/emit.ts";
-import { fastLaneTarget } from "./target.ts";
+import { fastLaneTargets } from "./target.ts";
 import { fastLaneBriefScope } from "./scope.ts";
 import { loadOrgBrief } from "../../_shared/carmen/org-brief/brief.ts";
 import {
@@ -14,11 +11,14 @@ import {
   sharedMemoryPromptSection,
 } from "../../_shared/carmen/shared-memory.ts";
 import { callerAddressLine } from "../../_shared/carmen/user-address.ts";
-import { answerFast } from "./answer.ts";
+import { askInOrder } from "./ask.ts";
 import { fastLaneInstructions } from "./instructions.ts";
 import { saveConversationTurn } from "../run/save-conversation-turn.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
 import { corsHeaders } from "../runtime.ts";
+
+/** What the chat shows while the full brain takes a turn the fast model handed over. */
+export const ON_IT = "רגע, אני על זה.\n\n";
 
 /**
  * Lets a quick model answer the turn (fast-lane/). Returns the run's response when it answered,
@@ -30,9 +30,9 @@ export async function tryFastLane(
   turn: FastLaneRequest,
 ): Promise<Response | null> {
   const startedAt = Date.now();
-  const [target, brief, addressLine, speaker, sharedMemory] = await Promise.all(
-    [
-      fastLaneTarget(supabase, turn.tenantId),
+  const [targets, brief, addressLine, speaker, sharedMemory] =
+    await Promise.all([
+      fastLaneTargets(supabase, turn.tenantId, turn.openRouter),
       fastLaneBriefScope(supabase, turn.caller).then((scope) =>
         loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
       ),
@@ -41,28 +41,28 @@ export async function tryFastLane(
       turn.sharedMemoryUserId
         ? loadSharedMemory(supabase, turn.tenantId, turn.sharedMemoryUserId)
         : Promise.resolve([]),
-    ],
-  );
+    ]);
 
-  if (!target) {
+  if (!targets.length) {
+    console.warn("[AGENT] fast lane has no model to run on");
     return null;
   }
 
-  const answer = await answerFast({
-    target,
-    instructions: fastLaneInstructions({
-      agentName: speaker?.persona.displayName ?? turn.agentName,
-      addressLine: speaker
-        ? addressLine + personaPromptSection(speaker)
-        : addressLine,
-      brief,
-      sharedMemory: sharedMemoryPromptSection(sharedMemory),
-      now: new Date(),
-    }),
-    history: turn.history,
-    message: turn.message,
-    onText: (content) => emit?.({ type: "token", content }),
+  const instructions = fastLaneInstructions({
+    agentName: speaker?.persona.displayName ?? turn.agentName,
+    addressLine: speaker
+      ? addressLine + personaPromptSection(speaker)
+      : addressLine,
+    brief,
+    sharedMemory: sharedMemoryPromptSection(sharedMemory),
+    now: new Date(),
   });
+  const { target, answer } = await askInOrder(
+    targets,
+    instructions,
+    turn,
+    emit,
+  );
   const durationMs = Date.now() - startedAt;
 
   if (answer.kind === "escalate") {
@@ -70,9 +70,12 @@ export async function tryFastLane(
       `[AGENT] fast lane handed over (${answer.reason}) after ${durationMs}ms`,
     );
 
-    // Words it already showed stay; the full answer starts on its own paragraph.
+    // Words it already showed stay; the full answer starts on its own paragraph. A hand-over
+    // with nothing shown yet says she is on it, so the chat flows on as one conversation.
     if (answer.shown) {
       emit?.({ type: "token", content: "\n\n" });
+    } else if (answer.reason === "handed_over") {
+      emit?.({ type: "token", content: ON_IT });
     }
 
     return null;
@@ -133,21 +136,3 @@ export async function tryFastLane(
     { headers: { ...corsHeaders, "Content-Type": "application/json" } },
   );
 }
-
-/** A chat turn the fast lane may answer, with what it needs to save the reply. */
-type FastLaneRequest = {
-  tenantId: string;
-  userId: string | null;
-  personaSource: PersonaSource | null;
-  callerName: string | null;
-  agentId: string;
-  agentName: string;
-  /** The AIOS chat's conversation; WhatsApp keeps its own history. */
-  conversationId: string | null;
-  history: Array<ChatTurn>;
-  message: string;
-  surface: Surface;
-  caller: FastLaneCaller;
-  /** The owner whose projects' shared memory the turn may read; null on any other turn. */
-  sharedMemoryUserId: string | null;
-};

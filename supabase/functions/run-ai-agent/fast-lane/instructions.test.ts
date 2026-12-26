@@ -23,5 +23,7 @@ Deno.test(
     assertStringIncludes(text, "דוד ביקש עדכון שבועי ללקוחות");
     assertStringIncludes(text, "22:15");
     assertStringIncludes(text, "פנייה למשתמש: דוד.");
+    // One voice: she never says she passes the turn on.
+    assertStringIncludes(text, "לעולם אל תגידי שאת מעבירה");
   },
 );

@@ -60,6 +60,7 @@ Deno.test(
     // A shared line before its group's tenant is known: nothing read, terms only.
     assertEquals(await voiceNoteHints(fakeDb(read), undefined, true), {
       prompt: voiceNotePrompt([]),
+      keyterms: VOICE_NOTE_TERMS,
       knownNames: [],
     });
     assertEquals(read, []);
@@ -70,5 +71,43 @@ Deno.test(
     const hints = await voiceNoteHints(fakeDb(read), "t1", true);
     assert(hints.prompt.startsWith("כוכב המקלחונים, "));
     assertEquals(hints.knownNames, ["כוכב המקלחונים", "פליקס"]);
+    // The terms, the team, then the active clients: Scribe takes only the first hundred.
+    assertEquals(hints.keyterms, [
+      ...VOICE_NOTE_TERMS,
+      "פליקס",
+      "כוכב המקלחונים",
+    ]);
+  },
+);
+
+Deno.test(
+  "voiceNoteHints teaches the name of the org's own Claude",
+  async () => {
+    const filters: Array<string> = [];
+    const db = {
+      from: (table: string) => {
+        const rows =
+          table === "tenant_claude_routes"
+            ? [{ wake_word: "זומי" }]
+            : [{ name: "כוכב" }];
+        const query: Record<string, unknown> = {
+          eq: (column: string, value: unknown) => {
+            filters.push(`${table}.${column}=${value}`);
+            return query;
+          },
+          then: (done: (v: unknown) => unknown) =>
+            Promise.resolve({ data: rows }).then(done),
+        };
+        query.select = query.limit = () => query;
+        return query;
+      },
+    } as unknown as DbClient;
+
+    const hints = await voiceNoteHints(db, "t1", true);
+
+    assert(hints.prompt.startsWith("כוכב, זומי, "));
+    // First, since the clean-up reads only the start of a long list.
+    assertEquals(hints.knownNames[0], "זומי");
+    assert(filters.includes("tenant_claude_routes.tenant_id=t1"));
   },
 );

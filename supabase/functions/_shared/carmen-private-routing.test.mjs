@@ -37,7 +37,7 @@ Deno.test(
       // no payload phone, no alias, no wa_lid_map
     });
     assertStrictEquals(resolved.phone, null);
-    assertStrictEquals(resolved.reason, "unresolved_multi_allowed");
+    assertStrictEquals(resolved.reason, "unresolved");
   },
 );
 
@@ -71,13 +71,13 @@ Deno.test(
   },
 );
 
-Deno.test("single allowed phone may resolve LID (backward compatible)", () => {
+Deno.test("an unknown LID stays unresolved when one phone is allowed", () => {
   const resolved = resolveInboundLidToPhone({
-    lidDigits: "123",
+    lidDigits: "281114249801904",
     allowedPhones: [davidPhone],
   });
-  assertStrictEquals(resolved.phone, davidPhone);
-  assertStrictEquals(resolved.reason, "single_allowed_phone");
+  assertStrictEquals(resolved.phone, null);
+  assertStrictEquals(resolved.reason, "unresolved");
 });
 
 Deno.test("resolved inbound LID must not be marked as David outbound", () => {

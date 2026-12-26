@@ -17,7 +17,7 @@ export type StoredMemoryRow = {
 const SHORT_TTL_MS = 36 * 60 * 60 * 1000;
 const MEDIUM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** In-memory fake of the team_memory_read and team_memory_write SQL RPCs. */
+/** In-memory fake of the team_memory_read, team_memory_write and team_memory_finish SQL RPCs. */
 export function createFakeMemoryDb(
   initialRows: Array<StoredMemoryRow> = [],
   now: Date = new Date("2026-12-15T12:00:00.000Z"),
@@ -122,6 +122,35 @@ export function createFakeMemoryDb(
         }
         return {
           data: { saved: true, scope, key, source, expires_at: expiresAt },
+          error: null,
+        };
+      }
+
+      if (fn === "team_memory_finish") {
+        const subject = String(args.p_key ?? "").replace(/^(open|done)\./, "");
+        const open = rows.findIndex(
+          (r) =>
+            r.tenant_id === args.p_tenant_id &&
+            r.user_id === args.p_user_id &&
+            r.key === `open.${subject}`,
+        );
+        if (open >= 0) {
+          rows.splice(open, 1);
+        }
+        rows.push({
+          id: crypto.randomUUID(),
+          tenant_id: String(args.p_tenant_id),
+          user_id: String(args.p_user_id),
+          scope: "short",
+          key: `done.${subject}`,
+          content: String(args.p_outcome),
+          source_label: String(args.p_source_label),
+          source_route_id: null,
+          expires_at: new Date(now.getTime() + SHORT_TTL_MS).toISOString(),
+          updated_at: nowIso,
+        });
+        return {
+          data: { key: `done.${subject}`, closed_open_item: open >= 0 },
           error: null,
         };
       }

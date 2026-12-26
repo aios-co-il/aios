@@ -68,18 +68,6 @@ exports[`useConversationAccessQueries characterization > reads everything for a 
           "whatsapp_private",
         ],
       },
-      {
-        "dev_escalation_tier": null,
-        "label": "רון",
-        "phone": "972500000002",
-        "relationship_note": undefined,
-        "source": "identity",
-        "status": "active",
-        "surfaces": [
-          "whatsapp_private",
-          "whatsapp_group",
-        ],
-      },
     ],
     "policy": {
       "id": "p1",

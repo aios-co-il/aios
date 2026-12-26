@@ -57,9 +57,13 @@ class ProjectReplies(private val account: AiosAccount, after: String) {
 
         /**
          * What Carmen is told so she reads the answer aloud, marked as not the user's words; in a
-         * call with [project] it is that project's own answer (aios#1749).
+         * call with [project] it is that project's own answer (aios#1749), unless it comes from one of
+         * [passedTo], the projects the user had a request passed to.
          */
-        fun spokenNote(reply: ProjectReply, project: String? = null): String {
+        fun spokenNote(reply: ProjectReply, project: String? = null, passedTo: Set<String> = emptySet()): String {
+            if (reply.label != null && reply.label in passedTo) {
+                return ProjectCall.otherReplyNote(reply.label, reply.content.take(MAX_SPOKEN))
+            }
             if (project != null) return ProjectCall.ownReplyNote(project, reply.content.take(MAX_SPOKEN))
             val from = reply.label?.let { "מהפרויקט $it" } ?: "מהפרויקט"
             return "[הודעת מערכת, לא מהמשתמש] הגיעה תשובה $from לשאלה שהועברה אליו:\n" +

@@ -13,7 +13,7 @@ export const SITE_CHROME: ChromeDocument = {
     { label: "לסוכנויות ויועצים", href: "/white-label" },
   ],
   login: { label: "התחברות", href: "/auth" },
-  talkLabel: "דברו עם MiniMe",
+  talkLabel: "דברו עם לילו",
   whatsapp: {
     phone: "972507677613",
     message: "שלום, הגעתי מאתר AIOS ואשמח לשמוע פרטים.",

@@ -16,7 +16,7 @@ data class ProjectRoute(
     /** The project that gets the app's messages naming no one, as the server routes them. */
     val isDefault: Boolean,
 ) {
-    val title: String get() = listOfNotNull(emoji, label).joinToString(" ")
+    val title: String get() = listOfNotNull(emoji?.takeIf { it.isNotBlank() }, label).joinToString(" ")
 
     /** Whether a call opened for [projectWord] (a chat's button or "היי לילו") is with this project. */
     fun answersTo(projectWord: String): Boolean = (aliases + word).any { it.equals(projectWord, ignoreCase = true) }

@@ -1,10 +1,9 @@
 /**
  * The daily picture Carmen keeps in a user's shared memory (aios#1752): the morning brief and
- * the pulse digest are saved there as they are created, so Lilo and Carmen answer "what's new
- * today" at once instead of checking everything again.
+ * the pulse digest are saved there as they are created, so Lilo and Carmen know what the user
+ * was told today.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import type { SharedMemoryItem } from "./shared-memory.ts";
 
 const LOG = "[carmen-daily-memory]";
 /** The keys and labels of the daily-picture items. */
@@ -14,9 +13,6 @@ export const DAILY_MEMORY = {
 } as const;
 
 export type DailyMemoryKind = keyof typeof DAILY_MEMORY;
-
-/** Prefix of every daily-picture key. */
-export const DAILY_KEY_PREFIX = "daily.";
 
 // The table's content check (1-1000 characters).
 const MAX_CONTENT_CHARS = 1000;
@@ -86,13 +82,4 @@ export function fitContent(text: string): string {
     return `${trimmed.slice(0, MAX_CONTENT_CHARS - 1)}…`;
   }
   return `${kept.join("\n").trimEnd()}\n…`;
-}
-
-/** The daily-picture items among a user's live items, newest first. */
-export function dailyItems(
-  items: Array<SharedMemoryItem>,
-): Array<SharedMemoryItem> {
-  return items
-    .filter((item) => item.key.startsWith(DAILY_KEY_PREFIX))
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }

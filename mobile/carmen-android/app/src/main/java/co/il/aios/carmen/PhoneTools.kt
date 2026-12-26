@@ -20,8 +20,15 @@ import org.json.JSONObject
  */
 class PhoneTools(private val context: Context) {
 
-    /** A tool's answer for the model, and an optional step to run once the conversation ends. */
-    data class Result(val output: String, val afterConversation: (() -> Unit)? = null)
+    /**
+     * A tool's answer for the model, and an optional step to run once the conversation ends.
+     * [handedOff]: a project has the request, and its answer comes later ([ProjectReplies]).
+     */
+    data class Result(
+        val output: String,
+        val handedOff: Boolean = false,
+        val afterConversation: (() -> Unit)? = null,
+    )
 
     fun handles(name: String): Boolean = name in NAMES
 

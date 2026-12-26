@@ -73,7 +73,7 @@ object ContactSearch {
     }
 
     /** Lower-case words without niqqud, punctuation or Hebrew final letters. */
-    private fun words(text: String): List<String> =
+    fun words(text: String): List<String> =
         Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
             .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
             .map { FINAL_LETTERS[it] ?: it }

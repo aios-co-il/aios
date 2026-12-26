@@ -18,6 +18,7 @@ export {
 export {
   completeSession,
   loadSession,
+  SessionLookupError,
   resolveCallbackSessionForTenant,
 } from "./store/session-lookup.ts";
 export { logChannelAction } from "./store/action-log.ts";

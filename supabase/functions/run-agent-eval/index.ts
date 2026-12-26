@@ -1,12 +1,13 @@
 import { corsHeaders, json } from "../_shared/http/cors-json.ts";
 // run-agent-eval — runs an eval dataset against an agent and scores results via LLM judge.
 // Body: { eval_id, tenant_id, user_id? }
-// Who may run an eval, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
+// Who may run an eval, and in which tenant: ../_shared/agent-runs/run-request.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
 import { readEvalCase } from "./eval-case.ts";
 import { judge } from "./judge.ts";
 import type { EvalCaseResult } from "./eval-case.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { requireAuth } from "../_shared/security.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -97,13 +98,13 @@ Deno.serve(async (req) => {
           passed: pass,
           run_id: invokeData?.run_id,
         });
-      } catch (e: any) {
+      } catch (e) {
         results.push({
           input,
           expected,
           actual: null,
           score: 0,
-          reasoning: String(e?.message ?? e),
+          reasoning: getErrorMessage(e),
           passed: false,
         });
       }
@@ -128,8 +129,8 @@ Deno.serve(async (req) => {
       total: dataset.length,
       avg_score: avg,
     });
-  } catch (e: any) {
-    console.error("[run-agent-eval]", e?.message);
-    return json({ error: String(e?.message ?? e) }, 500);
+  } catch (e) {
+    console.error("[run-agent-eval]", getErrorMessage(e));
+    return json({ error: getErrorMessage(e) }, 500);
   }
 });

@@ -1,15 +1,19 @@
 // redeploy trigger: rebundle _shared/meeting-summary.ts (rich summary structure + summary_md persistence)
 // Post-upload orchestrator for uploaded recordings: Chrome-extension screen
 // recordings (video + low-bitrate audio, source='chrome_extension') and manual
-// uploads from the Recordings page and lead cards (source='manual'). The
+// uploads from the Recordings page, lead cards and the Android app (source='manual'). The
 // uploader inserts a zoom_recordings row, then calls this function. It responds
 // 202 immediately and continues in the background:
 //   transcribe (from audio_file_path) → if client assigned: Hebrew summary →
 //   DOCX → client attachments → auto marketing brief (draft).
 import type {} from "../_shared/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { runRecordingPipeline } from "../_shared/recording-pipeline.ts";
+import {
+  type RecordingRow,
+  runRecordingPipeline,
+} from "../_shared/recording-pipeline.ts";
+import { serviceClient, userClient } from "../_shared/supabase-clients.ts";
 import { briefSourceFor } from "./brief-source.ts";
+import { recordingForCaller } from "./caller-recording.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,19 +38,11 @@ Deno.serve(async (req) => {
       return json({ error: "Missing authorization" }, 401);
     }
 
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const userClient = createClient(
-      SUPABASE_URL,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-
+    const caller = userClient(authHeader);
     const {
       data: { user },
       error: authError,
-    } = await userClient.auth.getUser();
+    } = await caller.auth.getUser();
     if (authError || !user) {
       return json({ error: "Unauthorized" }, 401);
     }
@@ -56,16 +52,14 @@ Deno.serve(async (req) => {
       return json({ error: "recording_id is required" }, 400);
     }
 
-    // RLS-scoped read: enforces that the caller belongs to the recording's tenant.
-    const { data: recording, error: recError } = await userClient
-      .from("zoom_recordings")
-      .select(
-        "id, tenant_id, meeting_id, source, client_id, lead_id, agency_id, campaigner_ids, summary_scope, meeting_topic, topic_set_manually, start_time, duration, host_email, file_path, audio_file_path, audio_file_paths, transcription, calendar_event_id",
-      )
-      .eq("id", recording_id)
-      .maybeSingle();
-
-    if (recError || !recording) {
+    const admin = serviceClient();
+    const recording = await recordingForCaller(
+      caller,
+      admin,
+      user.id,
+      recording_id,
+    );
+    if (!recording) {
       return json({ error: "Recording not found" }, 404);
     }
     if (
@@ -75,8 +69,6 @@ Deno.serve(async (req) => {
     ) {
       return json({ error: "Recording has no uploaded file" }, 400);
     }
-
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
     // Recovery healing: if the recorder window died before finalize, the row
     // has progressive audio parts but no playable file/duration — point
@@ -103,7 +95,8 @@ Deno.serve(async (req) => {
     const background = (async () => {
       try {
         await runRecordingPipeline(admin, {
-          recording,
+          // summary_scope is text in the types; its check constraint holds it to the union.
+          recording: recording as RecordingRow,
           createdByUserId: user.id,
           briefSource: briefSourceFor(recording.source),
         });

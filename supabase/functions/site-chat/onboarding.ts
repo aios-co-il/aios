@@ -1,5 +1,6 @@
 import {
   createOnboardingLink,
+  type OnboardingKnown,
   onboardingPageUrl,
 } from "../_shared/onboarding/link.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
@@ -11,13 +12,15 @@ export const ONBOARDING_OFFER =
 /**
  * The onboarding offer for a lead the chat just created: a personal link to the separate
  * onboarding chat, which knows nothing about AIOS and only asks the org's questions. The lead id
- * comes from the intake, never from the visitor. Nothing is offered when the org has no question
- * set or the link fails; the lead is already saved either way.
+ * comes from the intake, never from the visitor; `known` is what the visitor told in this chat, so
+ * the onboarding does not ask it again. Nothing is offered when the org has no question set or the
+ * link fails; the lead is already saved either way.
  */
 export async function offerOnboarding(
   db: DbClient,
   tenantId: string,
   leadId: string,
+  known: OnboardingKnown = {},
 ): Promise<{ onboarding_url?: string; onboarding_offer?: string }> {
   try {
     const token = await createOnboardingLink(
@@ -25,6 +28,7 @@ export async function offerOnboarding(
       tenantId,
       { kind: "lead", id: leadId },
       null,
+      known,
     );
     return token
       ? {

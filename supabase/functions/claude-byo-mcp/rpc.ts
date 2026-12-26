@@ -9,6 +9,8 @@ export const corsHeaders = {
 
 export const SERVER_INFO = { name: "claude-byo-mcp", version: "1.0.0" };
 
+const MAX_RESULT = 60_000;
+
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -39,6 +41,20 @@ export function toolText(
   isError: boolean,
 ): Response {
   return rpcResult(id, { content: [{ type: "text", text }], isError });
+}
+
+/** What a tool answered: its picture for Claude to see, else its JSON. */
+export function toolResult(id: unknown, result: unknown): Response {
+  const { error, picture } = (result ?? {}) as {
+    error?: unknown;
+    picture?: { data: string; mimeType: string };
+  };
+  if (picture?.data) {
+    const content = [{ type: "image", ...picture }];
+    return rpcResult(id, { content, isError: false });
+  }
+  const text = JSON.stringify(result).slice(0, MAX_RESULT);
+  return toolText(id, text, Boolean(error));
 }
 
 export function errorMessage(e: unknown): string {

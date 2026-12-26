@@ -1,6 +1,7 @@
 package co.il.aios.carmen
 
 import android.content.Context
+import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.util.Log
@@ -106,6 +107,8 @@ class CarmenClips(private val container: FrameLayout) {
                     setSurface(Surface(texture))
                     isLooping = true
                     setVolume(0f, 0f)
+                    // A TextureView stretches the frame to its own size: keep the clip's shape.
+                    setOnVideoSizeChangedListener { _, w, h -> fitCrop(w, h) }
                     setOnPreparedListener {
                         prepared = true
                         if (wanted) it.start()
@@ -120,7 +123,19 @@ class CarmenClips(private val container: FrameLayout) {
             }
         }
 
-        override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit
+        private var videoWidth = 0
+        private var videoHeight = 0
+
+        /** Scales the clip to fill the tile without changing its shape, cropping what spills over. */
+        private fun fitCrop(width: Int, height: Int) {
+            videoWidth = width
+            videoHeight = height
+            view.post { view.setTransform(cropMatrix(view.width, view.height, videoWidth, videoHeight)) }
+        }
+
+        override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
+            view.setTransform(cropMatrix(width, height, videoWidth, videoHeight))
+        }
 
         override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
             release()
@@ -135,6 +150,23 @@ class CarmenClips(private val container: FrameLayout) {
         private const val MATCH = FrameLayout.LayoutParams.MATCH_PARENT
         private const val FADE_MS = 280L
         private const val SPEECH_HOLD_MS = 700L
+
+        /**
+         * The x and y scale of the TextureView transform that shows a [videoW]×[videoH] clip in a
+         * [viewW]×[viewH] view at its own aspect ratio, filling the view and centered (as
+         * centerCrop does for a picture). Unknown sizes leave the frame as it is.
+         */
+        fun cropScale(viewW: Int, viewH: Int, videoW: Int, videoH: Int): Pair<Float, Float> {
+            if (viewW <= 0 || viewH <= 0 || videoW <= 0 || videoH <= 0) return 1f to 1f
+            val viewRatio = viewW.toFloat() / viewH
+            val videoRatio = videoW.toFloat() / videoH
+            return if (videoRatio > viewRatio) videoRatio / viewRatio to 1f else 1f to viewRatio / videoRatio
+        }
+
+        private fun cropMatrix(viewW: Int, viewH: Int, videoW: Int, videoH: Int): Matrix {
+            val (sx, sy) = cropScale(viewW, viewH, videoW, videoH)
+            return Matrix().apply { setScale(sx, sy, viewW / 2f, viewH / 2f) }
+        }
 
         /** Connecting or checking shows her working; speaking her talking; anything else listening. */
         fun clipFor(state: CarmenSession.State): Clip = when (state) {

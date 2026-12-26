@@ -17,6 +17,11 @@ import {
   loadLastConversation,
 } from "./last-conversation.ts";
 import {
+  loadWhatsAppChat,
+  type WhatsAppChat,
+  whatsAppChatInstructions,
+} from "./whatsapp-chat.ts";
+import {
   loadPulseBrief,
   type PulseBrief,
   pulseBriefInstructions,
@@ -34,7 +39,7 @@ import {
 } from "../_shared/carmen/persona-speaker.ts";
 import { DEFAULT_ASSISTANT_NAME } from "../_shared/carmen/assistant-name.ts";
 import { pickGreeting } from "./greetings.ts";
-import { agentMoodPrompt } from "../_shared/carmen/agent-mood.ts";
+import { withPersonaMood } from "./persona-mood.ts";
 import { voiceBriefScope } from "./voice-scope.ts";
 import {
   loadSharedMemory,
@@ -49,6 +54,8 @@ export type SessionContext = {
   orgBrief: OrgBrief | null;
   /** The caller's last conversation with Carmen, so a new call continues it. */
   lastConversation: LastConversation | null;
+  /** The caller's private WhatsApp chat with their projects, unless it is the last conversation. */
+  whatsAppChat: WhatsAppChat | null;
   /** The latest campaign pulse for the clients the caller may hear about. */
   pulseBrief: PulseBrief | null;
   /**
@@ -76,6 +83,7 @@ export async function loadSessionContext(
       pronunciations: [],
       orgBrief: null,
       lastConversation: null,
+      whatsAppChat: null,
       pulseBrief: null,
       speaker: null,
       projectRoutes: [],
@@ -88,6 +96,7 @@ export async function loadSessionContext(
     pronunciations,
     orgBrief,
     lastConversation,
+    whatsAppChat,
     pulseBrief,
     speaker,
     projectRoutes,
@@ -96,6 +105,7 @@ export async function loadSessionContext(
     loadPronunciations(db, agent.tenantId),
     loadOrgBrief(db, agent.tenantId, new Date(), scope),
     loadLastConversation(db, userId, agent.tenantId),
+    loadWhatsAppChat(db, userId, agent.tenantId),
     loadPulseBrief(db, agent.tenantId, scope),
     loadPersonaSpeaker(db, agent.tenantId, { kind: "effective", userId }),
     loadVoiceProjectRoutes(db, agent.tenantId, userId),
@@ -106,6 +116,10 @@ export async function loadSessionContext(
     pronunciations,
     orgBrief,
     lastConversation,
+    whatsAppChat:
+      whatsAppChat?.conversationId === lastConversation?.id
+        ? null
+        : whatsAppChat,
     pulseBrief,
     speaker,
     projectRoutes,
@@ -126,6 +140,7 @@ export function sessionInstructions(
     context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
     projectRoutesInstructions(context.projectRoutes),
     sharedMemoryPromptSection(context.sharedMemory),
+    context.whatsAppChat ? whatsAppChatInstructions(context.whatsAppChat) : "",
     context.lastConversation
       ? lastConversationInstructions(context.lastConversation)
       : "",
@@ -142,24 +157,6 @@ export function sessionGreeting(context: SessionContext): string {
     Math.random,
     context.agent?.profile.assistantName ?? DEFAULT_ASSISTANT_NAME,
   );
-}
-
-/** The picked character's mood replaces Carmen's own for this caller. */
-function withPersonaMood(
-  agent: VoiceAgent,
-  speaker: PersonaSpeaker | null,
-): VoiceAgent {
-  const mood = speaker?.persona.mood;
-  if (!mood) {
-    return agent;
-  }
-  return {
-    ...agent,
-    profile: {
-      ...agent.profile,
-      moodPrompt: agentMoodPrompt(mood, agent.tenantId),
-    },
-  };
 }
 
 /**

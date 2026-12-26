@@ -16,6 +16,8 @@ export interface LLMTarget {
   provider: LLMProvider;
   /** Set for a connected brain (carmen_brain_connections). */
   connectionId?: string;
+  /** The link runs on AIOS's key, from the org's key trial (key-trial-link.ts). */
+  keyTrial?: boolean;
   /** A connected brain's own settings. */
   temperature?: number;
   maxTokens?: number;

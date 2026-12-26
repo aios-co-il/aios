@@ -111,6 +111,7 @@ export async function runRecordingPipeline(
     target,
     clientId: scope.clientId,
     unrecognized: scope.unrecognized,
+    guessedCampaignerIds: scope.guessedCampaignerIds,
     openaiKey,
   });
 }

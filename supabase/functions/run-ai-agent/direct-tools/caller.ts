@@ -10,6 +10,7 @@ export async function resolveDirectCaller(
     return {
       userId: null,
       role: null,
+      roles: [] as Array<string>,
       campaignerId: null,
       managedAgencyIds: [] as Array<string>,
     };
@@ -54,6 +55,7 @@ export async function resolveDirectCaller(
   return {
     userId,
     role,
+    roles: roleList,
     campaignerId: (prof?.campaigner_id as string | null) || null,
     managedAgencyIds,
   };

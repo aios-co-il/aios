@@ -16,7 +16,7 @@ export async function executeListMyAgentTasks(
   let q = supabase
     .from("agent_tasks")
     .select(
-      "id, title, description, status, schedule_type, scheduled_at, next_run, last_run, run_count, result, created_at",
+      "id, title, description, status, schedule_type, scheduled_at, next_run, last_run, run_count, result, enabled, created_at",
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
@@ -55,6 +55,7 @@ export async function executeListMyAgentTasks(
         id: t.id,
         title: t.title,
         status: t.status,
+        enabled: t.enabled !== false,
         schedule_type: t.schedule_type,
         scheduled_at_israel: fmtIl(t.scheduled_at),
         next_run_israel: fmtIl(t.next_run),

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The chat header's card, drawn by avatar_window and frosted to the same shape by ChatGlassLayout. -->
+    <dimen name="chat_card_radius">22dp</dimen>
+</resources>

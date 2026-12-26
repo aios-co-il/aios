@@ -1,14 +1,16 @@
 // AI matching of a recording to a client (or to internal campaigners),
-// suggest-first: only HIGH-confidence matches auto-assign; anything else is
-// stored as a suggestion for a human to confirm in the recordings feed.
+// suggest-first: only HIGH-confidence matches whose client is named in the
+// meeting auto-assign; anything else is stored as a suggestion for a human to
+// confirm in the recordings feed.
 // Never sends anything anywhere — assignment only.
 
 import { matchClientFromParticipantEmails } from "./client-email-match.ts";
+import { isClientNamed, transcriptOpening } from "./recording-match/opening.ts";
 
 export interface MatchResult {
   matchType: "client" | "internal" | "unknown";
   clientId: string | null;
-  autoAssign: boolean; // true only on high confidence
+  autoAssign: boolean; // true only on high confidence, with the client named
   campaignerIds: Array<string>;
 }
 
@@ -60,10 +62,7 @@ export async function matchRecordingToClient(
     };
   }
 
-  const transcriptHead = opts.transcription
-    .split(/\s+/)
-    .slice(0, 600)
-    .join(" ");
+  const transcriptHead = transcriptOpening(opts.transcription);
   const clientList = clients
     .map((c: { id: string; name: string }) => `${c.id} | ${c.name}`)
     .join("\n");
@@ -121,20 +120,24 @@ ${transcriptHead}`,
     const parsed = JSON.parse(j?.choices?.[0]?.message?.content ?? "{}");
 
     // Validate ids against the real lists — never trust generated ids blindly.
-    const clientIds = new Set(clients.map((c: { id: string }) => c.id));
+    const client = clients.find(
+      (c: { id: string }) => c.id === parsed.client_id,
+    );
     const campaignerIdSet = new Set(
       (campaigners || []).map((c: { id: string }) => c.id),
     );
 
-    if (
-      parsed.match_type === "client" &&
-      parsed.client_id &&
-      clientIds.has(parsed.client_id)
-    ) {
+    if (parsed.match_type === "client" && client) {
       return {
         matchType: "client",
-        clientId: parsed.client_id,
-        autoAssign: parsed.confidence === "high",
+        clientId: client.id,
+        // The model can take a speaker for a client who shares a first name.
+        autoAssign:
+          parsed.confidence === "high" &&
+          isClientNamed(client.name ?? "", {
+            topic: opts.meeting_topic,
+            opening: transcriptHead,
+          }),
         campaignerIds: [],
       };
     }

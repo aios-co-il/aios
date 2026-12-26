@@ -26,8 +26,11 @@ object CarmenChat {
      */
     data class Message(val role: Role, val text: String, val pictures: List<Bitmap> = emptyList(), val callStart: Boolean = false)
 
-    /** One entry of the project picker; [project] is null for the organization's assistant. */
-    data class Choice(val project: ProjectRoute?, val unread: Boolean)
+    /**
+     * One entry of the project picker; [project] is null for the organization's assistant, and
+     * [unread] counts the messages that came there while another conversation was on screen.
+     */
+    data class Choice(val project: ProjectRoute?, val unread: Int)
 
     /** A finished call, for [addCall]. */
     class Call(
@@ -94,17 +97,21 @@ object CarmenChat {
         owner = null
     }
 
+    /** The user's project whose answer header is [label] with [emoji], or null. */
+    fun routeNamed(label: String, emoji: String): ProjectRoute? =
+        routes.firstOrNull { it.label == label && MessageAuthor.headerEmoji(it.emoji) == emoji }
+
     /** The picker's entries, the default project first; empty without projects. */
     fun choices(): List<Choice> {
         if (routes.isEmpty()) return emptyList()
         val projects = if (hasDefault()) routes else listOf<ProjectRoute?>(null) + routes
-        return projects.map { Choice(it, chats[it?.id]?.unread == true) }
+        return projects.map { Choice(it, chats[it?.id]?.unread ?: 0) }
     }
 
     /** Shows the conversation with the project of route [key], or the first one when it is gone. */
     fun select(key: String?) {
         selectedKey = if (choices().any { it.project?.id == key }) key else firstKey()
-        current.unread = false
+        current.unread = 0
         store()
     }
 
@@ -174,7 +181,7 @@ object CarmenChat {
 
             watch.waitingLine = null
             chat.messages += news.map { Message(Role.CARMEN, it) }
-            chat.unread = chat !== current
+            chat.arrived(news.size, onScreen = chat === current)
             added = true
         }
         if (added) changed()
@@ -202,7 +209,8 @@ object CarmenChat {
             if (routes.isNotEmpty() && call.conversation != null) {
                 chat.keep(ReplyWatch(call.conversation, call.replies, System.currentTimeMillis()))
             }
-            chat.unread = chat !== current
+            // The call was heard as it ran, so its transcript counts as one message.
+            chat.arrived(1, onScreen = chat === current)
             changed()
         }
     }
@@ -253,17 +261,27 @@ object CarmenChat {
      * Returns how many were taken. Main thread.
      */
     fun attach(context: Context, uris: List<Uri>): Int {
-        val taken = uris.take(pending.begin(uris.size))
-        if (taken.isEmpty()) return 0
         val app = context.applicationContext
+        return attachEach(app, uris) { uri -> PictureShrink.shrink(app, uri, PictureLimits.CONTRACT.perPictureBudget) }
+    }
+
+    /** As [attach], for pictures made on the phone: a PDF's pages, a video's frames. Main thread. */
+    fun attachRendered(context: Context, pictures: List<Pair<String, Bitmap>>): Int =
+        attachEach(context.applicationContext, pictures) { (name, bitmap) ->
+            PictureShrink.shrink(name, bitmap, PictureLimits.CONTRACT.perPictureBudget)
+        }
+
+    private fun <T> attachEach(app: Context, sources: List<T>, shrink: (T) -> ShrunkPicture): Int {
+        val taken = sources.take(pending.begin(sources.size))
+        if (taken.isEmpty()) return 0
         val account = AiosAccount(app)
         val now = System.currentTimeMillis()
         onPicturesChanged?.invoke()
 
         thread(name = "carmen-chat-pictures") {
-            taken.forEachIndexed { index, uri ->
+            taken.forEachIndexed { index, source ->
                 val result = runCatching {
-                    val shrunk = PictureShrink.shrink(app, uri, PictureLimits.CONTRACT.perPictureBudget)
+                    val shrunk = shrink(source)
                     AttachedPicture(account.uploadChatPicture(shrunk.name, shrunk.jpeg, now, index), shrunk.thumbnail)
                 }
                 main.post {

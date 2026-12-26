@@ -1,3 +1,4 @@
+import { saveFacebookShares } from "./saveFacebookShares";
 import { sharedIntegrationTenants } from "./sharedIntegrationTenants";
 
 import { useState, useEffect } from "react";
@@ -91,37 +92,12 @@ export function ShareFacebookConnectionSection({
         throw new Error("User not found");
       }
 
-      // Get current shares
-      const currentShares = existingShares || [];
-
-      // Find tenants to add
-      const toAdd = selectedTenants.filter((t) => !currentShares.includes(t));
-
-      // Find tenants to remove
-      const toRemove = currentShares.filter(
-        (t) => !selectedTenants.includes(t),
-      );
-
-      // Add new shares
-      for (const tenantId of toAdd) {
-        await supabase.from("tenant_integrations").insert({
-          tenant_id: tenantId,
-          user_id: user.id,
-          integration_type: "facebook_lead_ads",
-          is_active: true,
-          shared_from_integration_id: integrationId,
-          settings: { shared: true },
-        });
-      }
-
-      // Remove old shares
-      for (const tenantId of toRemove) {
-        await supabase
-          .from("tenant_integrations")
-          .delete()
-          .eq("tenant_id", tenantId)
-          .eq("shared_from_integration_id", integrationId);
-      }
+      await saveFacebookShares({
+        integrationId,
+        userId: user.id,
+        currentShares: existingShares || [],
+        selectedTenants,
+      });
     },
     onSuccess: () => {
       toast.success("השיתופים נשמרו בהצלחה");

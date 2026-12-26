@@ -12,6 +12,7 @@ export interface OnboardingLink {
   status: "open" | "done";
   expired: boolean;
   answers: Record<string, string>;
+  known: Record<string, string>;
   questionSet: unknown;
   createdBy: string | null;
 }
@@ -30,7 +31,7 @@ export async function loadLink(
   const { data, error } = await db
     .from("onboarding_links")
     .select(
-      "id, tenant_id, client_id, lead_id, status, expires_at, answers, created_by, onboarding_question_sets(config)",
+      "id, tenant_id, client_id, lead_id, status, expires_at, answers, known, created_by, onboarding_question_sets(config)",
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -48,6 +49,7 @@ export async function loadLink(
     status: data.status === "done" ? "done" : "open",
     expired: new Date(data.expires_at).getTime() < Date.now(),
     answers: stringMap(data.answers),
+    known: stringMap(data.known),
     questionSet: data.onboarding_question_sets?.config ?? null,
     createdBy: data.created_by,
   };

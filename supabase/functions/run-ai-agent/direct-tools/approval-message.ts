@@ -1,4 +1,5 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { fileLines } from "../approvals/file-lines.ts";
 import { approvalShortCode } from "../approvals/codes.ts";
 import { requesterPhone } from "./approver-phone.ts";
 import type { QueuedApproval } from "./queue-approval.ts";
@@ -35,6 +36,7 @@ export function approvalMessage(queued: QueuedApproval): string {
     lines.push("", "הנוסח:", body);
   }
   lines.push(
+    ...fileLines(args.files),
     "",
     `כדי לאשר, כתוב לכרמן: "כן ${approvalShortCode(queued.approvalId)}". אפשר גם מהפעמון באפליקציה.`,
   );

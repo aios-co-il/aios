@@ -1,5 +1,8 @@
-import { Building2, UserRound, Users } from "lucide-react";
+import { useState } from "react";
+import { Building2, Target, UserRound, Users } from "lucide-react";
 import { EntityAssignmentDialog } from "@/components/shared/EntityAssignmentDialog";
+import { useAssignableLeads } from "@/hooks/useAssignableLeads";
+import { leadDisplayName } from "@/lib/recordingAssignment";
 import { currentAssignment } from "./recordingFacts";
 import type { RecordingCardProps } from "./types";
 
@@ -11,7 +14,7 @@ type AssignmentDialogProps = Pick<
   onOpenChange: (open: boolean) => void;
 };
 
-/** Assign the recording to one client, several team members, or one agency. */
+/** Assign the recording to one client or lead, several team members, or one agency. */
 export function RecordingAssignmentDialog({
   rec,
   clients,
@@ -21,6 +24,8 @@ export function RecordingAssignmentDialog({
   open,
   onOpenChange,
 }: AssignmentDialogProps) {
+  const [search, setSearch] = useState("");
+  const leads = useAssignableLeads(search, open);
   return (
     <EntityAssignmentDialog
       open={open}
@@ -40,6 +45,22 @@ export function RecordingAssignmentDialog({
             )?.name,
           })),
           emptyLabel: "לא נמצאו לקוחות",
+        },
+        {
+          type: "lead",
+          label: "לידים",
+          icon: Target,
+          options: (leads.data ?? []).map((lead) => {
+            const label = leadDisplayName(lead);
+            const company = lead.company_name?.trim();
+            return {
+              id: lead.id,
+              label,
+              description: company && company !== label ? company : lead.phone,
+            };
+          }),
+          loading: leads.isFetching,
+          emptyLabel: leads.isError ? "טעינת הלידים נכשלה" : "לא נמצאו לידים",
         },
         {
           type: "team",
@@ -64,6 +85,7 @@ export function RecordingAssignmentDialog({
           emptyLabel: "לא נמצאו סוכנויות",
         },
       ]}
+      onSearchChange={setSearch}
       onSave={(selection) => onAssignTarget(rec, selection)}
     />
   );

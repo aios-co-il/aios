@@ -1,7 +1,7 @@
 import { fetchActiveLeadPipelineStages } from "../lead-pipeline-stage.ts";
 import { notRelevantStatusKeys } from "../leads/not-relevant.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import type { MessageRow } from "./conversation.ts";
+import type { MessageRow } from "./messages.ts";
 import type { LeadCard } from "./lead.ts";
 
 /** What this org's stages and statuses mean for its timed messages. */
@@ -54,7 +54,7 @@ export function cardAllowsFollowUp(rules: OrgRules, lead: LeadCard): boolean {
   );
 }
 
-/** Did the lead write, even a picture, or did a person write to them from AIOS? */
+/** Did the lead write, even a picture, or did a person write to them? */
 export function someoneWrote(messages: Array<MessageRow>): boolean {
   return messages.some(
     (row) => row.direction === "inbound" || row.send_kind === "chat",

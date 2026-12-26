@@ -3,6 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { CarmenLeadScope } from "./CarmenLeadScope";
 import type { CarmenSessionSettings, CarmenWaConnection } from "./types";
 
+vi.mock("@/hooks/useLeadStatuses", () => ({
+  useLeadStatuses: () => ({
+    activeStatuses: [
+      { status_key: "follow_up", label: "פולואפ אוטומטי" },
+      { status_key: "no_answer", label: "אין מענה" },
+    ],
+  }),
+}));
+
 const ownLine: CarmenWaConnection = {
   id: "line-1",
   tenant_id: "org",
@@ -35,6 +44,18 @@ describe("CarmenLeadScope", () => {
   it("has no warning with an agent and the org's own gateway line", () => {
     show(ready);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("limits the answers to the chosen statuses", () => {
+    const onConfigChange = show({
+      ...ready,
+      carmen_lead_response_statuses: ["no_answer"],
+    });
+    fireEvent.click(screen.getByLabelText("פולואפ אוטומטי"));
+    expect(onConfigChange).toHaveBeenCalledWith(
+      "carmen_lead_response_statuses",
+      ["no_answer", "follow_up"],
+    );
   });
 
   it("asks for an agent", () => {

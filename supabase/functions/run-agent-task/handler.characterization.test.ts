@@ -1,9 +1,7 @@
-// Characterization of run-agent-task: runs the 287 scenarios of
-// characterization.test-fixture.ts through the served handler (fixed clock and
-// uuids, recording fake network) and pins a SHA-256 of every response and every
-// outbound call. The digest was taken from the handler before the split into
-// steps/ (develop's index.ts) and the split gives the same one; a change in
-// behaviour changes the digest.
+// Run all 287 task scenarios through the served handler with fixed clock and
+// UUIDs, recording responses, outbound calls and logs. Recovery intentionally
+// normalizes malformed checkpoint/tool entries and logs defaults; response
+// bodies, routing and all other request fields retain their previous behavior.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -13,8 +11,9 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "e487b2fe49107428e058a345e5d744bdc05d039bc1a973bd0692bbdcf315357d";
+  "fd4d030f062367e0a8abb490d0224d938459cfae9566b8e4daf9c89ed4cee556";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
+
 const ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
@@ -34,7 +33,7 @@ function format(a: Array<unknown>): string {
 }
 
 Deno.test({
-  name: "run-agent-task: responses and calls match the pre-split handler",
+  name: "run-agent-task: checkpoint normalization keeps responses and routing pinned",
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async () => {

@@ -1,3 +1,4 @@
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Tables } from "../_shared/database.types.ts";
 import { advanceDangerLane } from "../_shared/subagent.ts";
@@ -15,7 +16,7 @@ export async function maybeAdvanceLane(
   } catch (e) {
     console.error(
       "[run-agent-task] advanceDangerLane failed:",
-      (e as { message?: string } | null)?.message,
+      getErrorMessage(e),
     );
   }
 }

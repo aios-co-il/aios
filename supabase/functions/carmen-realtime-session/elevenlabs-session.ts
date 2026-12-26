@@ -1,5 +1,6 @@
 import type { ElevenLabsVoice } from "../_shared/carmen/voices/elevenlabs-voices.ts";
 import { pickGreeting } from "./greetings.ts";
+import { hasVoiceCredit } from "./elevenlabs-credit.ts";
 
 /** What the app needs to open Carmen's ElevenLabs conversation. */
 export type ElevenLabsSession = {
@@ -17,7 +18,8 @@ export type ElevenLabsSession = {
 /** Why a session could not be minted; the app falls back to OpenAI on every one. */
 export type ElevenLabsRefusal =
   | { ok: false; status: 503; error: "elevenlabs_not_configured" }
-  | { ok: false; status: 502; error: "elevenlabs_session_failed" };
+  | { ok: false; status: 502; error: "elevenlabs_session_failed" }
+  | { ok: false; status: 503; error: "elevenlabs_no_credit" };
 
 /** Where the session comes from: the agent and key of this environment (env secrets). */
 export type ElevenLabsConfig = { apiKey: string; agentId: string };
@@ -53,6 +55,12 @@ export async function mintElevenLabsSession(
 ): Promise<{ ok: true; session: ElevenLabsSession } | ElevenLabsRefusal> {
   if (!config) {
     return { ok: false, status: 503, error: "elevenlabs_not_configured" };
+  }
+  if (!(await hasVoiceCredit(config, fetcher))) {
+    console.error(
+      `${LOG} elevenlabs credits used up, sending the app to OpenAI`,
+    );
+    return { ok: false, status: 503, error: "elevenlabs_no_credit" };
   }
   const signedUrl = await fetchSignedUrl(config, fetcher);
   if (!signedUrl) {

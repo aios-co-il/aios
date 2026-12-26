@@ -55,42 +55,50 @@ export async function aiDiarizeTranscribe(
     const j = await r.json();
     // deno-lint-ignore no-explicit-any
     const words: Array<any> = Array.isArray(j?.words) ? j.words : [];
-    const segments: Array<DiarizedSegment> = [];
-    let current: DiarizedSegment | null = null;
-    for (const w of words) {
-      if (w?.type === "audio_event") {
-        continue;
-      }
-      const text = String(w?.text ?? "");
-      if (!text) {
-        continue;
-      }
-      const speaker = String(w?.speaker_id ?? "speaker_0");
-      if (current && current.speaker === speaker) {
-        current.text += text;
-        current.end = Number(w?.end) || current.end;
-      } else {
-        if (current) {
-          segments.push(current);
-        }
-        current = {
-          start: Number(w?.start) || 0,
-          end: Number(w?.end) || 0,
-          speaker,
-          text,
-        };
-      }
-    }
-    if (current) {
-      segments.push(current);
-    }
+    const segments = wordsToSegments(words);
     logScribeUsage(audio.size, words);
-    const cleaned = segments
-      .map((s) => ({ ...s, text: s.text.trim() }))
-      .filter((s) => s.text);
-    return cleaned.length > 0 ? cleaned : null;
+    return segments.length > 0 ? segments : null;
   } catch (e) {
     logScribeFailure(e);
     return null;
   }
+}
+
+/** Joins Scribe's words into one segment per speaker turn. */
+export function wordsToSegments(
+  // deno-lint-ignore no-explicit-any
+  words: Array<any>,
+): Array<DiarizedSegment> {
+  const segments: Array<DiarizedSegment> = [];
+  let current: DiarizedSegment | null = null;
+  for (const w of words) {
+    if (w?.type === "audio_event") {
+      continue;
+    }
+    const text = String(w?.text ?? "");
+    if (!text) {
+      continue;
+    }
+    const speaker = String(w?.speaker_id ?? "speaker_0");
+    if (current && current.speaker === speaker) {
+      current.text += text;
+      current.end = Number(w?.end) || current.end;
+    } else {
+      if (current) {
+        segments.push(current);
+      }
+      current = {
+        start: Number(w?.start) || 0,
+        end: Number(w?.end) || 0,
+        speaker,
+        text,
+      };
+    }
+  }
+  if (current) {
+    segments.push(current);
+  }
+  return segments
+    .map((s) => ({ ...s, text: s.text.trim() }))
+    .filter((s) => s.text);
 }

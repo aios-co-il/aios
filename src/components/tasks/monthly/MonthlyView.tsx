@@ -26,15 +26,15 @@ export function MonthlyView({
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="px-2 py-2.5 text-center text-xs font-semibold text-muted-foreground"
+            className="px-0.5 md:px-2 py-2.5 text-center text-xs font-semibold text-muted-foreground"
           >
             {day}
           </div>
         ))}
       </div>
 
-      {/* Calendar grid */}
-      <ScrollArea className="flex-1">
+      {/* Calendar grid. ScrollArea defaults to LTR, which mirrors the days under their headers. */}
+      <ScrollArea dir="rtl" className="flex-1">
         <div className="grid grid-cols-7">
           {calendarDays.map((date, index) =>
             date ? (
@@ -49,7 +49,7 @@ export function MonthlyView({
             ) : (
               <div
                 key={`empty-${index}`}
-                className="min-h-[132px] p-2 border-b border-s border-border/60 bg-muted/30"
+                className="min-h-[132px] p-1 md:p-2 border-b border-s border-border/60 bg-muted/30"
               />
             ),
           )}

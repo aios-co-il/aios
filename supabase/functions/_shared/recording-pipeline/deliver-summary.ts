@@ -27,6 +27,7 @@ export async function deliverRecordingSummary(
     target: SummaryTarget;
     clientId: string | null;
     unrecognized: boolean;
+    guessedCampaignerIds: Array<string>;
     openaiKey: string | null;
   },
 ): Promise<void> {
@@ -40,6 +41,7 @@ export async function deliverRecordingSummary(
     target,
     clientId,
     unrecognized,
+    guessedCampaignerIds,
     openaiKey,
   } = opts;
 
@@ -56,6 +58,7 @@ export async function deliverRecordingSummary(
     briefSource,
     createdBy: createdByUserId,
     assignClientFromSummary: unrecognized,
+    guessedCampaignerIds,
   });
   if (dispatched.ok) {
     console.log(
@@ -116,6 +119,7 @@ export async function deliverRecordingSummary(
     recording_id: recordingId,
     created_by: createdByUserId ?? null,
     assign_client_from_summary: unrecognized,
+    guessed_campaigner_ids: guessedCampaignerIds,
     model,
   });
 

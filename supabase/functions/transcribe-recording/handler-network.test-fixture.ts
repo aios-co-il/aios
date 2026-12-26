@@ -49,6 +49,15 @@ async function answer(
     return Response.json(world.frameNames.map((name) => ({ name })));
   }
   const at = path.indexOf("/recordings/");
+  if (path.startsWith("/storage/v1/object/sign/")) {
+    if (!world.files.get(decodeURIComponent(path.slice(at + 12)))) {
+      return Response.json(
+        { statusCode: "404", error: "not_found", message: "Object not found" },
+        { status: 400 },
+      );
+    }
+    return Response.json({ signedURL: `/object/sign/${path.slice(at + 1)}` });
+  }
   if (path.startsWith("/storage/v1/object/") && at >= 0) {
     const file = world.files.get(decodeURIComponent(path.slice(at + 12)));
     if (!file) {
@@ -62,9 +71,14 @@ async function answer(
     });
   }
   const form = init?.body instanceof FormData ? init.body : null;
-  const size = form ? (form.get("file") as File).size : 0;
+  // Scribe v3 reads the file from its address, so there is no file field.
+  const file = form?.get("file");
+  const size = file instanceof File ? file.size : 0;
   if (url.hostname === "api.elevenlabs.io") {
-    return world.scribeFails
+    const source = form?.get("source_url");
+    const isText =
+      typeof source === "string" && isTextFile(world, new URL(source).pathname);
+    return world.scribeFails || isText
       ? new Response("scribe down", { status: 500 })
       : Response.json(scribeFor(size));
   }
@@ -85,6 +99,12 @@ async function answer(
     return Response.json({ choices: [{ message: { content } }] });
   }
   return Response.json({});
+}
+
+/** Whether a signed address points at a text file, which Scribe refuses. */
+function isTextFile(world: World, signedPath: string): boolean {
+  const path = signedPath.slice(signedPath.indexOf("/recordings/") + 12);
+  return world.files.get(decodeURIComponent(path))?.type === "text/html";
 }
 
 /** Replaces global fetch with the world; restore() puts it back. */

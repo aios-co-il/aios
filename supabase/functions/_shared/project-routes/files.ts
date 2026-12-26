@@ -116,7 +116,7 @@ export async function shareFile(
 }
 
 /** The file ending for a type, or none for one it doesn't know. */
-function extensionOf(mime: string): string {
+export function extensionOf(mime: string): string {
   const sub = mime.split(";")[0].trim().split("/")[1] ?? "";
   return /^[a-z0-9.+-]{1,20}$/i.test(sub)
     ? `.${sub.replace("jpeg", "jpg").replace(/^x-|\+.*$/g, "")}`

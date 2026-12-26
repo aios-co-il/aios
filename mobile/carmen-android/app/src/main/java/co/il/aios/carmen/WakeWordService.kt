@@ -1,13 +1,15 @@
 package co.il.aios.carmen
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -17,7 +19,8 @@ import androidx.core.content.ContextCompat
 
 /**
  * Microphone foreground service: keeps the wake word engine running with the app in the
- * background or the screen locked, and activates Carmen when the phrase is heard.
+ * background or the screen locked, and activates Carmen when the phrase is heard. With the wake
+ * word off ([ListeningPrefs]) it runs only for the length of a call opened by a tap.
  */
 class WakeWordService : Service(), WakeWordEngine.Listener {
 
@@ -40,6 +43,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     /** The project a tap asked for while the engine was still starting. */
     private var talkProject: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private lateinit var bubble: CallBubble
+
+    /** Whether the call screen is in front; the floating button shows only while it is not. */
+    private var callScreenShown = false
 
     private val endSessionOnTimeout = Runnable { endSession("timeout") }
     private val sampleBattery = object : Runnable {
@@ -55,6 +62,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         log = EventLog(this)
         voice = CarmenVoice(this, log)
         account = AiosAccount(this)
+        bubble = CallBubble(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -64,7 +72,13 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             ACTION_SESSION_ENDED -> endSession("closed")
             ACTION_APP_MIC -> lendMicrophoneToApp(true)
             ACTION_APP_MIC_DONE -> lendMicrophoneToApp(false)
-            else -> startListening()
+            ACTION_TOGGLE_MUTE -> setMuted(!CarmenSession.micMuted)
+            ACTION_CALL_SCREEN_SHOWN -> showCallScreen(true)
+            ACTION_CALL_SCREEN_HIDDEN -> showCallScreen(false)
+            else -> {
+                ListeningPrefs.setEnabled(this, true)
+                startListening()
+            }
         }
         return START_NOT_STICKY
     }
@@ -84,7 +98,6 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             stopSelf()
             return
         }
-        ListeningPrefs.setEnabled(this, true)
         acquireWakeLock()
         status = Status.STARTING
         engine = VoskWakeWordEngine(this).also { it.start(this) }
@@ -97,20 +110,20 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         handler.post(sampleBattery)
         if (talkWhenReady) {
             talkWhenReady = false
-            activate("manual", talkProject)
+            activate("manual", talkProject, tapped = true)
         }
     }
 
     /** The chat's live button: the same activation as the wake word, by tap, with [projectWord]'s project if any. */
     private fun talk(projectWord: String?) {
-        if (engine == null) {
+        if (engine == null || status == Status.STARTING) {
             talkWhenReady = true
             talkProject = projectWord
             startListening()
         } else {
             // IDLE only while the Command Center holds the microphone; a running session stays as is.
             if (gate.state == ActivationGate.State.IDLE) gate.arm()
-            activate("manual", projectWord)
+            activate("manual", projectWord, tapped = true)
         }
     }
 
@@ -118,8 +131,8 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         activate(words.joinToString(" ") { "${it.word}:${"%.2f".format(it.confidence)}" }, wake.projectWord)
     }
 
-    private fun activate(detail: String, projectWord: String? = null) {
-        if (!gate.tryActivate(System.currentTimeMillis())) {
+    private fun activate(detail: String, projectWord: String? = null, tapped: Boolean = false) {
+        if (!gate.tryActivate(System.currentTimeMillis(), tapped)) {
             log.record(EventLog.Event.WAKE_IGNORED, detail)
             return
         }
@@ -128,6 +141,8 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         status = Status.ACTIVE
         log.record(EventLog.Event.WAKE_DETECTED, detail)
         CarmenSession.begin()
+        // The call screen opens now, so the floating button waits until the user leaves it.
+        callScreenShown = true
         showCarmen()
         val activatedAt = System.currentTimeMillis()
         // Typing and "אני כבר איתך" at once; once connected Carmen greets herself (AIO-543).
@@ -153,6 +168,71 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             return
         }
         conversation = newConversation(activatedAt).also { it.start() }
+        // After the activation notification has opened the call screen (also over the lock screen).
+        handler.postDelayed(showCallNotification, CALL_NOTIFICATION_DELAY_MS)
+        watchPhoneCalls(true)
+        updateBubble()
+    }
+
+    private val showCallNotification = Runnable { postCallNotification() }
+
+    private fun postCallNotification() {
+        if (gate.state != ActivationGate.State.ACTIVE) return
+        getSystemService(NotificationManager::class.java)
+            .notify(Notifications.WAKE_ID, Notifications.call(this, CarmenSession.micMuted))
+    }
+
+    private fun showCallScreen(shown: Boolean) {
+        callScreenShown = shown
+        updateBubble()
+    }
+
+    /** The floating button follows the call: on while it runs with its screen away, off otherwise. */
+    private fun updateBubble() {
+        val callActive = gate.state == ActivationGate.State.ACTIVE && conversation != null
+        if (CallBubble.wanted(callActive, callScreenShown)) {
+            bubble.show()
+        } else {
+            bubble.hide()
+        }
+    }
+
+    /** Mutes or unmutes the call's microphone, from the call screen or its notification. */
+    private fun setMuted(muted: Boolean) {
+        if (gate.state != ActivationGate.State.ACTIVE) return
+        CarmenSession.micMuted = muted
+        if (!muted) phoneHold = false
+        CarmenSession.refresh()
+        if (!handler.hasCallbacks(showCallNotification)) postCallNotification()
+    }
+
+    /** Whether the microphone was muted for a phone call, so it comes back when the phone call ends. */
+    private var phoneHold = false
+
+    private var phoneWatch: AutoCloseable? = null
+
+    private fun onPhoneMode(mode: Int) {
+        when (PhoneCallHold.next(mode, phoneHold, CarmenSession.micMuted)) {
+            PhoneCallHold.Step.HOLD -> {
+                setMuted(true)
+                phoneHold = true
+            }
+            PhoneCallHold.Step.RESUME -> {
+                setMuted(false)
+                // The phone app left the audio in its own mode; the conversation needs its own back.
+                getSystemService(AudioManager::class.java).mode = AudioManager.MODE_IN_COMMUNICATION
+            }
+            PhoneCallHold.Step.NONE -> Unit
+        }
+    }
+
+    /** A phone call that rings or starts during the conversation mutes it, and its end unmutes it. */
+    private fun watchPhoneCalls(on: Boolean) {
+        phoneWatch?.close()
+        phoneWatch = null
+        if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            phoneWatch = PhoneCallWatch(this, ::onPhoneMode).also { it.start() }
+        }
     }
 
     /**
@@ -164,7 +244,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         if (pick == null || !pick.usesElevenLabs) return openAiConversation(activatedAt, pick?.id)
         lateinit var elevenLabs: ElevenLabsConversation
         elevenLabs = ElevenLabsConversation(
-            this, account, log, conversationListener, activatedAt, pick.id, callProject,
+            this, account, log, callListener(), activatedAt, pick.id, callProject,
             onUnavailable = {
                 handler.post {
                     // Only if this activation is still waiting on that conversation.
@@ -178,7 +258,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     }
 
     private fun openAiConversation(activatedAt: Long, voice: String?) =
-        RealtimeConversation(this, account, log, conversationListener, activatedAt, voice, callProject)
+        RealtimeConversation(this, account, log, callListener(), activatedAt, voice, callProject)
+
+    /** Typing is heard while the call checks something. */
+    private fun callListener(): LiveConversation.Listener = WaitingSound(this, conversationListener)
 
     private val conversationListener = object : LiveConversation.Listener {
         override fun onState(state: CarmenSession.State) {
@@ -206,8 +289,9 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             getSystemService(KeyguardManager::class.java).isKeyguardLocked
         getSystemService(NotificationManager::class.java)
             .notify(Notifications.WAKE_ID, Notifications.activation(this, screenOffOrLocked))
-        // Opens directly when the app is visible; over the lock screen the full-screen notification does.
-        startActivity(Intent(this, CarmenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Over the lock screen the call has its own screen; otherwise it runs inside the chat
+        // (ChatCallMode), which opens directly when the app is visible.
+        startActivity(if (screenOffOrLocked) Intent(this, CarmenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else ChatCallMode.chatIntent(this))
     }
 
     private fun endSession(reason: String) {
@@ -215,14 +299,24 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         conversation?.also { conversation = null }?.stop(reason)
         cue?.release()
         cue = null
+        handler.removeCallbacks(showCallNotification)
+        watchPhoneCalls(false)
+        bubble.hide()
+        phoneHold = false
         if (gate.state != ActivationGate.State.ACTIVE) return
         handler.removeCallbacks(endSessionOnTimeout)
         CarmenSession.setState(CarmenSession.State.ENDED)
         getSystemService(NotificationManager::class.java).cancel(Notifications.WAKE_ID)
-        gate.endSession()
+        gate.endSession(System.currentTimeMillis())
+        log.record(EventLog.Event.SESSION_ENDED, reason)
+        if (!ListeningPrefs.isEnabled(this)) {
+            // A call opened by a tap while the wake word is off: the microphone closes with it.
+            status = Status.STOPPED
+            stopSelf()
+            return
+        }
         engine?.setPaused(false)
         status = Status.ARMED
-        log.record(EventLog.Event.SESSION_ENDED, reason)
     }
 
     /**
@@ -288,6 +382,10 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         const val ACTION_SESSION_ENDED = "co.il.aios.carmen.SESSION_ENDED"
         const val ACTION_APP_MIC = "co.il.aios.carmen.APP_MIC"
         const val ACTION_APP_MIC_DONE = "co.il.aios.carmen.APP_MIC_DONE"
+        const val ACTION_TOGGLE_MUTE = "co.il.aios.carmen.TOGGLE_MUTE"
+        const val ACTION_CALL_SCREEN_SHOWN = "co.il.aios.carmen.CALL_SCREEN_SHOWN"
+        const val ACTION_CALL_SCREEN_HIDDEN = "co.il.aios.carmen.CALL_SCREEN_HIDDEN"
+        private const val CALL_NOTIFICATION_DELAY_MS = 1_500L
         private const val EXTRA_PROJECT = "project"
         private const val BATTERY_SAMPLE_MS = 15 * 60 * 1000L
         private const val SIGNED_OUT_SESSION_MS = 8_000L
@@ -300,8 +398,15 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         fun intent(context: Context, action: String): Intent =
             Intent(context, WakeWordService::class.java).setAction(action)
 
+        /** Turns wake word listening on. */
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, intent(context, ACTION_START))
+        }
+
+        /** Turns wake word listening off, also when the service is not running. */
+        fun turnOff(context: Context) {
+            ListeningPrefs.setEnabled(context, false)
+            send(context, ACTION_STOP)
         }
 
         /** Resumes listening after a reboot or a refused background start, once the app is visible. */
@@ -313,7 +418,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
 
         /**
          * Opens a conversation now, with [projectWord]'s project or with Carmen herself, starting
-         * the microphone service first if it is off.
+         * the microphone service first if it is off. The wake word stays on or off as it was.
          */
         fun talk(context: Context, projectWord: String?) {
             val intent = intent(context, ACTION_TALK).putExtra(EXTRA_PROJECT, projectWord)

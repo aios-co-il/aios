@@ -2,13 +2,14 @@
 
 A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
-through the same Realtime session the web Command Center uses. The app has three screens behind
+through the same Realtime session the web Command Center uses. The app has four screens behind
 bottom tabs (`AppTabs.kt`), all in one look (`values/themes.xml`): **שיחה**, the home, one
 conversation with Carmen in the organization's style (the glass orb by default, the Mini Me, or her
 approved character, set on the web under Settings → Branding → סגנון כרמן) whose composer types,
 dictates (mic) or starts a live conversation (the wave button, shown while nothing is typed), and
 which shows a live conversation's transcript when it ends; **משימות**, the user's AIOS tasks in the
-app's organization; and **הגדרות**, with the wake word listening switch and a link to the system's
+app's organization; **הקלטות**, which uploads a recording from the phone (or one shared from another
+app, such as a WhatsApp voice note) and shows its transcript; and **הגדרות**, with the wake word listening switch and a link to the system's
 Command Center in a web view. Sign-in (email or Google) and settings use the AIOS
 look of the web app's `/auth`. Test report and Go/No-Go:
 [`docs/wake-word-test-report.md`](docs/wake-word-test-report.md).
@@ -42,15 +43,20 @@ the Production app needs one uninstall first.
    Google. Google returns to the app through `carmen-aios://auth/…` (Staging:
    `carmen-aios-staging://`), which must be in the Supabase Auth redirect list (`supabase/config.toml`).
 3. The app opens on the chat. Allow microphone and notifications; wake word listening turns on
-   the first time, and **הגדרות** turns it on or off.
+   the first time; the **השכמה קולית** switch on the chat screen (or **הגדרות**) turns it on or off.
+   With it off, a tap on the wave button still opens a call, and the microphone closes when it ends.
 4. In **הגדרות**, tap **הגדרות חיסכון בסוללה** and set Carmen to _Unrestricted_, and on Android
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
 5. Say "היי כרמן" (or "היי מיני מי") or tap the wave button in the chat: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
-   silence also ends it, and its transcript joins the chat. In the chat the mic button dictates into
+   silence or saying "סיימנו" also ends it, and its transcript joins the chat. In the chat the mic button dictates into
    the input; **הגדרות → פתיחת מרכז הפיקוד** opens the system's Command Center.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
+
+A live call goes on when you leave the app or lock the phone: its notification has **השתקה** and **ניתוק**. To also get a floating button (Carmen, mute, hang up) over other apps during a call, tap **הגדרות → כפתור צף בשיחה מעל אפליקציות אחרות** and allow Carmen to display over other apps (`CallBubble.kt`). Tap Carmen to go back to the call; drag her to move it.
+
+On an unlocked phone a live call runs inside the chat, with no screen of its own (`ChatCallMode.kt`): her avatar grows a little with a ring that glows with her speech, the messages stay on screen, and a bar above the composer shows what she hears and says, with mute and hang up for as long as the call runs. Over the lock screen the call keeps its own screen.
 
 ## How it works
 
@@ -65,26 +71,51 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Resume prompt after reboot                                         | `BootReceiver.kt`                              |
 | AIOS sign-in (Supabase Auth) and active tenant                     | `AiosAccount.kt`, `AccountSection.kt`          |
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
-| Call audio (echo cancellation, speaker/headset routing)            | `ConversationAudio.kt`                         |
+| Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |
+| Call routing (audio focus, Bluetooth/LE Audio/car, wired, speaker) | `CallAudioRoute.kt`, `CallDevicePick.kt`       |
+| Chat input focus (keyboard closes on send, cursor stays)           | `ChatInputFocus.kt`                            |
+| Call screen frame (glow around the screen while a call runs)       | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
+| Typing heard while a call checks something                         | `WaitingSound.kt`                              |
+| "תזכרי …" saved to the shared memory by the app itself             | `SpokenRemember.kt`, `SharedMemory.kt`         |
+| "תעבירי לפיתוח" in a project call goes to that project             | `ProjectHandOver.kt`                           |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
 | Launcher entry: sign-in or the chat                                | `MainActivity.kt`                              |
-| Bottom tabs: chat, tasks, settings                                 | `AppTabs.kt`, `layout/app_tabs.xml`            |
+| Bottom tabs: chat, tasks, recordings, settings                     | `AppTabs.kt`, `layout/app_tabs.xml`            |
 | Chat tab: typing, dictation, live call button, call transcripts    | `ChatActivity.kt`, `LivePermissions.kt`        |
 | Conversations of the chat tab, one per Claude project              | `CarmenChat.kt`, `ChatThread.kt`               |
 | The user's Claude projects (`carmen_project_routes`)               | `ProjectRoutes.kt`                             |
 | Project answers joining the chat, conversations kept on the phone  | `ProjectInbox.kt`, `ChatArchive.kt`            |
 | Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
+| Add a task by hand (client, campaigner, due date)                  | `NewTaskDialog.kt`, `NewTaskForm.kt`           |
+| Recordings tab: upload, transcription status, transcript           | `RecordingsActivity.kt`, `RecordingUploads.kt` |
+| Requests and rows of the recordings tab                            | `RecordingList.kt`, `ProgressBody.kt`          |
+| Recording menu: rename, assign to a client or lead, delete         | `RecordingMenu.kt`, `RecordingTargetPicker.kt` |
+| Requests of the recording menu                                     | `RecordingTargets.kt`                          |
+| A recording shared from another app                                | `ShareRecordingActivity.kt`                    |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
+| Dictated words in the input: replaced as heard, never after a send | `DictatedText.kt`                              |
+| Typing mistakes: a fix offered under the input, taken with a tap   | `TypingSuggestion.kt`                          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
+| Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
+| Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
+| Vault search and saved entries                                     | `VaultEntries.kt`                              |
+| Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
+| A text handed to the phone's WhatsApp                              | `WhatsAppShare.kt`                             |
 | Settings tab and test log                                          | `SettingsActivity.kt`                          |
 | Sign-in screen and Google sign-in callback                         | `SignInActivity.kt`, `AuthCallbackActivity.kt` |
 
 The wake word runs on the phone only (`SpeechModelStore.kt` downloads its model once). Audio goes to OpenAI only during a conversation after the
 wake word, using a short-lived key from `carmen-realtime-session`; the OpenAI key never reaches the
 phone. Carmen answers with the signed-in user's permissions, enforced by `run-ai-agent`.
+
+The password vault (**הגדרות → פתיחת הכספת**) keeps its passwords on this phone only, outside Android
+backups. Its key lives in the Android Keystore and works once for each opening of the phone's lock,
+so removing the screen lock makes the saved passwords unreadable. The vault locks 30 seconds after
+leaving its screen, and blocks screenshots. Vault code never logs, uploads or puts in an error
+message anything read from the vault or an imported file.
 
 ## Checks
 

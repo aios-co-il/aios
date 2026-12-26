@@ -10,6 +10,8 @@ import type { RunState } from "./state.ts";
 import type { LLMTarget } from "../llm/contracts.ts";
 import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
+import { withKeyTrial } from "../llm/key-trial-link.ts";
 
 /** Initializes the same internal/connected chain before round execution. */
 export async function loadProviderChain(
@@ -45,10 +47,20 @@ export async function loadProviderChain(
     : await buildLLMChain(run.supabase, run.agent.tenant_id, isolatedChatModel);
   // Carmen's own engine ends on the tenant's OpenRouter brain, read only once the chain
   // runs out, so a missing or refused provider key continues there instead of failing.
-  const extendChain = lazyBrainTail<LLMTarget>(
+  if (runsInternal) {
+    await openRouterBeforeGemini(llmChain, run.input.internalTail);
+  }
+  const extendOwn = lazyBrainTail<LLMTarget>(
     llmChain,
     runsInternal ? run.input.internalTail : undefined,
   );
+  const extendChain = runsInternal
+    ? withKeyTrial(llmChain, extendOwn, {
+        appChatTurn: run.appChatTurn,
+        userId: run.callerUserId,
+        tenantId: run.agent.tenant_id,
+      })
+    : extendOwn;
 
   if (llmChain.length === 0) {
     await extendChain();

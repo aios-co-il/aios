@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,7 +10,13 @@ import org.junit.Test
 class WakePhraseMatcherTest {
     private val matcher = WakePhraseMatcher(minConfidence = 0.8)
 
-    private fun words(vararg pairs: Pair<String, Double>) = pairs.map { RecognizedWord(it.first, it.second) }
+    /** Words said in one breath, each 0.3 s long. */
+    private fun words(vararg pairs: Pair<String, Double>) =
+        pairs.mapIndexed { i, (word, confidence) -> RecognizedWord(word, confidence, start = i * 0.3, end = (i + 1) * 0.3) }
+
+    /** The same words with a pause of [seconds] before word [at]. */
+    private fun List<RecognizedWord>.pauseBefore(at: Int, seconds: Double) =
+        mapIndexed { i, word -> if (i < at) word else word.copy(start = word.start + seconds, end = word.end + seconds) }
 
     @Test
     fun `hey carmen with high confidence wakes`() {
@@ -17,8 +24,30 @@ class WakePhraseMatcherTest {
     }
 
     @Test
-    fun `hi carmen inside a longer result wakes`() {
-        assertTrue(matcher.matches(words("[unk]" to 1.0, "hi" to 0.9, "carmen" to 0.85)))
+    fun `a phrase in the middle of speech does not wake`() {
+        assertFalse(matcher.matches(words("[unk]" to 1.0, "hi" to 1.0, "carmen" to 1.0)))
+        assertFalse(matcher.matches(words("[unk]" to 1.0, "hey" to 1.0, "lee" to 1.0, "low" to 1.0, "[unk]" to 1.0)))
+    }
+
+    @Test
+    fun `a phrase after a pause wakes`() {
+        assertTrue(matcher.matches(words("[unk]" to 1.0, "hi" to 0.9, "carmen" to 0.85).pauseBefore(1, 0.4)))
+    }
+
+    @Test
+    fun `a request said right after the phrase still wakes`() {
+        assertTrue(matcher.matches(words("hey" to 1.0, "lilo" to 1.0, "[unk]" to 1.0)))
+    }
+
+    @Test
+    fun `words said far apart are not one phrase`() {
+        assertFalse(matcher.matches(words("hey" to 1.0, "carmen" to 1.0).pauseBefore(1, 0.8)))
+    }
+
+    @Test
+    fun `the app itself asks for high confidence`() {
+        assertFalse(WakePhraseMatcher().matches(words("hey" to 0.95, "carmen" to 0.85)))
+        assertTrue(WakePhraseMatcher().matches(words("hey" to 0.95, "carmen" to 0.92)))
     }
 
     @Test
@@ -55,10 +84,10 @@ class WakePhraseMatcherTest {
     }
 
     @Test
-    fun `hey mini me inside a longer result wakes`() {
+    fun `hey mini me between pauses wakes`() {
         val heard = words("[unk]" to 1.0, "hey" to 0.9, "mini" to 1.0, "me" to 1.0, "[unk]" to 1.0)
 
-        assertTrue(matcher.matches(heard))
+        assertTrue(matcher.matches(heard.pauseBefore(1, 0.5)))
     }
 
     @Test
@@ -103,7 +132,7 @@ class WakePhraseMatcherTest {
     @Test
     fun `hey lilo and hi lee low wake the lilo project`() {
         assertEquals("לילו", matcher.match(words("hey" to 0.9, "lilo" to 0.9))?.projectWord)
-        assertEquals("לילו", matcher.match(words("[unk]" to 1.0, "hi" to 1.0, "lee" to 0.9, "low" to 0.85))?.projectWord)
+        assertEquals("לילו", matcher.match(words("hi" to 1.0, "lee" to 0.9, "low" to 0.85))?.projectWord)
     }
 
     @Test
@@ -128,5 +157,19 @@ class WakePhraseMatcherTest {
         listOf("hey lilo", "hi lilo", "hey lee low", "hi lee low", "hello", "lily").forEach {
             assertTrue("grammar lacks $it", WakePhraseMatcher.GRAMMAR.contains("\"$it\""))
         }
+    }
+
+    @Test
+    fun `hey zoomie and hi zoo me wake the assistant herself`() {
+        assertNotNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9)))
+        assertNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9))?.projectWord)
+        assertNotNull(matcher.match(words("hi" to 1.0, "zoo" to 0.9, "me" to 0.9)))
+    }
+
+    @Test
+    fun `look-alikes of zumi do not wake`() {
+        assertNull(matcher.match(words("hey" to 1.0, "zoom" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "zombie" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "zoo" to 1.0)))
     }
 }

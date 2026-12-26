@@ -155,6 +155,23 @@ Deno.test("answerLeadTurn stays silent", async (t) => {
     },
   );
 
+  await t.step("while a person is writing from the line's phone", async () => {
+    const org = salesOrg();
+    org.chat_messages.push(typedOnPhone("כאן שרון"));
+    const { result, net } = await turn(org);
+    assertEquals(result, { handled: true, outcome: "active" });
+    assertEquals(net.prompts, []);
+  });
+
+  await t.step(
+    "with a lead outside the chosen statuses, and keeps it from Carmen",
+    async () => {
+      const { result, tables, net } = await turn(followUpOrg("no_answer"));
+      assertEquals(result, { handled: true, outcome: "active" });
+      assertEquals([net.prompts, tables.lead_updates ?? []], [[], []]);
+    },
+  );
+
   await t.step("when a newer message is already there to answer", async () => {
     const org = salesOrg();
     org.chat_messages.push(message("inbound", "הלו?", 0));
@@ -162,6 +179,42 @@ Deno.test("answerLeadTurn stays silent", async (t) => {
     assertEquals(net.prompts, []);
   });
 });
+
+Deno.test("answerLeadTurn answers a lead in a chosen status", async () => {
+  const { net } = await turn(followUpOrg("follow_up"));
+  assertEquals(net.sends.length, 1);
+});
+
+Deno.test(
+  "the phone's echo of an automation's message is no person",
+  async () => {
+    const org = salesOrg();
+    org.chat_messages.push(
+      message("outbound", "רק מוודאים שראית", 30, { send_kind: "automation" }),
+      typedOnPhone("רק מוודאים שראית"),
+    );
+    assertEquals((await turn(org)).net.sends.length, 1);
+  },
+);
+
+/** An org whose agent answers only leads in "follow_up", with its lead in `status`. */
+function followUpOrg(status: string): Record<string, Array<Row>> {
+  const org = salesOrg();
+  org.leads[0].response_status = status;
+  Object.assign(Object(org.automation_flow_steps[0].configuration), {
+    carmen_lead_response_statuses: ["follow_up"],
+  });
+  return org;
+}
+
+/** A message typed on the line's phone, as the gateway webhook stores it. */
+function typedOnPhone(text: string): Row {
+  return message("outbound", text, 30, {
+    id: `typed-${text}`,
+    sender_phone: "",
+    raw_provider_data: { recipientPhone: PHONE },
+  });
+}
 
 Deno.test("a status that is not a stage of the org is not saved", async () => {
   const org = salesOrg();

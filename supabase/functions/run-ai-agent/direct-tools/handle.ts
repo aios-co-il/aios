@@ -6,17 +6,21 @@ import { whatsAppApprovalNotifier } from "./approval-message.ts";
 import { directSender, isDirectSendTool } from "./direct-send.ts";
 import { json } from "./response.ts";
 import type { DirectToolDependencies } from "./dependencies.ts";
-import { z } from "npm:zod@3.25.76";
-import type { RunBody } from "../run/contracts.ts";
+import type { DirectToolBody } from "./request.ts";
 import { resolveDirectCaller } from "./caller.ts";
 import { executeTool } from "../tool-execution/execute.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
 import { keepCarmenPulseTools } from "../pulse-refresh/tool-pool.ts";
-import { directToolPool } from "../../_shared/carmen-direct-tools.mjs";
 import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
-import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
+import {
+  classifyDirectTool,
+  directToolPool,
+} from "../../_shared/carmen-direct-tools.mjs";
 import { clientCardSendRefusal, runsAsCarmen } from "./peer-caller.ts";
+import { ownClaudeNotify } from "./own-claude-reminder.ts";
+import { ownClaudeSends } from "./own-claude-send.ts";
+import { isMemberClaude, memberScopeOf, memberTools } from "./member-caller.ts";
 
 export type { DirectToolDependencies } from "./dependencies.ts";
 
@@ -62,8 +66,13 @@ export async function handleDirectTool(
 
   const scope = await resolveDirectCaller(supabase, tenantId, userId);
   const asCarmen = (dependencies.runsAsCarmen ?? runsAsCarmen)(caller);
+  const ownSends = await ownClaudeSends(supabase, tenantId, caller);
   function needsApproval(toolName: string) {
-    return !asCarmen && classifyDirectTool(toolName) === "approval";
+    return (
+      !asCarmen &&
+      !ownSends.has(toolName) &&
+      classifyDirectTool(toolName) === "approval"
+    );
   }
   const disabledTools: Array<string> = agent.disabled_tools || [];
   // The same pulse tools as Carmen's chat, past a narrow allowed_tools.
@@ -76,10 +85,12 @@ export async function handleDirectTool(
     ALL_TOOLS,
     { isCarmen: true, disabledTools },
   );
+  const asMember = isMemberClaude(caller, scope);
+  const offered = asMember ? memberTools(pool, scope) : pool;
 
   if (req.action === "list") {
     return json({
-      tools: pool.map((t) => ({
+      tools: offered.map((t) => ({
         ...t,
         requires_approval: needsApproval(t.name),
       })),
@@ -93,12 +104,13 @@ export async function handleDirectTool(
   const name = String(req.name || "");
   const args = req.args && typeof req.args === "object" ? req.args : {};
 
-  if (!pool.some((t) => t.name === name)) {
+  if (!offered.some((t) => t.name === name)) {
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
   const agentId = agent.id;
-  function runTool() {
+  const ownCall = { caller, name, tenantId, userId };
+  async function runTool() {
     return dependencies.executeTool({
       name,
       args: args as Record<string, unknown>,
@@ -110,9 +122,12 @@ export async function handleDirectTool(
       callerRole: scope.role,
       callerManagedAgencyIds: scope.managedAgencyIds,
       callerPhone: null,
-      waNotify: null,
+      waNotify: await ownClaudeNotify(supabase, ownCall),
       surface: "agent_direct",
       conversationId: null,
+      memberScope: asMember
+        ? await memberScopeOf(supabase, tenantId, scope)
+        : null,
     });
   }
 
@@ -143,10 +158,12 @@ export async function handleDirectTool(
   }
 
   // A send in the requester's name that runs without the queue gets a log
-  // row, the hourly limit and a copy to the requester (direct-send.ts).
-  if (dependencies.directSend && isDirectSendTool(name)) {
-    const call = { ...queued, run: runTool };
-    return (await dependencies.directSend(supabase, call)) ?? queue();
+  // row, the hourly limit and a copy to the requester (direct-send.ts). One a
+  // member's own Claude starts gets the same without the copy.
+  const ownClaude = ownSends.has(name);
+  if (ownClaude || (dependencies.directSend && isDirectSendTool(name))) {
+    const call = { ...queued, ownClaude, run: runTool };
+    return (await dependencies.directSend?.(supabase, call)) ?? queue();
   }
 
   try {
@@ -158,21 +175,4 @@ export async function handleDirectTool(
       result: { error: String((e as Error | null)?.message ?? e) },
     });
   }
-}
-
-/** `direct_tool` (carmen-tools-mcp); each field is narrowed where it is used. */
-export const directToolSchema = z.object({
-  action: z.string().optional().catch(undefined),
-  caller: z.unknown(),
-  approval_id: z.string().optional().catch(undefined),
-  approved_by: z.unknown(),
-  name: z.unknown(),
-  args: z.record(z.unknown()).catch({}),
-});
-
-/** Direct callers may omit fields; the HTTP boundary supplies defaults before dispatch. */
-export type DirectToolRequest = Partial<z.infer<typeof directToolSchema>>;
-
-export interface DirectToolBody extends Pick<RunBody, "tenant_id" | "user_id"> {
-  direct_tool?: DirectToolRequest | null;
 }

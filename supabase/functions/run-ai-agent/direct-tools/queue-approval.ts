@@ -1,5 +1,6 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { Json } from "../../_shared/database.types.ts";
+import { pinFiles } from "../approvals/pin-files.ts";
 import { json } from "./response.ts";
 
 /** One queued direct-tool call, as David is told about it. */
@@ -24,7 +25,8 @@ export type ApprovalNotifier = (
 
 /**
  * Queues a direct-tool call for David's approval and tells him on WhatsApp,
- * so he can answer Carmen "מאשר" instead of finding it in the app.
+ * so he can answer Carmen "מאשר" instead of finding it in the app. Its files are
+ * copied first, so the ones he sees are the ones that go out.
  */
 export async function queueDirectToolApproval(
   supabase: DbClient,
@@ -39,7 +41,12 @@ export async function queueDirectToolApproval(
   },
   notify?: ApprovalNotifier,
 ): Promise<Response> {
-  const { tenantId, caller, name, args } = input;
+  const { tenantId, caller, name } = input;
+  const pinned = await pinFiles(supabase, tenantId, name, input.args);
+  if ("error" in pinned) {
+    return json({ result: { error: pinned.error } });
+  }
+  const { args } = pinned;
   const { data: aq, error: aqErr } = await supabase
     .from("agent_approval_queue")
     .insert({

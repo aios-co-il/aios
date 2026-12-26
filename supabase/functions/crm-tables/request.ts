@@ -1,3 +1,4 @@
+import { crmFailureResponse } from "../_shared/crm/http-error.ts";
 import type { Clients } from "./clients.ts";
 import { createTable } from "./create-table.ts";
 import { deleteTable } from "./delete-table.ts";
@@ -41,9 +42,7 @@ export function createHandler(
       }
     } catch (error) {
       console.error("Error in crm-tables function:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      return jsonResponse({ error: errorMessage }, 500);
+      return crmFailureResponse(corsHeaders);
     }
   };
 }

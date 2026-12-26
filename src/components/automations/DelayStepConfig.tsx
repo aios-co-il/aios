@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
-import { StopStatusesFieldset } from "./delay-step/StopStatusesFieldset";
+import { ResponseStatusesFieldset } from "./ResponseStatusesFieldset";
 import { DELAY_UNITS } from "./delayUnits";
 
 /** The settings of a delay step, as stored in the step's configuration. */
@@ -19,6 +19,7 @@ export type DelayConfiguration = {
   delay_require_same_status?: boolean;
   delay_stop_response_statuses?: Array<string>;
   delay_stop_if_lead_replied?: boolean;
+  delay_skip_shabbat?: boolean;
 };
 
 /** Sets one key of the delay step's configuration. */
@@ -34,7 +35,7 @@ type DelayStepConfigProps = {
 
 /**
  * Delay step settings: how long to wait, whether the lead must keep its status,
- * and which response statuses end the wait.
+ * whether Shabbat is skipped, and which response statuses end the wait.
  */
 export function DelayStepConfig({
   configuration,
@@ -122,11 +123,31 @@ export function DelayStepConfig({
           </p>
         </div>
       </div>
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="delay-skip-shabbat"
+          checked={configuration?.delay_skip_shabbat === true}
+          onCheckedChange={(checked) =>
+            onChange("delay_skip_shabbat", checked === true)
+          }
+        />
+        <div className="space-y-1">
+          <Label htmlFor="delay-skip-shabbat" className="text-right block">
+            לא להמשיך בשבת
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            אם ההמתנה מסתיימת בשבת או ביום ראשון לפני 8:30, השלבים הבאים ירוצו
+            ביום ראשון ב-8:30.
+          </p>
+        </div>
+      </div>
       {configuration?.delay_require_same_status === true && (
-        <StopStatusesFieldset
+        <ResponseStatusesFieldset
+          legend="לעצור גם אם הליד קיבל אחד מהסטטוסים"
+          idPrefix="delay-stop"
           statuses={responseStatuses}
-          stops={stops}
-          onChange={onChange}
+          selected={stops}
+          onChange={(next) => onChange("delay_stop_response_statuses", next)}
         />
       )}
     </>

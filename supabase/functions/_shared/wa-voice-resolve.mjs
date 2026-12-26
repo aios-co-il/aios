@@ -78,7 +78,8 @@ export function formatVoiceMessageText({ transcript, status, isVoice }) {
  *   source?: string,
  *   messageId?: string | null,
  *   audioUrl?: string | null,
- *   isVoice?: boolean
+ *   isVoice?: boolean,
+ *   original?: string | null
  * }} options
  */
 export function buildVoiceMeta({
@@ -88,6 +89,7 @@ export function buildVoiceMeta({
   messageId = null,
   audioUrl = null,
   isVoice = false,
+  original = null,
 }) {
   const text = formatVoiceMessageText({ transcript, status, isVoice });
   return {
@@ -100,6 +102,10 @@ export function buildVoiceMeta({
     audio_url: audioUrl || null,
     message_text: text,
     has_transcript: status === VOICE_STATUSES.OK && !!stripVoiceMarker(text),
+    // What the engine heard, kept when the live correction changed it.
+    ...(original && original !== transcript
+      ? { original_transcript: original }
+      : {}),
   };
 }
 
@@ -155,6 +161,7 @@ export function buildVoiceCapabilityPromptRule() {
     "• הודעה שמתחילה ב-🎤 היא תמלול אוטומטי של הודעת קול — את *כן* קוראת הודעות קול דרך התמלול.\n" +
     '• אם נשאלת "את מצליחה לקרוא הודעות קול?" ועכשיו יש 🎤 בהודעה הנוכחית או בהיסטוריה — עני שכן (תמלול אוטומטי), לא "אני לא קוראת".\n' +
     "• אם מופיע `[הודעת קול · no_audio_url]` / `transcription_failed` / `download_failed` — אמרי שלא הצלחת לתמלל *בפעם הזו* וצייני את הסטטוס; אל תכריזי שאת לא יודעת לקרוא קול בכלל.\n" +
+    "• כשמבקשים ממך לדבר בקול אחר: זה אפשרי, עם change_carmen_voice, שבו רשימת הקולות. אם התמלול הביא שם שאינו ברשימה, שאלי לאיזה קול התכוונו.\n" +
     "• תמלולים עלולים לכלול שגיאות הומופונים — פרשי לפי הקשר; שאלי הבהרה רק אם זה משנה פעולה."
   );
 }

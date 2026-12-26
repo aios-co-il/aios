@@ -1,3 +1,4 @@
+import { crmFailureResponse } from "../_shared/crm/http-error.ts";
 import type { FieldCall } from "./call.ts";
 import { deleteField, updateField } from "./change-field.ts";
 import type { Db } from "./clients.ts";
@@ -27,7 +28,7 @@ export function createHandler(clientFor: (req: Request) => Db) {
       return await route(req, clientFor(req));
     } catch (error) {
       console.error("Error in crm-fields function:", error);
-      return jsonResponse({ error: errorMessage(error), details: error }, 500);
+      return crmFailureResponse(corsHeaders);
     }
   };
 }
@@ -45,11 +46,6 @@ async function route(req: Request, db: Db): Promise<Response> {
   if (!handler) {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
-  return handler({ req, url: new URL(req.url), db });
-}
 
-/** An error's message, or its text when it has none. */
-function errorMessage(error: unknown): string {
-  const message = (error as { message?: string } | null)?.message;
-  return message ? message : String(error) || "Unknown error";
+  return handler({ req, url: new URL(req.url), db });
 }

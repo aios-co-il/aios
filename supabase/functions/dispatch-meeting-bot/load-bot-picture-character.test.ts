@@ -77,3 +77,36 @@ Deno.test(
     assertEquals(asked, [`${APP_URL}${meetingBotPicturePath("lilo")}`]);
   },
 );
+
+Deno.test(
+  "an org whose assistant is named זומי sends the bot as זומי",
+  async () => {
+    const { asked, fetch } = fakeFetch();
+    const db = fakeClient(
+      createFakeDb({
+        profiles: [],
+        ai_agents: [
+          {
+            id: "agent-1",
+            tenant_id: "t-test",
+            name: "זומי",
+            is_carmen: true,
+            metadata: {},
+          },
+        ],
+        carmen_persona_choices: [],
+        tenant_settings: [],
+      }),
+    );
+
+    await loadMeetingBotPicture({
+      tenantId: "t-test",
+      db,
+      userId: null,
+      appUrl: APP_URL,
+      fetch,
+    });
+
+    assertEquals(asked, [`${APP_URL}${meetingBotPicturePath("zumi")}`]);
+  },
+);

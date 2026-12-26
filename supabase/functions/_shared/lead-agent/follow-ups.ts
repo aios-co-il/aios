@@ -1,4 +1,4 @@
-import { loadMessages, sentAt, type MessageRow } from "./conversation.ts";
+import { loadLeadChat, type MessageRow, sentAt } from "./messages.ts";
 import { deliver, type DeliveryResult } from "./deliver.ts";
 import { cardAllowsFollowUp, someoneWrote } from "./eligibility.ts";
 import { firstMessageText } from "./greeting.ts";
@@ -69,7 +69,7 @@ async function followUp(
   if (!lead.phone || now - claimedAt < FIRST_FOLLOW_UP_MS) {
     return null;
   }
-  const messages = await loadMessages(
+  const messages = await loadLeadChat(
     db,
     { tenantId, integrationId: automation.line.id, phone: lead.phone },
     now,

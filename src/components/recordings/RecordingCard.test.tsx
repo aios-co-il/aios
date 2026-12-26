@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
+import { isUnassigned } from "./card/recordingFacts";
 import { RecordingCard, type FeedRecording } from "./RecordingCard";
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -21,6 +22,18 @@ vi.mock("@/hooks/useCarmenIdentity", () => ({
 }));
 vi.mock("@/hooks/useTenantPath", () => ({
   useTenantPath: () => ({ buildPath: (path: string) => `/acme${path}` }),
+}));
+vi.mock("@/hooks/useAssignableLeads", () => ({
+  useAssignableLeads: (search: string) => ({
+    data: [
+      { id: "l1", contact_name: "דנה", company_name: "אקמי", phone: null },
+      { id: "l2", contact_name: null, company_name: "בטא", phone: "050" },
+    ].filter((lead) =>
+      `${lead.contact_name} ${lead.company_name}`.includes(search),
+    ),
+    isFetching: false,
+    isError: false,
+  }),
 }));
 
 const rec: FeedRecording = {
@@ -71,6 +84,20 @@ function renderCard(overrides: Partial<Parameters<typeof RecordingCard>[0]>) {
   );
   return props;
 }
+
+test("isUnassigned: a client, lead, team, agency or folder each takes a recording off the list", () => {
+  const free = { ...rec, client_id: null };
+  expect(isUnassigned(free)).toBe(true);
+  for (const owner of [
+    { client_id: "c1" },
+    { lead_id: "l1" },
+    { campaigner_ids: ["p1"] },
+    { agency_id: "a1" },
+    { folder_id: "f1" },
+  ]) {
+    expect(isUnassigned({ ...free, ...owner })).toBe(false);
+  }
+});
 
 describe("RecordingCard", () => {
   test("shows duration, transcription, the client link in the tenant path and summarize", () => {
@@ -124,5 +151,34 @@ describe("RecordingCard", () => {
     expect(props.onDelete).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole("button", { name: "מחק" }));
     expect(props.onDelete).toHaveBeenCalledWith(rec);
+  });
+
+  test("assigns to a lead found by its company and links an assigned lead", async () => {
+    const props = renderCard({});
+    await userEvent.click(screen.getByRole("button", { name: "" }));
+    await userEvent.click(await screen.findByText("ניהול שיוך"));
+    await userEvent.click(await screen.findByRole("tab", { name: "לידים" }));
+    await userEvent.type(screen.getByPlaceholderText(/חיפוש לידים/), "אקמי");
+    expect(screen.queryByText("בטא")).toBeNull();
+    await userEvent.click(screen.getByText("דנה"));
+    await userEvent.click(screen.getByRole("button", { name: "שמור שיוך" }));
+    expect(props.onAssignTarget).toHaveBeenCalledWith(rec, {
+      type: "lead",
+      ids: ["l1"],
+    });
+    cleanup();
+
+    renderCard({
+      rec: {
+        ...rec,
+        client_id: null,
+        clients: null,
+        lead_id: "l1",
+        leads: { contact_name: "דנה", company_name: "אקמי" },
+      },
+    });
+    expect(
+      screen.getByRole("link", { name: "ליד · דנה" }).getAttribute("href"),
+    ).toBe("/acme/leads?leadId=l1");
   });
 });

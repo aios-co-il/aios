@@ -238,12 +238,13 @@ Deno.test(
     assertStrictEquals(before.includes("body."), false);
     assertMatch(
       serve.slice(gateAt),
-      /^await authorizeRunRequest\(supabase, auth, body\);\s*if \(!gate\.ok\) \{\s*return jsonResponse\(\{ error: gate\.error \}, gate\.status\);\s*\}/,
+      /^await authorizeRunRequest\(supabase, auth, body\);\s*if \(!gate\.ok\) \{\s*return json\(\{ error: gate\.error \}, gate\.status\);\s*\}/,
     );
 
     // One auth call decides the whole request, and a resumed run is read through its tenant.
     assertStrictEquals(serve.split("requireAuth(").length, 2);
-    assertMatch(serve, /await resumableRun\(supabase, body\)/);
+    assertMatch(serve, /const parsed = resumeRunSchema\.safeParse\(body\);/);
+    assertMatch(serve, /await resumableRun\(supabase, parsed\.data\)/);
     assertStrictEquals(
       /\.from\("agent_runs"\)\s*\.select\(/.test(serve),
       false,

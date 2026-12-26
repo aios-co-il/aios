@@ -10,17 +10,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ELEVENLABS_VOICES } from "../../../../../supabase/functions/_shared/carmen/voices/elevenlabs-voices.ts";
 import { Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { Field, SectionHeader } from "./ProfileParts";
 
 // =========================================================================
-// Voice selector — Carmen's spoken voice for voice-note replies (OpenAI TTS).
-// Self-contained save. NULL = text only.
+// Voice selector — Carmen's spoken voice for voice-note replies: the ElevenLabs voices
+// the server lists, then OpenAI's. Self-contained save. NULL = the default voice.
 // =========================================================================
 const VOICE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "none", label: "🔇 ללא קול (טקסט בלבד)" },
-  { value: "shimmer", label: "🎙️ Shimmer — נשי, חם (מומלץ לעברית)" },
+  { value: "none", label: "🎙️ ברירת המחדל (דנית)" },
+  ...ELEVENLABS_VOICES.map(({ id, label }) => ({
+    value: id,
+    label: `🎙️ ${label}`,
+  })),
+  { value: "shimmer", label: "🎙️ Shimmer — נשי, חם" },
   { value: "nova", label: "🎙️ Nova — נשי, אנרגטי" },
   { value: "coral", label: "🎙️ Coral — נשי, רך" },
   { value: "sage", label: "🎙️ Sage — נשי, רגוע" },
@@ -54,7 +59,7 @@ export function VoiceCard({
       return;
     }
     qc.invalidateQueries({ queryKey: ["ai-agents", tenantId] });
-    toast.success(v === "none" ? "קול כובה — תשובות בטקסט בלבד" : "הקול עודכן");
+    toast.success("הקול עודכן");
   }
 
   return (

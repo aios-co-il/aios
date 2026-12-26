@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LeadTagSelector } from "@/components/leads/LeadTagSelector";
 import { FollowUpDatePicker } from "@/components/leads/FollowUpDatePicker";
+import { OnboardingLinkButton } from "@/components/onboarding/OnboardingLinkButton";
 import { LeadAvatar } from "./LeadAvatar";
 import { LeadContactActions } from "./LeadContactActions";
 import { StageAndStatusSelects } from "./StageAndStatusSelects";
@@ -31,6 +32,14 @@ type ToolbarProps = Pick<
 /** Header of the open lead: back (mobile), name, and its quick actions. */
 export function LeadDetailToolbar(props: ToolbarProps) {
   const { lead, isMobile, isDialog } = props;
+  // On phones the row scrolls sideways, so calling and mailing come before the rest.
+  const contactActions = (
+    <LeadContactActions
+      lead={lead}
+      onCall={props.onCall}
+      onDelete={props.onDelete}
+    />
+  );
   return (
     <div
       className={cn(
@@ -74,7 +83,14 @@ export function LeadDetailToolbar(props: ToolbarProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div
+        className={cn(
+          "flex items-center gap-1.5",
+          isMobile
+            ? "w-full overflow-x-auto py-0.5 [scrollbar-width:none] [&>*]:shrink-0"
+            : "flex-wrap",
+        )}
+      >
         <StageAndStatusSelects
           lead={lead}
           pipelineStages={props.pipelineStages}
@@ -84,17 +100,15 @@ export function LeadDetailToolbar(props: ToolbarProps) {
           onManageStages={props.onManageStages}
           onManageStatuses={props.onManageStatuses}
         />
+        {isMobile && contactActions}
         <LeadTagSelector leadId={lead.id} initialTagIds={props.tagIds} />
         <FollowUpDatePicker
           leadId={lead.id}
           currentDate={lead.follow_up_date}
           onOptimisticUpdate={props.onFollowUpDateUpdate}
         />
-        <LeadContactActions
-          lead={lead}
-          onCall={props.onCall}
-          onDelete={props.onDelete}
-        />
+        <OnboardingLinkButton leadId={lead.id} />
+        {!isMobile && contactActions}
       </div>
     </div>
   );

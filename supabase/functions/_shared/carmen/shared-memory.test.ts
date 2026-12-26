@@ -60,6 +60,27 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
     assertStringIncludes(text, "במקום להעביר לפרויקט");
   });
 
+  await t.step("shows open and finished work first, each with its age", () => {
+    const text = sharedMemoryPromptSection(
+      [
+        { ...item("medium", "סבב וואטסאפ", 60 * 72), key: "open.round" },
+        { ...item("short", "PR 12 מוזג", 30), key: "done.pr-12" },
+      ],
+      NOW,
+    );
+
+    assertStringIncludes(text, "- [לילו] סבב וואטסאפ (עודכן לפני 3 ימים)");
+    assertStringIncludes(text, "הסתיים ביממה וחצי האחרונות:");
+    assertStringIncludes(text, "- [לילו] PR 12 מוזג (עודכן לפני 30 דק')");
+  });
+
+  await t.step("never lets a status question rest on memory alone", () => {
+    const text = sharedMemoryPromptSection([item("short", "א")], NOW);
+
+    assertStringIncludes(text, "על שאלה מה פתוח");
+    assertStringIncludes(text, "בדקי את המצב החי לפני שאת עונה");
+  });
+
   await t.step("stops before the prompt grows too long", () => {
     const many = Array.from({ length: 20 }, (_, i) =>
       item("medium", `${i}`.padEnd(900, "א")),
@@ -72,17 +93,22 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
 });
 
 Deno.test("loadSharedMemory", async (t) => {
-  await t.step("reads one user's live items, lasting ones first", async () => {
+  await t.step("reads one user's live items, open work first", async () => {
     const { db, filters } = fakeDb({
-      data: [item("short", "א"), item("long", "ב"), item("medium", "ג")],
+      data: [
+        item("short", "א"),
+        item("long", "ב"),
+        { ...item("medium", "ג"), key: "open.x" },
+        { ...item("short", "ד"), key: "done.y" },
+      ],
       error: null,
     });
 
     const items = await loadSharedMemory(db, "t1", "u1", NOW);
 
     assertEquals(
-      items.map((i) => i.scope),
-      ["long", "medium", "short"],
+      items.map((i) => i.content),
+      ["ג", "ד", "ב", "א"],
     );
     assertEquals(filters, [
       "tenant_id=t1",

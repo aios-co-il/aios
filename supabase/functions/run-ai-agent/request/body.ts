@@ -1,5 +1,5 @@
 import { readWaChatScope, readWaNotifyTarget } from "../whatsapp-origin.ts";
-import { directToolSchema } from "../direct-tools/handle.ts";
+import { directToolSchema } from "../direct-tools/request.ts";
 import { z } from "npm:zod@3.25.76";
 
 const optionalString = z.string().optional().catch(undefined);

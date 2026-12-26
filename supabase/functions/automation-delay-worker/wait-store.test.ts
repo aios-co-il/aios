@@ -1,5 +1,6 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { PausedRun } from "./resume-run.ts";
 import { waitStore } from "./wait-store.ts";
 
 type Filter = { op: string; column: string; value: unknown };
@@ -34,6 +35,10 @@ function fakeTable(row: StoredWait) {
       return query;
     },
     select: () => query,
+    then(done: (answer: { error: null }) => unknown) {
+      Object.assign(row, changes);
+      return Promise.resolve({ error: null }).then(done);
+    },
     maybeSingle() {
       if (!matches()) {
         return Promise.resolve({ data: null, error: null });
@@ -42,7 +47,7 @@ function fakeTable(row: StoredWait) {
       return Promise.resolve({ data: { ...row }, error: null });
     },
   };
-  // The fake implements only the calls waitStore.claim makes.
+  // The fake implements only the calls waitStore makes.
   return { from: () => query } as unknown as DbClient;
 }
 
@@ -86,3 +91,22 @@ Deno.test("waitStore.claim", async (t) => {
     assertStrictEquals(await waitStore(fakeTable(row)).claim("wait-1"), null);
   });
 });
+
+Deno.test(
+  "waitStore.record keeps an approval given since the hold",
+  async () => {
+    const row = {
+      id: "run-1",
+      status: "waiting",
+      resume_at: new Date().toISOString(),
+    };
+    const run = { id: "run-1", tenant_id: "tenant-1" } as PausedRun;
+
+    await waitStore(fakeTable(row)).record(run, {
+      status: "awaiting_approval",
+      outcome: null,
+    });
+
+    assertStrictEquals(row.status, "waiting");
+  },
+);

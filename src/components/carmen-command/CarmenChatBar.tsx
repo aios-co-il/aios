@@ -18,14 +18,11 @@ import {
   Headphones,
   Loader2,
   Mic,
-  MicOff,
   Paperclip,
   Play,
   Plus,
   Send,
   Square,
-  Volume2,
-  VolumeX,
   AudioLines,
   X,
   File as FileIcon,
@@ -67,6 +64,8 @@ import { isQuietChat } from "./choices/brainPickDecision";
 import { useApplyBrainPick } from "./choices/useApplyBrainPick";
 import { useCarmenVoicePick } from "./choices/useCarmenVoicePick";
 import { CarmenVoiceOptions } from "./CarmenVoiceOptions";
+import { CallMuteButtons } from "./CallMuteButtons";
+import { TypingSuggestion } from "@/components/typing-suggestion/TypingSuggestion";
 import { SendOrStopButton } from "./SendOrStopButton";
 import { useRunControl } from "./useRunControl";
 import {
@@ -83,7 +82,7 @@ import { projectInFocus, projectOf } from "@/lib/projectChat";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
 import { WaitingRow } from "./WaitingRow";
-import type { BrainChannel } from "./useBrainChannel";
+import { canFallbackToBrain, type BrainChannel } from "./useBrainChannel";
 import {
   AGENT_SPRITES,
   lastConversationStorageKeyForSeat,
@@ -187,7 +186,8 @@ export interface CarmenChatBarHandle {
 
 interface CarmenChatBarProps {
   tenantId: string | null;
-  brain: BrainChannel;
+  /** The brain channel, with the picked Claude project's trigger word when one is picked. */
+  brain: BrainChannel & { projectTrigger?: string | null };
   onConversationIdChange?: (id: string | null) => void;
   onFaceState: (state: CarmenFaceState) => void;
   audioLevelRef: React.MutableRefObject<number>;
@@ -533,9 +533,9 @@ export const CarmenChatBar = forwardRef<
       ctxMeta: ScreenContextMetadata | null,
       // A model brain or "נתב חכם" that runs Carmen's loop (server re-checks it).
       runBrain?: string,
-      // The panel's tools to offer, or the browser step this request continues (AIO-656).
+      // The panel's tools to offer, or the browser step this request continues.
       device?: StreamDevice,
-      // The pictures attached to this message, by storage path (AIO-675).
+      // The pictures attached to this message, by storage path.
       pictures: Array<TurnPictureAttachment> = [],
     ) => {
       // The reply belongs to the brain that started it, even if the picker changes.
@@ -841,10 +841,11 @@ export const CarmenChatBar = forwardRef<
       const sendRoute = brain.selected;
       const displayText =
         trimmed || (pendingAttachments.length ? "📎 קבצים מצורפים" : "");
-      // Carmen's own loop also reads each picture from storage, by its path (AIO-675).
+      // Carmen's own loop also reads each picture from storage, by its path.
       const { commandText: agentText, pictures } = carmenTurn(
         pendingAttachments,
         trimmed,
+        brain.projectTrigger,
       );
       setMessages((prev) => [
         ...prev,
@@ -871,7 +872,6 @@ export const CarmenChatBar = forwardRef<
         const history = seatMessages(messages, brain)
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({ role: m.role, content: m.content ?? "" }));
-        const route = sendRoute;
         const ctxMeta = isSidecar ? contextMetadata : null;
         const routed = await brain.send({
           content: trimmed || displayText,
@@ -879,7 +879,7 @@ export const CarmenChatBar = forwardRef<
           inputMode: mode,
           history,
           idempotencyKey: crypto.randomUUID(),
-          route,
+          route: sendRoute,
           contextMetadata: ctxMeta,
           attachments: pendingAttachments.length
             ? pendingAttachments
@@ -963,7 +963,7 @@ export const CarmenChatBar = forwardRef<
                     speaker: routed.speaker ?? routed.kind,
                     // The route's thread: "נתב חכם" replies keep its slug, spoken by
                     // whichever model it picked.
-                    channel: route?.slug ?? routed.kind,
+                    channel: sendRoute?.slug ?? routed.kind,
                     ...tagChatTurn("typed"),
                   },
                 ],
@@ -1123,9 +1123,10 @@ export const CarmenChatBar = forwardRef<
             routed.accepted_message || "נשלח לערוץ. התשובה תופיע בשיחה כשתחזור."
           );
         }
+
         runBrain = routed.run_brain;
       } catch (e) {
-        if (brain.sendPath !== "internal_stream") {
+        if (!canFallbackToBrain(e, brain.sendPath)) {
           return `לא הצלחתי לשלוח לערוץ: ${getErrorMessage(e)}`;
         }
       }
@@ -2444,38 +2445,13 @@ export const CarmenChatBar = forwardRef<
           )}
         </button>
         {isConvMode && (
-          <>
-            <button
-              onClick={toggleMute}
-              title={isMuted ? "מיקרופון" : "השתק מיקרופון"}
-              className={`order-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all sm:order-none ${
-                isMuted
-                  ? "border-[var(--cc-warn)] bg-[rgba(251,191,36,0.15)] text-[var(--cc-warn)]"
-                  : "border-[var(--cc-line)] text-[var(--cc-text-dim)] hover:text-[var(--cc-accent)]"
-              }`}
-            >
-              {isMuted ? (
-                <MicOff className="h-4 w-4" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
-            </button>
-            <button
-              onClick={toggleOutputMute}
-              title={isOutputMuted ? "השמע" : `השתק ${assistantName}`}
-              className={`order-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all sm:order-none ${
-                isOutputMuted
-                  ? "border-[var(--cc-warn)] bg-[rgba(251,191,36,0.15)] text-[var(--cc-warn)]"
-                  : "border-[var(--cc-line)] text-[var(--cc-text-dim)] hover:text-[var(--cc-accent)]"
-              }`}
-            >
-              {isOutputMuted ? (
-                <VolumeX className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
-            </button>
-          </>
+          <CallMuteButtons
+            muted={isMuted}
+            outputMuted={isOutputMuted}
+            assistantName={assistantName}
+            onToggleMute={toggleMute}
+            onToggleOutputMute={toggleOutputMute}
+          />
         )}
         <input
           ref={inputRef}
@@ -2505,6 +2481,7 @@ export const CarmenChatBar = forwardRef<
           onStop={stopRun}
         />
       </div>
+      <TypingSuggestion text={input} tenantId={tenantId} onAccept={setInput} />
     </div>
   );
 });

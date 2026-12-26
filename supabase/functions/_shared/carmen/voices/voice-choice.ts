@@ -57,7 +57,7 @@ export const SPEECH_VOICES = new Set<string>([
   ...Object.keys(TTS_ONLY_TO_REALTIME),
 ]);
 
-/** The voice a WhatsApp voice note speaks when no candidate can be spoken. */
+/** The OpenAI voice text-to-speech speaks when no candidate can be spoken. */
 export const DEFAULT_SPEECH_VOICE = "shimmer";
 
 /** A candidate voice text-to-speech cannot speak, and why. */
@@ -72,31 +72,65 @@ export type SpeechVoiceChoice = {
 /**
  * The first candidate text-to-speech can speak (in order, e.g. the line owner's pick,
  * then Carmen's configured voice), else DEFAULT_SPEECH_VOICE. An ElevenLabs voice is
- * passed over: its opus output is not documented as the Ogg file a WhatsApp voice note
- * needs (AIO-654). Empty candidates are no pick and are not reported.
+ * passed over, since OpenAI cannot speak it. Empty candidates are no pick and are not reported.
  */
 export function chooseSpeechVoice(
   candidates: ReadonlyArray<string | null | undefined>,
+): SpeechVoiceChoice {
+  return firstSpoken(
+    candidates,
+    (voice) => SPEECH_VOICES.has(voice),
+    DEFAULT_SPEECH_VOICE,
+  );
+}
+
+/** The voice of a WhatsApp line with no pick of its own: David's own pick for Lilo. */
+export const DEFAULT_VOICE_NOTE_VOICE = "danit";
+
+/**
+ * The first candidate a WhatsApp voice note can speak, an ElevenLabs voice included
+ * (voice-note-speaker.ts), else DEFAULT_VOICE_NOTE_VOICE.
+ */
+export function chooseVoiceNoteVoice(
+  candidates: ReadonlyArray<string | null | undefined>,
+): SpeechVoiceChoice {
+  return firstSpoken(
+    candidates,
+    (voice) => SPEECH_VOICES.has(voice) || isElevenLabsVoice(voice),
+    DEFAULT_VOICE_NOTE_VOICE,
+  );
+}
+
+/** The first candidate `speaks` accepts, with the ones passed over; else the fallback. */
+function firstSpoken(
+  candidates: ReadonlyArray<string | null | undefined>,
+  speaks: (voice: string) => boolean,
+  fallback: string,
 ): SpeechVoiceChoice {
   const skipped: Array<SkippedSpeechVoice> = [];
   for (const voice of candidates) {
     if (!voice) {
       continue;
     }
-    if (SPEECH_VOICES.has(voice)) {
+    if (speaks(voice)) {
       return { voice, skipped };
     }
     skipped.push({ voice, reason: unspeakableReason(voice) });
   }
 
-  return { voice: DEFAULT_SPEECH_VOICE, skipped };
+  return { voice: fallback, skipped };
 }
 
 /** Why text-to-speech does not speak this voice. */
 function unspeakableReason(voice: string): string {
-  if (ELEVENLABS_VOICES.some((option) => option.id === voice)) {
-    return "an ElevenLabs voice, whose audio is not confirmed as a WhatsApp voice note";
+  if (isElevenLabsVoice(voice)) {
+    return "an ElevenLabs voice, which OpenAI text-to-speech cannot speak";
   }
 
   return "not a text-to-speech voice (a Realtime-only or unknown id)";
+}
+
+/** Whether the id is one of Carmen's ElevenLabs voices. */
+function isElevenLabsVoice(voice: string): boolean {
+  return ELEVENLABS_VOICES.some((option) => option.id === voice);
 }
