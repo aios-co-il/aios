@@ -91,7 +91,7 @@ async function reportWhisperFailure(
     status: r.status,
     body: body.slice(0, 500),
     bytes,
-    callersKey,
+    ...(callersKey ? { callersKey } : {}),
   });
   if (callersKey) {
     return;
