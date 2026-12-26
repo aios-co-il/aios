@@ -92,4 +92,13 @@ class StoredVoiceTest {
         assertTrue(body.isNull("voice"))
         assertFalse(body.has("brain_slug"))
     }
+
+    @Test
+    fun aUserWhoPickedNothingHearsDalitOnElevenLabs() {
+        val default = StoredVoice.DEFAULT
+
+        assertEquals("dalit", default.id)
+        assertTrue(default.usesElevenLabs)
+        assertNull(StoredVoice.Cache(null, null, null, null).pickFor("tenant-1/user-1"))
+    }
 }

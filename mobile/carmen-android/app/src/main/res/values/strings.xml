@@ -165,13 +165,13 @@
     <string name="voice_engine_openai">OpenAI</string>
     <string name="voice_engine_elevenlabs">ElevenLabs</string>
     <string name="voice_title">הקול של {name}</string>
-    <string name="voice_default">קול: ברירת המחדל של {name}</string>
-    <string name="voice_default_option">ברירת המחדל של {name}</string>
+    <string name="voice_default">קול: ברירת המחדל (דלית)</string>
+    <string name="voice_default_option">ברירת המחדל (דלית)</string>
     <string name="voice_current">קול: %1$s</string>
     <string name="voice_loading">טוענת קולות…</string>
     <string name="voice_load_failed">לא הצלחתי לטעון את הקולות: %1$s</string>
     <string name="voice_saved">מהשיחה הבאה {name} {תדבר|ידבר} בקול: %1$s</string>
-    <string name="voice_saved_default">מהשיחה הבאה {name} {תדבר|ידבר} בקול ברירת המחדל {שלה|שלו}</string>
+    <string name="voice_saved_default">מהשיחה הבאה {name} {תדבר|ידבר} בקול ברירת המחדל, דלית</string>
     <string name="voice_save_failed">הקול לא נשמר. בדקו את החיבור ונסו שוב</string>
     <string name="battery_settings">הגדרות חיסכון בסוללה</string>
     <string name="full_screen_settings">אישור הצגה על מסך נעול</string>
