@@ -33,7 +33,8 @@ Deno.test("correctText", async (t) => {
       answering("מה קורה עם וילאסון", prompts),
     );
     assertEquals(text, "מה קורה עם וילאסון");
-    assert(prompts[0].includes("<names>\nוילאסון\n</names>"));
+    assert(prompts[0].includes(", וילאסון\n</names>"));
+    assert(prompts[0].includes("לילו"));
     assert(prompts[0].includes("דוח וילאסון מוכן"));
     assert(prompts[0].endsWith("<text>\nמה קורה עם וילה סול\n</text>"));
   });
@@ -53,6 +54,17 @@ Deno.test("correctText", async (t) => {
     assertEquals(
       await correctText("תעלי ל-500 שקל", {}, answering("תעלי ל-5000 שקל")),
       "תעלי ל-500 שקל",
+    );
+  });
+
+  await t.step("keeps a name that was heard right", async () => {
+    assertEquals(
+      await correctText(
+        "מעולה זומי, תודה. תמסור לדני שהכול בעבודה",
+        {},
+        answering("מעולה זום, תודה. תמסור לדני שהכול בעבודה"),
+      ),
+      "מעולה זומי, תודה. תמסור לדני שהכול בעבודה",
     );
   });
 

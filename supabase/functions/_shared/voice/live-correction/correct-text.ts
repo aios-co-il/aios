@@ -10,6 +10,7 @@ import {
   correctionPrompt,
   type TextSource,
 } from "./correction-prompt.ts";
+import { keepsKnownWords, knownWords } from "./known-words.ts";
 import { isSafeCorrection } from "./safe-correction.ts";
 
 // Someone waits for the text, so a slow provider hands over quickly.
@@ -37,11 +38,11 @@ export async function correctText(
     return text;
   }
 
-  const answer = await chainChat(correctionPrompt(text, context), {
-    links: CORRECTION_CHAIN,
-    linkTimeoutMs: LINK_TIMEOUT_MS,
-    ...opts,
-  });
+  const knownNames = knownWords(context.knownNames);
+  const answer = await chainChat(
+    correctionPrompt(text, { ...context, knownNames }),
+    { links: CORRECTION_CHAIN, linkTimeoutMs: LINK_TIMEOUT_MS, ...opts },
+  );
   if (!answer) {
     console.error("[live-correction] no provider answered, text kept");
     return text;
@@ -49,7 +50,10 @@ export async function correctText(
   logCorrection(answer, context);
 
   const corrected = answer.text.trim();
-  if (!isSafeCorrection(text, corrected)) {
+  if (
+    !isSafeCorrection(text, corrected) ||
+    !keepsKnownWords(text, corrected, knownNames)
+  ) {
     console.warn("[live-correction] unsafe correction dropped", {
       model: answer.model,
       chars: text.length,
