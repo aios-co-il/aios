@@ -22147,6 +22147,23 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: number
       }
+      pulse_campaign_records: {
+        Args: {
+          p_after_day?: string
+          p_after_id?: string
+          p_after_table_id?: string
+          p_from: string
+          p_limit?: number
+          p_table_ids: string[]
+          p_to: string
+        }
+        Returns: {
+          data: Json
+          day: string
+          id: string
+          table_id: string
+        }[]
+      }
       pulse_open_integration_disconnects: {
         Args: { p_tenant_id: string }
         Returns: {

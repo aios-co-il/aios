@@ -6,7 +6,8 @@ import {
   settleGroupMessage,
 } from "./group-ack.ts";
 import type { InboundMessage } from "./inbound.ts";
-import { type HandOffOutcome, handOffReply } from "./hand-off.ts";
+import type { HandOffOutcome } from "./hand-off.ts";
+import { handOffReply } from "./hand-off-reply.ts";
 import { SESSION_REFUSED } from "./route.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { DbClient } from "../supabase-clients.ts";

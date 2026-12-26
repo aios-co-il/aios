@@ -374,7 +374,7 @@ class ChatActivity : AppCompatActivity() {
 
         // Not text.clear(): setText also restarts the keyboard, which may hold words it would type again.
         input.setText("")
-        ChatInputFocus.ready(window, input)
+        ChatInputFocus.sent(window, input)
         showAttached()
         val outgoing = Outgoing(text, pictures)
         if (CarmenChat.busy) {
