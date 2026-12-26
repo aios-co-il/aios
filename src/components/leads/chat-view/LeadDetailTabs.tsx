@@ -45,7 +45,16 @@ export function LeadDetailTabs({
       }
       className="flex-1 min-h-0 flex flex-col overflow-hidden"
     >
-      <TabsList className="mx-4 mt-3 grid grid-cols-7 w-auto max-w-4xl h-9 bg-muted/50 mr-4 ml-auto shrink-0">
+      <TabsList
+        // Phones: one row that scrolls sideways, starting from the right.
+        dir={isMobile ? "rtl" : undefined}
+        className={cn(
+          "h-9 shrink-0 bg-muted/50",
+          isMobile
+            ? "mx-2 mt-2 justify-start overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0"
+            : "mx-4 mt-3 grid grid-cols-7 w-auto max-w-4xl mr-4 ml-auto",
+        )}
+      >
         {fieldTabs.map(({ value, label, Icon }) => (
           <TabsTrigger key={value} value={value} className="text-xs gap-1.5">
             <Icon className="h-3.5 w-3.5" />

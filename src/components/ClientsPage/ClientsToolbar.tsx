@@ -49,16 +49,20 @@ export function ClientsToolbar({
           className="min-w-[200px] flex-1 sm:max-w-xs"
         />
       )}
-      <ClientsFilterFields
-        filters={filters}
-        onFilterChange={onFilterChange}
-        campaigners={campaigners}
-        layout="inline"
-      />
+      {/* On a phone these three live in the filter dialog only. */}
+      <div className="hidden sm:contents">
+        <ClientsFilterFields
+          filters={filters}
+          onFilterChange={onFilterChange}
+          campaigners={campaigners}
+          layout="inline"
+        />
+      </div>
       <Button
         variant="outline"
         className="relative h-9 gap-2"
         onClick={onOpenFilters}
+        aria-label="סינון"
       >
         <SlidersHorizontal className="h-4 w-4" />
         <span className="hidden sm:inline">סינון</span>
