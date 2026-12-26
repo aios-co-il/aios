@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { handOffReply } from "./hand-off.ts";
+import { handOffReply } from "./hand-off-reply.ts";
 import { SESSION_REFUSED } from "./route.ts";
 import { sentLineProject } from "./hand-off-line.ts";
 
@@ -67,4 +67,15 @@ Deno.test("sentLineProject ignores every other line", () => {
   assertEquals(sentLineProject("העברתי ל-PA ✅ התשובה תגיע לכאן. ועוד"), null);
   assertEquals(sentLineProject(handOffReply(PA, "unconfirmed")), null);
   assertEquals(sentLineProject(undefined), null);
+});
+
+Deno.test("handOffReply on WhatsApp says only that she is checking", () => {
+  assertEquals(
+    handOffReply({ label: "לילו", emoji: "🐙" }, "sent", undefined, true),
+    "רגע, בודקת.",
+  );
+  assertEquals(
+    sentLineProject(handOffReply({ label: "לילו", emoji: "🐙" }, "sent")),
+    { label: "לילו", emoji: "🐙" },
+  );
 });

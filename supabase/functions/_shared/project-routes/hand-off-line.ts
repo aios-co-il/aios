@@ -13,6 +13,12 @@ export function projectEmoji(emoji: string | null | undefined): string {
   return emoji?.trim() || DEFAULT_PROJECT_EMOJI;
 }
 
+/**
+ * What a WhatsApp chat is told once the project has the message: no hand-off and no route, the
+ * project answers in its own name (the app hides the sent line instead).
+ */
+export const CHECKING_LINE = "רגע, בודקת.";
+
 /** What Carmen says once the project received the message. */
 export function sentLine(label: string, emoji: string | null): string {
   const symbol = projectEmoji(emoji);
