@@ -37,6 +37,15 @@ export async function handleMeetingLive(req: Request): Promise<Response> {
   if (body.action === "state") {
     return json({ muted: session.voice_muted });
   }
+  if (body.action === "picture") {
+    const { data } = await db
+      .from("meeting_bot_sessions")
+      .select("voice_live_picture_b64")
+      .eq("id", session.id)
+      .eq("tenant_id", session.tenant_id)
+      .maybeSingle();
+    return json({ picture_b64: data?.voice_live_picture_b64 ?? null });
+  }
   if (body.action === "set_muted" && typeof body.muted === "boolean") {
     await db
       .from("meeting_bot_sessions")
