@@ -15,6 +15,7 @@
     <string name="tab_recordings">הקלטות</string>
     <string name="tab_settings">הגדרות</string>
     <string name="chat_wake_switch">השכמה קולית</string>
+    <string name="chat_open_full_system">פתיחת המערכת המלאה</string>
     <string name="chat_live">שיחה חיה</string>
     <string name="chat_call_mark">שיחה חיה</string>
     <string name="tasks_today">היום</string>
