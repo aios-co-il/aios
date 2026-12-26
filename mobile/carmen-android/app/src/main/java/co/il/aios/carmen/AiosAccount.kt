@@ -389,28 +389,41 @@ class AiosAccount(context: Context) {
     }
 
     /**
-     * Sends a dictation recording to `transcribe-voice` as the signed-in user and returns the
-     * text. Throws on failure.
+     * Sends a dictation recording to `transcribe-voice` as the signed-in user, in the app's
+     * organization (whose names fix the words), and returns the text. Throws on failure.
      */
     fun transcribe(
         audio: java.io.File,
         name: String = ChatDictation.FILE_NAME,
         type: String = ChatDictation.CONTENT_TYPE,
     ): String {
+        val session = session()
         val body = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
+            .addFormDataPart("tenant_id", session.tenantId)
             .addFormDataPart("audio", name, audio.asRequestBody(type.toMediaType()))
             .build()
         val request = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/functions/v1/transcribe-voice")
             .header("apikey", BuildConfig.SUPABASE_KEY)
-            .header("Authorization", "Bearer ${session().accessToken}")
+            .header("Authorization", "Bearer ${session.accessToken}")
             .post(body)
             .build()
         uploadHttp.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) throw IOException("transcribe-voice: ${response.code} ${text.take(200)}")
             return ChatDictation.transcript(text)
+        }
+    }
+
+    /** Blocking. [text] with its typing mistakes fixed ([TypingSuggestion]), in the app's organization. Throws on failure. */
+    fun suggestCorrection(text: String): TypingSuggestion.Answer {
+        val session = session()
+        val body = TypingSuggestion.requestBody(session.tenantId, text)
+        callFunction("suggest-correction", body, session = session).use { response ->
+            val answer = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("suggest-correction: ${response.code} ${answer.take(200)}")
+            return TypingSuggestion.parse(session.tenantId, answer)
         }
     }
 

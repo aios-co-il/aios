@@ -60,6 +60,7 @@ class ChatActivity : AppCompatActivity() {
     // The dictation whose words the input shows, until its transcript lands or the user takes them over.
     private var dictated: DictatedText? = null
     private var transcribing = false
+    private lateinit var suggestion: TypingSuggestion
     private lateinit var strip: LinearLayout
     private lateinit var stripScroll: HorizontalScrollView
 
@@ -138,6 +139,15 @@ class ChatActivity : AppCompatActivity() {
         )
         preview = LiveDictationPreview(this) { words -> showDictated(words) }
         mic.setOnClickListener { onMicTapped() }
+        suggestion = TypingSuggestion(
+            account,
+            row = findViewById(R.id.chat_suggestion_row),
+            label = findViewById(R.id.chat_suggestion),
+            dismiss = findViewById(R.id.chat_suggestion_dismiss),
+        ) { fixed ->
+            input.setText(fixed)
+            input.setSelection(input.length())
+        }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
         bindTabs(AppTab.CHAT)
@@ -171,6 +181,8 @@ class ChatActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 // Sent, cleared or edited: the words are the user's now, and the old ones stay away.
                 if (dictated?.isIntact(input.text.toString()) == false) dropDictation()
+                // Dictated words are fixed on the server already.
+                if (dictated == null) suggestion.onTyped(input.text.toString()) else suggestion.clear()
                 refreshSendButton()
             }
         })
@@ -330,6 +342,7 @@ class ChatActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (CarmenChat.onPicturesChanged === picturesChanged) CarmenChat.onPicturesChanged = null
+        suggestion.clear()
         super.onDestroy()
     }
 
@@ -448,6 +461,7 @@ class ChatActivity : AppCompatActivity() {
         WakeWordService.send(this, WakeWordService.ACTION_APP_MIC)
         runCatching { dictation.start() }.onSuccess {
             dictated = DictatedText(input.text.toString())
+            suggestion.clear()
             preview.start()
         }.onFailure {
             Log.w(TAG, "Starting dictation failed", it)
