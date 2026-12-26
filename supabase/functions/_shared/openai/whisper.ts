@@ -30,6 +30,8 @@ export type WhisperRequestOptions = {
   /** Names and terms gpt-transcribe should spell right. */
   keywords?: Array<string>;
   signal?: AbortSignal;
+  /** The key belongs to an org or a user, so its empty credit is no AIOS outage. */
+  callersKey?: boolean;
 };
 
 /**
@@ -65,7 +67,7 @@ export async function requestWhisper(
       signal: opts?.signal,
     });
     if (!r.ok) {
-      await reportWhisperFailure(r, audio.size);
+      await reportWhisperFailure(r, audio.size, opts?.callersKey);
       return null;
     }
     return await r.json();
@@ -78,14 +80,22 @@ export async function requestWhisper(
   }
 }
 
-/** Logs a Whisper error response and alerts David when credit ran out. */
-async function reportWhisperFailure(r: Response, bytes: number): Promise<void> {
+/** Logs a Whisper error response, and alerts David when AIOS's own credit ran out. */
+async function reportWhisperFailure(
+  r: Response,
+  bytes: number,
+  callersKey = false,
+): Promise<void> {
   const body = await r.text().catch((e) => `<unreadable body: ${e}>`);
   console.error("[whisper] error response", {
     status: r.status,
     body: body.slice(0, 500),
     bytes,
+    callersKey,
   });
+  if (callersKey) {
+    return;
+  }
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (isOpenAIQuotaError(r.status, body) && supabaseUrl && serviceRoleKey) {
@@ -97,17 +107,29 @@ async function reportWhisperFailure(r: Response, bytes: number): Promise<void> {
   }
 }
 
-/** Whisper's plain transcript on a caller's own key, or null. */
+/** Whisper's plain transcript, or null. `callersKey`: `key` is not AIOS's own. */
 export async function whisperText(
   key: string,
   audio: Blob,
-  opts: { language?: string; filename?: string; prompt?: string },
+  opts: {
+    language?: string;
+    filename?: string;
+    prompt?: string;
+    callersKey?: boolean;
+  },
 ): Promise<string | null> {
-  const j = await requestWhisper(key, audio, opts.filename || "audio.ogg", {
+  const fields = {
     model: "whisper-1",
     language: opts.language || "he",
     ...(opts.prompt ? { prompt: opts.prompt } : {}),
-  });
+  };
+  const j = await requestWhisper(
+    key,
+    audio,
+    opts.filename || "audio.ogg",
+    fields,
+    { callersKey: opts.callersKey },
+  );
   if (!j) {
     return null;
   }

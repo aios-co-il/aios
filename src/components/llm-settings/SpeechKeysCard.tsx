@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
+import { updateLlmSettings } from "./updateLlmSettings";
 
 type SpeechKeysCardProps = {
   tenantId: string;
@@ -25,20 +25,9 @@ export function SpeechKeysCard({ tenantId, integration }: SpeechKeysCardProps) {
       if (!integration) {
         return;
       }
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .update({
-          settings: { ...settings, speech_keys: useOwn ? "org" : "aios" },
-        })
-        .eq("id", integration.id)
-        .eq("tenant_id", tenantId)
-        .select("id");
-      if (error) {
-        throw error;
-      }
-      if (!data?.length) {
-        throw new Error("רק מי ששמר את המפתחות יכול לשנות את זה");
-      }
+      await updateLlmSettings(tenantId, integration.id, {
+        speech_keys: useOwn ? "org" : "aios",
+      });
     },
     onSuccess: () => {
       toast.success("נשמר");

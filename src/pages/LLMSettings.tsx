@@ -15,6 +15,7 @@ import {
   type ProviderKey,
 } from "@/components/llm-settings/providers";
 import { ProviderKeyCard } from "@/components/llm-settings/ProviderKeyCard";
+import { updateLlmSettings } from "@/components/llm-settings/updateLlmSettings";
 import { SpeechKeysCard } from "@/components/llm-settings/SpeechKeysCard";
 import { AiUsageCard } from "@/components/ai-usage/AiUsageCard";
 
@@ -78,42 +79,33 @@ export default function LLMSettings({
         throw new Error("משתמש לא מחובר");
       }
 
-      // Merge: only overwrite a provider's key when a new value was typed.
-      const mergedSettings: Record<string, string> = { ...savedSettings };
-      let changed = false;
+      // Only the keys that were typed: an empty input keeps the saved one.
+      const typed: Record<string, string> = {};
       for (const p of PROVIDERS) {
         const v = form[p.key].trim();
         if (v) {
-          mergedSettings[p.key] = v;
-          changed = true;
+          typed[p.key] = v;
         }
       }
-      if (!changed && integration) {
+      if (integration && Object.keys(typed).length === 0) {
         return integration.id; // nothing new typed
       }
 
-      const payload: any = {
+      const row = {
         tenant_id: tenantId,
         user_id: userId,
-        integration_type: "llm",
+        integration_type: "llm" as const,
         is_active: true,
         display_name: "מודלי AI (LLMs)",
-        settings: mergedSettings,
       };
 
       if (integration) {
-        const { error } = await supabase
-          .from("tenant_integrations")
-          .update(payload)
-          .eq("id", integration.id);
-        if (error) {
-          throw error;
-        }
+        await updateLlmSettings(tenantId, integration.id, typed, row);
         return integration.id;
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .insert([payload])
+        .insert([{ ...row, settings: typed }])
         .select("id")
         .single();
       if (error) {

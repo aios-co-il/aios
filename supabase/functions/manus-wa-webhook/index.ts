@@ -15,6 +15,7 @@ import {
 import { routePrivateMessage } from "../_shared/project-routes/private.ts";
 import { keepMirroredMessage } from "./echo-keep.ts";
 import { isOwnGroupEcho } from "./group-echo.ts";
+import { pickGroupChatId, resolveGroupTenant } from "./group-tenant.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -745,13 +746,17 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     let counterpartRaw = isOutgoingFromPhone ? toRaw : fromRaw;
     let counterpartPhone = counterpartRaw.split("@")[0];
     let normalized = normalizePhone(counterpartPhone);
-    const resolvedMsg = await resolveMessageText(
-      payload,
-      msgContainer,
-      isGroup
-        ? { ...mediaAuth, tenantId: undefined }
-        : { ...mediaAuth, chatId: `${counterpartPhone}@c.us` },
-    );
+    // A group may belong to another org than the line's: find it first, so a voice note is
+    // heard once, on that org's keys.
+    const groupChatId = pickGroupChatId({ fromRaw, toRaw, chatIdRaw }, payload);
+    const groupTenantId = isGroup
+      ? await resolveGroupTenant(supabase, tenantId, groupChatId)
+      : tenantId;
+    const resolvedMsg = await resolveMessageText(payload, msgContainer, {
+      ...mediaAuth,
+      tenantId: groupTenantId,
+      chatId: isGroup ? groupChatId : `${counterpartPhone}@c.us`,
+    });
     const messageText = resolvedMsg.messageText;
     const voiceMeta = resolvedMsg.voiceMeta;
     const messageId = String(payload.messageId || payload.id || "");
@@ -1303,74 +1308,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // Group messages: skip client/lead matching & chat_messages insert, but still let Carmen respond in-group.
     if (isGroup) {
-      // Prefer explicit group fields. `from` is often the sender's personal phone in groups,
-      // and `to` may be empty — in which case we must fall back to chatId/groupId from the payload.
-      const groupIdRaw = String(payload.groupId || "");
-      const groupChatId = fromRaw.endsWith("@g.us")
-        ? fromRaw
-        : toRaw.endsWith("@g.us")
-          ? toRaw
-          : chatIdRaw.endsWith("@g.us")
-            ? chatIdRaw
-            : groupIdRaw.endsWith("@g.us")
-              ? groupIdRaw
-              : chatIdRaw || groupIdRaw || toRaw;
-
-      // Per-group tenant routing (shared bot): a single WhatsApp bot may sit in groups
-      // that belong to DIFFERENT organizations. Resolve the owning tenant from the
-      // group's chat id so Carmen answers for the right org (and scopes to its clients).
-      // Falls back to the bot's own tenant when the group isn't registered.
-      let groupTenantId = tenantId;
-      try {
-        const { data: wgRows } = await supabase
-          .from("whatsapp_groups")
-          .select("tenant_id")
-          .eq("group_chat_id", groupChatId)
-          .limit(10);
-        const rows = wgRows || [];
-        const ownRegistered = rows.some(
-          (r: { tenant_id: string }) => r.tenant_id === tenantId,
-        );
-        if (!ownRegistered && rows.length > 0) {
-          // The bot's own tenant has no whatsapp_groups claim here. A group is
-          // often registered under ANOTHER tenant just because the operator's
-          // green_api phone synced it (e.g. "דוד ואנה DMM" under MC) — that must
-          // NOT steal events from a Carmen whose own tenant runs in
-          // open-member-groups mode, where membership itself is the claim.
-          // Route to the registered tenant only in the legacy shared-bot case.
-          const { data: ownSteps } = await supabase
-            .from("automation_flow_steps")
-            .select("configuration")
-            .eq("tenant_id", tenantId)
-            .eq("step_type", "trigger")
-            .eq("action_type", "carmen_whatsapp_session")
-            .limit(10);
-          const ownHasOpenMode = (ownSteps || []).some(
-            (s: { configuration: unknown }) =>
-              pickObj(s.configuration)?.carmen_open_member_groups === true,
-          );
-          if (!ownHasOpenMode) {
-            groupTenantId = rows[0].tenant_id as string;
-          }
-        }
-      } catch (_e) {
-        /* fall back to bot tenant */
-      }
-      if (groupTenantId !== tenantId) {
-        console.log("[manus-wa group] routed by group → tenant", {
-          groupChatId,
-          botTenant: tenantId,
-          groupTenant: groupTenantId,
-        });
-      }
-
-      const resolvedGroupMsg = await resolveMessageText(payload, msgContainer, {
-        ...mediaAuth,
-        tenantId: groupTenantId,
-        chatId: groupChatId,
-      });
-      const messageText = resolvedGroupMsg.messageText;
-      const voiceMeta = resolvedGroupMsg.voiceMeta;
       const senderName = (payload.senderName ||
         payload.fromName ||
         payload.authorName ||
@@ -1817,11 +1754,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           isGroup: true,
           sourceChannel: "own_instance",
           connectionRole: manusLineRole(integ.settings),
-          isVoiceMessage: messageIsVoice(
-            payload,
-            msgContainer,
-            resolvedGroupMsg,
-          ),
+          isVoiceMessage: messageIsVoice(payload, msgContainer, resolvedMsg),
           // Read only if the turn reaches Carmen's brain, with this line's key (AIO-683).
           picture: manusPicture(payload, msgContainer, integ.api_key),
           // From this line, even when the group routes to another tenant.
