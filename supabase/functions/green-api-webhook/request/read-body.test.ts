@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import { readWebhookBody } from "./read-body.ts";
 
 Deno.test(
@@ -12,9 +12,11 @@ Deno.test(
         list: ["x\u0000", 3, null, true],
       },
     });
-    const parsed = await readWebhookBody(
+    const read = await readWebhookBody(
       new Request("http://local", { method: "POST", body }),
     );
+    assert(read.ok);
+    const parsed = read.body;
     assertEquals(JSON.stringify(parsed).includes("\\u0000"), false);
     const data = parsed.messageData as unknown as {
       extendedTextMessageData: { text: string; description: string };
