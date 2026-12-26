@@ -286,7 +286,7 @@ export function ClientCredentialsTab({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 text-destructive"
+                      className="h-6 w-6 md:opacity-0 md:group-hover:opacity-100 text-destructive"
                       onClick={() => handleDelete(cred.id)}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -294,7 +294,7 @@ export function ClientCredentialsTab({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100"
+                      className="h-6 w-6 md:opacity-0 md:group-hover:opacity-100"
                       onClick={() => handleEdit(cred)}
                     >
                       <Pencil className="h-3 w-3" />

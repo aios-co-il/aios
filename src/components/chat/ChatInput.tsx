@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/tooltip";
 import { TypingSuggestion } from "@/components/typing-suggestion/TypingSuggestion";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { chatInputPlaceholder } from "./chatInputPlaceholder";
 import { COMMON_EMOJIS } from "./commonEmojis";
 
 interface ReplyToMessage {
@@ -374,11 +375,7 @@ export default function ChatInput({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={
-            selectedFile
-              ? "הוסף כיתוב (אופציונלי)..."
-              : "הקלד הודעה... (Enter לשליחה)"
-          }
+          placeholder={chatInputPlaceholder(Boolean(selectedFile), isMobile)}
           className="resize-none flex-1 h-10 min-h-10 max-h-10"
           rows={1}
           disabled={
