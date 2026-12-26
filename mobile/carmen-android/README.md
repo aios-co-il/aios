@@ -88,6 +88,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | The user's Claude projects (`carmen_project_routes`)               | `ProjectRoutes.kt`                             |
 | Project answers joining the chat, conversations kept on the phone  | `ProjectInbox.kt`, `ChatArchive.kt`            |
 | Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
+| Add a task by hand (client, campaigner, due date)                  | `NewTaskDialog.kt`, `NewTaskForm.kt`           |
 | Recordings tab: upload, transcription status, transcript           | `RecordingsActivity.kt`, `RecordingUploads.kt` |
 | Requests and rows of the recordings tab                            | `RecordingList.kt`, `ProgressBody.kt`          |
 | Recording menu: rename, assign to a client or lead, delete         | `RecordingMenu.kt`, `RecordingTargetPicker.kt` |
