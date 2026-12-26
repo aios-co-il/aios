@@ -97,7 +97,7 @@ Deno.test("aiTranscribe", async (t) => {
   );
 
   await t.step(
-    "on the caller's own key, logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
+    "on the caller's own key, logs Whisper's error status and body, and its empty credit is no AIOS alert (aios#1672)",
     async () => {
       const restoreEnv = setEnv(ENV);
       const realFetch = globalThis.fetch;
@@ -148,7 +148,7 @@ Deno.test("aiTranscribe", async (t) => {
           ),
           true,
         );
-        assertEquals(typeof notify, "object");
+        assertEquals(notify, undefined);
       } finally {
         globalThis.fetch = realFetch;
         console.error = realError;
