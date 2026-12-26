@@ -3,28 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  ArrowRight,
-  Brain,
-  Key,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowRight, Brain, Key, AlertCircle } from "lucide-react";
 import {
   emptyKeyForm,
   PROVIDERS,
   type ProviderKey,
 } from "@/components/llm-settings/providers";
+import { ProviderKeyCard } from "@/components/llm-settings/ProviderKeyCard";
+import { SpeechKeysCard } from "@/components/llm-settings/SpeechKeysCard";
 import { AiUsageCard } from "@/components/ai-usage/AiUsageCard";
 
 export type LLMSettingsProps = {
@@ -197,58 +188,13 @@ export default function LLMSettings({
       ) : (
         <div className="grid gap-4">
           {PROVIDERS.map((p) => (
-            <Card key={p.key}>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`p-2 rounded-lg bg-gradient-to-br ${p.color}`}
-                    >
-                      <Key className="h-4 w-4 text-white" />
-                    </div>
-                    <CardTitle className="text-lg">{p.name}</CardTitle>
-                    {hasKey(p.key) ? (
-                      <Badge
-                        variant="default"
-                        className="bg-green-500/10 text-green-700 dark:text-green-400"
-                      >
-                        <CheckCircle2 className="h-3 w-3 ml-1" />
-                        מחובר
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">לא מוגדר</Badge>
-                    )}
-                  </div>
-                  <a
-                    href={p.helpUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                  >
-                    {p.help} <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <Label htmlFor={p.key}>מפתח API</Label>
-                  <Input
-                    id={p.key}
-                    type="password"
-                    dir="ltr"
-                    placeholder={
-                      hasKey(p.key)
-                        ? `מחובר • מסתיים ב-${last4(p.key)} (השאר ריק כדי לא לשנות)`
-                        : p.placeholder
-                    }
-                    value={form[p.key]}
-                    onChange={(e) =>
-                      setForm({ ...form, [p.key]: e.target.value })
-                    }
-                  />
-                </div>
-              </CardContent>
-            </Card>
+            <ProviderKeyCard
+              key={p.key}
+              provider={p}
+              last4={last4(p.key)}
+              value={form[p.key]}
+              onChange={(value) => setForm({ ...form, [p.key]: value })}
+            />
           ))}
 
           <div className="flex justify-end">
@@ -260,6 +206,18 @@ export default function LLMSettings({
               {saveMutation.isPending ? "שומר..." : "שמור מפתחות"}
             </Button>
           </div>
+        </div>
+      )}
+      {tenantId && !isLoading && (
+        <div className="my-4">
+          <SpeechKeysCard
+            tenantId={tenantId}
+            integration={
+              integration
+                ? { id: integration.id, settings: savedSettings }
+                : null
+            }
+          />
         </div>
       )}
       <AiUsageCard />
