@@ -38,12 +38,15 @@ export async function handleMeetingLive(req: Request): Promise<Response> {
     return json({ muted: session.voice_muted });
   }
   if (body.action === "picture") {
-    const { data } = await db
+    const { data, error } = await db
       .from("meeting_bot_sessions")
       .select("voice_live_picture_b64")
       .eq("id", session.id)
       .eq("tenant_id", session.tenant_id)
       .maybeSingle();
+    if (error) {
+      return json({ error: "picture_unavailable" }, 500);
+    }
     return json({ picture_b64: data?.voice_live_picture_b64 ?? null });
   }
   if (body.action === "set_muted" && typeof body.muted === "boolean") {
