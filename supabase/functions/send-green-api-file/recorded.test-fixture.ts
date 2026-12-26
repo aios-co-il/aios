@@ -1,6 +1,7 @@
 // Harness for the send-green-api-file characterization tests: one multipart
 // request through the deployed handler on a recorded network.
 import { loadServedHandler } from "../_shared/client-send/served-handler.ts";
+import { withUserColumnGrants } from "../_shared/testing/user-column-grants.ts";
 import {
   external,
   recordNetwork,
@@ -100,6 +101,7 @@ export async function send(
   } = {},
 ): Promise<Run> {
   const network = recordNetwork(routes);
+  globalThis.fetch = withUserColumnGrants(globalThis.fetch);
   const headers = new Headers();
   const auth = init.auth === undefined ? "Bearer user-jwt" : init.auth;
   if (auth !== null) {

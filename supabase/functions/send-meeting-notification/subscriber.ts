@@ -1,6 +1,8 @@
-// The tenant's ManyChat integration and the lead's or client's subscriber
-// id, read with the caller's own client (RLS applies).
+// The tenant's ManyChat integration, read with the service role for a tenant
+// the caller was checked for (signed-in users may not read api_key), and the
+// lead's or client's subscriber id, read with the caller's own client.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 
 /** The integration fields the notification uses. */
 export interface ManychatIntegration {
@@ -11,10 +13,10 @@ export interface ManychatIntegration {
 
 /** The tenant's ManyChat integration (null when it has none); throws on a failed read. */
 export async function loadIntegration(
-  supabase: SupabaseClient,
+  admin: DbClient,
   tenantId: string,
 ): Promise<ManychatIntegration | null> {
-  const { data: integration, error: integrationError } = await supabase
+  const { data: integration, error: integrationError } = await admin
     .from("tenant_integrations")
     .select("api_key, is_active, settings")
     .eq("tenant_id", tenantId)

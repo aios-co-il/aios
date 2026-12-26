@@ -11,6 +11,7 @@ import {
   FB_INSIGHTS_FIELD_TYPES,
   latestCampaignUpdatedTime,
 } from "../_shared/fbInsights.ts";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   buildDestinationTypeMaps,
@@ -27,6 +28,7 @@ import {
 } from "../_shared/ads-sync/save-run.ts";
 import { syncAdsWindow } from "../_shared/ads-sync/write-window.ts";
 import { resolveFacebookToken } from "../_shared/fb-insights/table-token.ts";
+import { accountStatusOf } from "./account-status.ts";
 
 const SOURCE = "sync-facebook-insights";
 
@@ -128,6 +130,17 @@ Deno.serve(async (req) => {
 
     // Use the table's tenant_id for subsequent operations
     const tableTenantId = table.tenant_id;
+    if (user.id) {
+      const refusal = await refuseUnlessTenantMember(
+        supabaseAdmin,
+        tableTenantId,
+        user.id,
+        corsHeaders,
+      );
+      if (refusal) {
+        return refusal;
+      }
+    }
 
     if (table.integration_type !== "facebook_insights") {
       return new Response(
@@ -159,11 +172,13 @@ Deno.serve(async (req) => {
     }
 
     // The table's stored connection only when its tenant may use it (_shared/fb-insights/table-token.ts).
+    // Signed-in users may not read api_key, so it is read with the service role.
     const accessToken = await resolveFacebookToken(
-      supabase,
+      supabaseAdmin,
       tableTenantId,
       settings,
       SOURCE,
+      user.id !== null,
     );
     if (!accessToken) {
       return new Response(
@@ -334,23 +349,8 @@ Deno.serve(async (req) => {
     const accountResponse = await fetch(accountUrl);
     const accountData = await accountResponse.json();
 
-    let accountStatus = "active";
-    let accountDisableReason = null;
-    if (accountData.account_status) {
-      // account_status: 1=Active, 2=Disabled, 3=Unsettled, 7=Pending Risk Review, 9=Pending Settlement, 101=Closed
-      const statusMap: Record<number, string> = {
-        1: "active",
-        2: "disabled",
-        3: "unsettled",
-        7: "pending_risk_review",
-        9: "pending_settlement",
-        101: "closed",
-      };
-      accountStatus =
-        statusMap[accountData.account_status] ||
-        `unknown_${accountData.account_status}`;
-      accountDisableReason = accountData.disable_reason || null;
-    }
+    const { accountStatus, accountDisableReason } =
+      accountStatusOf(accountData);
 
     console.log(
       `[sync-facebook-insights] Fetching campaign/adset/ad insights from FB`,

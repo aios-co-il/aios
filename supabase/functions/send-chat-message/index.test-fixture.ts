@@ -1,6 +1,7 @@
 // Harness for the send-chat-message characterization tests: one request
 // through the deployed handler on a recorded network.
 import { loadServedHandler } from "../_shared/client-send/served-handler.ts";
+import { withUserColumnGrants } from "../_shared/testing/user-column-grants.ts";
 import {
   external,
   recordNetwork,
@@ -19,6 +20,7 @@ export type Run = { status: number; body: unknown; calls: Array<Call> };
 
 Deno.env.set("SUPABASE_URL", "http://db.test");
 Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
 const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
 
@@ -74,6 +76,7 @@ export async function send(
   init: { body?: unknown; method?: string; auth?: string | null } = {},
 ): Promise<Run> {
   const network = recordNetwork(routes);
+  globalThis.fetch = withUserColumnGrants(globalThis.fetch);
   const headers = new Headers({ "Content-Type": "application/json" });
   const auth = init.auth === undefined ? "Bearer user-jwt" : init.auth;
   if (auth !== null) {

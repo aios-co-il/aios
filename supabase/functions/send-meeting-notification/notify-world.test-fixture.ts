@@ -9,11 +9,14 @@ import {
   Status,
 } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
+const TENANT = "11111111-1111-4111-8111-111111111111";
+const USER = "33333333-3333-4333-8333-333333333333";
+
 export type Scenario = { request: Request; routes: Array<Route> };
 
 function body(r: () => number, seed: number): Record<string, unknown> {
   return {
-    tenantId: pick(r, [undefined, "tenant-a", "tenant-a"]),
+    tenantId: pick(r, [undefined, TENANT, TENANT]),
     leadId: pick(r, [undefined, `lead-${seed}`]),
     clientId: pick(r, [undefined, `client-${seed}`]),
     contactName: pick(r, [undefined, "Dana"]),
@@ -60,11 +63,13 @@ function world(r: () => number): Array<Route> {
     (call: Call) =>
       call.url.includes("/auth/v1/user")
         ? pick(r, [
-            { id: "user-u", aud: "authenticated" },
-            { id: "user-u", aud: "authenticated" },
+            { id: USER, aud: "authenticated" },
+            { id: USER, aud: "authenticated" },
             new Status(401, { message: "bad jwt" }),
           ])
         : undefined,
+    // The caller is a member: tenant-gate.test.ts covers the others.
+    rest("GET", "tenant_users", [{ user_id: USER }]),
     rest(
       "GET",
       "tenant_integrations",
