@@ -1,6 +1,6 @@
 import { aiCleanTranscript, aiTranscribe } from "../ai.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import { correctTranscript } from "./live-correction/correct-transcript.ts";
+import { correctText } from "./live-correction/correct-text.ts";
 import { liveCorrectionOn } from "./live-correction/enabled.ts";
 import { voiceNoteHints } from "./voice-note-hints.ts";
 
@@ -56,7 +56,7 @@ export async function transcribeDictation(
   }
 
   const text = live
-    ? await correctTranscript(original, {
+    ? await correctText(original, {
         knownNames: hints.knownNames,
         recentMessages,
         tenantId,

@@ -25,30 +25,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { TypingSuggestion } from "@/components/typing-suggestion/TypingSuggestion";
+import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { COMMON_EMOJIS } from "./commonEmojis";
 
-// Simple emoji list for quick selection
-const COMMON_EMOJIS = [
-  "😊",
-  "😂",
-  "❤️",
-  "👍",
-  "🙏",
-  "😍",
-  "🔥",
-  "💪",
-  "✅",
-  "👏",
-  "🎉",
-  "😁",
-  "🤔",
-  "💯",
-  "⭐",
-  "🙌",
-  "😎",
-  "💬",
-  "📞",
-  "✨",
-];
 interface ReplyToMessage {
   id: string;
   text: string;
@@ -79,6 +59,7 @@ export default function ChatInput({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [sendAsVoice, setSendAsVoice] = useState(true);
   const isMobile = useIsMobile();
+  const { tenantId } = useCurrentTenant();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -420,6 +401,12 @@ export default function ChatInput({
           <Send className="h-4 w-4" />
         </Button>
       </div>
+
+      <TypingSuggestion
+        text={message}
+        tenantId={tenantId}
+        onAccept={setMessage}
+      />
 
       {isRecording && (
         <p className="text-xs text-destructive text-center animate-pulse">

@@ -94,6 +94,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | A recording shared from another app                                | `ShareRecordingActivity.kt`                    |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Dictated words in the input: replaced as heard, never after a send | `DictatedText.kt`                              |
+| Typing mistakes: a fix offered under the input, taken with a tap   | `TypingSuggestion.kt`                          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
 | Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
