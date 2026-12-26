@@ -19,6 +19,8 @@ export type UpdateTaskArgs = {
 
 export type DeleteTaskArgs = { task_id: string };
 
+export type CancelAgentTaskArgs = { agent_task_id: string };
+
 export type AddTaskUpdateArgs = { task_id: string; content: string };
 
 export type ManageTaskCollaboratorsArgs = {

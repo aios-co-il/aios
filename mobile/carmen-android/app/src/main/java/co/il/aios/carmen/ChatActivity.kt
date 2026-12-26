@@ -1,6 +1,7 @@
 package co.il.aios.carmen
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Outline
@@ -60,6 +61,7 @@ class ChatActivity : AppCompatActivity() {
     // The dictation whose words the input shows, until its transcript lands or the user takes them over.
     private var dictated: DictatedText? = null
     private var transcribing = false
+    private lateinit var suggestion: TypingSuggestion
     private lateinit var strip: LinearLayout
     private lateinit var stripScroll: HorizontalScrollView
 
@@ -138,6 +140,15 @@ class ChatActivity : AppCompatActivity() {
         )
         preview = LiveDictationPreview(this) { words -> showDictated(words) }
         mic.setOnClickListener { onMicTapped() }
+        suggestion = TypingSuggestion(
+            account,
+            row = findViewById(R.id.chat_suggestion_row),
+            label = findViewById(R.id.chat_suggestion),
+            dismiss = findViewById(R.id.chat_suggestion_dismiss),
+        ) { fixed ->
+            input.setText(fixed)
+            input.setSelection(input.length())
+        }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
         bindTabs(AppTab.CHAT)
@@ -171,6 +182,8 @@ class ChatActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 // Sent, cleared or edited: the words are the user's now, and the old ones stay away.
                 if (dictated?.isIntact(input.text.toString()) == false) dropDictation()
+                // Dictated words are fixed on the server already.
+                if (dictated == null) suggestion.onTyped(input.text.toString()) else suggestion.clear()
                 refreshSendButton()
             }
         })
@@ -290,7 +303,7 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-    /** Whom to talk to, names only, and below them the wake word switch. */
+    /** Whom to talk to, names only, below them the wake word switch, then the full system (web app). */
     private fun showHeaderMenu(anchor: View) {
         val choices = CarmenChat.choices()
         val menu = PopupMenu(this, anchor, Gravity.CENTER_HORIZONTAL)
@@ -305,8 +318,13 @@ class ChatActivity : AppCompatActivity() {
             isCheckable = true
             isChecked = wakeWord.isOn
         }
+        menu.menu.add(WEB_GROUP, WEB_ITEM, choices.size + 1, R.string.chat_open_full_system)
         menu.setOnMenuItemClickListener { item ->
-            if (item.groupId == WAKE_GROUP) wakeWord.set(!wakeWord.isOn) else onProjectTapped(choices[item.itemId].project)
+            when (item.groupId) {
+                WAKE_GROUP -> wakeWord.set(!wakeWord.isOn)
+                WEB_GROUP -> startActivity(Intent(this, CommandCenterActivity::class.java))
+                else -> onProjectTapped(choices[item.itemId].project)
+            }
             true
         }
         menu.show()
@@ -330,6 +348,7 @@ class ChatActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (CarmenChat.onPicturesChanged === picturesChanged) CarmenChat.onPicturesChanged = null
+        suggestion.clear()
         super.onDestroy()
     }
 
@@ -355,7 +374,7 @@ class ChatActivity : AppCompatActivity() {
 
         // Not text.clear(): setText also restarts the keyboard, which may hold words it would type again.
         input.setText("")
-        ChatInputFocus.ready(window, input)
+        ChatInputFocus.sent(window, input)
         showAttached()
         val outgoing = Outgoing(text, pictures)
         if (CarmenChat.busy) {
@@ -448,6 +467,7 @@ class ChatActivity : AppCompatActivity() {
         WakeWordService.send(this, WakeWordService.ACTION_APP_MIC)
         runCatching { dictation.start() }.onSuccess {
             dictated = DictatedText(input.text.toString())
+            suggestion.clear()
             preview.start()
         }.onFailure {
             Log.w(TAG, "Starting dictation failed", it)
@@ -832,6 +852,8 @@ class ChatActivity : AppCompatActivity() {
         const val PROJECTS_GROUP = 0
         const val WAKE_GROUP = 1
         const val WAKE_ITEM = 1000
+        const val WEB_GROUP = 2
+        const val WEB_ITEM = 1001
         // Four of these fit a narrow phone's bubble in one row.
         const val BUBBLE_THUMBNAIL_DP = 64
         const val SAME_SPEAKER_GAP_DP = 6

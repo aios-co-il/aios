@@ -407,7 +407,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {isFieldVisible("company_name") && (
                 <FormField
                   control={form.control}
@@ -593,7 +593,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -632,7 +632,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="response_status"
@@ -900,7 +900,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="products"
@@ -964,7 +964,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="monthly_budget"
@@ -1032,7 +1032,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="source"

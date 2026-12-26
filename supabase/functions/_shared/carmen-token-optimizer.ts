@@ -303,7 +303,7 @@ export function applyToolForceIncludes(
       userText,
     )
   ) {
-    promote(["create_agent_task", "list_my_agent_tasks"]);
+    promote(["create_agent_task", "list_my_agent_tasks", "cancel_agent_task"]);
   }
   promote(intentToolNames(userText));
   if (hasSeoIntent(userText)) {

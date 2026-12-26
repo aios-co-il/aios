@@ -13,8 +13,10 @@ export interface FixtureOptions {
   executeTool?: RunDependencies["executeTool"];
   promptVersion?: "v1" | "v2";
   body?: Partial<RunBody>;
+  surface?: RunInputs["surface"];
   brainEngine?: RunInputs["brainEngine"];
   maxRounds?: number;
+  disabledTools?: Array<string>;
   settings?: Record<string, string>;
   skills?: Array<{ slug: string; system_prompt: string }>;
   modelResponses?: Array<{ status?: number; body: unknown }>;
@@ -60,7 +62,7 @@ export async function runFixture(options: FixtureOptions = {}) {
         active_modes: [],
         active_skills: [],
         allowed_tools: [],
-        disabled_tools: [],
+        disabled_tools: options.disabledTools ?? [],
         disabled_skins: [],
         token_optimize: false,
       };
@@ -117,7 +119,7 @@ export async function runFixture(options: FixtureOptions = {}) {
           task_skills: ["copywriter"],
           ...options.body,
         },
-        surface: "internal_chat",
+        surface: options.surface ?? "internal_chat",
         brainEngine: options.brainEngine,
         request: {},
         emit: options.emit,
