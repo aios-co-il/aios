@@ -18152,6 +18152,41 @@ export type Database = {
           },
         ]
       }
+      tenant_member_phones: {
+        Row: {
+          created_at: string
+          phone: string
+          set_by: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          phone: string
+          set_by?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          phone?: string
+          set_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_member_phones_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
       tenant_pa_memory: {
         Row: {
           content: string
@@ -22883,6 +22918,10 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_claude_sender_label: {
+        Args: { p_phone: string; p_tenant_id: string; p_whatsapp_name: string }
+        Returns: string
+      }
       tenant_claude_user_is_admin: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: boolean
@@ -22924,6 +22963,23 @@ export type Database = {
           full_name: string
           user_id: string
         }[]
+      }
+      tenant_member_phone_list: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          email: string
+          full_name: string
+          phone: string
+          user_id: string
+        }[]
+      }
+      tenant_member_phone_remove: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      tenant_member_phone_save: {
+        Args: { p_phone: string; p_tenant_id: string; p_user_id: string }
+        Returns: undefined
       }
       try_acquire_manychat_destination_lock: {
         Args: { p_destination_key: string; p_ttl_seconds?: number }

@@ -38,15 +38,15 @@ export function MonthDayCell({
       ref={setNodeRef}
       onClick={() => onDayClick(date)}
       className={cn(
-        "min-h-[132px] p-2 border-b border-s border-border/60 cursor-pointer transition-colors hover:bg-muted/40",
+        "min-h-[132px] p-1 md:p-2 border-b border-s border-border/60 cursor-pointer transition-colors hover:bg-muted/40",
         !isCurrentMonth && "bg-muted/30 text-muted-foreground",
         isOver && "bg-brand-accent-50 dark:bg-brand-accent-950/40",
       )}
     >
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex flex-wrap items-center justify-between mb-1">
         <span
           className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium tabular-nums",
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums",
             today && "bg-brand-accent font-bold text-brand-ink",
           )}
         >
@@ -67,7 +67,10 @@ export function MonthDayCell({
           </div>
         )}
       </div>
-      <ScrollArea className="h-[92px]">
+      <ScrollArea
+        dir="rtl"
+        className="h-[92px] [&>[data-radix-scroll-area-viewport]>div]:!block"
+      >
         <div className="space-y-1">
           {dayTasks.slice(0, 3).map((task) => (
             <MonthTaskChip

@@ -761,7 +761,7 @@ export function EditLeadDialog({
         >
           {/* Tab 1: Lead Details */}
           <TabsContent value="details" className="space-y-4 mt-0">
-            <div className="grid grid-cols-2 gap-4" dir="rtl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" dir="rtl">
               <FormField
                 control={form.control}
                 name="contact_name"
@@ -882,7 +882,7 @@ export function EditLeadDialog({
               )}
             </FormItem>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="phone"
@@ -952,7 +952,7 @@ export function EditLeadDialog({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="response_status"
@@ -1171,7 +1171,7 @@ export function EditLeadDialog({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="source"
@@ -1429,7 +1429,7 @@ export function EditLeadDialog({
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="monthly_budget"
