@@ -39,7 +39,7 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:paddingHorizontal="56dp"
-            android:paddingTop="10dp"
+            android:paddingTop="5dp"
             android:paddingBottom="6dp">
 
             <TextView
@@ -58,13 +58,14 @@
                 android:fontFamily="sans-serif-medium"
                 android:textSize="16sp" />
 
-            <!-- On a call: a ring around her that glows with her speech (ChatCallMode). -->
+            <!-- On a call: a ring around her that glows with her speech (ChatCallMode). It reaches the
+                 header's top edge, where it would be cut, so it can't grow without more top padding. -->
             <View
                 android:id="@+id/chat_glow"
-                android:layout_width="128dp"
-                android:layout_height="128dp"
+                android:layout_width="122dp"
+                android:layout_height="122dp"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="-8dp"
+                android:layout_marginTop="-5dp"
                 android:alpha="0"
                 android:background="@drawable/speaker_ring"
                 android:elevation="11dp"
