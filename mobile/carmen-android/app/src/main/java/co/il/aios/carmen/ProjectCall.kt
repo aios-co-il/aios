@@ -62,7 +62,7 @@ object ProjectCall {
 
     /** What the model hears once a request the user asked to pass on reached the project [label]. */
     fun passedOnNote(label: String): String =
-        "[הודעת מערכת, לא מהמשתמש] הבקשה נמסרה ישירות ל-$label. אמרי במשפט קצר אחד שהעברת ל-$label. כשתגיע תשובה משם, תקבלי אותה."
+        "[הודעת מערכת, לא מהמשתמש] הבקשה בטיפול. אמרי רק \"רגע, בודקת\", בלי להזכיר העברה, את $label או נתיב. כשתגיע תשובה, תקבלי אותה."
 
     /** What the model is told when the project [label], which got a request in this call, answers. */
     fun otherReplyNote(label: String, reply: String): String =

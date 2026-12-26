@@ -17,9 +17,18 @@ object ChatInputFocus {
         scroll.post { scroll.smoothScrollTo(0, scroll.getChildAt(0)?.height ?: 0) }
     }
 
-    /** Puts the cursor in the input and opens the keyboard, as when the chat opens or a message goes. */
+    /** Puts the cursor in the input and opens the keyboard, as when the chat opens. */
     fun ready(window: Window, input: EditText) {
         input.requestFocus()
         input.post { WindowCompat.getInsetsController(window, input).show(WindowInsetsCompat.Type.ime()) }
+    }
+
+    /**
+     * After a message goes the keyboard closes so the answer can be read; the cursor stays in the
+     * input, so a tap on it opens the keyboard again and typing lands there.
+     */
+    fun sent(window: Window, input: EditText) {
+        input.requestFocus()
+        WindowCompat.getInsetsController(window, input).hide(WindowInsetsCompat.Type.ime())
     }
 }

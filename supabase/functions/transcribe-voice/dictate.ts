@@ -1,22 +1,24 @@
 import { aiTranscribe } from "../_shared/ai.ts";
-import { isTenantMember } from "../_shared/auth/tenant-access.ts";
-import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { callerTenant } from "../_shared/voice/live-correction/caller-tenant.ts";
 import { recentAppMessages } from "../_shared/voice/live-correction/recent-messages.ts";
 import {
   type Dictation,
   transcribeDictation,
 } from "../_shared/voice/transcribe-dictation.ts";
 
-/** A member's dictation on the org key, corrected with the names of their active organization. */
+/** A member's dictation on the org key, corrected with the names of the organization they work in. */
 export async function dictateForMember(
   audio: File,
   userId: string,
+  requestedTenantId: string | null,
 ): Promise<Dictation | null> {
   const supabase = serviceClient();
   return await transcribeDictation(audio, {
     filename: fileName(audio),
     supabase,
-    tenantId: await activeTenant(supabase, userId),
+    tenantId: await callerTenant(supabase, userId, requestedTenantId),
+    inApp: true,
     recentMessages: (db, tenantId) => recentAppMessages(db, tenantId, userId),
   });
 }
@@ -36,26 +38,4 @@ export async function dictateOnOwnKey(
 
 function fileName(audio: File): string {
   return audio.name || "audio.ogg";
-}
-
-/** The user's active organization while they are a member of it. Without one, no names are read. */
-export async function activeTenant(
-  supabase: DbClient,
-  userId: string,
-): Promise<string | undefined> {
-  try {
-    const { data, error } = await supabase.rpc("get_user_tenant_id", {
-      _user_id: userId,
-    });
-    if (error) {
-      throw new Error(`get_user_tenant_id failed: ${error.message}`);
-    }
-    return data && (await isTenantMember(supabase, data, userId))
-      ? data
-      : undefined;
-  } catch (e) {
-    // Dictation still works without the names.
-    console.error("[transcribe-voice] active organization not found", e);
-    return undefined;
-  }
 }

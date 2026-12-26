@@ -23,6 +23,7 @@ export function fakeDeps(overrides: Partial<VoiceNoteDeps> = {}) {
     lineVoice: () => Promise.resolve("cedar"),
     spoken: (text) => Promise.resolve(text),
     claimNote: () => Promise.resolve(true),
+    orgKeys: () => Promise.resolve(null),
     speak: () => Promise.resolve(new Uint8Array([1, 2, 3])),
     storeAudio: () => Promise.resolve("https://files/voice.ogg"),
     sendFile: (line, to, fileUrl) => {

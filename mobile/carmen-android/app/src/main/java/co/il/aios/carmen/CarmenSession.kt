@@ -19,6 +19,10 @@ object CarmenSession {
     @Volatile
     var voiceLevel = 0f
 
+    /** The caller's voice level 0..1 from the microphone; the call's screen frame follows it while she listens. */
+    @Volatile
+    var hearingLevel = 0f
+
     /** The user muted their microphone on the call screen; nothing is sent while true. */
     @Volatile
     var micMuted = false

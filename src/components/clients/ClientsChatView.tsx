@@ -115,6 +115,10 @@ import { ClientsChatListItem } from "@/components/clients/ClientsChatListItem";
 const DETAIL_TAB_CLASS =
   "relative h-11 shrink-0 gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-2.5 text-xs font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-brand-accent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none";
 
+/** The open client's actions on a phone: one row that scrolls sideways. */
+const MOBILE_ACTION_ROW_CLASS =
+  "w-full overflow-x-auto py-0.5 [scrollbar-width:none] [&>*]:shrink-0";
+
 /** What the workshop route asks for, so the link shows only to whoever may open it. */
 const WORKSHOP_PERMISSION = permissionForSubpath("workshop");
 
@@ -658,7 +662,7 @@ export function ClientsChatView({
           setEditing(true);
         }}
       >
-        <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+        <Pencil className="h-3 w-3 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0" />
         {contactKind && value ? (
           <ContactValue
             kind={contactKind}
@@ -737,7 +741,7 @@ export function ClientsChatView({
           }}
         >
           {currentName}
-          <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+          <Pencil className="h-3 w-3 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0" />
         </h2>
         {agencyName && (
           <p
@@ -762,6 +766,7 @@ export function ClientsChatView({
           ? "border-0 rounded-none"
           : "border rounded-2xl shadow-elevation-1",
       )}
+      data-client-open={Boolean(selectedClientId)}
       dir="rtl"
     >
       {/* Client list — full screen on mobile until a client is selected */}
@@ -1047,7 +1052,7 @@ export function ClientsChatView({
                 <div
                   className={cn(
                     "flex items-center gap-1.5",
-                    isMobile ? "hidden" : "flex-wrap",
+                    isMobile ? MOBILE_ACTION_ROW_CLASS : "flex-wrap",
                   )}
                 >
                   <ClientStatusPicker
@@ -1085,9 +1090,9 @@ export function ClientsChatView({
                         className="h-8 gap-1"
                         asChild
                       >
-                        <a href={`tel:${selectedClient.phone}`}>
+                        <a href={`tel:${selectedClient.phone}`} title="התקשר">
                           <Phone className="h-3.5 w-3.5" />
-                          {selectedClient.phone}
+                          {!isMobile && selectedClient.phone}
                         </a>
                       </Button>
                     </>
@@ -1100,7 +1105,10 @@ export function ClientsChatView({
                       className="h-8 gap-1"
                       asChild
                     >
-                      <a href={`mailto:${selectedClient.email}`}>
+                      <a
+                        href={`mailto:${selectedClient.email}`}
+                        title="שלח מייל"
+                      >
                         <Mail className="h-3.5 w-3.5" />
                       </a>
                     </Button>
@@ -1219,26 +1227,6 @@ export function ClientsChatView({
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-
-                {isMobile && (
-                  <div className="flex items-center gap-1.5 w-full">
-                    <ClientStatusPicker
-                      className="flex-1"
-                      value={selectedClient.status}
-                      onChange={(value) =>
-                        handleStatusChange(selectedClient.id, value)
-                      }
-                    />
-                    <ClientMoodPicker
-                      short
-                      className="flex-1"
-                      value={selectedClient.mood_status}
-                      onChange={(value) =>
-                        handleMoodChange(selectedClient.id, value)
-                      }
-                    />
-                  </div>
-                )}
               </div>
 
               {/* Inline action area — forms/confirmations render here instead of as popups */}
@@ -1398,7 +1386,7 @@ export function ClientsChatView({
                   )}
                 >
                   <TabsContent value="details" className="mt-0 space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Timeline - shown first in DOM but appears on LEFT in RTL layout */}
                       <div className="rounded-2xl border bg-card p-5 space-y-3 text-right shadow-elevation-1">
                         <h3 className="font-bold text-base flex items-center gap-2 justify-end text-foreground">
@@ -1464,8 +1452,8 @@ export function ClientsChatView({
                         </div>
                       </div>
 
-                      {/* Contact info - shown second in DOM but appears on RIGHT in RTL layout */}
-                      <div className="rounded-2xl border bg-card p-5 space-y-3 text-right shadow-elevation-1">
+                      {/* Contact info - shown second in DOM but appears on RIGHT in RTL layout, first on phones */}
+                      <div className="order-first md:order-none rounded-2xl border bg-card p-5 space-y-3 text-right shadow-elevation-1">
                         <h3 className="font-bold text-base flex items-center gap-2 justify-end text-foreground">
                           פרטי קשר ראשי
                           <User className="h-5 w-5 text-muted-foreground" />
@@ -1859,7 +1847,7 @@ export function ClientsChatView({
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-6 w-6 opacity-0 group-hover:opacity-100 text-destructive"
+                                      className="h-6 w-6 md:opacity-0 md:group-hover:opacity-100 text-destructive"
                                       onClick={async () => {
                                         try {
                                           const { error } = await supabase
@@ -1890,7 +1878,7 @@ export function ClientsChatView({
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-6 w-6 opacity-0 group-hover:opacity-100"
+                                      className="h-6 w-6 md:opacity-0 md:group-hover:opacity-100"
                                       onClick={() => {
                                         setEditingContactId(contact.id);
                                         setEditContactData({
@@ -1905,8 +1893,8 @@ export function ClientsChatView({
                                       <Pencil className="h-3 w-3" />
                                     </Button>
                                   </div>
-                                  <div className="text-sm space-y-1 text-right flex-1">
-                                    <div className="font-medium flex items-center gap-2 justify-end">
+                                  <div className="text-sm space-y-1 text-right flex-1 min-w-0">
+                                    <div className="font-medium flex flex-wrap-reverse items-center gap-2 justify-end">
                                       {contact.role && (
                                         <Badge
                                           variant="outline"

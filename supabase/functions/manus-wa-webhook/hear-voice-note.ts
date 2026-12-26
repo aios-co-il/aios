@@ -7,7 +7,7 @@ import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
 /** The line a message came on, and whose names and messages may help its voice note. */
 export type MediaAuth = InboundMediaAuth & {
   supabase?: DbClient;
-  /** Only once it is certain: not a shared line's owner before its group is known. */
+  /** Left out when the group's org could not be read: nobody's keys may hear the note then. */
   tenantId?: string;
   chatId?: string;
 };
@@ -32,6 +32,9 @@ export async function hearVoiceNote(
 ): Promise<HeardVoiceNote> {
   if (!inline && !url) {
     return unheard(VOICE_STATUSES.NO_AUDIO_URL);
+  }
+  if (auth && !auth.tenantId) {
+    return unheard(VOICE_STATUSES.TRANSCRIPTION_FAILED);
   }
   if (!inline && !auth?.gateway) {
     return unheard(VOICE_STATUSES.TRANSCRIPTION_FAILED);

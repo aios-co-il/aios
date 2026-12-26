@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { ChatLink } from "../../ai-chain/chat-chain.ts";
-import { correctTranscript } from "./correct-transcript.ts";
+import { correctText } from "./correct-text.ts";
 
 const links: Array<ChatLink> = [
   {
@@ -24,10 +24,10 @@ function answering(text: string, prompts: Array<string> = []) {
   };
 }
 
-Deno.test("correctTranscript", async (t) => {
+Deno.test("correctText", async (t) => {
   await t.step("fixes with the org's names and the last messages", async () => {
     const prompts: Array<string> = [];
-    const text = await correctTranscript(
+    const text = await correctText(
       "מה קורה עם וילה סול",
       { knownNames: ["וילאסון"], recentMessages: ["דוח וילאסון מוכן"] },
       answering("מה קורה עם וילאסון", prompts),
@@ -35,25 +35,30 @@ Deno.test("correctTranscript", async (t) => {
     assertEquals(text, "מה קורה עם וילאסון");
     assert(prompts[0].includes("<names>\nוילאסון\n</names>"));
     assert(prompts[0].includes("דוח וילאסון מוכן"));
-    assert(
-      prompts[0].endsWith("<transcript>\nמה קורה עם וילה סול\n</transcript>"),
+    assert(prompts[0].endsWith("<text>\nמה קורה עם וילה סול\n</text>"));
+  });
+
+  await t.step("asks for typing mistakes when the text is typed", async () => {
+    const prompts: Array<string> = [];
+    await correctText(
+      "שלוח לי דוח",
+      { source: "typed" },
+      answering("שלח לי דוח", prompts),
     );
+    assert(prompts[0].includes("שגיאות הקלדה"));
+    assert(!prompts[0].includes("תמלול"));
   });
 
   await t.step("keeps the transcript when the amount changed", async () => {
     assertEquals(
-      await correctTranscript(
-        "תעלי ל-500 שקל",
-        {},
-        answering("תעלי ל-5000 שקל"),
-      ),
+      await correctText("תעלי ל-500 שקל", {}, answering("תעלי ל-5000 שקל")),
       "תעלי ל-500 שקל",
     );
   });
 
   await t.step("keeps the transcript when no provider answers", async () => {
     assertEquals(
-      await correctTranscript(
+      await correctText(
         "שלום כרמן",
         {},
         {

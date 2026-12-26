@@ -18152,6 +18152,41 @@ export type Database = {
           },
         ]
       }
+      tenant_member_phones: {
+        Row: {
+          created_at: string
+          phone: string
+          set_by: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          phone: string
+          set_by?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          phone?: string
+          set_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_member_phones_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
       tenant_pa_memory: {
         Row: {
           content: string
@@ -20467,6 +20502,16 @@ export type Database = {
         Args: { p_file_path: string; p_tenant_id: string; p_topic?: string }
         Returns: string
       }
+      carmen_app_create_task: {
+        Args: {
+          p_campaigner_id?: string
+          p_client_id: string
+          p_due_date?: string
+          p_tenant_id: string
+          p_title: string
+        }
+        Returns: string
+      }
       carmen_app_delete_recording: {
         Args: { p_recording_id: string; p_tenant_id: string }
         Returns: undefined
@@ -20529,6 +20574,13 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      carmen_app_task_campaigners: {
+        Args: { p_search?: string; p_tenant_id: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
       }
       carmen_app_visible_targets: {
         Args: { p_ids?: string[]; p_kind?: string; p_tenant_id: string }
@@ -22147,6 +22199,23 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: number
       }
+      pulse_campaign_records: {
+        Args: {
+          p_after_day?: string
+          p_after_id?: string
+          p_after_table_id?: string
+          p_from: string
+          p_limit?: number
+          p_table_ids: string[]
+          p_to: string
+        }
+        Returns: {
+          data: Json
+          day: string
+          id: string
+          table_id: string
+        }[]
+      }
       pulse_open_integration_disconnects: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -22866,6 +22935,10 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_claude_sender_label: {
+        Args: { p_phone: string; p_tenant_id: string; p_whatsapp_name: string }
+        Returns: string
+      }
       tenant_claude_user_is_admin: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: boolean
@@ -22907,6 +22980,23 @@ export type Database = {
           full_name: string
           user_id: string
         }[]
+      }
+      tenant_member_phone_list: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          email: string
+          full_name: string
+          phone: string
+          user_id: string
+        }[]
+      }
+      tenant_member_phone_remove: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      tenant_member_phone_save: {
+        Args: { p_phone: string; p_tenant_id: string; p_user_id: string }
+        Returns: undefined
       }
       try_acquire_manychat_destination_lock: {
         Args: { p_destination_key: string; p_ttl_seconds?: number }

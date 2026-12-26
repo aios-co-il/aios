@@ -6,6 +6,7 @@
  * voice or no voice, OpenAI text-to-speech speaks it (voice-choice.ts picks the voice).
  */
 import { aiSpeak } from "../../openai/speech.ts";
+import type { OrgSpeechKeys } from "../../voice/speech-keys.ts";
 import { chooseSpeechVoice } from "./voice-choice.ts";
 import { ELEVENLABS_VOICES } from "./elevenlabs-voices.ts";
 
@@ -90,21 +91,30 @@ type SpeakerDeps = {
   openai: typeof aiSpeak;
 };
 
-/** Speaks text as ogg/opus in a voice id; null when neither service spoke it. */
+/**
+ * Speaks text as ogg/opus in a voice id; null when neither service spoke it. With `orgKeys` only
+ * the org's own keys are used, a missing one included: AIOS's never stand in.
+ */
 export type VoiceNoteSpeaker = (
   text: string,
   signal: AbortSignal,
   voice?: string | null,
+  orgKeys?: OrgSpeechKeys | null,
 ) => Promise<Uint8Array | null>;
 
 /** The speaker for a voice id; an unknown voice falls back to the default, logged. */
 export function voiceNoteSpeaker(
   deps: SpeakerDeps = { eleven: elevenLabsVoiceNote, openai: aiSpeak },
 ): VoiceNoteSpeaker {
-  return async (text, signal, voice) => {
+  return async (text, signal, voice, orgKeys) => {
     const eleven = ELEVENLABS_VOICES.find((option) => option.id === voice);
     if (eleven) {
-      const bytes = await deps.eleven(text, eleven.voiceId, signal);
+      const bytes = await deps.eleven(
+        text,
+        eleven.voiceId,
+        signal,
+        orgKeys ? (orgKeys.elevenLabs ?? "") : undefined,
+      );
       if (bytes) {
         return bytes;
       }
@@ -115,6 +125,17 @@ export function voiceNoteSpeaker(
         `[voice-note] unknown voice ${voice}, using ${choice.voice}`,
       );
     }
-    return deps.openai(text, { voice: choice.voice, format: "opus", signal });
+    if (orgKeys && !orgKeys.openai) {
+      console.error(
+        "[voice-note] the org uses its own keys and has no OpenAI one",
+      );
+      return null;
+    }
+    return deps.openai(text, {
+      voice: choice.voice,
+      format: "opus",
+      signal,
+      key: orgKeys?.openai ?? undefined,
+    });
   };
 }

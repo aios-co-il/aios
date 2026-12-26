@@ -18,14 +18,11 @@ import {
   Headphones,
   Loader2,
   Mic,
-  MicOff,
   Paperclip,
   Play,
   Plus,
   Send,
   Square,
-  Volume2,
-  VolumeX,
   AudioLines,
   X,
   File as FileIcon,
@@ -67,6 +64,8 @@ import { isQuietChat } from "./choices/brainPickDecision";
 import { useApplyBrainPick } from "./choices/useApplyBrainPick";
 import { useCarmenVoicePick } from "./choices/useCarmenVoicePick";
 import { CarmenVoiceOptions } from "./CarmenVoiceOptions";
+import { CallMuteButtons } from "./CallMuteButtons";
+import { TypingSuggestion } from "@/components/typing-suggestion/TypingSuggestion";
 import { SendOrStopButton } from "./SendOrStopButton";
 import { useRunControl } from "./useRunControl";
 import {
@@ -2446,38 +2445,13 @@ export const CarmenChatBar = forwardRef<
           )}
         </button>
         {isConvMode && (
-          <>
-            <button
-              onClick={toggleMute}
-              title={isMuted ? "מיקרופון" : "השתק מיקרופון"}
-              className={`order-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all sm:order-none ${
-                isMuted
-                  ? "border-[var(--cc-warn)] bg-[rgba(251,191,36,0.15)] text-[var(--cc-warn)]"
-                  : "border-[var(--cc-line)] text-[var(--cc-text-dim)] hover:text-[var(--cc-accent)]"
-              }`}
-            >
-              {isMuted ? (
-                <MicOff className="h-4 w-4" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
-            </button>
-            <button
-              onClick={toggleOutputMute}
-              title={isOutputMuted ? "השמע" : `השתק ${assistantName}`}
-              className={`order-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all sm:order-none ${
-                isOutputMuted
-                  ? "border-[var(--cc-warn)] bg-[rgba(251,191,36,0.15)] text-[var(--cc-warn)]"
-                  : "border-[var(--cc-line)] text-[var(--cc-text-dim)] hover:text-[var(--cc-accent)]"
-              }`}
-            >
-              {isOutputMuted ? (
-                <VolumeX className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
-            </button>
-          </>
+          <CallMuteButtons
+            muted={isMuted}
+            outputMuted={isOutputMuted}
+            assistantName={assistantName}
+            onToggleMute={toggleMute}
+            onToggleOutputMute={toggleOutputMute}
+          />
         )}
         <input
           ref={inputRef}
@@ -2507,6 +2481,7 @@ export const CarmenChatBar = forwardRef<
           onStop={stopRun}
         />
       </div>
+      <TypingSuggestion text={input} tenantId={tenantId} onAccept={setInput} />
     </div>
   );
 });

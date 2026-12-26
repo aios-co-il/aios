@@ -1,13 +1,14 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { fakeSupabase } from "../../_shared/testing/fake-supabase.ts";
 import type { WebhookCall } from "../request/webhook-call.ts";
 import { transcribeVoiceNote } from "./voice-note.ts";
 
 /** Builds a minimal private-chat WebhookCall for voice transcription tests. */
 function makeCall(messageId = "MSG-VOICE-1"): WebhookCall {
   return {
-    supabaseClient: {} as DbClient,
+    supabaseClient: fakeSupabase({}) as unknown as DbClient,
     webhookData: {
       typeWebhook: "outgoingMessageReceived",
       idMessage: messageId,

@@ -8,6 +8,7 @@
   "delete_lead": "executeLeadTool",
   "create_task": "executeCreateTask",
   "create_agent_task": "executeCreateAgentTask",
+  "cancel_agent_task": "executeCancelAgentTask",
   "list_my_agent_tasks": "executeListMyAgentTasks",
   "recall_recent_action": "executeRecallRecentAction",
   "record_action_episode": "executeRecordActionEpisode",

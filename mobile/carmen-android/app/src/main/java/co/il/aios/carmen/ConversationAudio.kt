@@ -92,6 +92,7 @@ class ConversationAudio(
         effects.forEach { it.release() }
         record = null
         track = null
+        CarmenSession.hearingLevel = 0f
         route.stop()
     }
 
@@ -99,7 +100,10 @@ class ConversationAudio(
         val chunk = ByteArray(chunkBytes)
         while (running) {
             val read = recorder.read(chunk, 0, chunk.size)
-            if (read > 0) onMicChunk(chunk.copyOf(read))
+            if (read > 0) {
+                CarmenSession.hearingLevel = level(chunk, read)
+                onMicChunk(chunk.copyOf(read))
+            }
         }
     }
 
@@ -114,9 +118,9 @@ class ConversationAudio(
     }
 
     /** Loudness of a 16-bit little-endian chunk, scaled to 0..1 like the web face. */
-    private fun level(pcm: ByteArray): Float {
+    private fun level(pcm: ByteArray, length: Int = pcm.size): Float {
         var sum = 0.0
-        val samples = pcm.size / 2
+        val samples = length / 2
         for (i in 0 until samples) {
             val sample = (pcm[i * 2].toInt() and 0xFF) or (pcm[i * 2 + 1].toInt() shl 8)
             val value = sample.toShort() / 32768.0

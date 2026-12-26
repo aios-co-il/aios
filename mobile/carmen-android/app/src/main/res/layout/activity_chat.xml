@@ -199,6 +199,41 @@
                 android:src="@drawable/ic_live"
                 app:tint="@color/carmen_background" />
         </LinearLayout>
+
+        <!-- What was typed with its mistakes fixed: a tap takes it (TypingSuggestion). -->
+        <LinearLayout
+            android:id="@+id/chat_suggestion_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/chat_suggestion"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="3"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:textColor="@color/carmen_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/chat_suggestion_dismiss"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/chat_suggestion_dismiss"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="@color/carmen_muted"
+                android:textSize="16sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <include layout="@layout/app_tabs" />

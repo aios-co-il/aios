@@ -107,7 +107,12 @@ serve(async (req) => {
 
     const dictation = userKey
       ? await dictateOnOwnKey(audioFile, userKey)
-      : caller && (await dictateForMember(audioFile, caller.id));
+      : caller &&
+        (await dictateForMember(
+          audioFile,
+          caller.id,
+          String(formData.get("tenant_id") || "") || null,
+        ));
 
     if (!dictation) {
       return new Response(JSON.stringify({ error: "Transcription failed" }), {

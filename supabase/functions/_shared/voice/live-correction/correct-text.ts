@@ -8,22 +8,31 @@ import { CORRECTION_CHAIN } from "./correction-chain.ts";
 import {
   type CorrectionContext,
   correctionPrompt,
+  type TextSource,
 } from "./correction-prompt.ts";
 import { isSafeCorrection } from "./safe-correction.ts";
 
 // Someone waits for the text, so a slow provider hands over quickly.
 const LINK_TIMEOUT_MS = 8_000;
 
+/** The `ai_usage_log` source of each kind of correction. */
+export const USAGE_SOURCES: Record<TextSource, string> = {
+  dictated: "liveCorrection",
+  typed: "typingCorrection",
+};
+
+type TextContext = CorrectionContext & { tenantId?: string };
+
 /**
- * The transcript with misheard words and names fixed. It returns `heard` itself when no provider
+ * The text with misheard or mistyped words and names fixed. It returns the text itself when no provider
  * answers or the answer is not a safe correction, and logs which of the two happened.
  */
-export async function correctTranscript(
-  heard: string,
-  context: CorrectionContext & { tenantId?: string } = {},
+export async function correctText(
+  written: string,
+  context: TextContext = {},
   opts: Pick<ChainOptions, "links" | "fetchImpl"> = {},
 ): Promise<string> {
-  const text = heard.trim();
+  const text = written.trim();
   if (text.length < 2) {
     return text;
   }
@@ -34,16 +43,16 @@ export async function correctTranscript(
     ...opts,
   });
   if (!answer) {
-    console.error("[live-correction] no provider answered, transcript kept");
+    console.error("[live-correction] no provider answered, text kept");
     return text;
   }
-  logCorrection(answer, context.tenantId);
+  logCorrection(answer, context);
 
   const corrected = answer.text.trim();
   if (!isSafeCorrection(text, corrected)) {
     console.warn("[live-correction] unsafe correction dropped", {
       model: answer.model,
-      heardChars: text.length,
+      chars: text.length,
       correctedChars: corrected.length,
     });
     return text;
@@ -51,13 +60,13 @@ export async function correctTranscript(
   return corrected;
 }
 
-function logCorrection(answer: ChainAnswer, tenantId?: string): void {
+function logCorrection(answer: ChainAnswer, context: TextContext): void {
   logAiUsage({
-    source: "liveCorrection",
+    source: USAGE_SOURCES[context.source ?? "dictated"],
     model: answer.model,
     tokens_in: answer.tokensIn,
     tokens_out: answer.tokensOut,
     cost_usd: answer.costUsd,
-    tenant_id: tenantId,
+    tenant_id: context.tenantId,
   });
 }

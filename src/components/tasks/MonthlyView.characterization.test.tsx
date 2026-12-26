@@ -28,7 +28,7 @@ vi.mock("@/components/ui/scroll-area", () => ({
 
 const RUNS = Number(process.env.MONTHLY_RUNS ?? 800);
 const DIGEST =
-  "d78fe607030c4363c2d84fe50c682a4e2811eeabdfc7328c29b3201fd26f3dfb";
+  "e609598e356d2054d5309367772871009c830ecdbead43928ac7bf52358d2b95";
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

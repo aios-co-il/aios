@@ -7,6 +7,10 @@ import { extractCampaignShutdownJob } from "../_shared/client-campaign-shutdown.
 import { requireAuth } from "../_shared/security.ts";
 import { taskCallerDenied } from "./task-caller.ts";
 import {
+  cancelledBeforeStart,
+  releaseCancelledTask,
+} from "./cancelled-task.ts";
+import {
   corsHeaders,
   SUPABASE_SERVICE_ROLE_KEY,
   SUPABASE_URL,
@@ -64,6 +68,11 @@ export async function handleTask(req: Request): Promise<Response> {
 
     if (task.status === "completed" || task.status === "failed") {
       return respond({ success: true, message: "Task already finished" });
+    }
+
+    if (cancelledBeforeStart(auth.kind, task)) {
+      await releaseCancelledTask(supabase, task.id);
+      return respond({ success: true, message: "Task was cancelled" });
     }
 
     const run = await startRun(supabase, task, task_id, startTime);

@@ -5,13 +5,14 @@ import { transcribeDictation } from "./transcribe-dictation.ts";
 
 const audio = new Blob([new Uint8Array(2048)], { type: "audio/ogg" });
 
-/** A client that knows one name in every table it is asked for. */
-function fakeDb(): DbClient {
+/** A client that knows one name in every table it is asked for, and the org's LLM settings. */
+function fakeDb(settings: Record<string, string> = {}): DbClient {
   const query: Record<string, unknown> = {
+    maybeSingle: () => Promise.resolve({ data: { settings }, error: null }),
     then: (done: (v: unknown) => unknown) =>
       Promise.resolve({ data: [{ name: "וילאסון" }] }).then(done),
   };
-  query.select = query.eq = query.limit = () => query;
+  query.select = query.eq = query.order = query.limit = () => query;
   return { from: () => query } as unknown as DbClient;
 }
 
@@ -19,7 +20,10 @@ function fakeDb(): DbClient {
 async function withEngines<T>(
   heard: string,
   fixed: string,
-  work: (forms: Array<FormData>) => Promise<T>,
+  work: (
+    forms: Array<FormData>,
+    whisperKeys: Array<string | null>,
+  ) => Promise<T>,
 ): Promise<T> {
   const env = {
     ELEVENLABS_API_KEY: "el",
@@ -30,12 +34,17 @@ async function withEngines<T>(
   const before = Object.keys(env).map((k) => [k, Deno.env.get(k)] as const);
   const realFetch = globalThis.fetch;
   const forms: Array<FormData> = [];
+  const whisperKeys: Array<string | null> = [];
   Object.entries(env).forEach(([k, v]) => Deno.env.set(k, v));
   globalThis.fetch = (input, init) => {
     const url = String(input);
     if (url.includes("elevenlabs")) {
       forms.push(init?.body as FormData);
       return Promise.resolve(Response.json({ text: heard, words: [] }));
+    }
+    if (url.includes("api.openai.com")) {
+      whisperKeys.push(new Headers(init?.headers).get("authorization"));
+      return Promise.resolve(Response.json({ text: heard }));
     }
     if (url.includes("googleapis")) {
       return Promise.resolve(
@@ -45,7 +54,7 @@ async function withEngines<T>(
     return Promise.resolve(new Response("[]", { status: 404 }));
   };
   try {
-    return await work(forms);
+    return await work(forms, whisperKeys);
   } finally {
     globalThis.fetch = realFetch;
     for (const [k, v] of before) {
@@ -100,6 +109,38 @@ Deno.test("transcribeDictation", async (t) => {
         assertEquals(forms[0].get("model_id"), "scribe_v2");
         assertEquals(forms[0].getAll("keyterms"), []);
         assertEquals(read, false);
+      });
+    },
+  );
+
+  await t.step(
+    "an org on its own keys: its OpenAI key alone, uncorrected, and none without one",
+    async () => {
+      await withEngines("שלום", "תוקן", async (forms, whisperKeys) => {
+        const source = { filename: "a.ogg", tenantId: SYSTEM_AI_TENANT_ID };
+        const own = { speech_keys: "org", openai_api_key: "sk-org" };
+        assertEquals(
+          await transcribeDictation(audio, {
+            ...source,
+            supabase: fakeDb(own),
+          }),
+          { text: "שלום", original: "שלום" },
+        );
+        assertEquals([whisperKeys, forms.length], [["Bearer sk-org"], 0]);
+
+        const missing = fakeDb({ speech_keys: "org" });
+        assertEquals(
+          await transcribeDictation(audio, { ...source, supabase: missing }),
+          null,
+        );
+        assertEquals([whisperKeys.length, forms.length], [1, 0]);
+
+        await transcribeDictation(audio, {
+          ...source,
+          supabase: fakeDb(own),
+          inApp: true,
+        });
+        assertEquals([whisperKeys.length, forms.length], [1, 1]);
       });
     },
   );

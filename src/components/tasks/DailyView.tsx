@@ -74,7 +74,7 @@ export function DailyView({
         </div>
       )}
 
-      <ScrollArea className="flex-1">
+      <ScrollArea dir="rtl" className="flex-1">
         <div>
           {TIME_SLOTS.map((time) => (
             <TimeSlot

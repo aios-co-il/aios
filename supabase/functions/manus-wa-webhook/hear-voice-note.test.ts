@@ -8,7 +8,10 @@ Deno.test("hearVoiceNote says why a note has no transcript", async () => {
   assertEquals(noAudio.status, "no_audio_url");
 
   // A line whose gateway was refused downloads nothing.
-  const refusedLine = await hearVoiceNote(null, URL_OF_NOTE, { gateway: null });
+  const refusedLine = await hearVoiceNote(null, URL_OF_NOTE, {
+    gateway: null,
+    tenantId: "org-1",
+  });
   assertEquals(refusedLine.status, "transcription_failed");
 
   const emptyAudio = await hearVoiceNote(new Blob([]), null);

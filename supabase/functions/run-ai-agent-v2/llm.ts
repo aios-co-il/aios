@@ -1,4 +1,7 @@
-import { readChatCompletion } from "./llm-response.ts";
+import {
+  readChatCompletion,
+  InvalidModelResponseError,
+} from "./llm-response.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
@@ -28,7 +31,17 @@ export async function callLLM(
     const text = await resp.text();
     throw new Error(`LLM ${resp.status}: ${text}`);
   }
-  const data = readChatCompletion(await resp.json());
+
+  const raw = await resp.json().catch((error: unknown) => {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+
+    console.warn("[run-ai-agent-v2] rejected invalid model JSON");
+    throw new InvalidModelResponseError();
+  });
+  const data = readChatCompletion(raw);
+
   return {
     choice: { message: data.message },
     usage: data.usage ?? {},
@@ -38,9 +51,10 @@ export async function callLLM(
 
 /** OpenAI-compatible function call recorded in the conversation. */
 interface ToolCall {
-  id?: string | null;
-  type?: string | null;
-  function?: { name?: unknown; arguments?: string | null } | null;
+  id?: string;
+  type?: string;
+  extra_content?: Record<string, unknown>;
+  function?: { name?: string; arguments?: string };
 }
 
 /** A message sent to the provider, including tool observations. */
@@ -48,11 +62,11 @@ export interface RunMessage {
   role: string;
   content?: string | null;
   tool_calls?: Array<ToolCall>;
-  tool_call_id?: string | null;
+  tool_call_id?: string;
 }
 
 /** Provider tool definition. JSON Schema is an opaque provider document. */
 interface OpenAITool {
   type: string;
-  function: { name: string; description: unknown; parameters: unknown };
+  function: { name: string; description: string; parameters: unknown };
 }

@@ -18,6 +18,7 @@ export const CORE_TOOLS = new Set([
   "list_tasks",
   "list_my_agent_tasks",
   "create_agent_task",
+  "cancel_agent_task",
   "send_message",
   "get_dashboard_stats",
   "recall_recent_action",
