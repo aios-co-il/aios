@@ -44,6 +44,7 @@ export async function runFlowSteps(
     stepResults: [],
     actionCount: 0,
     previousStepOutput: null,
+    sentMessages: [],
   };
   // A resumed run executes only the steps after its delay step.
   const resumedSteps = context.resumeAfterStepId

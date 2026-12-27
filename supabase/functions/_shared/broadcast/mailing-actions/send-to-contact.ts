@@ -3,6 +3,7 @@ import type { DbClient } from "../../supabase-clients.ts";
 import { isOptedOut } from "../audience/reachability.ts";
 import { templateContent } from "../template/template-content.ts";
 import { normalizePhone } from "../template/template-vars.ts";
+import { sentMessage } from "./sent-message.ts";
 import { contactFromTrigger } from "./target.ts";
 import {
   broadcastFieldsFromTemplate,
@@ -124,5 +125,6 @@ export async function executeSendTemplateToContact(
     }
     throw insErr;
   }
+  ctx.onQueued?.(sentMessage(content, contact.vars));
   return { success: true, queued: true, broadcast_id: broadcastId, channel };
 }
