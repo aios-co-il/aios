@@ -1,6 +1,7 @@
 // Shared types and helpers for the mailing automation actions.
 
 import type { DbClient } from "../../supabase-clients.ts";
+import type { SentMessage } from "./sent-message.ts";
 
 export {
   MAILING_ACTION_TYPES,
@@ -20,6 +21,8 @@ export type MailingActionContext = {
   ) => Promise<{ fromEmail: string; fromName: string | null }>;
   /** Queue a draft broadcast for sending (broadcast-enqueue). */
   enqueue: (broadcastId: string) => Promise<{ total: number }>;
+  /** Gets each message queued to a contact; it stays out of the response, which is logged. */
+  onQueued?: (message: SentMessage) => void;
 };
 
 /** A test run (the automation's "test" button) must not send anything. */
