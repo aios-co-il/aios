@@ -21,6 +21,11 @@ Deno.test("mute then silence until asked to speak again", () => {
   assertEquals(decideVoiceAction("לילו תדברי", muted), "unmute");
 });
 
+Deno.test("polite mute: finished", () => {
+  assertEquals(decideVoiceAction("לילו סיימנו", base), "mute");
+  assertEquals(decideVoiceAction("סיימנו להיום", base), "ignore");
+});
+
 Deno.test("cap and minimum gap", () => {
   assertEquals(
     decideVoiceAction("לילו מה נשמע", { ...base, replyCount: 5 }),

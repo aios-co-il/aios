@@ -13,6 +13,7 @@ const MUTE_PHRASES = [
   "לא לדבר",
   "תפסיקי לדבר",
   "תפסיקי",
+  "סיימנו",
 ];
 const UNMUTE_PHRASES = [
   "תדברי",
