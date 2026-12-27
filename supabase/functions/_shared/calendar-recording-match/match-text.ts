@@ -25,7 +25,8 @@ export function isZoomCalendarEvent(event: CalendarEventLike): boolean {
   );
 }
 
-function zoomMeetingIds(text: string): Array<string> {
+/** The numeric ids of the Zoom meetings the text links to. */
+export function zoomMeetingIds(text: string): Array<string> {
   return [
     ...text.matchAll(/zoom\.(?:us|com)\/(?:j|w|s|wc\/join)\/(\d+)/gi),
   ].map((match) => match[1]);
