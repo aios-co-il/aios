@@ -15,6 +15,8 @@ const THRESHOLDS = [
 const DAY_START_HOUR = 7;
 const DAY_END_HOUR = 21;
 
+const UNIQUE_VIOLATION = "23505";
+
 /**
  * Warns on WhatsApp once per billing cycle at 80% and once at 95% of the ElevenLabs credits:
  * when they run out, every live call falls back to OpenAI's weaker Hebrew voice.
@@ -37,33 +39,22 @@ export async function checkElevenLabsCredit(
   if (!crossed) {
     return;
   }
-  const { data: already, error } = await supabase
-    .from("integration_alerts_log")
-    .select("id")
-    .eq("tenant_id", DAVID_TENANT)
-    .eq("provider", "elevenlabs")
-    .eq("alert_type", crossed.alertType)
-    .gte("fired_at", cycleStart(credit, now).toISOString())
-    .limit(1);
-  if (error) {
-    console.error("[probe] elevenlabs alert lookup failed", error.message);
-    return;
-  }
-  if (already?.length) {
-    return;
-  }
   const message = creditMessage(credit, percent);
-  // Logged before it is sent: a send without a log row would repeat on every run.
-  const { error: logError } = await supabase
+  // The row is the claim on this cycle's alert: a unique index lets one run insert it.
+  const { data: claim, error } = await supabase
     .from("integration_alerts_log")
     .insert({
       tenant_id: DAVID_TENANT,
       provider: "elevenlabs",
-      alert_type: crossed.alertType,
+      alert_type: `${crossed.alertType}:${cycleId(credit, now)}`,
       reason: message,
-    });
-  if (logError) {
-    console.error("[probe] elevenlabs alert log failed", logError.message);
+    })
+    .select("id")
+    .single();
+  if (error) {
+    if (error.code !== UNIQUE_VIOLATION) {
+      console.error("[probe] elevenlabs alert log failed", error.message);
+    }
     return;
   }
   const { error: notifyError } = await supabase.rpc("claude_notify_david", {
@@ -71,6 +62,26 @@ export async function checkElevenLabsCredit(
   });
   if (notifyError) {
     console.error("[probe] elevenlabs notify failed", notifyError.message);
+    await releaseClaim(supabase, claim.id, notifyError.code);
+  }
+}
+
+/** Lets the next run try again, only when the database refused the message, so none was queued. */
+async function releaseClaim(
+  supabase: Pick<SupabaseClient, "from">,
+  id: string,
+  code: string | undefined,
+): Promise<void> {
+  if (!code) {
+    return;
+  }
+  const { error } = await supabase
+    .from("integration_alerts_log")
+    .delete()
+    .eq("tenant_id", DAVID_TENANT)
+    .eq("id", id);
+  if (error) {
+    console.error("[probe] elevenlabs alert release failed", error.message);
   }
 }
 
@@ -86,14 +97,11 @@ function isDaytime(now: Date): boolean {
   return hour >= DAY_START_HOUR && hour < DAY_END_HOUR;
 }
 
-/** When the billing cycle began: a month before its reset, or this month's start without one. */
-function cycleStart(credit: ElevenLabsCredit, now: Date): Date {
-  if (!credit.resetsAt) {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  }
-  const start = new Date(credit.resetsAt);
-  start.setUTCMonth(start.getUTCMonth() - 1);
-  return start;
+/** Names the billing cycle: the day it resets, or this month when the account gives none. */
+function cycleId(credit: ElevenLabsCredit, now: Date): string {
+  return (
+    credit.resetsAt?.toISOString().slice(0, 10) ?? now.toISOString().slice(0, 7)
+  );
 }
 
 /** The alert's text. */
