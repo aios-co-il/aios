@@ -17,6 +17,7 @@ import { chooseRealtimeVoice } from "../_shared/carmen/voices/voice-choice.ts";
 import { voiceListReply } from "./voice-list.ts";
 import { elevenLabsReply } from "./elevenlabs-reply.ts";
 import { mayCallOnOrgKey } from "./org-key-access.ts";
+import { orgKeyRefusal } from "./org-key-refusal.ts";
 import { ASK_CARMEN_TOOL } from "./ask-carmen-tool.ts";
 import { SAVE_PRONUNCIATION_TOOL } from "./pronunciations.ts";
 import {
@@ -88,11 +89,11 @@ Deno.serve(async (req) => {
     }
 
     if (provider === "elevenlabs") {
-      const allowed = await mayCallOnOrgKey(caller, tenant_id);
-      const reply = await elevenLabsReply(caller.id, allowed, {
-        voice,
-        tenant_id,
-      });
+      const reply = await elevenLabsReply(
+        caller.id,
+        () => mayCallOnOrgKey(caller, tenant_id),
+        { voice, tenant_id },
+      );
       return json(reply.status, reply.body);
     }
 
@@ -100,10 +101,7 @@ Deno.serve(async (req) => {
     // callers mayCallOnOrgKey allows may fall back to the org key.
     const userKey = await getUserOpenAIKey(caller.id);
     if (!userKey && !(await mayCallOnOrgKey(caller, tenant_id))) {
-      return json(403, {
-        error: "personal_key_required",
-        message: "כדי להשתמש בכרמן יש להזין API key אישי של OpenAI בפרופיל שלך",
-      });
+      return json(403, await orgKeyRefusal(caller.id, tenant_id));
     }
 
     const key = userKey ?? (await resolveOpenAIKey());

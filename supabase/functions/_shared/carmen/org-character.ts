@@ -9,6 +9,7 @@ import { loadOrgAssistantName } from "./carmen-agent-row.ts";
 import { isZumiName } from "./minime-packs.ts";
 import {
   type BuiltinPersonaKey,
+  isBuiltinPersonaKey,
   ORG_STYLE_SETTING_KEY,
   PERSONA_LOOKS,
   type PersonaLook,
@@ -21,6 +22,8 @@ type Db = Pick<DbClient, "from">;
 /** The organization's built-in character key, its style, and whether its assistant's name chose it. */
 export interface OrgCharacterChoice {
   key: BuiltinPersonaKey | null;
+  /** The key its members talk to in the app and voice: the one its style row names, else `key`. */
+  memberKey: BuiltinPersonaKey | null;
   look: PersonaLook;
   byName: boolean;
 }
@@ -31,13 +34,15 @@ export async function loadOrgCharacterChoice(
   tenantId: string | null,
 ): Promise<OrgCharacterChoice> {
   const stored = await loadOrgStyle(db, tenantId);
-  const look = stored ?? PERSONA_LOOKS[0];
+  const look = stored?.look ?? PERSONA_LOOKS[0];
   const named =
     stored === null && tenantId
       ? await namedOrgCharacterKey(db, tenantId)
       : null;
+  const key = named ?? orgStylePersonaKey(look);
   return {
-    key: named ?? orgStylePersonaKey(look),
+    key,
+    memberKey: stored?.builtin ?? key,
     look,
     byName: named !== null,
   };
@@ -50,7 +55,7 @@ export async function loadOrgCharacterChoice(
 async function loadOrgStyle(
   db: Db,
   tenantId: string | null,
-): Promise<PersonaLook | null> {
+): Promise<{ look: PersonaLook; builtin: BuiltinPersonaKey | null } | null> {
   if (!tenantId) {
     return null;
   }
@@ -64,7 +69,26 @@ async function loadOrgStyle(
     console.error("[persona] organization style lookup failed", error.message);
     return null;
   }
-  return data ? parseOrgStyle(data.setting_value) : null;
+  return data
+    ? {
+        look: parseOrgStyle(data.setting_value),
+        builtin: orgStyleBuiltinKey(data.setting_value),
+      }
+    : null;
+}
+
+/**
+ * The built-in character an organization's style row names for its members ("builtin", as in
+ * `{ style: "minime", builtin: "zumi" }`), which the Android app draws; null when it names none.
+ */
+function orgStyleBuiltinKey(value: unknown): BuiltinPersonaKey | null {
+  const builtin =
+    value && typeof value === "object" && "builtin" in value
+      ? value.builtin
+      : undefined;
+  return typeof builtin === "string" && isBuiltinPersonaKey(builtin)
+    ? builtin
+    : null;
 }
 
 /**
