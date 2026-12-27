@@ -1,15 +1,23 @@
-// The recordings transcribe_recording keeps: the file, its row and the start of its transcription.
+// The recordings transcribe_recording works on: the file, its row, its transcription and,
+// unless it is kept, the removal of its file.
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { MANUAL_RECORDING_TOPIC } from "../../_shared/manual-recording-topic.ts";
+import { TRANSCRIPT_ONLY_PREFIX } from "../../_shared/transcript-only-recordings.ts";
 
-/** Marks the recordings this tool created: it reads the transcripts of no others. */
-export const MEETING_ID_PREFIX = "manual_agent_";
+/** Marks the recordings this tool was asked to keep on the recordings screen. */
+const KEPT_PREFIX = "manual_kept_";
+
+/** PostgREST `or` filter: the recordings this tool created. It reads the transcripts of no others. */
+export const AGENT_RECORDINGS_FILTER = `meeting_id.like.${TRANSCRIPT_ONLY_PREFIX}*,meeting_id.like.${KEPT_PREFIX}*`;
+
+/** A stored recording; one that is not kept loses its file once it was transcribed. */
+export type AgentRecording = { id: string; path: string; keep: boolean };
 
 /** Keeps the file and its row; a row that fails takes the file back out. */
 export async function saveRecording(
-  file: { bytes: Uint8Array; mime: string; title?: string },
+  file: { bytes: Uint8Array; mime: string; title?: string; keep: boolean },
   { supabase, tenantId }: ToolExecutionContext,
-): Promise<string> {
+): Promise<AgentRecording> {
   const recordingId = crypto.randomUUID();
   const extension = file.mime.split("/")[1].replace(/^x-/, "");
   const path = `${tenantId}/agent/${recordingId}.${extension}`;
@@ -24,7 +32,7 @@ export async function saveRecording(
   const { error } = await supabase.from("zoom_recordings").insert({
     id: recordingId,
     tenant_id: tenantId,
-    meeting_id: `${MEETING_ID_PREFIX}${recordingId}`,
+    meeting_id: `${file.keep ? KEPT_PREFIX : TRANSCRIPT_ONLY_PREFIX}${recordingId}`,
     meeting_topic: file.title || MANUAL_RECORDING_TOPIC,
     start_time: new Date().toISOString(),
     source: "manual",
@@ -42,11 +50,48 @@ export async function saveRecording(
     }
     throw error;
   }
-  return recordingId;
+  return { id: recordingId, path, keep: file.keep };
+}
+
+/** Transcribes the recording, then drops the file of one that is not kept: only its text stays. */
+export async function transcribeAgentRecording(
+  recording: AgentRecording,
+  context: ToolExecutionContext,
+): Promise<void> {
+  await runTranscription(recording.id, context);
+  if (!recording.keep) {
+    await dropFile(recording, context);
+  }
+}
+
+/** Takes the file out of the bucket; a file that stays keeps its path on the row. */
+async function dropFile(
+  { id, path }: AgentRecording,
+  { supabase, tenantId }: ToolExecutionContext,
+): Promise<void> {
+  const { error: removeError } = await supabase.storage
+    .from("recordings")
+    .remove([path]);
+  if (removeError) {
+    console.error(
+      `[transcribe_recording] ${id} file was left: ${removeError.message}`,
+    );
+    return;
+  }
+  const { error } = await supabase
+    .from("zoom_recordings")
+    .update({ file_path: null, file_size: null })
+    .eq("tenant_id", tenantId)
+    .eq("id", id);
+  if (error) {
+    console.error(
+      `[transcribe_recording] ${id} still names its removed file: ${error.message}`,
+    );
+  }
 }
 
 /** Runs transcribe-recording, which writes the transcript or its own failure on the row. */
-export async function startTranscription(
+async function runTranscription(
   recordingId: string,
   {
     supabase,

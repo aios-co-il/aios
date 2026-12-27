@@ -9,6 +9,8 @@ import {
 } from "./transcribe-recording.ts";
 
 const recordingId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const AGENT_ROWS =
+  "(meeting_id.like.manual_agent_*,meeting_id.like.manual_kept_*)";
 const direct = { surface: "agent_direct" };
 
 /** Ports that serve one file of this type and record what was asked of them. */
@@ -42,7 +44,7 @@ function ports(contentType = "audio/ogg; codecs=opus") {
 
 Deno.test("transcribe_recording", async (t) => {
   await t.step(
-    "keeps a WhatsApp recording in the caller's org and starts its transcription",
+    "transcribes a WhatsApp recording, then drops its file and leaves it out of the recordings",
     async () => {
       const f = executorClient(() => ({ Key: "k", Id: "i" }), 200, direct);
       const p = ports();
@@ -72,9 +74,42 @@ Deno.test("transcribe_recording", async (t) => {
         [row.id, row.tenant_id, row.meeting_topic, row.source],
         [result.recording_id, "t1", "שיחה עם לקוח", "manual"],
       );
+      assertEquals(row.meeting_id, `manual_agent_${result.recording_id}`);
       assertEquals(started, ["/functions/v1/transcribe-recording"]);
+      assertEquals(f.calls[2].method, "DELETE");
+      assertEquals(f.calls[2].body, {
+        prefixes: [`t1/agent/${result.recording_id}.ogg`],
+      });
+      assertEquals(f.calls[3].body, { file_path: null, file_size: null });
+      const update = new URL(f.calls[3].url).searchParams;
+      assertEquals(
+        [update.get("tenant_id"), update.get("id")],
+        ["eq.t1", `eq.${result.recording_id}`],
+      );
     },
   );
+
+  await t.step("keeps the recording and its file when asked to", async () => {
+    const f = executorClient(() => ({ Key: "k", Id: "i" }), 200, direct);
+    const p = ports();
+
+    const result = await withGlobalFetch(
+      () => ({}),
+      async () => {
+        const answer = await executeTranscribeRecording(
+          { message_id: "m1", keep: true },
+          f.context,
+          p.fake,
+        );
+        await Promise.all(p.work);
+        return answer;
+      },
+    );
+
+    const row = f.calls[1].body as Record<string, unknown>;
+    assertEquals(row.meeting_id, `manual_kept_${result.recording_id}`);
+    assertEquals(f.calls.length, 2);
+  });
 
   await t.step(
     "keeps nothing for a hidden message, a page that is not media, or a plain http link",
@@ -128,8 +163,8 @@ Deno.test("transcribe_recording", async (t) => {
       );
       const query = new URL(f.calls[0].url).searchParams;
       assertEquals(
-        [query.get("tenant_id"), query.get("id"), query.get("meeting_id")],
-        ["eq.t1", `eq.${recordingId}`, "like.manual_agent_%"],
+        [query.get("tenant_id"), query.get("id"), query.get("or")],
+        ["eq.t1", `eq.${recordingId}`, AGENT_ROWS],
       );
     },
   );
