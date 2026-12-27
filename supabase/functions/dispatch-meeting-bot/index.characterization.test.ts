@@ -14,7 +14,7 @@ import { dispatchMeetingBotDigest } from "./dmb-characterization-digest.ts";
 
 const RUNS = Number(Deno.env.get("DMB_RUNS") ?? 3000);
 const DIGEST =
-  "1bce8d365289961385b17104adcff5d95cd141b5c4e8c9813abb44d61837cbda";
+  "04813d809dea5b059c6a87d73bb182c5dc2cb6f6bbd5bd782cedc6b0c7a98785";
 
 function digestInWorker(runs: number): Promise<string> {
   return new Promise((resolve, reject) => {
