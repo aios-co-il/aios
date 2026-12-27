@@ -59,9 +59,29 @@ export async function transcribeAgentRecording(
   context: ToolExecutionContext,
 ): Promise<void> {
   await runTranscription(recording.id, context);
-  if (!recording.keep) {
+  if (!recording.keep && (await transcriptStored(recording.id, context))) {
     await dropFile(recording, context);
   }
+}
+
+/** Whether the transcript reached the row: until then the file is the only copy to retry from. */
+async function transcriptStored(
+  recordingId: string,
+  { supabase, tenantId }: ToolExecutionContext,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("zoom_recordings")
+    .select("transcription_status")
+    .eq("tenant_id", tenantId)
+    .eq("id", recordingId)
+    .maybeSingle();
+  if (error || data?.transcription_status !== "completed") {
+    console.error(
+      `[transcribe_recording] ${recordingId} keeps its file, no transcript stored: ${error?.message ?? data?.transcription_status}`,
+    );
+    return false;
+  }
+  return true;
 }
 
 /** Takes the file out of the bucket; a file that stays keeps its path on the row. */

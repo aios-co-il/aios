@@ -13,6 +13,14 @@ const AGENT_ROWS =
   "(meeting_id.like.manual_agent_*,meeting_id.like.manual_kept_*)";
 const direct = { surface: "agent_direct" };
 
+/** Storage that accepts every write and shows the recording's row in this state. */
+function storage(transcriptionStatus: string) {
+  return (request: Request) =>
+    request.method === "GET"
+      ? [{ transcription_status: transcriptionStatus }]
+      : { Key: "k", Id: "i" };
+}
+
 /** Ports that serve one file of this type and record what was asked of them. */
 function ports(contentType = "audio/ogg; codecs=opus") {
   const downloads: Array<string> = [];
@@ -46,7 +54,7 @@ Deno.test("transcribe_recording", async (t) => {
   await t.step(
     "transcribes a WhatsApp recording, then drops its file and leaves it out of the recordings",
     async () => {
-      const f = executorClient(() => ({ Key: "k", Id: "i" }), 200, direct);
+      const f = executorClient(storage("completed"), 200, direct);
       const p = ports();
       const started: Array<string> = [];
 
@@ -76,16 +84,43 @@ Deno.test("transcribe_recording", async (t) => {
       );
       assertEquals(row.meeting_id, `manual_agent_${result.recording_id}`);
       assertEquals(started, ["/functions/v1/transcribe-recording"]);
-      assertEquals(f.calls[2].method, "DELETE");
-      assertEquals(f.calls[2].body, {
+      assertEquals(f.calls[3].method, "DELETE");
+      assertEquals(f.calls[3].body, {
         prefixes: [`t1/agent/${result.recording_id}.ogg`],
       });
-      assertEquals(f.calls[3].body, { file_path: null, file_size: null });
-      const update = new URL(f.calls[3].url).searchParams;
+      assertEquals(f.calls[4].body, { file_path: null, file_size: null });
+      const update = new URL(f.calls[4].url).searchParams;
       assertEquals(
         [update.get("tenant_id"), update.get("id")],
         ["eq.t1", `eq.${result.recording_id}`],
       );
+    },
+  );
+
+  await t.step(
+    "leaves the file when no transcript reached the row",
+    async () => {
+      for (const status of ["processing", "failed"]) {
+        const f = executorClient(storage(status), 200, direct);
+        const p = ports();
+
+        await withGlobalFetch(
+          () => ({}),
+          async () => {
+            await executeTranscribeRecording(
+              { message_id: "m1" },
+              f.context,
+              p.fake,
+            );
+            await Promise.all(p.work);
+          },
+        );
+
+        assertEquals(
+          f.calls.some((call) => call.method === "DELETE"),
+          false,
+        );
+      }
     },
   );
 
