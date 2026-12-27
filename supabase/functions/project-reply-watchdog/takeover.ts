@@ -18,7 +18,7 @@ const ALERT_EVERY_MS = 6 * 60 * 60_000;
 const EXCERPT_CHARS = 200;
 
 /** What the request row keeps for the watchdog (send.ts). */
-type Watch = { text: string; integration_id: string };
+export type Watch = { text: string; integration_id: string };
 
 /** The two sends, injectable for tests. */
 export type TakeOverSends = {
@@ -59,14 +59,20 @@ export const LIVE_SENDS: TakeOverSends = {
 /** How the take-over ended, for the run's log. */
 export type TakeOverResult = "grok" | "grok_failed" | "skipped";
 
+/** One run of the watchdog. */
+export type WatchdogRun = {
+  /** The run's one clock: its claims carry fallback_at = now, which the alert check skips. */
+  now: number;
+  /** Routes whose owner was already told in this run. */
+  alerted: Set<string>;
+};
+
 /** Sends the request to Grok and tells the chat when it should hear about it. */
 export async function takeOver(
   sb: DbClient,
   request: UnansweredRequest,
-  /** Routes whose owner was already told in this run. */
-  alerted: Set<string>,
+  { now, alerted }: WatchdogRun,
   sends: TakeOverSends = LIVE_SENDS,
-  now = Date.now(),
 ): Promise<TakeOverResult> {
   const watch = request.watch as Watch | null;
   const target = request.reply_whatsapp as CarmenWaNotify | null;
@@ -97,21 +103,24 @@ export function takenOverLine(label: string): string {
 
 /** The line the owner gets when Grok could not take the message either. */
 export function grokFailedLine(label: string, text: string): string {
-  const trimmed = text.trim();
-  const excerpt =
-    trimmed.length > EXCERPT_CHARS
-      ? `${trimmed.slice(0, EXCERPT_CHARS)}…`
-      : trimmed;
   return [
     `אין תשובה מ-${label} כבר 10 דקות, וגם גרוק לא קיבל את ההודעה.`,
-    `ההודעה: "${excerpt}"`,
+    `ההודעה: "${excerptOf(text)}"`,
   ].join("\n");
 }
 
+/** The start of a message, short enough to quote in a line. */
+export function excerptOf(text: string): string {
+  const trimmed = text.trim();
+  return trimmed.length > EXCERPT_CHARS
+    ? `${trimmed.slice(0, EXCERPT_CHARS)}…`
+    : trimmed;
+}
+
 /** The request's route, read in its org. */
-async function loadRoute(
+export async function loadRoute(
   sb: DbClient,
-  request: UnansweredRequest,
+  request: Pick<UnansweredRequest, "tenant_id" | "route_id">,
 ): Promise<ProjectRoute | null> {
   const { data, error } = await sb
     .from("carmen_project_routes")
@@ -137,6 +146,8 @@ async function firstInWindow(
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", request.tenant_id)
     .eq("route_id", request.route_id)
+    // A meeting summary's fallback_at is another sweep's (meeting-summary-sweep).
+    .eq("kind", "chat")
     .gt("fallback_at", new Date(now - ALERT_EVERY_MS).toISOString())
     // This run's claims carry fallback_at = now.
     .lt("fallback_at", new Date(now).toISOString());

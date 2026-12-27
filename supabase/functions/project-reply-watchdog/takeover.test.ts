@@ -19,6 +19,13 @@ const REQUEST: UnansweredRequest = {
   watch: { text: "מה המצב?", integration_id: "i-1" },
 };
 
+const NOW = Date.parse("2026-12-22T11:20:04.034Z");
+
+/** A run in which no owner was told yet. */
+function newRun() {
+  return { now: NOW, alerted: new Set<string>() };
+}
+
 const ROUTE = { id: "r-1", tenant_id: "t-1", label: "לילו", engine: "claude" };
 
 /** Sends that record what they did; Grok takes the message unless told otherwise. */
@@ -45,10 +52,10 @@ Deno.test("takeOver", async (t) => {
       carmen_project_requests: [{ count: 0 }],
     });
     const { fake, told, grok } = sends();
-    const alerted = new Set<string>();
-    assertEquals(await takeOver(sb, REQUEST, alerted, fake), "grok");
+    const run = { now: NOW, alerted: new Set<string>() };
+    assertEquals(await takeOver(sb, REQUEST, run, fake), "grok");
     assertEquals(
-      await takeOver(sb, { ...REQUEST, id: "req-2" }, alerted, fake),
+      await takeOver(sb, { ...REQUEST, id: "req-2" }, run, fake),
       "grok",
     );
     assertEquals(grok, ["r-1:מה המצב?", "r-1:מה המצב?"]);
@@ -65,7 +72,7 @@ Deno.test("takeOver", async (t) => {
         carmen_project_requests: [{ count: 1 }],
       });
       const { fake, told } = sends();
-      assertEquals(await takeOver(sb, REQUEST, new Set(), fake), "grok");
+      assertEquals(await takeOver(sb, REQUEST, newRun(), fake), "grok");
       assertEquals(told, []);
     },
   );
@@ -73,7 +80,7 @@ Deno.test("takeOver", async (t) => {
   await t.step("tells the chat when Grok cannot take the message", async () => {
     const { sb } = fakeDb({ carmen_project_routes: [{ data: ROUTE }] });
     const { fake, told } = sends(false);
-    assertEquals(await takeOver(sb, REQUEST, new Set(), fake), "grok_failed");
+    assertEquals(await takeOver(sb, REQUEST, newRun(), fake), "grok_failed");
     assertStringIncludes(told[0], "וגם גרוק לא קיבל");
     assertStringIncludes(told[0], "מה המצב?");
   });
@@ -88,7 +95,7 @@ Deno.test("takeOver", async (t) => {
       ] as const) {
         const { sb } = fakeDb({ carmen_project_routes: [{ data: route }] });
         const { fake, told, grok } = sends();
-        assertEquals(await takeOver(sb, request, new Set(), fake), "skipped");
+        assertEquals(await takeOver(sb, request, newRun(), fake), "skipped");
         assertEquals([told, grok], [[], []]);
       }
     },
