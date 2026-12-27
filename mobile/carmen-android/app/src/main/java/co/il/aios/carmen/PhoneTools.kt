@@ -83,7 +83,8 @@ class PhoneTools(private val context: Context) {
             "${contact.name} — " + contact.numbers.joinToString(", ") { "${it.label}: ${it.number}" }
         }
         val more = found.total - found.contacts.size
-        return (lines + listOfNotNull(if (more > 0) "ועוד $more התאמות. שאלי שם משפחה או פרט נוסף כדי לצמצם." else null))
+        val intro = "לא נמצאה התאמה מלאה לשם \"$query\". אלה השמות הדומים ביותר. שאלי את המשתמש אם התכוון לאחד מהם, ואל תניחי למי.".takeIf { found.similar }
+        return (listOfNotNull(intro) + lines + listOfNotNull(if (more > 0) "ועוד $more התאמות. שאלי שם משפחה או פרט נוסף כדי לצמצם." else null))
             .joinToString("\n")
     }
 

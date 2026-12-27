@@ -6,6 +6,7 @@ import { RETENTION_DAYS } from "./config.ts";
 import { deliverDigests } from "./deliveries.ts";
 import { probeCursorMcpAuth } from "./probes/cursor-mcp-auth.ts";
 import { probeDatabase } from "./probes/database.ts";
+import { checkElevenLabsCredit } from "./probes/elevenlabs-credit.ts";
 import { probeMcpFunctions } from "./probes/mcp-functions.ts";
 import { probeOpenAI } from "./probes/openai.ts";
 import { resolveOpenAIKey } from "./probes/openai-key.ts";
@@ -39,6 +40,7 @@ export async function handleProbe(req: Request): Promise<Response> {
     await probeRecall(supabase, rows);
   }
   await probeWhatsAppLines(supabase, rows);
+  await checkElevenLabsCredit(supabase);
 
   const { error: insertError } = await supabase
     .from("service_health_checks")

@@ -75,7 +75,7 @@ export async function loadKeyedPersona(
   const character =
     source.kind === "effective"
       ? await resolveEffectivePersona(db, tenantId, source.userId)
-      : await loadOrgCharacter(db, tenantId);
+      : await loadOrgCharacter(db, tenantId, "line");
   return character.picked;
 }
 
@@ -94,7 +94,7 @@ export async function resolveEffectivePersona(
   const pick = await loadCallerPick(db, tenantId, userId);
   return pick
     ? { picked: pick, look: pick.persona.look }
-    : loadOrgCharacter(db, tenantId);
+    : loadOrgCharacter(db, tenantId, "member");
 }
 
 /**
@@ -163,16 +163,20 @@ export function callWordsOf(persona: PersonaProfile | null): Array<string> {
  * when its Carmen style is the Mini Me, else none so the line stays Carmen,
  * with the style as the look. It reads no member's row. A failed read is
  * logged and read as Carmen in the default look, so the main line keeps
- * answering as it does today.
+ * answering as it does today. Its members ("member") get the character the
+ * style row names, when it names one; the organization's lines ("line") do not,
+ * since each line has its own name.
  */
 async function loadOrgCharacter(
   db: Db,
   tenantId: string | null,
+  audience: "member" | "line",
 ): Promise<EffectiveCharacter> {
   const choice = await loadOrgCharacterChoice(db, tenantId);
+  const key = audience === "member" ? choice.memberKey : choice.key;
   const picked =
-    tenantId && choice.key
-      ? await resolvePersona(db, tenantId, null, choice.key, "organization")
+    tenantId && key
+      ? await resolvePersona(db, tenantId, null, key, "organization")
       : null;
   return {
     picked,

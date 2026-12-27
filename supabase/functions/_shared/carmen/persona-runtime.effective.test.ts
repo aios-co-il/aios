@@ -140,6 +140,44 @@ describe("resolveEffectivePersona", () => {
     });
   });
 
+  it("speaks as the character the organization's style row names, on the members' side only", async () => {
+    const client = db({
+      carmen_persona_choices: noPick,
+      tenant_settings: {
+        data: { setting_value: { style: "minime", builtin: "zumi" } },
+        error: null,
+      },
+    });
+
+    assertEquals(await resolveEffectivePersona(client, "t1", "u1"), {
+      picked: {
+        key: "zumi",
+        persona: BUILTIN_PERSONAS.zumi,
+        chosenBy: "organization",
+      },
+      look: "minime",
+    });
+    // Its WhatsApp lines have names of their own.
+    assertEquals(
+      await loadPersona(client, "t1", { kind: "organization" }),
+      BUILTIN_PERSONAS.minime,
+    );
+  });
+
+  it("ignores a character name it doesn't know", async () => {
+    const client = db({
+      carmen_persona_choices: noPick,
+      tenant_settings: {
+        data: { setting_value: { style: "minime", builtin: "hologram" } },
+        error: null,
+      },
+    });
+
+    const effective = await resolveEffectivePersona(client, "t1", "u1");
+
+    assertEquals(effective.picked?.key, "minime");
+  });
+
   it("keeps the organization's own style over its assistant's name", async () => {
     const client = db({
       carmen_persona_choices: noPick,

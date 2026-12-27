@@ -73,6 +73,28 @@ class ContactSearchTest {
     }
 
     @Test
+    fun `a misheard surname offers the closest names instead of nobody`() {
+        val contacts = listOf(contact("דוד גולדנברג", "0541112222"), contact("דוד לוי", "0531112222"), contact("רון כהן", "0501112222"))
+        val misheard = ContactSearch.find(contacts, "דוד גולנברג", 8)
+        assertTrue(misheard.similar)
+        assertEquals(listOf("דוד גולדנברג", "דוד לוי"), names(misheard))
+        assertEquals(setOf("דוד גולדנברג", "דוד לוי"), names(ContactSearch.find(contacts, "דוד שוקו", 8)).toSet())
+        assertEquals(listOf("דוד גולדנברג"), names(ContactSearch.find(contacts, "גולנברג", 8)))
+    }
+
+    @Test
+    fun `a full match is never mixed with similar names, and a stranger finds nobody`() {
+        val contacts = listOf(contact("דוד לוי", "0531112222"), contact("דוד כהן", "0541112222"))
+        val exact = ContactSearch.find(contacts, "דוד לוי", 8)
+        assertFalse(exact.similar)
+        assertEquals(listOf("דוד לוי"), names(exact))
+        val stranger = ContactSearch.find(contacts, "מיכל", 8)
+        assertFalse(stranger.similar)
+        assertEquals(0, stranger.total)
+        assertFalse(ContactSearch.find(contacts, "0529999999", 8).similar)
+    }
+
+    @Test
     fun `the total counts matches beyond the limit`() {
         val contacts = (1..10).map { contact("רון $it", "05$it") }
         val found = ContactSearch.find(contacts, "רון", 3)

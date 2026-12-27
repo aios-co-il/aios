@@ -1,7 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { hasVoiceCredit } from "./elevenlabs-credit.ts";
-import { mintElevenLabsSession } from "./elevenlabs-session.ts";
-import { ELEVENLABS_VOICES } from "../_shared/carmen/voices/elevenlabs-voices.ts";
+import { readyElevenLabs } from "./elevenlabs-session.ts";
 
 const CONFIG = { apiKey: "key", agentId: "agent_1" };
 
@@ -24,12 +23,7 @@ Deno.test("used-up credits send the app to OpenAI", async () => {
     character_limit: 121000,
   });
   assertEquals(await hasVoiceCredit(CONFIG, fetcher), false);
-  const result = await mintElevenLabsSession(
-    CONFIG,
-    "prompt",
-    ELEVENLABS_VOICES[1],
-    fetcher,
-  );
+  const result = await readyElevenLabs(CONFIG, fetcher);
   assertEquals(result, {
     ok: false,
     status: 503,
