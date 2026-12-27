@@ -19,6 +19,6 @@ Deno.serve(
     enabled: () => watchdogEnabled(),
     createSupabase: serviceClient,
     takeOver: (sb, request, run) => takeOver(sb, request, run),
-    reportSilence: (sb, now) => reportGrokSilence(sb, now),
+    reportSilence: reportGrokSilence,
   }),
 );

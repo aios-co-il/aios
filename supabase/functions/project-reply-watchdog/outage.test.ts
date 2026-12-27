@@ -34,6 +34,7 @@ function request(id: string, createdAt: string): Row {
 function outage(requests: Array<Row>, grokTakes = true) {
   const answers: Array<Row> = [];
   const told: Array<string> = [];
+  const chat = { reachable: true };
   const sb = tableDb({
     carmen_project_requests: requests,
     carmen_project_routes: [
@@ -57,7 +58,7 @@ function outage(requests: Array<Row>, grokTakes = true) {
   });
   function tell(_sb: unknown, _target: unknown, text: string) {
     told.push(text);
-    return Promise.resolve(true);
+    return Promise.resolve(chat.reachable);
   }
   const handle = createWatchdogHandler({
     isServiceCaller: () => true,
@@ -97,7 +98,7 @@ function outage(requests: Array<Row>, grokTakes = true) {
       ...over,
     });
   }
-  return { runAt, answer, told };
+  return { runAt, answer, told, chat };
 }
 
 Deno.test("the first take-over alerts once in the window", async () => {
@@ -176,6 +177,15 @@ Deno.test("a message Grok took and did not answer", async (t) => {
     assertEquals((await runAt(12)).silent, 0);
     assertEquals(told.length, 1);
     assertEquals(waiting.watch, null);
+  });
+
+  await t.step("is not told twice when the line fails to send", async () => {
+    const { runAt, told, chat } = outage([request("a", at(-11))]);
+    await runAt(0);
+    chat.reachable = false;
+    assertEquals((await runAt(12)).silent, 0);
+    await runAt(14);
+    assertEquals(told.length, 2);
   });
 
   await t.step("keeps its 10 minutes when taken over late", async () => {

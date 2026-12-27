@@ -82,22 +82,31 @@ async function closeHandOver(
   request: HandedOver,
   tell: TakeOverSends["tell"],
 ): Promise<boolean> {
+  // Every read comes before the claim, so a failed one is tried again on the next run.
   const answered = await grokAnswered(sb, request);
+  const route = await loadRoute(sb, request);
   if (!(await claimWatch(sb, request)) || answered) {
     return false;
   }
   const watch = request.watch as Watch | null;
   const target = request.reply_whatsapp as CarmenWaNotify | null;
-  const route = await loadRoute(sb, request);
   if (!watch?.text || !target?.phone_number || !route) {
+    console.warn("[project-reply-watchdog] Grok silent, no chat", request.id);
     return false;
   }
+  // Not repeated when it fails: a send reported as failed may still have arrived.
   const sent = await tell(sb, target, grokSilentLine(route.label, watch.text));
-  console.warn("[project-reply-watchdog] Grok silent", request.id, { sent });
-  return sent;
+  if (!sent) {
+    throw new Error("the chat was not told that Grok is silent");
+  }
+  console.log("[project-reply-watchdog] Grok silent, chat told", request.id);
+  return true;
 }
 
-/** True when an answer came to the route's Grok conversation after the take-over. */
+/**
+ * True when an answer came to the route's Grok conversation after the take-over. Grok's answers
+ * do not name the message they answer, so one answer closes every message it had by then.
+ */
 async function grokAnswered(
   sb: DbClient,
   request: HandedOver,
