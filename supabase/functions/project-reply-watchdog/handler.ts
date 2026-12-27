@@ -2,18 +2,20 @@
  * project-reply-watchdog runs every 2 minutes from pg_cron with the service-role key Vault
  * holds. A private WhatsApp message a Claude project took 10 minutes ago and has not answered
  * (its session is out of weekly credit, or stuck) goes to the route's Grok, whose answer comes
- * back to the same chat; the owner is told why once per outage. A late project answer still
- * arrives. PROJECT_REPLY_WATCHDOG=off stops it.
+ * back to the same chat; the owner is told why once per outage. When Grok is silent for 10
+ * minutes too, the chat gets a line that says so. A late project answer still arrives.
+ * PROJECT_REPLY_WATCHDOG=off stops it.
  *
- * Body: none → { taken: { [request id]: result }, cleared: number }
+ * Body: none → { taken: { [request id]: result }, silent: number, cleared: number }
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   type UnansweredRequest,
   claimUnanswered,
   clearSpentWatches,
+  clearWatch,
 } from "./claim.ts";
-import type { TakeOverResult } from "./takeover.ts";
+import type { TakeOverResult, WatchdogRun } from "./takeover.ts";
 
 export type WatchdogDeps = {
   /** True when the request comes from the service role (the cron). */
@@ -24,8 +26,10 @@ export type WatchdogDeps = {
   takeOver: (
     sb: DbClient,
     request: UnansweredRequest,
-    alerted: Set<string>,
+    run: WatchdogRun,
   ) => Promise<TakeOverResult>;
+  /** Tells the chats whose message Grok took and left unanswered; returns how many. */
+  reportSilence: (sb: DbClient, now: number) => Promise<number>;
 };
 
 /** The handler, with the caller check, switch, client and take-over injected. */
@@ -39,25 +43,32 @@ export function createWatchdogHandler(deps: WatchdogDeps) {
     }
     const sb = deps.createSupabase();
     const taken: Record<string, TakeOverResult | "error"> = {};
-    const alerted = new Set<string>();
-    for (const request of await claimUnanswered(sb)) {
-      taken[request.id] = await takeOverLogged(deps, sb, request, alerted);
+    const run: WatchdogRun = { now: Date.now(), alerted: new Set() };
+    for (const request of await claimUnanswered(sb, run.now)) {
+      taken[request.id] = await takeOverLogged(deps, sb, request, run);
     }
-    const cleared = await clearSpentWatches(sb);
-    return Response.json({ taken, cleared });
+    const silent = await deps.reportSilence(sb, run.now);
+    const cleared = await clearSpentWatches(sb, run.now);
+    return Response.json({ taken, silent, cleared });
   };
 }
 
-/** One take-over; a failure is logged, and the request stays claimed so it is not retried. */
+/**
+ * One take-over; a failure is logged, and the request stays claimed so it is not retried. Only
+ * a request Grok may still answer keeps its text, for reportSilence.
+ */
 async function takeOverLogged(
   deps: WatchdogDeps,
   sb: DbClient,
   request: UnansweredRequest,
-  alerted: Set<string>,
+  run: WatchdogRun,
 ): Promise<TakeOverResult | "error"> {
   try {
-    const result = await deps.takeOver(sb, request, alerted);
+    const result = await deps.takeOver(sb, request, run);
     console.log("[project-reply-watchdog]", request.id, result);
+    if (result !== "grok") {
+      await clearWatch(sb, request);
+    }
     return result;
   } catch (error) {
     console.error(
