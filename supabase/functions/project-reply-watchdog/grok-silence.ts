@@ -50,7 +50,7 @@ export async function reportGrokSilence(
 /** The line the chat gets when Grok took the message and did not answer. */
 export function grokSilentLine(label: string, text: string): string {
   return [
-    `גרוק קיבל את ההודעה במקום ${label}, אבל גם ממנו אין תשובה כבר 10 דקות. כדאי לשלוח אותה שוב.`,
+    `אין עדיין תשובה מ-${label}, וגם לא מגרוק. כדאי לשלוח את ההודעה שוב.`,
     `ההודעה: "${excerptOf(text)}"`,
   ].join("\n");
 }

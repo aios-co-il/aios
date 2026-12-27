@@ -3,7 +3,8 @@
  * holds. A private WhatsApp message a Claude project took 10 minutes ago and has not answered
  * (its session is out of weekly credit, or stuck) goes to the route's Grok, whose answer comes
  * back to the same chat; the owner is told why once per outage. When Grok is silent for 10
- * minutes too, the chat gets a line that says so. A late project answer still arrives. PROJECT_REPLY_WATCHDOG=off stops it.
+ * minutes too, the chat gets a line that says so. A late project answer still arrives.
+ * PROJECT_REPLY_WATCHDOG=off stops it.
  *
  * Body: none → { taken: { [request id]: result }, silent: number, cleared: number }
  */

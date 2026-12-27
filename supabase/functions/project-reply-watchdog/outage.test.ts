@@ -149,7 +149,7 @@ Deno.test("a message Grok took and did not answer", async (t) => {
       assertEquals(waiting.watch !== null, true);
       assertEquals((await runAt(12)).silent, 1);
       assertEquals(told.length, 2);
-      assertStringIncludes(told[1], "גם ממנו אין תשובה כבר 10 דקות");
+      assertStringIncludes(told[1], "וגם לא מגרוק");
       assertStringIncludes(told[1], "הודעה a");
       assertEquals(waiting.watch, null);
 
