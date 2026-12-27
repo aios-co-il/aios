@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -109,6 +110,21 @@ export function EmailActionConfig({
             )
           }
         />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-xs h-6 px-2 border-primary text-primary"
+          title="הנוסח המלא של ההודעות ששלבי התבנית לפני המייל שלחו לאיש הקשר"
+          onClick={() =>
+            onConfigChange(
+              "body_template",
+              insertVariable(body, bodyCursor, "sent_messages"),
+            )
+          }
+        >
+          💬 תוכן ההודעות שנשלחו
+        </Button>
       </div>
 
       <EmailWebhookMappingPanel

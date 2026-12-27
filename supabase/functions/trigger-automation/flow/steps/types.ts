@@ -1,3 +1,4 @@
+import type { SentMessage } from "../../../_shared/broadcast/mailing-actions/sent-message.ts";
 import type { RunContext } from "../../run/run-context.ts";
 import type { StepEdge } from "../graph.ts";
 
@@ -11,6 +12,8 @@ export type FlowState = {
   actionCount: number;
   /** The last action's output, which text placeholders of later steps use. */
   previousStepOutput: any;
+  /** Messages queued to the contact since the run started or resumed. */
+  sentMessages: Array<SentMessage>;
 };
 
 /** One action step about to run. */

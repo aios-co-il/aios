@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useMeetingBotIdentity } from "@/hooks/useMeetingBotIdentity";
 import type { JoinMeetingBotDialogProps } from "./joinTypes";
+import { LiveVoiceToggle } from "./LiveVoiceToggle";
 import { MeetingTargetPicker } from "./MeetingTargetPicker";
 import { useDispatchMeetingBot } from "./useDispatchMeetingBot";
 import { useJoinForm } from "./useJoinForm";
@@ -81,6 +82,13 @@ export function JoinMeetingBotDialog(props: JoinMeetingBotDialogProps) {
               agencies={props.agencies}
             />
           </div>
+
+          <LiveVoiceToggle
+            tenantId={props.tenantId}
+            assistantName={assistantName}
+            checked={form.liveVoice}
+            onChange={form.setLiveVoice}
+          />
 
           <Button
             className="w-full"

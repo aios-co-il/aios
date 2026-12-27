@@ -3,6 +3,7 @@
 // addressed by name (same rules as the turn-based bot). It has no tools: the server key it gets
 // only carries the org's policy for unknown callers.
 import { decideVoiceAction } from "./decide.js";
+import { watchSpeaking } from "./glow.js";
 
 const params = new URLSearchParams(location.search);
 const sessionId = params.get("s");
@@ -12,6 +13,7 @@ const out = document.getElementById("out");
 const nameEl = document.getElementById("name");
 const statusEl = document.getElementById("status");
 const dot = document.getElementById("dot");
+const face = document.getElementById("face");
 
 const KEY_LIFETIME_MS = 8.5 * 60 * 1000;
 let pc = null;
@@ -19,6 +21,7 @@ let dc = null;
 let mic = null;
 let assistantName = "";
 let muted = false;
+let stopGlow = null;
 let replyCount = 0;
 let lastReplyAt = null;
 
@@ -39,6 +42,7 @@ function render() {
   statusEl.textContent = muted ? "בשקט, אומרים לי לדבר ואדבר" : "מקשיבה";
   dot.className = muted ? "off" : "on";
   out.muted = muted;
+  face.classList.toggle("muted", muted);
   if (mic) {
     mic.getAudioTracks().forEach((t) => (t.enabled = !muted));
   }
@@ -86,6 +90,10 @@ async function connect() {
   const next = new RTCPeerConnection();
   next.ontrack = (e) => {
     out.srcObject = e.streams[0];
+    stopGlow?.();
+    stopGlow = watchSpeaking(e.streams[0], (level) =>
+      face.style.setProperty("--level", muted ? 0 : level),
+    );
   };
   mic ??= await navigator.mediaDevices.getUserMedia({ audio: true });
   mic.getTracks().forEach((track) => next.addTrack(track, mic));
@@ -120,6 +128,14 @@ async function main() {
     statusEl.textContent = "קישור לא תקין";
     return;
   }
+  call("picture")
+    .then((r) => {
+      if (r.picture_b64) {
+        face.src = `data:image/jpeg;base64,${r.picture_b64}`;
+        face.style.display = "block";
+      }
+    })
+    .catch(() => {});
   try {
     await connect();
   } catch (e) {

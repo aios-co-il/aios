@@ -119,7 +119,7 @@ describe("EmailActionConfig characterization", () => {
     }
     const digest = createHash("sha256").update(hashes.join(",")).digest("hex");
     expect(digest).toBe(
-      "636557410098550682e84cf17c3ee227d68e571b55ced8035b8cd7ddd8d13903",
+      "7570803849d6b23647f424caa6256f1a79fdb68a8fb4163c25b3c11e4811fe86",
     );
   }, 180_000);
 });
