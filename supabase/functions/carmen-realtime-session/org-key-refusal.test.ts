@@ -18,17 +18,20 @@ function client({
   used = 10,
   usageDate = "2026-12-27",
   expiresAt = "2027-01-01T07:40:00Z",
+  active = true,
   failing = {},
 }: {
   used?: number;
   usageDate?: string;
   expiresAt?: string;
+  active?: boolean;
   failing?: Record<string, string>;
 } = {}) {
   const orgs = [TENANT, OTHER_TENANT];
   return fakeSupabase(
     {
       tenant_users: [{ tenant_id: TENANT, user_id: USER }],
+      user_active_tenant: active ? [{ tenant_id: TENANT, user_id: USER }] : [],
       org_key_trials: orgs.map((tenant_id) => ({
         tenant_id,
         calls_per_day: 10,
@@ -73,6 +76,12 @@ describe("orgKeyRefusal", () => {
       orgKeyRefusal(USER, OTHER_TENANT, client(), NOW),
     );
     assertEquals(result.error, "personal_key_required");
+  });
+
+  it("asks for a personal key when no org is asked for and none is active", async () => {
+    const db = client({ active: false });
+    const refusal = await orgKeyRefusal(USER, undefined, db, NOW);
+    assertEquals(refusal.error, "personal_key_required");
   });
 
   it("logs a failed read and asks for a personal key", async () => {

@@ -79,11 +79,12 @@ class PhoneTools(private val context: Context) {
         if (found.total == 0) {
             return if (ContactSearch.isNumber(query)) "המספר $query לא שמור באנשי הקשר." else "לא נמצא איש קשר בשם \"$query\"."
         }
+        // Similar names go out without numbers: the number comes only with the name the user chose.
         val lines = found.contacts.map { contact ->
-            "${contact.name} — " + contact.numbers.joinToString(", ") { "${it.label}: ${it.number}" }
+            if (found.similar) contact.name else "${contact.name} — " + contact.numbers.joinToString(", ") { "${it.label}: ${it.number}" }
         }
         val more = found.total - found.contacts.size
-        val intro = "לא נמצאה התאמה מלאה לשם \"$query\". אלה השמות הדומים ביותר. שאלי את המשתמש אם התכוון לאחד מהם, ואל תניחי למי.".takeIf { found.similar }
+        val intro = "לא נמצאה התאמה מלאה לשם \"$query\". אלה השמות הדומים ביותר. שאלי את המשתמש אם התכוון לאחד מהם, ואז חפשי שוב בשם המלא כדי לקבל את המספר.".takeIf { found.similar }
         return (listOfNotNull(intro) + lines + listOfNotNull(if (more > 0) "ועוד $more התאמות. שאלי שם משפחה או פרט נוסף כדי לצמצם." else null))
             .joinToString("\n")
     }

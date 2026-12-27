@@ -26,7 +26,7 @@ export async function orgKeyRefusal(
   now: Date = new Date(),
 ): Promise<OrgKeyRefusal> {
   try {
-    const tenantId = await resolveTenantId(db, userId, requestedTenantId);
+    const tenantId = await claimedTenantId(db, userId, requestedTenantId);
     return tenantId && (await callsUsedUp(db, tenantId, now))
       ? DAILY_CALLS_USED_UP
       : PERSONAL_KEY_REQUIRED;
@@ -37,6 +37,26 @@ export async function orgKeyRefusal(
     );
     return PERSONAL_KEY_REQUIRED;
   }
+}
+
+/** The org `claim_org_key_trial` looks at: the requested one, else the active one, if the caller is in it. */
+async function claimedTenantId(
+  db: DbClient,
+  userId: string,
+  requestedTenantId: unknown,
+): Promise<string | null> {
+  if (requestedTenantId != null) {
+    return resolveTenantId(db, userId, requestedTenantId);
+  }
+  const { data, error } = await db
+    .from("user_active_tenant")
+    .select("tenant_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`user_active_tenant: ${error.message}`);
+  }
+  return data ? resolveTenantId(db, userId, data.tenant_id) : null;
 }
 
 /** Did the org's running trial reach its calls for today (UTC, as `claim_org_key_trial` counts)? */
