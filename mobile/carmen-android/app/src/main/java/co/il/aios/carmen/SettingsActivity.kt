@@ -158,7 +158,7 @@ class SettingsActivity : AppCompatActivity() {
         val engines = VoiceEngines.of(choices)
         val labels = listOf(CarmenLook.voice(this).line(getString(R.string.voice_default_option))) +
             engines.map { getString(if (it == LiveConversation.ELEVENLABS) R.string.voice_engine_elevenlabs else R.string.voice_engine_openai) }
-        val selected = voicePreference.selected
+        val selected = voicePreference.picked
         val current = if (selected == null) 0 else engines.indexOf(selected.provider) + 1
         AlertDialog.Builder(this)
             .setTitle(R.string.voice_engine_title)
@@ -171,7 +171,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** The voices of one engine; picking one stores it. */
     private fun showEngineVoices(voices: List<VoicePreference.Choice>) {
-        val current = voices.indexOfFirst { it.id == voicePreference.selected?.id }
+        val current = voices.indexOfFirst { it.id == voicePreference.selected.id }
         AlertDialog.Builder(this)
             .setTitle(CarmenLook.voice(this).line(getString(R.string.voice_title)))
             .setSingleChoiceItems(voices.map { it.label }.toTypedArray(), current) { dialog, which ->
@@ -218,7 +218,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderVoice() {
-        val label = voicePreference.selected?.label?.takeIf { it.isNotEmpty() }
+        val label = voicePreference.picked?.label?.takeIf { it.isNotEmpty() }
         voiceButton.text = if (label == null) {
             CarmenLook.voice(this).line(getString(R.string.voice_default))
         } else {

@@ -13,6 +13,7 @@ import {
   useClaudeMembers,
   useSetClaudeMember,
 } from "./useClaudeMembers";
+import { OrgMemberPhones } from "./OrgMemberPhones";
 import { parsePhones, useOrgClaudeEnabled } from "./useOrgClaude";
 
 /**
@@ -26,7 +27,12 @@ export function OrgClaudeMembers({ tenantId }: { tenantId: string }) {
   if (!enabled.data) {
     return null;
   }
-  return <MembersCard tenantId={tenantId} />;
+  return (
+    <>
+      <MembersCard tenantId={tenantId} />
+      <OrgMemberPhones tenantId={tenantId} />
+    </>
+  );
 }
 
 function MembersCard({ tenantId }: { tenantId: string }) {

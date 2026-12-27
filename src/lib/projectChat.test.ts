@@ -20,7 +20,7 @@ test("projectOf reads a reply's project, and none for Carmen's own", () => {
   );
   expect(projectOf({ project_label: "PA" }, "שלום")).toEqual({
     label: "PA",
-    emoji: "🤖",
+    emoji: "",
   });
   expect(projectOf({ attachments: [] })).toBeUndefined();
   expect(projectOf(null)).toBeUndefined();
@@ -30,6 +30,12 @@ test("withoutProjectHeader reads a label with an asterisk", () => {
   expect(
     withoutProjectHeader("🧭 *R*D*\nבוצע", { label: "R*D", emoji: "🧭" }),
   ).toBe("בוצע");
+});
+
+test("withoutProjectHeader drops a header without a symbol", () => {
+  expect(
+    withoutProjectHeader("*לילו*\nמחר פנוי", { label: "לילו", emoji: "" }),
+  ).toBe("מחר פנוי");
 });
 
 test("withoutProjectHeader drops only that project's header line", () => {

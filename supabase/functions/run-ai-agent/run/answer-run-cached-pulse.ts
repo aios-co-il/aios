@@ -3,6 +3,7 @@ import type { RunState } from "./state.ts";
 import { pulseSurfacePrefersWhatsAppDigest } from "../../_shared/campaign-pulse.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
 import { resolveModelId } from "../../_shared/models.ts";
+import { isToolDisabled } from "./disabled-tool.ts";
 
 export async function answerRunCachedPulse(
   run: RunState,
@@ -13,6 +14,7 @@ export async function answerRunCachedPulse(
   if (
     run.isCarmenAgent &&
     run.isStoredPulseRequest &&
+    !isToolDisabled(run, "get_latest_campaign_pulse") &&
     pulseSurfacePrefersWhatsAppDigest(run.input.surface)
   ) {
     console.log(

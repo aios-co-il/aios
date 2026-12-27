@@ -745,7 +745,7 @@ export function ClientUpdatesTab({
                                 : `מצב הלקוח נקבע ל־${currentOption?.label ?? event.change.moodStatus}`}
                             </p>
                             {event.change.note && (
-                              <p className="text-sm whitespace-pre-wrap mt-1">
+                              <p className="text-sm break-words whitespace-pre-wrap mt-1">
                                 {event.change.note}
                               </p>
                             )}
@@ -829,7 +829,7 @@ export function ClientUpdatesTab({
                                 updateType={update.update_type}
                                 source={update.source}
                               />
-                              <p className="text-sm whitespace-pre-wrap">
+                              <p className="text-sm break-words whitespace-pre-wrap">
                                 {update.content}
                               </p>
                               <ClientUpdateAttachmentList

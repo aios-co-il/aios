@@ -285,6 +285,7 @@ export const TENANT_TABLES: Record<
   tenant_heartbeat_settings: { agencyId: false, clientId: false },
   tenant_inactive_members: { agencyId: false, clientId: false },
   tenant_integrations: { agencyId: false, clientId: false },
+  tenant_member_phones: { agencyId: false, clientId: false },
   tenant_pa_memory: { agencyId: false, clientId: false },
   tenant_rate_limits: { agencyId: false, clientId: false },
   tenant_report_settings: { agencyId: false, clientId: false },

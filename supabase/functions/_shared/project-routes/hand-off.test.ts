@@ -46,7 +46,12 @@ Deno.test(
     assertEquals(sentLineProject(reply), { label: "לילו", emoji: "🐙" });
     assertEquals(sentLineProject(handOffReply(PA, "sent")), {
       label: "PA",
-      emoji: "🤖",
+      emoji: "",
+    });
+    assertEquals(handOffReply(PA, "sent"), "העברתי ל-PA התשובה תגיע לכאן.");
+    assertEquals(sentLineProject("העברתי ל-מסכם ומתמלל התשובה תגיע לכאן."), {
+      label: "מסכם ומתמלל",
+      emoji: "",
     });
   },
 );
@@ -54,7 +59,7 @@ Deno.test(
 Deno.test("sentLineProject reads an older line without a symbol", () => {
   assertEquals(sentLineProject("העברתי ל-PA ✅ התשובה תגיע לכאן."), {
     label: "PA",
-    emoji: "🤖",
+    emoji: "",
   });
 });
 

@@ -62,16 +62,19 @@ vi.mock("@/integrations/supabase/client", () => ({
         },
       ];
       return {
-        data: name === "tenant_claude_member_list" ? members : "id",
+        data: name === "tenant_claude_member_list" ? members : listOrId(name),
         error: null,
       };
     },
   },
 }));
 
+/** Another list (the phones card) is empty; a write returns an id. */
+const listOrId = (name: string) => (name.endsWith("_list") ? [] : "id");
+
 /** The calls that change something. */
 function writes() {
-  return state.calls.filter(([name]) => name !== "tenant_claude_member_list");
+  return state.calls.filter(([name]) => !name.endsWith("_list"));
 }
 
 beforeEach(() => {

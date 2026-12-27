@@ -8,7 +8,7 @@ import { DEFAULT_PROJECT_EMOJI } from "./prefix.ts";
 /** The project a chat line speaks for: its label and symbol. */
 export type ProjectVoice = { label: string; emoji: string };
 
-/** The symbol shown for a project, the default when its route has none. */
+/** The symbol shown for a project; empty when its route has none. */
 export function projectEmoji(emoji: string | null | undefined): string {
   return emoji?.trim() || DEFAULT_PROJECT_EMOJI;
 }
@@ -21,11 +21,13 @@ export const CHECKING_LINE = "רגע, בודקת.";
 
 /** What Carmen says once the project received the message. */
 export function sentLine(label: string, emoji: string | null): string {
-  return `העברתי ל-${label} ${projectEmoji(emoji)} התשובה תגיע לכאן.`;
+  const symbol = projectEmoji(emoji);
+  return `העברתי ל-${label}${symbol ? ` ${symbol}` : ""} התשובה תגיע לכאן.`;
 }
 
 /** The sent line: the words first, the project's symbol after its label. */
-const SENT_LINE = /^העברתי ל-(.+?)(?: (\S+))?\s+התשובה תגיע לכאן\.$/u;
+const SENT_LINE =
+  /^העברתי ל-(.+?)(?: ([^\p{L}\p{N}\s]\S*))?\s+התשובה תגיע לכאן\.$/u;
 
 /** Lines saved earlier: an optional leading symbol, and ✅ after the label. */
 const SENT_LINE_LEGACY = /^(?:(\S+) )?העברתי ל-(.+) ✅ התשובה תגיע לכאן\.$/u;

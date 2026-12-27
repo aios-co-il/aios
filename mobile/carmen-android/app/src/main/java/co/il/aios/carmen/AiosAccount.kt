@@ -250,6 +250,14 @@ class AiosAccount(context: Context) {
         rpc("carmen_app_set_task_status", TaskList.statusBody(session().tenantId, taskId, done))
     }
 
+    /** Blocking. Adds [task] to the app's organization and returns its id ([NewTaskForm]). Throws when refused. */
+    fun createTask(task: NewTask): String =
+        NewTaskForm.parseId(rpc("carmen_app_create_task", NewTaskForm.createBody(session().tenantId, task)))
+
+    /** Blocking. The active campaigners of the app's organization a new task can be assigned to. */
+    fun taskCampaigners(): List<TaskCampaigner> =
+        NewTaskForm.parseCampaigners(JSONArray(rpc("carmen_app_task_campaigners", NewTaskForm.campaignersBody(session().tenantId))))
+
     /** Blocking. The recordings the user uploaded from the app to its organization ([RecordingList]). Throws on failure. */
     fun recordings(): List<AppRecording> {
         val rows = rpc("carmen_app_list_recordings", RecordingList.listBody(session().tenantId))

@@ -1,6 +1,7 @@
 package co.il.aios.carmen
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Outline
@@ -302,7 +303,7 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-    /** Whom to talk to, names only, and below them the wake word switch. */
+    /** Whom to talk to, names only, below them the wake word switch, then the full system (web app). */
     private fun showHeaderMenu(anchor: View) {
         val choices = CarmenChat.choices()
         val menu = PopupMenu(this, anchor, Gravity.CENTER_HORIZONTAL)
@@ -317,8 +318,13 @@ class ChatActivity : AppCompatActivity() {
             isCheckable = true
             isChecked = wakeWord.isOn
         }
+        menu.menu.add(WEB_GROUP, WEB_ITEM, choices.size + 1, R.string.chat_open_full_system)
         menu.setOnMenuItemClickListener { item ->
-            if (item.groupId == WAKE_GROUP) wakeWord.set(!wakeWord.isOn) else onProjectTapped(choices[item.itemId].project)
+            when (item.groupId) {
+                WAKE_GROUP -> wakeWord.set(!wakeWord.isOn)
+                WEB_GROUP -> startActivity(Intent(this, CommandCenterActivity::class.java))
+                else -> onProjectTapped(choices[item.itemId].project)
+            }
             true
         }
         menu.show()
@@ -846,6 +852,8 @@ class ChatActivity : AppCompatActivity() {
         const val PROJECTS_GROUP = 0
         const val WAKE_GROUP = 1
         const val WAKE_ITEM = 1000
+        const val WEB_GROUP = 2
+        const val WEB_ITEM = 1001
         // Four of these fit a narrow phone's bubble in one row.
         const val BUBBLE_THUMBNAIL_DP = 64
         const val SAME_SPEAKER_GAP_DP = 6
