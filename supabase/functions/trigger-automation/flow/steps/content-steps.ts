@@ -1,3 +1,4 @@
+import { describeSentMessages } from "../../../_shared/broadcast/mailing-actions/sent-message.ts";
 import { executeAddLeadUpdate } from "../../executors/crm-updates.ts";
 import { executeEmail } from "../../executors/email.ts";
 import { executeWebhook } from "../../executors/webhook.ts";
@@ -28,7 +29,10 @@ export async function leadUpdateStep(call: StepCall): Promise<StepOutcome> {
   return { response };
 }
 
-/** An email; its subject and body take the previous output's text. */
+/**
+ * An email; its subject and body take the previous output's text, and
+ * {{sent_messages}} the messages the run sent to the contact.
+ */
 export async function emailStep(call: StepCall): Promise<StepOutcome> {
   const { stepConfig, state } = call;
   const previous = state.previousStepOutput;
@@ -47,7 +51,10 @@ export async function emailStep(call: StepCall): Promise<StepOutcome> {
   const response = await executeEmail(
     call.context.supabase,
     stepConfig,
-    call.stepData,
+    {
+      ...call.stepData,
+      sent_messages: describeSentMessages(state.sentMessages),
+    },
     call.context.tenantId,
   );
   state.previousStepOutput = response;
