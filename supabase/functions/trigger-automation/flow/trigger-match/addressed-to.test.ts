@@ -1,0 +1,83 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { validateFlowTriggerConfig } from "./validate-flow-trigger.ts";
+
+const CONFIG = {
+  keyword: "דוד, ישראלי",
+  keyword_match: "addressed",
+  mention_phones: "0501112222",
+  source_filter: "all_groups",
+};
+
+function result(message_text: string, sender_phone = "972529998888") {
+  return validateFlowTriggerConfig(CONFIG, {
+    group_id: "g1",
+    message_text,
+    sender_phone,
+  });
+}
+
+const ADDRESSED = [
+  "@972501112222 תוביל את ההקמה",
+  "היי @972501112222 , מה שלומך?",
+  "דוד, אתה מדבר על סגנון?",
+  "דוד בבקשה תכתוב לי",
+  "דוד/דנה בוקר טוב\nאבקש לשלוח חשבוניות",
+  "דנה ודוד ברוכים הבאים",
+  "בוקר טוב דוד \nיש כבר קמפיין?",
+  "היי דוד! ברוך הבא",
+  "🎤 די, דוד, נו",
+  "בסדר גמור, דוד",
+  "זורמים איתך דוד",
+  "יפה מאוד, אבל דוד אפשר לשנות את הפונט?",
+  "חברים, צריך להתקדם. דוד, תבדוק בבקשה",
+];
+
+const NOT_ADDRESSED = [
+  "הקורס נפתח מחר באשדוד!\n📍 רחוב הדקל 1, אשדוד",
+  "ליד חדש - פופאפ - fb\nדוד\n0521234567",
+  "דוד\n052-1234567",
+  "קמפיין: גברים\nשם: דוד כהן\nטלפון: +972521234567",
+  "שם משפחה: בן דוד\nטלפון: 0521234567",
+  "@972529997777 ערב נעים, מעבירים לאישורך",
+  "אני בחופשה עד 4.01, דוד כאן לכל דבר",
+  "אני בחופשה ודוד כאן לכל דבר",
+  "דוד נמצא בבקרה על הקמפיינים",
+  "אפשר לדבר עם דוד. 🙏",
+  "בהמשך למה שרשם דוד, החזרנו את המודעה",
+  "ביקשתי מדוד לאשר",
+  "יוסי - דוד ידבר איתך",
+  "תודה רבה,\nדוד",
+];
+
+Deno.test("an addressed trigger accepts a tag or a call by name", () => {
+  for (const text of ADDRESSED) {
+    assertEquals(result(text), { matches: true }, text);
+  }
+});
+
+Deno.test("an addressed trigger refuses a mere appearance of the name", () => {
+  for (const text of NOT_ADDRESSED) {
+    assertEquals(
+      result(text),
+      { matches: false, reason: "not_addressed" },
+      text,
+    );
+  }
+});
+
+Deno.test("the person's own message is not a call to them", () => {
+  assertEquals(result("היי דוד", "972501112222"), {
+    matches: false,
+    reason: "addressed_own_message",
+  });
+});
+
+Deno.test("without keyword_match a keyword still matches inside a word", () => {
+  assertEquals(
+    validateFlowTriggerConfig(
+      { keyword: "דוד" },
+      { group_id: "g1", message_text: "נפתח באשדוד" },
+    ),
+    { matches: true },
+  );
+});

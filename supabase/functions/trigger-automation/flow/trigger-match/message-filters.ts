@@ -1,3 +1,5 @@
+import { isAddressedTo } from "./addressed-to.ts";
+import { normalizePhone } from "./phone-whitelist.ts";
 import { messageGroupIds, noMatch, type TriggerMatch } from "./types.ts";
 
 /** Facebook form, group and connection pinned on the trigger step. */
@@ -20,6 +22,13 @@ export function checkPinnedSource(config: any, data: any): TriggerMatch | null {
   return null;
 }
 
+function commaList(value: unknown): Array<string> {
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 /** Comma-separated keywords; the message must contain one of them. */
 export function checkKeyword(
   keywordConfig: any,
@@ -31,15 +40,35 @@ export function checkKeyword(
   if (!data.message_text) {
     return noMatch("keyword_no_message");
   }
-  const keywords = String(keywordConfig)
-    .split(",")
-    .map((k: string) => k.trim().toLowerCase())
-    .filter(Boolean);
+  const keywords = commaList(keywordConfig).map((k) => k.toLowerCase());
   const msgText = String(data.message_text).toLowerCase();
   if (!keywords.some((kw: string) => msgText.includes(kw))) {
     return noMatch("keyword_mismatch");
   }
   return null;
+}
+
+/**
+ * `keyword_match: "addressed"`: the message must speak to the person whose
+ * names are the keywords and whose numbers are `mention_phones`. Their own
+ * messages never match.
+ */
+export function checkAddressed(
+  config: { keyword?: string; mention_phones?: string },
+  data: { message_text?: string; sender_phone?: string | null },
+): TriggerMatch | null {
+  const phones = commaList(config.mention_phones);
+  const names = commaList(config.keyword);
+  if (!data.message_text) {
+    return noMatch("keyword_no_message");
+  }
+  const sender = normalizePhone(data.sender_phone ?? "");
+  if (sender && phones.some((phone) => normalizePhone(phone) === sender)) {
+    return noMatch("addressed_own_message");
+  }
+  return isAddressedTo(data.message_text, { names, phones })
+    ? null
+    : noMatch("not_addressed");
 }
 
 function checkGroupLists(config: any, data: any): TriggerMatch | null {

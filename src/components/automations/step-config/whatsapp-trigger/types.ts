@@ -7,6 +7,10 @@ export interface WhatsAppTriggerSettings {
   tag_id?: string;
   allowed_phones?: Array<string>;
   keyword?: string;
+  /** "addressed": the message must speak to the person the keywords name. */
+  keyword_match?: "contains" | "addressed";
+  /** That person's numbers, comma separated: tagging one matches. */
+  mention_phones?: string;
   connection_user_id?: string;
 }
 

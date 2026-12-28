@@ -55,9 +55,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "5eefa5987b430fd13116fd93124fb70e92cff3c2e06daa209998de59c622f5a6",
+  "hash": "eb552258c62e53b179c7d1fa630658ce22b27cdb935e870c982f27db6c20fce1",
 }
 `;
 
@@ -70,9 +71,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 1 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "56ff65f5b7f34f99e61795949626a306b7ef7a9e2d46dc6aef8216ebe3580396",
+  "hash": "9899d2f28a3f21c20223588eb3c8da77e067f9ee336adbf5216a40844736cbdc",
 }
 `;
 
@@ -86,10 +88,11 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 2 1
   "changes": [
     "keyword=" 9725 9726 "",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "group_id="g-2"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "58a8e26b4569ea3f522b2cbdb240c7aea5270e7e54db773d15a36213c66a142b",
+  "hash": "2bf80a4f180b78ddd6781e15197006769d8d2f709573fecfd008dd8cf0d2b002",
 }
 `;
 

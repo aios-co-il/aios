@@ -4,6 +4,7 @@ import { TriggerAllowedPhones } from "./TriggerAllowedPhones";
 import { TriggerConnectionSelect } from "./TriggerConnectionSelect";
 import { TriggerGroupChecklist } from "./TriggerGroupChecklist";
 import { TriggerGroupSelect } from "./TriggerGroupSelect";
+import { TriggerKeywordMatch } from "./TriggerKeywordMatch";
 import { TriggerSourceFilterSelect } from "./TriggerSourceFilterSelect";
 import { TriggerTagSelect } from "./TriggerTagSelect";
 import type { TriggerConfigChange, WhatsAppTriggerSettings } from "./types";
@@ -84,6 +85,14 @@ export function WhatsAppTriggerConfig({
           הפרד בפסיקים — מספיק שההודעה תכיל אחת מהמילים כדי להפעיל את האוטומציה
         </p>
       </div>
+      {(configuration?.keyword ||
+        configuration?.keyword_match === "addressed") && (
+        <TriggerKeywordMatch
+          match={configuration.keyword_match}
+          mentionPhones={configuration.mention_phones}
+          onConfigChange={onConfigChange}
+        />
+      )}
       {integrations && integrations.length > 1 && (
         <TriggerConnectionSelect
           integrations={integrations}
