@@ -8,6 +8,7 @@ import {
   mayUseOwnClaude,
   ownRoutes,
 } from "../_shared/claude-byo/own-routes.ts";
+import type { VoiceProjectRoute } from "./project-routes-brief.ts";
 
 /** Whether the caller has their own Claude in this org; false when it can't be read, so the call still opens. */
 export async function hasOwnClaude(
@@ -26,8 +27,17 @@ export async function hasOwnClaude(
   }
 }
 
-/** Sends the voice model to ask_carmen for what only the caller's own Claude can reach. */
-export function ownClaudeInstructions(): string {
+/**
+ * Sends the voice model to ask_carmen for what only the caller's own Claude can reach. Empty
+ * without one, and for a caller with projects: a project may take the question first.
+ */
+export function ownClaudeInstructions(
+  ownClaude: boolean,
+  projectRoutes: Array<VoiceProjectRoute>,
+): string {
+  if (!ownClaude || projectRoutes.length > 0) {
+    return "";
+  }
   return [
     "=== Claude האישי של המשתמש ===",
     "- ask_carmen מגיע ל-Claude האישי של המשתמש ולכל מה שהמשתמש חיבר שם: מייל, יומן, אנשי קשר וקבצים, למשל Outlook ו-Gmail.",

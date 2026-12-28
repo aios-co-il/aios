@@ -146,10 +146,7 @@ export function sessionInstructions(
     context.orgBrief ? orgBriefInstructions(context.orgBrief) : "",
     context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
     projectRoutesInstructions(context.projectRoutes),
-    // A project the caller has may take the question first, so only without one is it promised.
-    context.ownClaude && context.projectRoutes.length === 0
-      ? ownClaudeInstructions()
-      : "",
+    ownClaudeInstructions(context.ownClaude, context.projectRoutes),
     sharedMemoryPromptSection(context.sharedMemory),
     context.whatsAppChat ? whatsAppChatInstructions(context.whatsAppChat) : "",
     context.lastConversation
