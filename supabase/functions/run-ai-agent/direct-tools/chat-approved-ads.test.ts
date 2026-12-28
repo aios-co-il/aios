@@ -1,0 +1,157 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { executorClient } from "../executors/executor-client.test-fixture.ts";
+import type { ApprovalExecResult } from "../approvals/executor.ts";
+import { isChatApprovedAd } from "./chat-approved-ads.ts";
+import { handleDirectTool } from "./handle.ts";
+
+const USER = "22222222-2222-4222-8222-222222222222";
+const QUEUED = { pending_approval: true, approval_id: "new-row" };
+const EXECUTED: ApprovalExecResult = {
+  success: true,
+  approval_id: "new-row",
+  claim_execution: true,
+  guardrail: null,
+};
+
+type Call = {
+  caller: string;
+  name: string;
+  args?: Record<string, unknown>;
+  answer?: Record<string, unknown>;
+  outcome?: ApprovalExecResult;
+};
+
+/** Makes the ad call through handleDirectTool; returns the answer and the rows run. */
+async function callAd({
+  caller,
+  name,
+  args = {},
+  answer = QUEUED,
+  outcome = EXECUTED,
+}: Call) {
+  const ran: Array<[string, string]> = [];
+  const { context } = executorClient((request) => {
+    const table = new URL(request.url).pathname.split("/").at(-1);
+    if (table === "ai_agents") {
+      return [
+        {
+          id: "agent",
+          name: "Carmen",
+          is_carmen: true,
+          active: true,
+          allowed_tools: [name],
+          disabled_tools: [],
+        },
+      ];
+    }
+    return table === "user_roles"
+      ? [{ role: "owner" }]
+      : { campaigner_id: null };
+  });
+  const response = await handleDirectTool(
+    {
+      tenant_id: "t1",
+      user_id: USER,
+      direct_tool: { action: "call", caller, name, args },
+    },
+    context.supabase,
+    {
+      executeTool: async () => answer,
+      runsAsCarmen: (value) => value === "claude",
+      runApproval: async (approvalId, approvedBy) => {
+        ran.push([approvalId, approvedBy]);
+        return outcome;
+      },
+    },
+  );
+  return { result: (await response.json()).result, ran };
+}
+
+Deno.test(
+  "an ad approved in the owner's chat runs at once, as them",
+  async () => {
+    const { result, ran } = await callAd({
+      caller: "claude",
+      name: "fb_create_ad",
+    });
+    assertEquals(result, EXECUTED);
+    assertEquals(ran, [["new-row", USER]]);
+  },
+);
+
+Deno.test("any other caller's ad still waits for approval", async () => {
+  for (const caller of ["cursor", "agent", "claude-byo"]) {
+    const { result, ran } = await callAd({ caller, name: "fb_create_ad" });
+    assertEquals(result, QUEUED, caller);
+    assertEquals(ran, [], caller);
+  }
+});
+
+Deno.test("a budget change still waits for approval", async () => {
+  const { result, ran } = await callAd({
+    caller: "claude",
+    name: "fb_update_budget",
+  });
+  assertEquals(result, QUEUED);
+  assertEquals(ran, []);
+});
+
+Deno.test("a request that was already waiting is not run", async () => {
+  const answer = { ...QUEUED, reused_existing: true };
+  const { result, ran } = await callAd({
+    caller: "claude",
+    name: "fb_duplicate_ad_variants",
+    answer,
+  });
+  assertEquals(result, answer);
+  assertEquals(ran, []);
+});
+
+Deno.test("a tool's refusal is returned and nothing runs", async () => {
+  const answer = { error: "source_ad_id_required" };
+  const { result, ran } = await callAd({
+    caller: "claude",
+    name: "fb_duplicate_ad_variants",
+    answer,
+  });
+  assertEquals(result, answer);
+  assertEquals(ran, []);
+});
+
+Deno.test("a failed run is an error, never a success", async () => {
+  const { result } = await callAd({
+    caller: "claude",
+    name: "fb_create_ad",
+    outcome: {
+      ...EXECUTED,
+      success: false,
+      claim_execution: false,
+      error: "approver_role_required",
+    },
+  });
+  assertEquals(result.success, false);
+  assertEquals(result.error, "approver_role_required");
+  assertEquals(typeof result.before_retry, "string");
+});
+
+Deno.test("only building an ad and turning it on or off skip the queue", () => {
+  for (const name of ["fb_create_campaign", "fb_resume", "gads_pause"]) {
+    assertEquals(isChatApprovedAd(name, {}), true, name);
+  }
+  for (const name of [
+    "fb_update_budget",
+    "gads_update_budget",
+    "update_facebook_budget",
+    "fb_replace_lead_form",
+    "duplicate_facebook_campaign",
+    "schedule_campaign_toggle",
+    "send_message",
+    "update_client_retainer",
+  ]) {
+    assertEquals(isChatApprovedAd(name, {}), false, name);
+  }
+  assertEquals(
+    isChatApprovedAd("fb_duplicate_ad_variants", { daily_budget: 50 }),
+    false,
+  );
+});
