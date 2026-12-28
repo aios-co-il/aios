@@ -27,9 +27,9 @@ export type Speaker = (
   text: string,
   signal: AbortSignal,
   /** The route's voice id (carmen_project_routes.voice); null speaks the default. */
-  voice?: string | null,
-  /** The answer's org, whose pronunciations the spoken text uses. */
-  tenantId?: string,
+  voice: string | null,
+  /** The answer's org, whose pronunciations and speech keys are used. */
+  tenantId: string,
 ) => Promise<Uint8Array | null>;
 
 /**
