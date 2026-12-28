@@ -85,14 +85,11 @@ export function WhatsAppTriggerConfig({
           הפרד בפסיקים — מספיק שההודעה תכיל אחת מהמילים כדי להפעיל את האוטומציה
         </p>
       </div>
-      {(configuration?.keyword ||
-        configuration?.keyword_match === "addressed") && (
-        <TriggerKeywordMatch
-          match={configuration.keyword_match}
-          mentionPhones={configuration.mention_phones}
-          onConfigChange={onConfigChange}
-        />
-      )}
+      <TriggerKeywordMatch
+        match={configuration?.keyword_match}
+        mentionPhones={configuration?.mention_phones}
+        onConfigChange={onConfigChange}
+      />
       {integrations && integrations.length > 1 && (
         <TriggerConnectionSelect
           integrations={integrations}

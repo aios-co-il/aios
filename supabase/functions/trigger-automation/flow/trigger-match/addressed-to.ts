@@ -2,8 +2,12 @@
 // calls them by name. A name inside another word (דוד in אשדוד), a lead's
 // name and a sentence about the person do not count.
 import {
+  ABOUT_HIM,
   GREETINGS,
+  LEAD_QUALIFIERS,
+  LEAD_WORDS,
   NAMES_THIRD_PERSON,
+  SHIN_GREETINGS,
   SPEAKS_ABOUT,
   SPEAKS_TO,
 } from "./addressed-words.ts";
@@ -95,6 +99,9 @@ function isCalledAt(words: Array<Word>, index: number): boolean {
   if (opens && closes) {
     return isCalledAlone(word, isFirst);
   }
+  if (next === "יש" && ABOUT_HIM.has(words[index + 2]?.text)) {
+    return false;
+  }
   if (isFirst) {
     return !SPEAKS_ABOUT.has(next);
   }
@@ -106,7 +113,7 @@ function isCalledAt(words: Array<Word>, index: number): boolean {
   if (GREETINGS.has(previous)) {
     return true;
   }
-  if (NAMES_THIRD_PERSON.has(previous) || previous.startsWith("ש")) {
+  if (isPartOfSentence(previous, words[index - 2]?.text)) {
     return false;
   }
   return closes
@@ -114,9 +121,42 @@ function isCalledAt(words: Array<Word>, index: number): boolean {
     : speaksTo;
 }
 
+/** The words before the name make it a third person or a lead. */
+function isPartOfSentence(previous: string, beforePrevious: string): boolean {
+  return (
+    NAMES_THIRD_PERSON.has(previous) ||
+    (previous.startsWith("ש") && !SHIN_GREETINGS.has(previous)) ||
+    (LEAD_QUALIFIERS.has(previous) && LEAD_WORDS.has(beforePrevious))
+  );
+}
+
+/** Joins each run of words that spells the name into one word. */
+function joinName(words: Array<Word>, name: string): Array<Word> {
+  const parts = name.split(" ");
+  const joined: Array<Word> = [];
+  for (let i = 0; i < words.length; i++) {
+    const run = words.slice(i, i + parts.length);
+    const spellsName =
+      parts.length > 1 &&
+      run.length === parts.length &&
+      run.every((word, j) => word.text === parts[j]) &&
+      run.slice(1).every((word) => !word.breakBefore);
+    if (!spellsName) {
+      joined.push(words[i]);
+      continue;
+    }
+    i += parts.length - 1;
+    joined.push({ ...run[0], text: name, breakAfter: words[i].breakAfter });
+  }
+  return joined;
+}
+
 function callsName(text: string, names: Array<string>): boolean {
-  const wanted = new Set(names.map((name) => name.trim().toLowerCase()));
-  const words = readWords(text.toLowerCase());
+  const cleanNames = names.map((name) =>
+    name.trim().toLowerCase().replace(/\s+/g, " "),
+  );
+  const wanted = new Set(cleanNames);
+  const words = cleanNames.reduce(joinName, readWords(text.toLowerCase()));
   return words.some((word, index) => {
     if (wanted.has(word.text)) {
       return isCalledAt(words, index);

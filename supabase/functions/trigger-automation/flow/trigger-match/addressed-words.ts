@@ -67,6 +67,10 @@ export const SPEAKS_ABOUT = new Set([
   "יחזור",
   "יחזיר",
   "ידבר",
+  "יתקשר",
+  "יגיע",
+  "יענה",
+  "יבוא",
   "יטפל",
   "יעדכן",
   "יבדוק",
@@ -101,3 +105,13 @@ export const NAMES_THIRD_PERSON = new Set([
   "רשם",
   "שלח",
 ]);
+
+/** Greetings that start with ש, unlike "שרשם דוד" (that David wrote). */
+export const SHIN_GREETINGS = new Set(["שלומך", "שלומכם", "שבת"]);
+
+/** "הליד הזה דוד": a lead's name one word after the lead. */
+export const LEAD_WORDS = new Set(["ליד", "הליד", "לליד", "לקוח", "הלקוח"]);
+export const LEAD_QUALIFIERS = new Set(["הזה", "חדש", "החדש", "הנוסף"]);
+
+/** "דוד יש לו עדכון" is about him, "דוד יש קמפיין?" is not. */
+export const ABOUT_HIM = new Set(["לו", "לה", "להם"]);

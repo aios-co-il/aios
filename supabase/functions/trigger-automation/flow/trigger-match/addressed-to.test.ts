@@ -29,6 +29,8 @@ const ADDRESSED = [
   "בסדר גמור, דוד",
   "זורמים איתך דוד",
   "יפה מאוד, אבל דוד אפשר לשנות את הפונט?",
+  "מה שלומך דוד?",
+  "דוד יש קמפיין ללידים?",
   "חברים, צריך להתקדם. דוד, תבדוק בבקשה",
 ];
 
@@ -47,6 +49,9 @@ const NOT_ADDRESSED = [
   "ביקשתי מדוד לאשר",
   "יוסי - דוד ידבר איתך",
   "תודה רבה,\nדוד",
+  "דוד יתקשר מחר",
+  "היי שרה, דוד יש לו עדכון",
+  "הליד הזה דוד, מעוניין בקורס",
 ];
 
 Deno.test("an addressed trigger accepts a tag or a call by name", () => {
@@ -80,4 +85,15 @@ Deno.test("without keyword_match a keyword still matches inside a word", () => {
     ),
     { matches: true },
   );
+});
+
+Deno.test("a name of two words is called as one name", () => {
+  const config = { ...CONFIG, keyword: "דוד כהן" };
+  function match(message_text: string): boolean {
+    return validateFlowTriggerConfig(config, { group_id: "g1", message_text })
+      .matches;
+  }
+  assertEquals(match("היי דוד כהן, מה שלומך?"), true);
+  assertEquals(match("היי דוד, מה שלומך?"), false);
+  assertEquals(match("אפשר לדבר עם דוד כהן."), false);
 });
