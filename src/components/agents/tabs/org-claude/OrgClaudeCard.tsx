@@ -10,9 +10,10 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { MyClaudeConnections } from "./MyClaudeConnections";
 import { OrgClaudeLineSelect } from "./OrgClaudeLineSelect";
+import { OrgClaudeOwnerSelect } from "./OrgClaudeOwnerSelect";
+import { OrgClaudePhones } from "./OrgClaudePhones";
 import {
   type OrgClaudeDraft,
   parsePhones,
@@ -26,6 +27,7 @@ const EMPTY: OrgClaudeDraft = {
   fireToken: "",
   wakeWord: "קלוד",
   phones: "",
+  owner: null,
 };
 
 /**
@@ -37,23 +39,30 @@ const EMPTY: OrgClaudeDraft = {
  *
  * With memberPhone it is a member's own connection (MyClaudeCard): the admin set the phone, so the
  * member sees it and cannot change it; the database enforces the same.
+ *
+ * With canChooseOwner a super admin may save the connection for another member of the org.
  */
 export function OrgClaudeCard({
   tenantId,
   memberPhone,
+  canChooseOwner = false,
 }: {
   tenantId: string;
   memberPhone?: string;
+  canChooseOwner?: boolean;
 }) {
   const enabled = useOrgClaudeEnabled(tenantId);
   const save = useSaveOrgClaude(tenantId);
   const [draft, setDraft] = useState<OrgClaudeDraft>(EMPTY);
+  const { owner } = draft;
+  // The phone an admin set for a member, which the route takes whatever is typed here.
+  const fixedPhone = memberPhone ?? owner?.memberPhone ?? null;
 
   if (!enabled.data) {
     return null;
   }
 
-  function set(key: Exclude<keyof OrgClaudeDraft, "lineId">) {
+  function set(key: Exclude<keyof OrgClaudeDraft, "lineId" | "owner">) {
     return (value: string) => setDraft((d) => ({ ...d, [key]: value }));
   }
 
@@ -63,7 +72,7 @@ export function OrgClaudeCard({
       {
         onSuccess: () => {
           toast.success(
-            "החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude",
+            `החיבור נשמר${owner ? ` על שם ${owner.name}` : ""}. הודעה שמתחילה במילת ההפעלה תעיר את Claude`,
           );
           // The next line needs its own routine, so its fields start empty.
           setDraft((d) => ({ ...d, fireUrl: "", fireToken: "" }));
@@ -73,7 +82,7 @@ export function OrgClaudeCard({
     );
   }
 
-  const phones = memberPhone ?? draft.phones;
+  const phones = fixedPhone ?? draft.phones;
   // Without a phone the connection is saved and no message ever wakes it.
   const hasPhone = parsePhones(phones).length > 0;
   const routineFilled = draft.fireUrl.trim() && draft.fireToken.trim();
@@ -95,6 +104,13 @@ export function OrgClaudeCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <MyClaudeConnections tenantId={tenantId} />
+        {canChooseOwner && (
+          <OrgClaudeOwnerSelect
+            tenantId={tenantId}
+            value={owner}
+            onChange={(next) => setDraft((d) => ({ ...d, owner: next }))}
+          />
+        )}
         <OrgClaudeLineSelect
           tenantId={tenantId}
           value={draft.lineId}
@@ -129,31 +145,13 @@ export function OrgClaudeCard({
             onChange={(e) => set("wakeWord")(e.target.value)}
           />
         </div>
-        {memberPhone ? (
-          <p className="text-sm text-muted-foreground">
-            הטלפון שלך, כפי שהגדיר מנהל הארגון:{" "}
-            <span dir="ltr">{memberPhone}</span>
-          </p>
-        ) : (
-          <div className="space-y-1">
-            <Label htmlFor="org-claude-phones">
-              טלפונים מורשים (אחד בשורה)
-            </Label>
-            <Textarea
-              id="org-claude-phones"
-              dir="ltr"
-              rows={3}
-              value={draft.phones}
-              onChange={(e) => set("phones")(e.target.value)}
-            />
-            {routineFilled && !hasPhone && (
-              <p role="alert" className="text-xs text-destructive">
-                כדי לשמור, כתבו לפחות מספר טלפון אחד. בלי טלפון מורשה אף הודעה
-                לא תגיע ל-Claude.
-              </p>
-            )}
-          </div>
-        )}
+        <OrgClaudePhones
+          fixedPhone={fixedPhone}
+          isMine={!owner}
+          value={draft.phones}
+          missing={Boolean(routineFilled) && !hasPhone}
+          onChange={set("phones")}
+        />
         <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
           שמירה
         </Button>

@@ -17618,6 +17618,7 @@ export type Database = {
           integration_id: string | null
           label: string
           last_fired_at: string | null
+          saved_by: string | null
           status: string
           tenant_id: string
           updated_at: string
@@ -17631,6 +17632,7 @@ export type Database = {
           integration_id?: string | null
           label: string
           last_fired_at?: string | null
+          saved_by?: string | null
           status?: string
           tenant_id: string
           updated_at?: string
@@ -17644,6 +17646,7 @@ export type Database = {
           integration_id?: string | null
           label?: string
           last_fired_at?: string | null
+          saved_by?: string | null
           status?: string
           tenant_id?: string
           updated_at?: string
@@ -22952,6 +22955,7 @@ export type Database = {
           p_allowed_phones: string[]
           p_fire_token: string
           p_fire_url: string
+          p_for_user_id?: string
           p_integration_id?: string
           p_tenant_id: string
           p_wake_word: string
@@ -22970,6 +22974,7 @@ export type Database = {
         Args: {
           p_fire_token: string
           p_fire_url: string
+          p_for_user_id?: string
           p_integration_id?: string
           p_tenant_id: string
         }
@@ -23016,10 +23021,15 @@ export type Database = {
       tenant_claude_route_save: {
         Args: {
           p_allowed_phones: string[]
+          p_for_user_id?: string
           p_integration_id?: string
           p_tenant_id: string
           p_wake_word: string
         }
+        Returns: string
+      }
+      tenant_claude_save_user: {
+        Args: { p_for_user_id: string; p_tenant_id: string }
         Returns: string
       }
       tenant_claude_sender_label: {

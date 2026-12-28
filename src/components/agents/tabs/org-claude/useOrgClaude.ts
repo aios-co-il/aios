@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { ClaudeOwner } from "./useClaudeOwners";
 
 /** What an org admin saves to connect their own Claude routine to WhatsApp. */
 export type OrgClaudeDraft = {
@@ -15,6 +16,8 @@ export type OrgClaudeDraft = {
   fireToken: string;
   wakeWord: string;
   phones: string;
+  /** The member it is saved for, by a super admin; null for the signed-in user. */
+  owner: ClaudeOwner | null;
 };
 
 /** The phones as the route keeps them: one per line or comma, digits only. */
@@ -97,8 +100,9 @@ export function useSetOrgClaudeEnabled(tenantId: string) {
 }
 
 /**
- * Saves the user's routine (fire URL and token go to Vault, never to a table) and its WhatsApp
- * route (wake word and allowed phones) for the line, both or neither.
+ * Saves a routine (fire URL and token go to Vault, never to a table) and its WhatsApp route (wake
+ * word and allowed phones) for the line, both or neither: the user's own, or that of the member a
+ * super admin chose.
  */
 export function useSaveOrgClaude(tenantId: string) {
   const queryClient = useQueryClient();
@@ -113,6 +117,7 @@ export function useSaveOrgClaude(tenantId: string) {
           p_wake_word: draft.wakeWord.trim(),
           p_allowed_phones: parsePhones(draft.phones),
           p_integration_id: draft.lineId ?? undefined,
+          p_for_user_id: draft.owner?.userId ?? undefined,
         },
       );
       if (error) {

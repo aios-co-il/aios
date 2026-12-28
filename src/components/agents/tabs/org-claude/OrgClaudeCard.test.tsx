@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import { OrgClaudeCard } from "./OrgClaudeCard";
@@ -7,6 +8,16 @@ import { OrgClaudeCard } from "./OrgClaudeCard";
 const state = vi.hoisted(() => ({
   calls: [] as Array<[string, Record<string, unknown>]>,
   lineFilters: [] as Array<[string, unknown]>,
+  everyone: ["owner", "listed", "guest"].map((id) => ({
+    user_id: id,
+    full_name: `שם ${id}`,
+    email: null,
+    phone: null,
+  })),
+  notAdmins: [
+    { user_id: "listed", phone: "972501111111" },
+    { user_id: "guest", phone: null },
+  ],
 }));
 
 vi.mock("sonner", () => ({
@@ -41,6 +52,12 @@ vi.mock("@/integrations/supabase/client", () => ({
       if (name === "tenant_claude_my_connections") {
         return { data: [], error: null };
       }
+      if (name === "tenant_member_phone_list") {
+        return { data: state.everyone, error: null };
+      }
+      if (name === "tenant_claude_member_list") {
+        return { data: state.notAdmins, error: null };
+      }
       state.calls.push([name, args]);
       return { data: "id", error: null };
     },
@@ -62,8 +79,19 @@ async function fillAndSave(
   await user.type(screen.getByLabelText("טוקן"), "token-1");
   await user.clear(screen.getByLabelText("מילת הפעלה"));
   await user.type(screen.getByLabelText("מילת הפעלה"), "כרמן");
-  await user.type(screen.getByLabelText("טלפונים מורשים (אחד בשורה)"), phone);
+  if (phone) {
+    await user.type(screen.getByLabelText("טלפונים מורשים (אחד בשורה)"), phone);
+  }
   await user.click(screen.getByRole("button", { name: "שמירה" }));
+}
+
+/** Chooses whose connection is saved. */
+async function chooseOwner(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  await user.click(await screen.findByLabelText("על שם מי החיבור"));
+  await user.click(await screen.findByRole("option", { name }));
 }
 
 beforeEach(() => {
@@ -119,5 +147,51 @@ describe("OrgClaudeCard", () => {
     await user.type(phones, "0501234567");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "שמירה" })).toBeEnabled();
+  });
+
+  it("offers no other owner unless a super admin may choose one", async () => {
+    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
+
+    await screen.findByLabelText("כתובת ה-API של המשימה");
+    expect(screen.queryByLabelText("על שם מי החיבור")).toBeNull();
+  });
+
+  it("saves for the org admin a super admin chose, with the phones typed", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
+    await chooseOwner(user, "שם owner");
+    await fillAndSave(user);
+
+    await waitFor(() => expect(state.calls).toHaveLength(1));
+    expect(state.calls[0][1]).toMatchObject({
+      p_for_user_id: "owner",
+      p_allowed_phones: ["0501234567"],
+    });
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringContaining("על שם שם owner"),
+    );
+  });
+
+  it("saves for a member on the list with the phone the admin set", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
+    await chooseOwner(user, "שם listed");
+    expect(screen.getByText("972501111111")).toBeInTheDocument();
+    await fillAndSave(user, "");
+
+    await waitFor(() => expect(state.calls).toHaveLength(1));
+    expect(state.calls[0][1]).toMatchObject({
+      p_for_user_id: "listed",
+      p_allowed_phones: ["972501111111"],
+    });
+  });
+
+  it("leaves out a member who may not connect", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
+    await user.click(await screen.findByLabelText("על שם מי החיבור"));
+
+    await screen.findByRole("option", { name: "שם owner" });
+    expect(screen.queryByRole("option", { name: "שם guest" })).toBeNull();
   });
 });

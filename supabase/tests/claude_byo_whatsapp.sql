@@ -127,8 +127,8 @@ BEGIN
   -- Signed-in users cannot fire or reply.
   IF has_function_privilege('authenticated', 'public.tenant_claude_whatsapp_fire(uuid, uuid, text, text, text)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.tenant_claude_request_reply(uuid, uuid, uuid, text)', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.tenant_claude_link_save(uuid, text, text, uuid)', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.tenant_claude_route_save(uuid, text, text[], uuid)', 'EXECUTE') THEN
+    OR has_function_privilege('anon', 'public.tenant_claude_link_save(uuid, text, text, uuid, uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.tenant_claude_route_save(uuid, text, text[], uuid, uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'only the service role may fire or reply; anon may not save';
   END IF;
 
