@@ -37,6 +37,11 @@ export const leadCreationTools = [
           enum: ["today", "overdue"],
           description: "פולואפ להיום, או פולואפ שהתאריך שלו עבר (שעון ישראל)",
         },
+        with_recording: {
+          type: "boolean",
+          description:
+            "רק לידים שיש להם הקלטת פגישה, עם ההקלטות של כל ליד (נושא, מועד ותקציר קצר)",
+        },
         limit: { type: "integer", description: "עד 100, ברירת מחדל 20" },
       },
     },

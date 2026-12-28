@@ -31,7 +31,8 @@ Deno.test(
     // create_meeting_summary_link followed the report-schedule tools, and when
     // transcribe_recording followed it, and when change_carmen_voice followed get_carmen_skins,
     // and when send_whatsapp_via_gateway learned to send files, and when cancel_agent_task
-    // followed list_my_agent_tasks, and when transcribe_recording took keep.
+    // followed list_my_agent_tasks, and when transcribe_recording took keep,
+    // and when list_leads took with_recording.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -42,7 +43,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "a8f7e35aa2c9938daf182407a421165265a776365a0c05e82bb3dff48c638e4f",
+      "24818c5e60ee9486f6cf88420fc3fdb9856f6456a203d7b3e3c29c10527c203c",
     );
   },
 );
