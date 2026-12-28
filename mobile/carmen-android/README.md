@@ -18,29 +18,35 @@ look of the web app's `/auth`. Test report and Go/No-Go:
 
 - Every PR and `develop` push that touches this folder or the files the build reads (the workflow's
   `paths`) runs the **Carmen Android** workflow, which uploads the Staging APK as artifact
-  `carmen-staging-apk`. On `main` it also uploads the Production APK as `carmen-production-apk`.
+  `carmen-staging-apk`. On `main` it also uploads the Production APK as `carmen-production-apk`
+  and זומי's own app as `zumi-production-apk`.
 - Or build locally with JDK 17+ and the Android SDK (platform 35):
   `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
-- Two variants (see `docs/ENVIRONMENTS.md` § Carmen Android app):
+- Three variants (see `docs/ENVIRONMENTS.md` § Carmen Android app):
   - **Staging** (`./gradlew assembleStagingRelease`, "Carmen Staging"): backend from
     `local.properties` (`carmen.supabaseUrl`, `carmen.supabaseKey`, optional `carmen.webUrl`) or,
     in CI, the repository variables `CARMEN_ANDROID_SUPABASE_URL` / `CARMEN_ANDROID_SUPABASE_KEY`.
     Debug-signed. Its Command Center is the Staging alias, which Vercel protects with a login.
-  - **Production** (`./gradlew assembleProductionRelease`, "Carmen"): backend from the repo's
+  - **Production** (`./gradlew assembleProductionRelease`, "לילו"): לילו's own app, with her
+    icon and sign-in screen; inside, the character the user or the organization picked still shows. Backend from the repo's
     tracked `.env` (`https://api.aios.co.il`), Command Center at `https://aios.co.il`. Needs the release key
     (`carmen.release.*` in `local.properties`, or `CARMEN_RELEASE_*` env vars); without it the build
     fails. CI builds it only from `main`.
+  - **Zumi** (`./gradlew assembleZumiRelease`, "זומי"): the Production app under זומי's name, icon
+    and picture, from the sign-in screen on and whatever character the organization picked
+    (`ASSISTANT_LOOK` in `app/build.gradle.kts`, resources in `app/src/zumi/`). Same backend and
+    release key as Production.
 - The APK is about 5 MB (64-bit phones, code shrinking on); the offline speech model (~40 MB)
   downloads once, the first time listening starts.
 
-The two variants install side by side. Moving from an older build signed with another key to
+The variants install side by side. Keep one of them listening, or each wakes to its name on the same microphone. Moving from an older build signed with another key to
 the Production app needs one uninstall first.
 
 ## Install and set up the phone
 
 1. Allow installing from your browser or file manager, open the APK, install.
-2. Open **Carmen** (or **Carmen Staging**) and sign in with your AIOS email and password, or with
-   Google. Google returns to the app through `carmen-aios://auth/…` (Staging:
+2. Open **לילו** (or **לילו Staging**) and sign in with your AIOS email and password, or with
+   Google. Google returns to the app through `carmen-aios://auth/…` (Zumi: `carmen-aios://auth/zumi-…`; Staging:
    `carmen-aios-staging://`), which must be in the Supabase Auth redirect list (`supabase/config.toml`).
 3. The app opens on the chat. Allow microphone and notifications; wake word listening turns on
    the first time; the **השכמה קולית** switch on the chat screen (or **הגדרות**) turns it on or off.
