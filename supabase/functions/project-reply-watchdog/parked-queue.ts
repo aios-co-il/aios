@@ -1,15 +1,12 @@
 /** The parked requests: reading them, moving their status, and sending one to its project. */
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import {
-  deliverFollowup,
-  fitsFollowup,
-} from "../_shared/agent-channel/claude-session.ts";
+import { deliverFollowup } from "../_shared/agent-channel/claude-session.ts";
 import { followupStore } from "../_shared/agent-channel/claude-session-store.ts";
 import { clearSessionFailure } from "../_shared/project-routes/refused.ts";
 import type { ProjectRoute } from "../_shared/project-routes/route.ts";
 
-/** Messages read in one run, so a run stays inside the time limit. */
-const PARKED_PER_RUN = 10;
+/** Messages sent, and messages dropped, in one run, so a run stays inside the time limit. */
+export const PARKED_PER_RUN = 10;
 
 /** A parked request: its prompt and where it came from. */
 export type ParkedRequest = {
@@ -27,23 +24,26 @@ const PARKED_COLUMNS =
 
 export type SendResult = "sent" | "refused" | "unconfirmed";
 
-/** Parked chat messages of a time range, oldest first. */
+/** Parked chat messages of a time range, oldest first, without those of the skipped routes. */
 export async function parkedBetween(
   sb: DbClient,
-  from: number,
-  to: number,
+  range: { from: number; to: number },
+  limit = PARKED_PER_RUN,
+  skipRoutes: ReadonlySet<string> = new Set(),
 ): Promise<Array<ParkedRequest>> {
   // tenant-scope: a cron pass over every tenant; each row's route, send and update use its tenant_id.
-  const { data, error } = await sb
+  let query = sb
     .from("carmen_project_requests")
     .select(PARKED_COLUMNS)
     .eq("kind", "chat")
     .eq("status", "parked")
     .not("parked_prompt", "is", null)
-    .gt("created_at", new Date(from).toISOString())
-    .lt("created_at", new Date(to).toISOString())
-    .order("created_at")
-    .limit(PARKED_PER_RUN);
+    .gt("created_at", new Date(range.from).toISOString())
+    .lt("created_at", new Date(range.to).toISOString());
+  if (skipRoutes.size > 0) {
+    query = query.not("route_id", "in", `(${[...skipRoutes].join(",")})`);
+  }
+  const { data, error } = await query.order("created_at").limit(limit);
   if (error) {
     throw new Error(`parked requests lookup: ${error.message}`);
   }
@@ -86,9 +86,6 @@ export async function deliverParked(
   route: ProjectRoute,
   prompt: string,
 ): Promise<SendResult> {
-  if (!fitsFollowup(prompt)) {
-    return "refused";
-  }
   const startedAt = new Date();
   const store = followupStore(
     sb,

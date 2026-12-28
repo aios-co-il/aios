@@ -21,6 +21,6 @@ Deno.serve(
     createSupabase: serviceClient,
     takeOver: (sb, request, run) => takeOver(sb, request, run),
     reportSilence: reportGrokSilence,
-    resendParked: (sb, now) => resendParked(sb, now),
+    resendParked: (sb) => resendParked(sb),
   }),
 );

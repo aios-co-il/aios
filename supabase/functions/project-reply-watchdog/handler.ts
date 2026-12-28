@@ -33,10 +33,7 @@ export type WatchdogDeps = {
   /** Tells the chats whose message Grok took and left unanswered; returns how many. */
   reportSilence: (sb: DbClient, now: number) => Promise<number>;
   /** Sends parked messages again and drops the old ones. */
-  resendParked: (
-    sb: DbClient,
-    now: number,
-  ) => Promise<{ resent: number; dropped: number }>;
+  resendParked: (sb: DbClient) => Promise<{ resent: number; dropped: number }>;
 };
 
 /** The handler, with the caller check, switch, client and take-over injected. */
@@ -57,12 +54,10 @@ export function createWatchdogHandler(deps: WatchdogDeps) {
     const silent = await deps.reportSilence(sb, run.now);
     const cleared = await clearSpentWatches(sb, run.now);
     // Last: a send waits for the worker, and the steps above must not wait for it.
-    const parked = await deps
-      .resendParked(sb, run.now)
-      .catch((error: unknown) => {
-        console.error("[project-reply-watchdog] parked messages failed", error);
-        return "error" as const;
-      });
+    const parked = await deps.resendParked(sb).catch((error: unknown) => {
+      console.error("[project-reply-watchdog] parked messages failed", error);
+      return "error" as const;
+    });
     return Response.json({ taken, silent, cleared, parked });
   };
 }

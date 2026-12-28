@@ -5,11 +5,13 @@
  * send it again.
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { fitsFollowup } from "../_shared/agent-channel/claude-session.ts";
 import type { ProjectRoute } from "../_shared/project-routes/route.ts";
 import { loadRoute } from "./takeover.ts";
 import {
   deliverParked,
   moveParked,
+  PARKED_PER_RUN,
   type ParkedRequest,
   parkedBetween,
   type SendResult,
@@ -38,34 +40,48 @@ export type ParkedSends = {
 
 const LIVE: ParkedSends = { deliver: deliverParked, tell: tellChat };
 
+/** How one message's step ended; a waiting one stays parked for the next run. */
+type Step = "resent" | "dropped" | "waiting";
+
 /** Sends the parked messages again and drops the old ones; returns how many of each. */
 export async function resendParked(
   sb: DbClient,
-  now: number,
   sends: ParkedSends = LIVE,
+  clock: () => number = Date.now,
 ): Promise<{ resent: number; dropped: number }> {
-  const dropped = await dropOld(sb, now, sends);
-  let resent = 0;
-  // A route that refused one message refuses the next: the rest wait, in order.
+  const counts = { resent: 0, dropped: 0, waiting: 0 };
+  const start = clock();
+  for (const request of await parkedBetween(sb, {
+    from: start - OLDEST_PARKED_MS,
+    to: start - PARKED_RETRY_MS,
+  })) {
+    counts[await logged(request, () => drop(sb, request, sends))] += 1;
+  }
+  // A route that refused one message refuses the next: its others wait, in order, and leave the
+  // run to other routes. Read one at a time, since a send can take minutes and a message may
+  // pass the hour meanwhile.
   const refusing = new Set<string>();
-  for (const request of await parkedBetween(sb, now - PARKED_RETRY_MS, now)) {
-    if (refusing.has(request.route_id)) {
-      continue;
+  for (let tries = 0; tries < PARKED_PER_RUN; tries += 1) {
+    const now = clock();
+    const range = { from: now - PARKED_RETRY_MS, to: now };
+    const [request] = await parkedBetween(sb, range, 1, refusing);
+    if (!request) {
+      break;
     }
-    if (await logged(request, () => resend(sb, request, now, sends))) {
-      resent += 1;
-    } else {
+    const step = await logged(request, () => resend(sb, request, now, sends));
+    counts[step] += 1;
+    if (step === "waiting") {
       refusing.add(request.route_id);
     }
   }
-  return { resent, dropped };
+  return { resent: counts.resent, dropped: counts.dropped };
 }
 
-/** Runs one message's step; a failure is logged and counts as not done. */
+/** Runs one message's step; a failure is logged and counts as waiting. */
 async function logged(
   request: ParkedRequest,
-  step: () => Promise<boolean>,
-): Promise<boolean> {
+  step: () => Promise<Step>,
+): Promise<Step> {
   try {
     return await step();
   } catch (error) {
@@ -74,50 +90,52 @@ async function logged(
       request.id,
       error instanceof Error ? error.message : String(error),
     );
-    return false;
+    return "waiting";
   }
 }
 
-/** Closes the messages past the retry window and tells their chats to send them again. */
-async function dropOld(
+/**
+ * Closes a message that will not be sent and tells its chat to send it again. The line is not
+ * retried: a send that timed out may have arrived, and would repeat on every run.
+ */
+async function drop(
   sb: DbClient,
-  now: number,
+  request: ParkedRequest,
   sends: ParkedSends,
-): Promise<number> {
-  let dropped = 0;
-  const old = await parkedBetween(
-    sb,
-    now - OLDEST_PARKED_MS,
-    now - PARKED_RETRY_MS,
-  );
-  for (const request of old) {
-    const done = await logged(request, async () => {
-      const route = await loadRoute(sb, request);
-      const closed = await moveParked(sb, request, "parked", {
-        status: "failed",
-        error: "not delivered in time; the chat was asked to send it again",
-        parked_prompt: null,
-      });
-      if (closed && route) {
-        await sends.tell(sb, request, route, droppedLine(route, request));
-      }
-      return closed;
-    });
-    dropped += done ? 1 : 0;
+): Promise<Step> {
+  const route = await loadRoute(sb, request, { evenInactive: true });
+  const closed = await moveParked(sb, request, "parked", {
+    status: "failed",
+    error: "not delivered; the chat was asked to send it again",
+    parked_prompt: null,
+  });
+  if (!closed) {
+    return "waiting";
   }
-  return dropped;
+  if (route) {
+    await sends.tell(sb, request, route, droppedLine(route, request));
+  }
+  return "dropped";
 }
 
-/** Sends one parked message into the route's current session; true when it is settled. */
+/**
+ * Sends one parked message into the route's current session. The route's engine is not asked:
+ * the message was already on its way to the project when it was parked.
+ */
 async function resend(
   sb: DbClient,
   request: ParkedRequest,
   now: number,
   sends: ParkedSends,
-): Promise<boolean> {
+): Promise<Step> {
   const route = await loadRoute(sb, request);
-  if (route?.engine !== "claude" || !request.parked_prompt) {
-    return false;
+  if (!route || !request.parked_prompt) {
+    return "waiting";
+  }
+  const prompt = delayedPrompt(request.parked_prompt, request.created_at, now);
+  // The late note can push a prompt over the queue's limit; no later run would fit it either.
+  if (!fitsFollowup(prompt)) {
+    return await drop(sb, request, sends);
   }
   // Settled before the send: a run that dies midway must never send it twice. The spent watch
   // goes too, or this run's sent message would count as unanswered since it was written.
@@ -127,18 +145,17 @@ async function resend(
     watch: null,
   });
   if (!taken) {
-    return false;
+    return "waiting";
   }
-  const prompt = delayedPrompt(request.parked_prompt, request.created_at, now);
   const result = await sends.deliver(sb, request, route, prompt);
   console.log("[project-reply-watchdog] parked", request.id, result);
   if (result === "refused") {
     await moveParked(sb, request, "sent", { status: "parked" });
-    return false;
+    return "waiting";
   }
   await moveParked(sb, request, "sent", { parked_prompt: null });
   if (result === "unconfirmed") {
     await sends.tell(sb, request, route, unconfirmedLine(route, request));
   }
-  return true;
+  return "resent";
 }
