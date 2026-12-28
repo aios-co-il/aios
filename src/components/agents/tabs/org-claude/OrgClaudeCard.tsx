@@ -18,6 +18,7 @@ import {
   OrgClaudeRoutineFields,
   type RoutineFields,
 } from "./OrgClaudeRoutineFields";
+import { OrgClaudeSavedNotice } from "./OrgClaudeSavedNotice";
 import { allowedRows, useDraftAccess } from "./useDraftAccess";
 import {
   type OrgClaudeDraft,
@@ -91,6 +92,7 @@ export function OrgClaudeCard({
     );
   }
 
+  const justSaved = save.isSuccess && !draft.fireUrl && !draft.fireToken;
   const phones = fixedPhone ? [fixedPhone] : (access?.allowed ?? []);
   // Without a phone the connection is saved and no message ever wakes it.
   const hasPhone = phones.length > 0;
@@ -139,8 +141,15 @@ export function OrgClaudeCard({
             setDraft((d) => ({ ...d, access: { ...d.access, [userId]: on } }))
           }
         />
-        {!memberPhone && (
-          <OrgClaudeReplaceWarning tenantId={tenantId} draft={draft} />
+        {justSaved ? (
+          <OrgClaudeSavedNotice
+            saved={save.variables.draft}
+            phones={save.variables.phones}
+          />
+        ) : (
+          !memberPhone && (
+            <OrgClaudeReplaceWarning tenantId={tenantId} draft={draft} />
+          )
         )}
         <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
           שמירה
