@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState } from "react";
 import {
   Dialog,
@@ -109,10 +110,6 @@ export function AhrefsTableDialog({
         path.includes("refdomains")
       ) {
         detectedType = "referring_domains";
-      } else if (path.includes("domain-rating")) {
-        detectedType = "site_explorer";
-      } else if (path.includes("site-explorer")) {
-        detectedType = "site_explorer";
       }
 
       return { target, reportType: detectedType };
@@ -173,7 +170,7 @@ export function AhrefsTableDialog({
         ? normalizeReportType(parsedReport?.reportType || "site_explorer")
         : normalizeReportType(reportType);
 
-      const { data, error } = await supabase.functions.invoke("crm-tables", {
+      const { error } = await supabase.functions.invoke("crm-tables", {
         body: {
           action: "create",
           tenantId: activeTenantId,
@@ -215,10 +212,10 @@ export function AhrefsTableDialog({
       });
       onOpenChange(false);
       resetForm();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "שגיאה ביצירת הטבלה",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
