@@ -16,7 +16,8 @@ import type { PlannedInstantAlert } from "./planned-alert.ts";
 const RULE_THROTTLE_HOURS: Record<PulseAlertRuleType, number> = {
   no_contact: 7 * 24,
   cpl_spike: 7 * 24,
-  connection_lost: 24,
+  // An issue that stays open is named again weekly; a new one goes out at once.
+  connection_lost: 7 * 24,
   campaign_exception: 7 * 24,
   // A table that keeps spending while switched off is named again weekly.
   report_off_spending: 7 * 24,

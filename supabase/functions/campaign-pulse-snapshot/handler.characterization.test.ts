@@ -1,6 +1,7 @@
 // Characterizes the served handler end to end: seeded requests and databases
 // go through index.ts, and each response, every network call and the console
-// output are hashed. The digest was pinned on the handler before its split.
+// output are hashed. The digest was pinned on the handler before its split, and
+// re-pinned 2026-12-28 for connection_lost's 7-day window (the log read's date).
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { assertEquals } from "jsr:@std/assert@1";
 
@@ -15,7 +16,7 @@ import {
 } from "./handler-network.test-fixture.ts";
 
 const DIGEST =
-  "e034cf6abf6111673b404234bcdb528e6bdce995a86886acd628986465d8948a";
+  "1fdc888562f9a4dbfbad71c5a05a60e83464aa4adba2c4437c42f97a09b03355";
 const COUNT = Number(Deno.env.get("CHAR_COUNT") || 300);
 const NOW = Date.parse("2026-12-10T09:00:00Z");
 

@@ -2,6 +2,7 @@
 import type { Tables } from "../database.types.ts";
 import type { PulseInstantAlertCandidate } from "../pulse-instant-alerts.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { lostIssueKeys } from "./instant-alert-fingerprint.ts";
 import { splitRecipientPhones } from "./instant-alert-send.ts";
 
 export type InstantAlertLogRow = Partial<
@@ -70,7 +71,8 @@ function rowReachedPhone(row: InstantAlertLogRow, phone: string): boolean {
  * Decide against the log rows of this client + rule (+ campaign) inside the
  * rule's throttle window, newest first. Any matching row suppresses a resend,
  * so a finding that flaps A → B → A inside the window is not sent again.
- * Only campaign_exception resends when it got materially (10%) worse.
+ * campaign_exception resends when it got materially (10%) worse, and a client's
+ * connection_lost when it holds an issue that no row in the window named.
  */
 export function decideInstantAlertDelivery(
   candidate: Pick<
@@ -79,6 +81,17 @@ export function decideInstantAlertDelivery(
   >,
   recentRows: Array<InstantAlertLogRow>,
 ): { send: boolean; reason: "new" | "duplicate" | "materially_worse" } {
+  const issues = lostIssueKeys(candidate.fingerprint);
+  if (issues) {
+    const sent = new Set(
+      recentRows.flatMap((row) => lostIssueKeys(row.fingerprint) ?? []),
+    );
+    // A row without a fingerprint is the same finding (isSameInstantAlertFinding).
+    const unnamed = recentRows.some((row) => !row.fingerprint);
+    return unnamed || issues.every((issue) => sent.has(issue))
+      ? { send: false, reason: "duplicate" }
+      : { send: true, reason: "new" };
+  }
   const match = recentRows.find((row) =>
     isSameInstantAlertFinding(row.fingerprint, candidate.fingerprint),
   );
