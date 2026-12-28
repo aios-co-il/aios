@@ -1,4 +1,4 @@
-import type { CampaignStatus } from "../../_shared/fbInsights.ts";
+import type { CampaignStatus } from "./types.ts";
 
 type GraphCampaign = {
   id: string;
@@ -9,7 +9,7 @@ type GraphCampaign = {
   updated_time?: string | null;
 };
 
-/** The account's campaigns by id, with the statuses the alerts read. */
+/** The account's campaigns by id, with the statuses the syncs and alerts read. */
 export async function fetchCampaignStatuses(
   adAccountId: string,
   accessToken: string,
