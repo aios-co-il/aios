@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import {
   assertEquals,
   assertMatch,
@@ -28,7 +29,7 @@ Deno.test(
       ...videoProject(),
       "marketing_video_scenes:select": [scene("old-1")],
     });
-    const refused = (await executeApprovedWorkshopTool(
+    const refused = await executeApprovedWorkshopTool(
       guarded,
       "tenant-1",
       "workshop_storyboard",
@@ -36,7 +37,7 @@ Deno.test(
         item_id: "item-1",
         scenes: sceneInput,
       },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertMatch(String(refused.error), /replace=true/);
     assertStrictEquals(
       guarded.calls.some((c) => c.table === "rpc:save_video_storyboard"),
@@ -47,7 +48,7 @@ Deno.test(
       ...videoProject(),
       "marketing_video_scenes:select": [scene("old-1")],
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -56,11 +57,17 @@ Deno.test(
         replace: true,
         scenes: sceneInput,
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.scenes, 2);
     assertStrictEquals(result.total_s, 7);
-    const rpc = db.calls.find((c) => c.table === "rpc:save_video_storyboard")
-      ?.value as Record<string, any>;
+    const rpc = z
+      .object({
+        p_item_id: z.string(),
+        p_scenes: z.array(z.object({ id: z.string() }).passthrough()),
+      })
+      .parse(
+        db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
+      );
     assertStrictEquals(rpc.p_item_id, "item-1");
     assertStrictEquals(rpc.p_scenes.length, 2);
     assertMatch(rpc.p_scenes[0].id, /^[0-9a-f-]{36}$/);
@@ -115,7 +122,7 @@ Deno.test(
       ...bareProject(),
       "marketing_video_scenes:select": [scene("s-1")],
     });
-    const result = (await executeWorkshopTool(
+    const result = await executeWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -126,16 +133,24 @@ Deno.test(
         userText:
           "קצב: מצחיק וקליל\nקול: דמות שמדברת למצלמה\nמוזיקה: אקוסטית חמה\nסיום: בלי סגיר",
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.needs_input, true);
     assertEquals(result.missing, ["style"]);
-    assertNotMatch(result.say_to_user, /בחירה: קצב/);
+    assertNotMatch(z.string().parse(result.say_to_user), /בחירה: קצב/);
     const saved = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as any).payload)
+      .map((c) => c.value)
       .pop();
-    assertStrictEquals(saved.workshop_brief.answers.קצב, "מצחיק וקליל");
-    assertMatch(saved.workshop_look.film, /מוזיקה: אקוסטית חמה/);
+    const { payload } = z
+      .object({
+        payload: z.object({
+          workshop_brief: z.object({ answers: z.record(z.string()) }),
+          workshop_look: z.object({ film: z.string() }),
+        }),
+      })
+      .parse(saved);
+    assertStrictEquals(payload.workshop_brief.answers.קצב, "מצחיק וקליל");
+    assertMatch(payload.workshop_look.film, /מוזיקה: אקוסטית חמה/);
   },
 );
 
@@ -153,7 +168,7 @@ Deno.test(
       replace: true,
       scenes: [{ visual_prompt: "a bakery at dawn" }],
     };
-    const refused = (await executeApprovedWorkshopTool(
+    const refused = await executeApprovedWorkshopTool(
       fakeDb(filmed),
       "tenant-1",
       "workshop_storyboard",
@@ -161,9 +176,9 @@ Deno.test(
       async () => {},
       null,
       { userText: "תחליפי את הקריינות לקול של נמרוד ותפיקי שוב" },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertMatch(String(refused.error), /סיפור חדש/);
-    const asked = (await executeApprovedWorkshopTool(
+    const asked = await executeApprovedWorkshopTool(
       fakeDb(filmed),
       "tenant-1",
       "workshop_storyboard",
@@ -171,7 +186,7 @@ Deno.test(
       async () => {},
       null,
       { userText: "תכתבי סטוריבורד חדש עם סוף אחר" },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertNotMatch(String(asked.error ?? ""), /סיפור חדש/);
   },
 );
