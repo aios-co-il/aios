@@ -431,10 +431,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/carmen-reconcile-worker/google-connection.ts": {
-    "unscoped": 1,
-    "tenantList": 1
-  },
   "supabase/functions/carmen-reconcile-worker/store.ts": {
     "unscoped": 1,
     "tenantList": 0

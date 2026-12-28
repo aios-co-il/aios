@@ -1,8 +1,7 @@
 /**
  * Finding kinds of Carmen's manager round (AIO-251). The kind list and the
- * live statuses are also CHECK / index predicates in
- * supabase/migrations/20261101100000_carmen_manager_round.sql; kinds.test.ts
- * keeps the two in step.
+ * live statuses are also a CHECK and index predicates in the migrations that
+ * ./migration-lists.ts names; kinds.test.ts keeps them in step.
  */
 
 export const FINDING_KINDS = [
@@ -32,6 +31,8 @@ export const FINDING_KINDS = [
   // The router's own routing gaps (recipients/data-findings.ts).
   "no_campaigner",
   "missing_phone",
+  // Budget collector.
+  "budget_change",
 ] as const;
 
 export type FindingKind = (typeof FINDING_KINDS)[number];
@@ -74,6 +75,7 @@ export const FINDING_KIND_LABELS_HE: Record<FindingKind, string> = {
   unlinked_group: "קבוצה לא משויכת ללקוח",
   no_campaigner: "לקוח בלי קמפיינר",
   missing_phone: "חסר טלפון לאיש צוות",
+  budget_change: "שינוי תקציב חריג",
 };
 
 /** Narrows an unknown value to a finding kind. */

@@ -6,6 +6,7 @@
  * Google keeps change events for 30 days and requires a date range inside them and a LIMIT;
  * change times come in the account's time zone with no offset, so they are converted to UTC.
  */
+import { zonedToUtc } from "../_shared/time/zoned-to-utc.ts";
 
 export type CampaignChange = { at: string; type: string | null };
 
@@ -88,48 +89,6 @@ export function latestByCampaign(
     }
   }
   return changes;
-}
-
-/** "2026-12-06 10:54:00.123456" in `timeZone` as an ISO UTC time, or null when unreadable. */
-export function zonedToUtc(local: string, timeZone: string): string | null {
-  const match = local.match(
-    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/,
-  );
-  if (!match) {
-    return null;
-  }
-  const [year, month, day, hour, minute, second] = match.slice(1).map(Number);
-  const asUtc = Date.UTC(year, month - 1, day, hour, minute, second);
-  // The offset at the guessed instant, then again at the corrected one, so a time next to a
-  // daylight-saving switch lands on the right side of it.
-  const first = asUtc - zoneOffsetMs(asUtc, timeZone);
-  const utc = asUtc - zoneOffsetMs(first, timeZone);
-  return new Date(utc).toISOString();
-}
-
-/** How far `timeZone` is ahead of UTC at the given instant. */
-function zoneOffsetMs(instant: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(instant));
-  const part = (type: string) =>
-    Number(parts.find((entry) => entry.type === type)?.value);
-  const wall = Date.UTC(
-    part("year"),
-    part("month") - 1,
-    part("day"),
-    part("hour"),
-    part("minute"),
-    part("second"),
-  );
-  return wall - Math.floor(instant / 1000) * 1000;
 }
 
 /** YYYY-MM-DD in UTC. */

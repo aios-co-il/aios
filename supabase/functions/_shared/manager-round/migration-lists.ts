@@ -8,6 +8,12 @@ export const MANAGER_ROUND_MIGRATION = new URL(
   import.meta.url,
 );
 
+/** The latest migration that sets the carmen_findings kind CHECK. */
+export const FINDING_KINDS_MIGRATION = new URL(
+  "../../../migrations/20261228150000_carmen_finding_budget_change.sql",
+  import.meta.url,
+);
+
 /**
  * The quoted values of the first `<marker> ( ... )` list after `anchor`;
  * throws when either is missing, so a pin never reads the wrong list.
