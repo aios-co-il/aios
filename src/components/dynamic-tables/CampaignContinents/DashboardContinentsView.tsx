@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CampaignContinentsTab } from "./CampaignContinentsTab";
 import { CombinedContinentsTab } from "./CombinedContinentsTab";
@@ -7,6 +7,7 @@ import type {
   FacebookContinentsInput,
   GoogleContinentsInput,
 } from "./continentInputs";
+import { parseContinentsReportSettings } from "./continentsReportSettings";
 import { FacebookContinentsTab } from "./FacebookContinentsTab";
 
 type ContinentsView = "combined" | "facebook" | "google";
@@ -14,8 +15,12 @@ type ContinentsView = "combined" | "facebook" | "google";
 type Props = {
   /** Which platforms' campaign names name destinations (continentPlatforms). */
   platforms: ContinentPlatforms;
-  facebook: FacebookContinentsInput;
-  google: GoogleContinentsInput;
+  facebook: Omit<FacebookContinentsInput, "formatNumber">;
+  google: Omit<GoogleContinentsInput, "formatNumber">;
+  /** Counts read the same on both platforms; only money has a currency. */
+  formatNumber: (value: number) => string;
+  /** The dashboard's settings, which may hold `continents_report`. */
+  settings?: unknown;
 };
 
 const VIEW_LABELS: Record<ContinentsView, string> = {
@@ -31,9 +36,17 @@ const VIEW_LABELS: Record<ContinentsView, string> = {
  */
 export function DashboardContinentsView({
   platforms,
-  facebook,
-  google,
+  facebook: facebookInput,
+  google: googleInput,
+  formatNumber,
+  settings,
 }: Props) {
+  const facebook = { ...facebookInput, formatNumber };
+  const google = { ...googleInput, formatNumber };
+  const report = useMemo(
+    () => parseContinentsReportSettings(settings),
+    [settings],
+  );
   const views = availableViews(platforms);
   const [picked, setPicked] = useState<ContinentsView>(views[0]);
   const shown = views.includes(picked) ? picked : views[0];
@@ -59,10 +72,18 @@ export function DashboardContinentsView({
         </Tabs>
       )}
       {shown === "combined" && (
-        <CombinedContinentsTab facebook={facebook} google={google} />
+        <CombinedContinentsTab
+          facebook={facebook}
+          google={google}
+          settings={report}
+        />
       )}
-      {shown === "facebook" && <FacebookContinentsTab {...facebook} />}
-      {shown === "google" && <CampaignContinentsTab {...google} />}
+      {shown === "facebook" && (
+        <FacebookContinentsTab {...facebook} moved={report.movedDestinations} />
+      )}
+      {shown === "google" && (
+        <CampaignContinentsTab {...google} moved={report.movedDestinations} />
+      )}
     </div>
   );
 }

@@ -56,6 +56,21 @@ export const agentTasksTools = [
     },
   },
   {
+    name: "cancel_agent_task",
+    description:
+      'ביטול תזכורת או משימה מתוזמנת שהמשתמש ביקש ("תבטל את התזכורת", "אל תזכיר לי"). קודם list_my_agent_tasks כדי למצוא את המזהה; אם כמה מתאימות, שאל איזו. שינוי שעה: בטל וצור חדשה עם create_agent_task. מבטל רק משימות שהמשתמש עצמו ביקש ושעוד לא רצו, או משימה חוזרת.',
+    parameters: {
+      type: "object",
+      properties: {
+        agent_task_id: {
+          type: "string",
+          description: "השדה id מ-list_my_agent_tasks",
+        },
+      },
+      required: ["agent_task_id"],
+    },
+  },
+  {
     name: "recall_recent_action",
     description:
       "בדיקה אם כרמן כבר ביצעה פעולה כבדה לאחרונה (pulse_check, campaign_analysis, lead_review וכד׳). חובה לקרוא לכלי הזה לפני סקירת קמפיינים / סקירת לידים — כדי לא לעבוד פעמיים. בדיקת דופק לא צריכה את זה: get_latest_campaign_pulse מחזיר את הבדיקה השמורה, ו-refresh_campaign_pulse מרענן אותה. מחזיר את הסיכום של הריצה האחרונה אם נמצאה בחלון הזמן. אם נמצא תוצאה: ענה על הסיכום הקיים וציין את הזמן (בשעון ישראל), ושאל את המשתמש אם לרענן.",

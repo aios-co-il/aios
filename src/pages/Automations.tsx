@@ -1,4 +1,5 @@
 import { CampaignPulseTemplate } from "./Automations/CampaignPulseTemplate";
+import { AutomationSummary } from "@/components/automations/entry-count/AutomationSummary";
 import { isAutomationTrigger } from "@/components/automations/automationTriggers";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
@@ -31,7 +32,6 @@ import {
   Share2,
   Copy,
   Building2,
-  ArrowRight,
   Cpu,
   BookOpen,
   FileText,
@@ -1167,20 +1167,13 @@ export default function Automations() {
                         </Badge>
                       )}
                     </div>
-                    {/* Trigger → Action summary */}
-                    <div className="flex items-center gap-1 mt-1">
-                      <span className="text-[11px] text-muted-foreground">
-                        {triggerLabel}
-                      </span>
-                      {actionType && (
-                        <>
-                          <ArrowRight className="h-2.5 w-2.5 text-muted-foreground/50 shrink-0" />
-                          <span className="text-[11px] text-muted-foreground">
-                            {ACTION_LABELS[actionType] || actionType}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    <AutomationSummary
+                      automationId={automation.id}
+                      triggerLabel={triggerLabel}
+                      actionLabel={
+                        actionType && (ACTION_LABELS[actionType] || actionType)
+                      }
+                    />
                     {automation.description && (
                       <CardDescription className="text-xs mt-0.5 line-clamp-1">
                         {automation.description}

@@ -4,7 +4,7 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
-import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
+import type { ProjectRoute } from "./route.ts";
 import {
   type ProjectSend,
   type ProjectSendStatus,
@@ -13,7 +13,7 @@ import {
 import { whatsAppProjectConversation } from "./conversation.ts";
 import type { ProjectFile } from "./files.ts";
 import type { GroupSenderRole } from "./group-sender.ts";
-import { sentLine } from "./hand-off-line.ts";
+import { handOffReply } from "./hand-off-reply.ts";
 
 /** How a hand-off ended, and the line Carmen tells the user. */
 export type HandOffOutcome = {
@@ -124,38 +124,11 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
   );
   return {
     status: result.status,
-    reply: handOffReply(args.route, result.status, result.error),
+    reply: handOffReply(
+      args.route,
+      result.status,
+      result.error,
+      args.replyWhatsapp !== null,
+    ),
   };
-}
-
-/** What Carmen says after the hand-off. */
-export function handOffReply(
-  route: Pick<ProjectRoute, "label" | "emoji">,
-  status: ProjectSendStatus,
-  error?: string,
-): string {
-  const label = route.label;
-  if (status === "parked") {
-    return parkedReply(label);
-  }
-  if (status === "sent") {
-    return sentLine(label, route.emoji);
-  }
-  if (status === "unconfirmed") {
-    return `שלחתי ל-${label}, אבל לא קיבלתי אישור שזה הגיע. אם לא תגיע תשובה, שלחו שוב.`;
-  }
-  if (error === SESSION_REFUSED) {
-    // A retry now meets the same refusal: a replaced session or a signed-out worker.
-    return `הסוכן ${label} לא זמין כרגע ❌: ההעברה לפרויקט נכשלה ולא נשמרה. נסו שוב מאוחר יותר.`;
-  }
-  return `לא הצלחתי להעביר ל-${label} כרגע. נסו שוב בעוד רגע.`;
-}
-
-/**
- * What Carmen says when the message waits to be sent again. The worker refused it: the route's
- * session was replaced, or the worker itself could not send (its sign-in expired), so the reply
- * names neither.
- */
-export function parkedReply(label: string): string {
-  return `הסוכן ${label} עדיין לא קיבל את ההודעה — ההעברה לפרויקט נכשלה. שמרתי אותה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
 }

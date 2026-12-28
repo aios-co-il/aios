@@ -47,6 +47,7 @@ class RealtimeConversation(
     private val audio = ConversationAudio(context) { pcm -> sendAudio(pcm) }
     @Volatile private var socket: WebSocket? = null
     private var idleTimer: ScheduledFuture<*>? = null
+    private val heard = HeardVoice()
     private var quietTimer: ScheduledFuture<*>? = null
     @Volatile private var ended = false
     @Volatile private var toolRunning = false
@@ -353,6 +354,7 @@ class RealtimeConversation(
 
     private fun sendAudio(pcm: ByteArray) {
         if (CarmenSession.micMuted) return
+        heard.note(pcm)
         send(
             JSONObject().put("type", "input_audio_buffer.append")
                 .put("audio", Base64.encodeToString(pcm, Base64.NO_WRAP)),
@@ -368,7 +370,8 @@ class RealtimeConversation(
         idleTimer?.cancel(false)
         if (ended || worker.isShutdown) return
         // A long brain call is not silence: wait for its answer before counting idle time.
-        idleTimer = worker.schedule({ if (toolRunning || isChecking()) resetIdleTimer() else end("idle") }, IDLE_MS, TimeUnit.MILLISECONDS)
+        // Nor is the user's own long turn: silence counts only once nobody speaks.
+        idleTimer = worker.schedule({ if (toolRunning || isChecking() || userSpeaking || heard.within(IDLE_MS)) resetIdleTimer() else end("idle") }, IDLE_MS, TimeUnit.MILLISECONDS)
     }
 
     @Synchronized

@@ -4,6 +4,7 @@ import { extractMeetingUrl } from "../../_shared/meeting-url.ts";
 import { isBlockedInWorkshop } from "../../_shared/workshop/blocked-tools.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
 import { resolveModelId } from "../../_shared/models.ts";
+import { isToolDisabled } from "./disabled-tool.ts";
 
 export async function joinRunMeeting(
   run: RunState,
@@ -16,6 +17,7 @@ export async function joinRunMeeting(
     run.isCarmenAgent &&
     !run.pinSkillsOnly &&
     meetingUrl &&
+    !isToolDisabled(run, "join_meeting_for_client") &&
     !isBlockedInWorkshop("join_meeting_for_client", run.inWorkshop)
   ) {
     console.log(

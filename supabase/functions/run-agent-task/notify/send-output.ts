@@ -1,3 +1,4 @@
+import { getErrorMessage } from "../../_shared/errors/error-message.ts";
 import { sendCarmenReplyViaActionStep } from "../../_shared/carmen.ts";
 import { maybeSendBatchReport } from "../batch/send.ts";
 import type { TaskNotify, TaskRun } from "../task-run.ts";
@@ -59,7 +60,7 @@ export async function sendTaskOutput(
     } catch (e) {
       console.error(
         `[run-agent-task] WA notify failed for task ${taskId}:`,
-        (e as { message?: string } | null)?.message,
+        getErrorMessage(e),
       );
     }
   }

@@ -74,6 +74,7 @@ async function catalogStep(
       resolveOwnerId: resolveTenantOwnerId,
       resolveEmailFrom: resolveAutomationEmailFrom,
       enqueue: enqueueBroadcastAsService,
+      onQueued: (message) => call.state.sentMessages.push(message),
     },
   );
   call.state.previousStepOutput = response;

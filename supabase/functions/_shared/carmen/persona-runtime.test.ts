@@ -194,9 +194,13 @@ describe("loadPersona", () => {
   });
 });
 
-describe("persona-runtime.ts and persona-rows.ts source", () => {
+describe("persona-runtime.ts, persona-rows.ts and org-character.ts source", () => {
   it("only reads: it writes no row, calls no function and sends nothing", async () => {
-    for (const file of ["./persona-runtime.ts", "./persona-rows.ts"]) {
+    for (const file of [
+      "./persona-runtime.ts",
+      "./persona-rows.ts",
+      "./org-character.ts",
+    ]) {
       const source = await Deno.readTextFile(new URL(file, import.meta.url));
       assertNotMatch(
         source,
@@ -211,6 +215,9 @@ describe("persona-runtime.ts and persona-rows.ts source", () => {
             "../supabase-clients.ts",
             "./personas.ts",
             "./persona-rows.ts",
+            "./org-character.ts",
+            "./carmen-agent-row.ts",
+            "./minime-packs.ts",
           ].includes(path),
         ),
         true,

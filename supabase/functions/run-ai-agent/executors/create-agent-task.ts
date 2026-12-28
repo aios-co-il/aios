@@ -11,6 +11,7 @@ import { reminderKind } from "./reminder-kind.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertLinkedRecordInTenants } from "./task-linked-ids.ts";
+import { signedReminderNotify } from "./own-claude-notify.ts";
 import { insertAgentTaskOnce } from "./agent-task-dedupe.ts";
 import {
   type CreateAgentTaskResult,
@@ -66,12 +67,13 @@ export async function executeCreateAgentTask(
   const { buildCampaignShutdownJobFromBrief } =
     await import("../../_shared/client-campaign-shutdown.ts");
   const shutdownJob = buildCampaignShutdownJobFromBrief(titleStr, descStr);
+  const reminderText = descStr || titleStr;
   let finalDescription = descStr || null;
   if (looksLikeReminder && callerPhone) {
-    const reminderText = descStr || titleStr;
     const instruction = `\n\n[הוראת ביצוע אוטומטית לזמן ההפעלה]\nכשמשימה זו רצה, חובה לשלוח עכשיו הודעת WhatsApp תזכורת לטלפון ${callerPhone} עם הטקסט בעברית, בקצרה ובחום:\n"${reminderText}"\nהשתמשי בכלי send_whatsapp_via_gateway (אם יש integrationId זמין) או send_message (אם phone=${callerPhone} שייך ל-lead/client). אם אף כלי לא זמין — השתמשי בכל כלי WhatsApp אחר שיש לך. אסור לסיים את המשימה בלי לשלוח בפועל. אל תיצרי משימת agent חדשה.`;
     finalDescription = (descStr ? descStr : titleStr) + instruction;
   }
+  const notify = await signedReminderNotify(waNotify, context, reminderText);
   const recurring = recurringScheduleFor(input, new Date());
   let resolvedAgentId = agentId;
   if (!resolvedAgentId && input.agent_id) {
@@ -114,10 +116,10 @@ export async function executeCreateAgentTask(
     // time, so a group reminder is sent back to the group rather than
     // asking the model to infer a recipient (or create another reminder).
     result: (() => {
-      if (looksLikeReminder && waNotify) {
+      if (looksLikeReminder && notify) {
         return {
-          notify: waNotify,
-          reminder_delivery: { message: descStr || titleStr },
+          notify,
+          reminder_delivery: { message: reminderText },
         };
       }
       if (shutdownJob) {
@@ -139,7 +141,7 @@ export async function executeCreateAgentTask(
   );
   return createAgentTaskResult(
     row,
-    looksLikeReminder ? (callerPhone ?? null) : null,
+    looksLikeReminder ? (callerPhone ?? waNotify?.phone_number ?? null) : null,
     deduped,
   );
 }

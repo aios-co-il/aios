@@ -1,5 +1,6 @@
 import type { ElevenLabsVoice } from "../_shared/carmen/voices/elevenlabs-voices.ts";
 import { pickGreeting } from "./greetings.ts";
+import { hasVoiceCredit } from "./elevenlabs-credit.ts";
 
 /** What the app needs to open Carmen's ElevenLabs conversation. */
 export type ElevenLabsSession = {
@@ -17,7 +18,8 @@ export type ElevenLabsSession = {
 /** Why a session could not be minted; the app falls back to OpenAI on every one. */
 export type ElevenLabsRefusal =
   | { ok: false; status: 503; error: "elevenlabs_not_configured" }
-  | { ok: false; status: 502; error: "elevenlabs_session_failed" };
+  | { ok: false; status: 502; error: "elevenlabs_session_failed" }
+  | { ok: false; status: 503; error: "elevenlabs_no_credit" };
 
 /** Where the session comes from: the agent and key of this environment (env secrets). */
 export type ElevenLabsConfig = { apiKey: string; agentId: string };
@@ -40,20 +42,37 @@ export function elevenLabsConfig(
 }
 
 /**
+ * This environment's agent and key when ElevenLabs can take a call now, else why not. Asked
+ * before the call is counted, so one that goes to OpenAI is counted there alone.
+ */
+export async function readyElevenLabs(
+  config: ElevenLabsConfig | null,
+  fetcher: typeof fetch = fetch,
+): Promise<{ ok: true; config: ElevenLabsConfig } | ElevenLabsRefusal> {
+  if (!config) {
+    return { ok: false, status: 503, error: "elevenlabs_not_configured" };
+  }
+  if (!(await hasVoiceCredit(config, fetcher))) {
+    console.error(
+      `${LOG} elevenlabs credits used up, sending the app to OpenAI`,
+    );
+    return { ok: false, status: 503, error: "elevenlabs_no_credit" };
+  }
+  return { ok: true, config };
+}
+
+/**
  * Mints a signed conversation URL for Carmen's agent and returns it with the persona the
  * app sends as overrides. Tools are not part of it: ElevenLabs keeps client tools on the
  * agent itself, so the agent must declare the tools the app handles.
  */
 export async function mintElevenLabsSession(
-  config: ElevenLabsConfig | null,
+  config: ElevenLabsConfig,
   instructions: string,
   voice: ElevenLabsVoice,
   fetcher: typeof fetch = fetch,
   greeting: string = pickGreeting(),
 ): Promise<{ ok: true; session: ElevenLabsSession } | ElevenLabsRefusal> {
-  if (!config) {
-    return { ok: false, status: 503, error: "elevenlabs_not_configured" };
-  }
   const signedUrl = await fetchSignedUrl(config, fetcher);
   if (!signedUrl) {
     return { ok: false, status: 502, error: "elevenlabs_session_failed" };

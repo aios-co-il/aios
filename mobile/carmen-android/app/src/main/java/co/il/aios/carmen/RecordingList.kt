@@ -10,7 +10,16 @@ import java.time.Instant
 import java.time.OffsetDateTime
 
 /** One recording the user uploaded from the app, as the recordings screen shows it. */
-data class AppRecording(val id: String, val topic: String, val createdAt: Instant, val state: State) {
+data class AppRecording(
+    val id: String,
+    val topic: String,
+    val createdAt: Instant,
+    val state: State,
+    /** The client or lead it is assigned to, or null. */
+    val assignment: RecordingAssignment? = null,
+    /** Its files in [RecordingList.BUCKET], removed with it. */
+    val filePaths: List<String> = emptyList(),
+) {
     enum class State { TRANSCRIBING, READY, FAILED }
 }
 
@@ -101,6 +110,8 @@ object RecordingList {
             topic = row.text("topic").orEmpty(),
             createdAt = created,
             state = stateOf(row, row.instant("updated_at") ?: created, now),
+            assignment = RecordingTargets.assignmentOf(row),
+            filePaths = row.optJSONArray("file_paths")?.let { paths -> List(paths.length(), paths::getString) }.orEmpty(),
         )
     }
 

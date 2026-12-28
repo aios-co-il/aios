@@ -2,8 +2,8 @@
 // shared Whisper helper, which reads the OpenAI key from the env secret or the
 // tenant's llm integration (the old inline call read only OPENAI_API_KEY,
 // unset on this project, so every note became '[הודעת קול]').
-import { aiTranscribe, aiCleanTranscript } from "../../_shared/ai.ts";
-import { voiceNoteHints } from "../../_shared/voice/voice-note-hints.ts";
+import { recentWhatsAppMessages } from "../../_shared/voice/live-correction/recent-messages.ts";
+import { transcribeDictation } from "../../_shared/voice/transcribe-dictation.ts";
 import {
   VOICE_STATUSES,
   buildVoiceMeta,
@@ -27,7 +27,7 @@ export async function transcribeVoiceNote(
 ): Promise<string> {
   const { webhookData } = call;
   const downloadUrl = messageData.fileMessageData?.downloadUrl || null;
-  const { transcription, voiceStatus, reason } = await transcribe(
+  const { transcription, original, voiceStatus, reason } = await transcribe(
     call,
     downloadUrl,
   );
@@ -36,6 +36,7 @@ export async function transcribeVoiceNote(
   webhookData._voiceResolve = buildVoiceMeta({
     status: voiceStatus,
     transcript: transcription || null,
+    original,
     source: voiceStatus === VOICE_STATUSES.OK ? "direct_whisper" : "none",
     messageId: webhookData?.idMessage || null,
     audioUrl: downloadUrl,
@@ -65,6 +66,8 @@ async function transcribe(
   downloadUrl: string | null,
 ): Promise<{
   transcription: string;
+  /** What the engine heard, before the correction. */
+  original?: string;
   voiceStatus: VoiceStatus;
   reason?: string;
 }> {
@@ -119,13 +122,15 @@ async function transcribe(
         reason: `invalid_size_${audioBlob.size}`,
       };
     }
-    const hints = await voiceNoteHints(supabaseClient, tenantId);
-    const t = await aiTranscribe(audioBlob, {
-      language: "he",
+    const chatId = webhookData.senderData?.chatId;
+    const dictation = await transcribeDictation(audioBlob, {
       filename: "audio.ogg",
-      prompt: hints.prompt,
+      supabase: supabaseClient,
+      tenantId,
+      recentMessages: async (db, org) =>
+        chatId ? await recentWhatsAppMessages(db, org, chatId) : [],
     });
-    if (!(t && t.trim())) {
+    if (!dictation) {
       console.error("[green-api] voice transcription failed", {
         bytes: audioBlob.size,
         messageId,
@@ -136,9 +141,9 @@ async function transcribe(
         reason: "empty_or_failed_whisper",
       };
     }
-    // Name-aware rewrite: fix garbled client/team names against the real list.
     return {
-      transcription: (await aiCleanTranscript(t, hints)).trim(),
+      transcription: dictation.text,
+      original: dictation.original,
       voiceStatus: VOICE_STATUSES.OK,
     };
   } catch (transcribeError) {

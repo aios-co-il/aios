@@ -8,11 +8,14 @@ import type {
 } from "../GoogleAdsCampaignSection/types";
 import { ContinentOverview } from "./ContinentOverview";
 import { continentAnchor } from "./continentInputs";
+import type { MovedDestinations } from "./continentsReportSettings";
 import { continentSections, type ContinentSection } from "./continentSections";
 
 type Props = GoogleAdsFormatters & {
   /** The Google Ads campaigns of the period (summarizeGoogleAdsCampaigns). */
   campaigns: Array<GoogleAdsCampaignSummaryRow>;
+  /** Destinations the client counts under another continent. */
+  moved?: MovedDestinations;
 };
 
 /**
@@ -20,8 +23,8 @@ type Props = GoogleAdsFormatters & {
  * campaigns in a table of their own, so one destination region reads apart
  * from the rest.
  */
-export function CampaignContinentsTab({ campaigns, ...formats }: Props) {
-  const sections = continentSections(campaigns);
+export function CampaignContinentsTab({ campaigns, moved, ...formats }: Props) {
+  const sections = continentSections(campaigns, moved);
   if (sections.length === 0) {
     return (
       <Card className="p-12 text-center">

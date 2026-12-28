@@ -22,7 +22,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { sendAddress } from "./send-address.ts";
-import { sendLineText } from "./send-text.ts";
+import { sendLineMessage } from "./send-message.ts";
 // prettier-ignore
 import { anonRefusal, integrationLookupFailure, lineAdminRefusal, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
@@ -345,7 +345,7 @@ Deno.serve(async (req) => {
           },
         );
       }
-      if (!phone || !message) {
+      if (!phone || !(message || rest.file)) {
         return new Response(
           JSON.stringify({ error: "phone and message are required" }),
           {
@@ -367,7 +367,7 @@ Deno.serve(async (req) => {
         return blocked;
       }
 
-      return await sendLineText(
+      return await sendLineMessage(
         supabase,
         {
           base: line.base,
@@ -375,7 +375,7 @@ Deno.serve(async (req) => {
           apiKey: resolvedApiKey,
           integration,
         },
-        { to: normalizedPhone, message },
+        { to: normalizedPhone, message, file: rest.file },
         corsHeaders,
       );
     }

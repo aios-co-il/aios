@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/call_bubble_bg"
+    android:elevation="6dp"
+    android:gravity="center_vertical"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <ImageButton
+        android:id="@+id/bubble_open"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/round_primary"
+        android:contentDescription="@string/call_bubble_open"
+        android:src="@drawable/ic_carmen" />
+
+    <ImageButton
+        android:id="@+id/bubble_mute"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/call_button"
+        android:contentDescription="@string/call_mute"
+        android:src="@drawable/ic_mic" />
+
+    <ImageButton
+        android:id="@+id/bubble_hang_up"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/end_call_button"
+        android:contentDescription="@string/call_hang_up"
+        android:src="@drawable/ic_call_end" />
+</LinearLayout>

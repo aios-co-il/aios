@@ -2,6 +2,7 @@ import type { CallerPolicy } from "../_shared/carmen/caller-policy/policy.ts";
 import type { OrgBrief } from "../_shared/carmen/org-brief/brief.ts";
 import { orgFactsLines } from "../_shared/carmen/org-brief/facts.ts";
 import type { PhoneCaller } from "./caller.ts";
+import { ASK_TOOL } from "./ask.ts";
 
 /** The phone agent's tool that passes a message or request to the team. */
 export const LEAVE_MESSAGE_TOOL = "leave_message";
@@ -56,7 +57,7 @@ function callerRules(input: CallSetupInput): Array<string> {
     return [
       `=== המתקשר ===`,
       `${caller.name ?? "איש צוות"} מהצוות של ${input.orgName}.`,
-      `בשיחת טלפון עדיין אין לך גישה לנתונים ולפעולות במערכת. בקשה כזו רשמי ב-${LEAVE_MESSAGE_TOOL}, ואמרי שתטפלי בה בוואטסאפ.`,
+      `כשמבקשים נתון או פעולה במערכת, קראי ל-${ASK_TOOL} עם הבקשה במלואה, והקריאי את התשובה בקצרה. אם הכלי נכשל, רשמי את הבקשה ב-${LEAVE_MESSAGE_TOOL} ואמרי שתטפלי בה בוואטסאפ.`,
       ...(input.brief ? orgFactsLines(input.brief) : []),
     ];
   }

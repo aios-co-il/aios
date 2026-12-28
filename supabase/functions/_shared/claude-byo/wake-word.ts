@@ -10,12 +10,24 @@ export type TenantClaudeRoute = {
   id: string;
   wake_word: string;
   allowed_phones: Array<string>;
+  /** The routine's connection: who connected it, and its line (null: any line of the org). */
+  link: { integration_id: string | null; user_id: string } | null;
 };
 
 const WORD_END = /^[\s,.:;!?،-]/;
 
 /** Carmen's name as people write it and as speech-to-text hears it. */
 const CARMEN_NAME = /^[כק]א?רמן/u;
+
+/** The routes that answer on this line, those connected to it before the any-line ones. */
+export function routesOnLine<Route extends TenantClaudeRoute>(
+  routes: ReadonlyArray<Route>,
+  integrationId: string,
+): Array<Route> {
+  const own = routes.filter((r) => r.link?.integration_id === integrationId);
+  const anyLine = routes.filter((r) => r.link && !r.link.integration_id);
+  return [...own, ...anyLine];
+}
 
 /**
  * The route the message wakes and the message without its wake word, or null. The sender must

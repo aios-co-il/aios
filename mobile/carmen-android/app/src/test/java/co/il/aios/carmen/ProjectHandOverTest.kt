@@ -53,8 +53,9 @@ class ProjectHandOverTest {
     }
 
     @Test
-    fun `she says it was passed on, and reads the answer as that project's`() {
-        assertTrue(ProjectCall.passedOnNote("CTO").contains("נמסרה ישירות ל-CTO"))
+    fun `she only says she is checking, and reads the answer as that project's`() {
+        assertTrue(ProjectCall.passedOnNote("CTO").contains("רגע, בודקת"))
+        assertTrue(ProjectCall.passedOnNote("CTO").contains("בלי להזכיר העברה"))
         val reply = ProjectReply(id = "1", content = "תוקן", label = "CTO", createdAt = "t")
         assertTrue(ProjectReplies.spokenNote(reply, "לילו", setOf("CTO")).contains("הגיעה תשובה מ-CTO"))
         assertTrue(ProjectReplies.spokenNote(reply, "לילו").contains("זו התשובה שלך, לילו"))

@@ -32,7 +32,7 @@ export function waitStore(supabase: DbClient): WaitStore {
         .eq("status", "waiting")
         .lte("resume_at", now)
         .select(
-          "id, tenant_id, automation_id, delay_step_id, payload, status_guard, reply_guard",
+          "id, tenant_id, automation_id, delay_step_id, payload, status_guard, reply_guard, approved_at",
         )
         .maybeSingle();
       if (error) {
@@ -41,6 +41,11 @@ export function waitStore(supabase: DbClient): WaitStore {
       return data;
     },
     async record(run, result) {
+      // Holding the run stored this status before its approval could be answered;
+      // writing it again could undo an approval given since.
+      if (result.status === "awaiting_approval") {
+        return;
+      }
       if (result.status === "failed") {
         console.error(
           `[automation-delay-worker] resume ${run.id} failed:`,

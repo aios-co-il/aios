@@ -19,14 +19,7 @@ export const PERSONA_LOOKS: Array<PersonaLook> = [
  */
 export const ORG_STYLE_SETTING_KEY = "carmen_avatar_style";
 
-export type BuiltinPersonaKey = "carmen" | "lilo" | "minime" | "aios";
-
-export const BUILTIN_PERSONA_KEYS: Array<BuiltinPersonaKey> = [
-  "carmen",
-  "lilo",
-  "minime",
-  "aios",
-];
+export type BuiltinPersonaKey = "carmen" | "lilo" | "zumi" | "minime" | "aios";
 
 /** A character's runtime fields: who the assistant is for the user who picked it. */
 export interface PersonaProfile {
@@ -66,7 +59,19 @@ export const BUILTIN_PERSONAS: Record<BuiltinPersonaKey, PersonaProfile> = {
     introLine: "אני AIOS, מערכת ההפעלה של הסוכנות שלך.",
     look: "orbs",
   }),
+  // זומי draws as his own pack (`personaMinimePack`); an org whose assistant is named זומי speaks as him.
+  zumi: builtin({
+    displayName: "זומי",
+    callWords: ["זומי"],
+    introLine: "אני זומי, העוזר האישי שלך.",
+    look: "minime",
+  }),
 };
+
+/** The built-ins in the order the picker lists them. */
+export const BUILTIN_PERSONA_KEYS = Object.keys(
+  BUILTIN_PERSONAS,
+) as Array<BuiltinPersonaKey>;
 
 /**
  * Words that cannot call an agent: greetings and everyday words people write

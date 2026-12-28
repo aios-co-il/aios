@@ -1,3 +1,4 @@
+import { withProjectTrigger } from "./chatProjectPick";
 import { supabase } from "@/integrations/supabase/client";
 import { COMMAND_CENTER_FILES_BUCKET } from "../../supabase/functions/_shared/agent-channel/attachment-bucket.ts";
 import type { ChannelAttachment } from "../../supabase/functions/_shared/agent-channel/types.ts";
@@ -44,8 +45,9 @@ export function formatAttachmentsForPrompt(
 export function carmenTurn(
   attachments: Array<CommandCenterAttachment>,
   typedText: string,
+  projectTrigger?: string | null,
 ): { commandText: string; pictures: Array<TurnPictureAttachment> } {
-  const text = typedText.trim();
+  const text = withProjectTrigger(typedText.trim(), projectTrigger);
   const pictures = attachments.flatMap(({ name, path, type, size }) =>
     type === "image" && path ? [{ name, path, type, size }] : [],
   );

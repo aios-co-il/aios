@@ -67,6 +67,31 @@ test("mergePrivatePhoneAllowlist: skips identities without private surface", () 
   expect(out.length).toBe(0);
 });
 
+test.each(["revoked", "rejected", "pending"])(
+  "mergePrivatePhoneAllowlist: a %s identity does not admit its phone",
+  (status) => {
+    const out = mergePrivatePhoneAllowlist({
+      identities: [
+        { phone: "972502222222", status, surfaces: ["whatsapp_private"] },
+      ],
+      policyPhones: [{ phone: "972501111111" }],
+    });
+    expect(out.map((r) => r.phone)).toEqual(["972501111111"]);
+  },
+);
+
+test("mergePrivatePhoneAllowlist: a saved policy is not widened by an unlisted identity", () => {
+  const out = mergePrivatePhoneAllowlist({
+    identities: [
+      { phone: "972501111111", display_name: "אנה", status: "approved" },
+      { phone: "972502222222", display_name: "דנה", status: "approved" },
+    ],
+    policyPhones: [{ phone: "972501111111" }],
+    savedPolicy: true,
+  });
+  expect(out.map((r) => [r.phone, r.label])).toEqual([["972501111111", "אנה"]]);
+});
+
 test("stored phone decoder preserves custom backend metadata and rejects malformed entries", () => {
   const rows = decodePrivatePhoneRows([
     null,

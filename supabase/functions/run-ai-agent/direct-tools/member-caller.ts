@@ -6,7 +6,7 @@ import { loadMemberScope } from "../tool-execution/member-scope.ts";
 import type { resolveDirectCaller } from "./caller.ts";
 
 /** The caller name claude-byo-mcp sends for a signed-in member's own Claude. */
-const CLAUDE_BYO_CALLER = "claude-byo";
+export const CLAUDE_BYO_CALLER = "claude-byo";
 
 type DirectCaller = Awaited<ReturnType<typeof resolveDirectCaller>>;
 

@@ -14,6 +14,9 @@ export type TranscribeOptions = {
   filename?: string;
   key?: string;
   prompt?: string;
+  /** For Scribe and Gemini only: Whisper, the last resort, keeps `language` and `prompt`. */
+  secondaryLanguages?: Array<string>;
+  keyterms?: Array<string>;
 };
 
 export type WhisperFieldMap = Record<string, string> & { prompt?: string };

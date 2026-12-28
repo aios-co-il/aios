@@ -5,7 +5,6 @@ import { checkWebhookSecret, recordSecretCheck } from "./webhook-secret.ts";
 // redeploy trigger: session identity is chat JID only — never newest session / speaker phone (2026-08-27)
 // redeploy trigger: refuse Carmen turns without a canonical chat_id (2026-08-27b)
 import { manusLineRole } from "../_shared/carmen-connection-role.ts";
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database, Json } from "../_shared/database.types.ts";
 import { serviceClient } from "../_shared/agent-channel/store.ts";
 import {
@@ -16,12 +15,12 @@ import {
 import { routePrivateMessage } from "../_shared/project-routes/private.ts";
 import { keepMirroredMessage } from "./echo-keep.ts";
 import { isOwnGroupEcho } from "./group-echo.ts";
+import { pickGroupChatId, resolveGroupTenant } from "./group-tenant.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
   isRepeatGroupTurn,
 } from "../_shared/group-repeat/claim.ts";
-import { transcribeVoiceNoteAudio } from "../_shared/voice/voice-note-hints.ts";
 import {
   VOICE_STATUSES,
   buildVoiceMeta,
@@ -48,7 +47,7 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
-import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
+import { hearVoiceNote, type MediaAuth, NOT_VOICE } from "./hear-voice-note.ts";
 import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
@@ -141,10 +140,6 @@ interface ManusMessageContainer {
 // ── Incoming voice notes → transcript (OpenAI Whisper) ────────────────
 // Returns structured result: clear 🎤 transcript when available, otherwise an
 // explicit status (no_audio_url / transcription_failed / …) — never silent.
-type MediaAuth = InboundMediaAuth & {
-  supabase?: SupabaseClient<Database>;
-  tenantId?: string;
-};
 type VoiceResolveResult = {
   messageText: string;
   isVoice: boolean;
@@ -340,37 +335,10 @@ async function resolveMessageText(
 
   const url = urlEarly;
   const isAudio = audioEarly;
-  let status: (typeof VOICE_STATUSES)[keyof typeof VOICE_STATUSES] = isAudio
-    ? url
-      ? VOICE_STATUSES.TRANSCRIPTION_FAILED
-      : VOICE_STATUSES.NO_AUDIO_URL
-    : VOICE_STATUSES.NOT_VOICE_MEDIA;
-  let source: "none" | "direct_whisper" | "inline_audio" = "none";
-  let transcript: string | null = null;
   // Our gateway sends a voice note's audio inline; older lines only name a URL.
-  const inline = isAudio ? voiceBlob(payload) : null;
-
-  if (isAudio && (inline || (url && auth?.gateway))) {
-    try {
-      const blob = inline ?? (url ? await fetchInboundMedia(url, auth) : null);
-      if (!blob) {
-        status = VOICE_STATUSES.DOWNLOAD_FAILED;
-      } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
-        status = VOICE_STATUSES.EMPTY_AUDIO;
-      } else {
-        const org = [auth?.supabase, auth?.tenantId] as const;
-        transcript = await transcribeVoiceNoteAudio(blob, "voice.ogg", ...org);
-        if (transcript) {
-          status = VOICE_STATUSES.OK;
-          source = inline ? "inline_audio" : "direct_whisper";
-        } else {
-          status = VOICE_STATUSES.TRANSCRIPTION_FAILED;
-        }
-      }
-    } catch (_) {
-      status = VOICE_STATUSES.TRANSCRIPTION_FAILED;
-    }
-  }
+  const { status, source, transcript, original } = isAudio
+    ? await hearVoiceNote(voiceBlob(payload), url, auth)
+    : NOT_VOICE;
 
   // URL-less Manus voice notes: reuse Green API transcript (keeps 🎤).
   if (status !== VOICE_STATUSES.OK) {
@@ -415,6 +383,7 @@ async function resolveMessageText(
   const meta = buildVoiceMeta({
     status,
     transcript,
+    original,
     source,
     messageId,
     audioUrl: url,
@@ -777,11 +746,18 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     let counterpartRaw = isOutgoingFromPhone ? toRaw : fromRaw;
     let counterpartPhone = counterpartRaw.split("@")[0];
     let normalized = normalizePhone(counterpartPhone);
-    const resolvedMsg = await resolveMessageText(
-      payload,
-      msgContainer,
-      isGroup ? { ...mediaAuth, tenantId: undefined } : mediaAuth,
-    );
+    // A group may belong to another org than the line's: find it first, so a voice note is
+    // heard once, on that org's keys.
+    const groupChatId = pickGroupChatId({ fromRaw, toRaw, chatIdRaw }, payload);
+    const messageTenant = isGroup
+      ? await resolveGroupTenant(supabase, tenantId, groupChatId)
+      : tenantId;
+    const groupTenantId = messageTenant ?? tenantId;
+    const resolvedMsg = await resolveMessageText(payload, msgContainer, {
+      ...mediaAuth,
+      tenantId: messageTenant ?? undefined,
+      chatId: isGroup ? groupChatId : `${counterpartPhone}@c.us`,
+    });
     const messageText = resolvedMsg.messageText;
     const voiceMeta = resolvedMsg.voiceMeta;
     const messageId = String(payload.messageId || payload.id || "");
@@ -1132,7 +1108,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // Manus can emit phone-app messages as opaque @lid IDs instead of the real phone.
     // Resolve DETERMINISTICALLY only (payload real phone / carmen_lid_aliases /
-    // wa_lid_map / single allowed phone). Never attribute an inbound LID to the
+    // wa_lid_map). Never attribute an inbound LID to the
     // "freshest Carmen session" when multiple phones are authorized — that hijacked
     // Ana's private DMs into David's chat (reply "היי דוד" on David's thread).
     // fromMeFlag guard: when David sends OUTBOUND to a third party, the to-field is
@@ -1157,15 +1133,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         );
         const cfg = carmenAutomation?.configuration || {};
         const scopeMode = cfg.carmen_scope_mode || "all";
-        const allowedPhones = Array.isArray(cfg.carmen_allowed_phones)
-          ? [
-              ...new Set(
-                cfg.carmen_allowed_phones
-                  .map((p: unknown) => String(p).replace(/\D/g, ""))
-                  .filter(Boolean),
-              ),
-            ]
-          : [];
         const lidAliases: Record<string, string> =
           cfg.carmen_lid_aliases && typeof cfg.carmen_lid_aliases === "object"
             ? cfg.carmen_lid_aliases
@@ -1199,13 +1166,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           ),
           lidAliases,
           waLidMapPhone,
-          // Only use single-allowed fallback for specific_phone scope; otherwise leave unresolved
-          allowedPhones:
-            scopeMode === "specific_phone"
-              ? allowedPhones
-              : allowedPhones.length === 1
-                ? allowedPhones
-                : [],
         });
 
         if (resolved.phone) {
@@ -1249,7 +1209,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             {
               lid: lidKey,
               reason: resolved.reason,
-              allowedCount: allowedPhones.length,
               preview: messageText.slice(0, 60),
             },
           );
@@ -1290,15 +1249,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           },
         );
         const cfg = carmenAutomation?.configuration || {};
-        const allowedPhones = Array.isArray(cfg.carmen_allowed_phones)
-          ? [
-              ...new Set(
-                cfg.carmen_allowed_phones
-                  .map((p: unknown) => String(p).replace(/\D/g, ""))
-                  .filter(Boolean),
-              ),
-            ]
-          : [];
         const lidAliases: Record<string, string> =
           cfg.carmen_lid_aliases && typeof cfg.carmen_lid_aliases === "object"
             ? cfg.carmen_lid_aliases
@@ -1331,7 +1281,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           ),
           lidAliases,
           waLidMapPhone,
-          allowedPhones,
         });
         if (resolved.phone) {
           counterpartPhone = resolved.phone;
@@ -1360,73 +1309,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // Group messages: skip client/lead matching & chat_messages insert, but still let Carmen respond in-group.
     if (isGroup) {
-      // Prefer explicit group fields. `from` is often the sender's personal phone in groups,
-      // and `to` may be empty — in which case we must fall back to chatId/groupId from the payload.
-      const groupIdRaw = String(payload.groupId || "");
-      const groupChatId = fromRaw.endsWith("@g.us")
-        ? fromRaw
-        : toRaw.endsWith("@g.us")
-          ? toRaw
-          : chatIdRaw.endsWith("@g.us")
-            ? chatIdRaw
-            : groupIdRaw.endsWith("@g.us")
-              ? groupIdRaw
-              : chatIdRaw || groupIdRaw || toRaw;
-
-      // Per-group tenant routing (shared bot): a single WhatsApp bot may sit in groups
-      // that belong to DIFFERENT organizations. Resolve the owning tenant from the
-      // group's chat id so Carmen answers for the right org (and scopes to its clients).
-      // Falls back to the bot's own tenant when the group isn't registered.
-      let groupTenantId = tenantId;
-      try {
-        const { data: wgRows } = await supabase
-          .from("whatsapp_groups")
-          .select("tenant_id")
-          .eq("group_chat_id", groupChatId)
-          .limit(10);
-        const rows = wgRows || [];
-        const ownRegistered = rows.some(
-          (r: { tenant_id: string }) => r.tenant_id === tenantId,
-        );
-        if (!ownRegistered && rows.length > 0) {
-          // The bot's own tenant has no whatsapp_groups claim here. A group is
-          // often registered under ANOTHER tenant just because the operator's
-          // green_api phone synced it (e.g. "דוד ואנה DMM" under MC) — that must
-          // NOT steal events from a Carmen whose own tenant runs in
-          // open-member-groups mode, where membership itself is the claim.
-          // Route to the registered tenant only in the legacy shared-bot case.
-          const { data: ownSteps } = await supabase
-            .from("automation_flow_steps")
-            .select("configuration")
-            .eq("tenant_id", tenantId)
-            .eq("step_type", "trigger")
-            .eq("action_type", "carmen_whatsapp_session")
-            .limit(10);
-          const ownHasOpenMode = (ownSteps || []).some(
-            (s: { configuration: unknown }) =>
-              pickObj(s.configuration)?.carmen_open_member_groups === true,
-          );
-          if (!ownHasOpenMode) {
-            groupTenantId = rows[0].tenant_id as string;
-          }
-        }
-      } catch (_e) {
-        /* fall back to bot tenant */
-      }
-      if (groupTenantId !== tenantId) {
-        console.log("[manus-wa group] routed by group → tenant", {
-          groupChatId,
-          botTenant: tenantId,
-          groupTenant: groupTenantId,
-        });
-      }
-
-      const resolvedGroupMsg = await resolveMessageText(payload, msgContainer, {
-        ...mediaAuth,
-        tenantId: groupTenantId,
-      });
-      const messageText = resolvedGroupMsg.messageText;
-      const voiceMeta = resolvedGroupMsg.voiceMeta;
       const senderName = (payload.senderName ||
         payload.fromName ||
         payload.authorName ||
@@ -1873,11 +1755,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           isGroup: true,
           sourceChannel: "own_instance",
           connectionRole: manusLineRole(integ.settings),
-          isVoiceMessage: messageIsVoice(
-            payload,
-            msgContainer,
-            resolvedGroupMsg,
-          ),
+          isVoiceMessage: messageIsVoice(payload, msgContainer, resolvedMsg),
           // Read only if the turn reaches Carmen's brain, with this line's key (AIO-683).
           picture: manusPicture(payload, msgContainer, integ.api_key),
           // From this line, even when the group routes to another tenant.

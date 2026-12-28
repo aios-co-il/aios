@@ -24,6 +24,7 @@ Deno.test("project-reply-watchdog handler", async (t) => {
       enabled: () => true,
       createSupabase: () => fakeDb({}).sb,
       takeOver: () => Promise.resolve("grok"),
+      reportSilence: () => Promise.resolve(0),
     });
     assertEquals((await handle(post())).status, 401);
   });
@@ -38,6 +39,7 @@ Deno.test("project-reply-watchdog handler", async (t) => {
         taken++;
         return Promise.resolve("grok");
       },
+      reportSilence: () => Promise.resolve(0),
     });
     assertEquals(await (await handle(post())).json(), { disabled: true });
     assertEquals(taken, 0);
@@ -63,10 +65,15 @@ Deno.test("project-reply-watchdog handler", async (t) => {
           seen.push(request.id);
           return Promise.reject(new Error("boom"));
         },
+        reportSilence: () => Promise.resolve(2),
       });
       const body = await (await handle(post())).json();
       assertEquals(seen, ["req-1"]);
-      assertEquals(body, { taken: { "req-1": "error" }, cleared: 1 });
+      assertEquals(body, {
+        taken: { "req-1": "error" },
+        silent: 2,
+        cleared: 1,
+      });
       assertEquals(scopedTo(calls[1], "t-1"), true);
       assertEquals(scopedTo(calls[3], "t-2"), true);
     },

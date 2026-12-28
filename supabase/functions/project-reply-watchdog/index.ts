@@ -5,6 +5,7 @@ import {
 } from "../_shared/auth/edge-caller-auth.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createWatchdogHandler, watchdogEnabled } from "./handler.ts";
+import { reportGrokSilence } from "./grok-silence.ts";
 import { takeOver } from "./takeover.ts";
 
 Deno.serve(
@@ -17,6 +18,7 @@ Deno.serve(
       ),
     enabled: () => watchdogEnabled(),
     createSupabase: serviceClient,
-    takeOver: (sb, request, alerted) => takeOver(sb, request, alerted),
+    takeOver: (sb, request, run) => takeOver(sb, request, run),
+    reportSilence: reportGrokSilence,
   }),
 );

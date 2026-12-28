@@ -5,8 +5,8 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 export const ANSWER_WINDOW_MS = 10 * 60_000;
 /** Older requests are left alone, and their resend text is cleared. */
 export const OLDEST_MS = 60 * 60_000;
-/** Requests taken over in one run, so a run stays inside the function's time limit. */
-const PER_RUN = 5;
+/** Requests taken over, or checked, in one run, so a run stays inside the time limit. */
+export const PER_RUN = 5;
 
 /** A claimed request: where it came from and what to resend. */
 export type UnansweredRequest = {
@@ -17,10 +17,10 @@ export type UnansweredRequest = {
   watch: unknown;
 };
 
-/** Claims up to PER_RUN overdue requests by setting fallback_at, oldest first. */
+/** Claims up to PER_RUN overdue requests by setting fallback_at = now, oldest first. */
 export async function claimUnanswered(
   sb: DbClient,
-  now = Date.now(),
+  now: number,
 ): Promise<Array<UnansweredRequest>> {
   const { data: due, error } = await sb
     .from("carmen_project_requests")
@@ -73,17 +73,37 @@ async function claimOne(
 /** Requests whose resend text is cleared in one run. */
 const CLEAR_PER_RUN = 50;
 
-/** Clears the resend text of requests that no longer need it: answered, taken over or old. */
+/** Clears one request's resend text, so the check on Grok's answer leaves it alone. */
+export async function clearWatch(
+  sb: DbClient,
+  request: Pick<UnansweredRequest, "id" | "tenant_id">,
+): Promise<void> {
+  const { error } = await sb
+    .from("carmen_project_requests")
+    .update({ watch: null })
+    .eq("tenant_id", request.tenant_id)
+    .eq("id", request.id);
+  if (error) {
+    throw new Error(`clear watch: ${error.message}`);
+  }
+}
+
+/**
+ * Clears the resend text of requests that no longer need it: answered, refused or old. One
+ * that was taken over keeps it until Grok's answer is checked (grok-silence.ts), and its hour
+ * starts at the take-over.
+ */
 export async function clearSpentWatches(
   sb: DbClient,
-  now = Date.now(),
+  now: number,
 ): Promise<number> {
+  const oldest = new Date(now - OLDEST_MS).toISOString();
   const { data: spent, error } = await sb
     .from("carmen_project_requests")
     .select("id, tenant_id")
     .not("watch", "is", null)
     .or(
-      `last_reply_at.not.is.null,fallback_at.not.is.null,status.in.(failed,parked),created_at.lt.${new Date(now - OLDEST_MS).toISOString()}`,
+      `last_reply_at.not.is.null,status.in.(failed,parked),fallback_at.lt.${oldest},and(fallback_at.is.null,created_at.lt.${oldest})`,
     )
     .limit(CLEAR_PER_RUN);
   if (error) {

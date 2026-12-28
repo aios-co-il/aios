@@ -7,6 +7,7 @@
 import { aiSpeak } from "../_shared/ai.ts";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
 import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
+import { claimKeyTrial } from "../_shared/carmen/key-trial.ts";
 import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { SPEECH_VOICES } from "../_shared/carmen/voices/voice-choice.ts";
 
@@ -90,7 +91,8 @@ Deno.serve(async (req) => {
     const userKey = caller ? await getUserOpenAIKey(caller.id) : null;
     if (
       !userKey &&
-      !orgVoiceKeyAllowed(caller?.email, Deno.env.get("APP_ENV"))
+      !orgVoiceKeyAllowed(caller?.email, Deno.env.get("APP_ENV")) &&
+      !(caller && (await claimKeyTrial(caller.id, "speech")))
     ) {
       return new Response(
         JSON.stringify({

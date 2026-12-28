@@ -2,7 +2,8 @@
 // pg_cron calls it every minute while a wait is due. Each call takes the due
 // waits one at a time, claiming each just before its resume, drops the ones
 // that should no longer run (automation off, delay step removed, lead left the
-// guarded status) and asks trigger-automation to run the steps after the delay. A wait resumes at most once: a failed resume is
+// guarded status), holds the ones whose messages need approval
+// (hold-for-approval.ts) and asks trigger-automation to run the steps after the delay. A wait resumes at most once: a failed resume is
 // recorded as failed and never retried, so a lead is never mailed twice.
 import { type DbClient, serviceClient } from "../_shared/supabase-clients.ts";
 import { workerCallerAllowed } from "./caller.ts";

@@ -22,7 +22,7 @@ import kotlin.concurrent.thread
 
 /**
  * The settings tab: listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
- * Command Center, setup shortcuts, counters and log export.
+ * Command Center, the password vault, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -65,9 +65,15 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
         findViewById<Button>(R.id.full_screen_button).setOnClickListener { openFullScreenSetting() }
+        findViewById<Button>(R.id.call_bubble_button).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
+        }
         findViewById<Button>(R.id.export_button).setOnClickListener { exportLog() }
         findViewById<Button>(R.id.command_center_button).setOnClickListener {
             startActivity(Intent(this, CommandCenterActivity::class.java))
+        }
+        findViewById<Button>(R.id.vault_button).setOnClickListener {
+            startActivity(Intent(this, VaultActivity::class.java))
         }
         accountSection = AccountSection(this, onSignedOut = ::renderAccountChoices)
         voicePreference = VoicePreference(this)
@@ -152,7 +158,7 @@ class SettingsActivity : AppCompatActivity() {
         val engines = VoiceEngines.of(choices)
         val labels = listOf(CarmenLook.voice(this).line(getString(R.string.voice_default_option))) +
             engines.map { getString(if (it == LiveConversation.ELEVENLABS) R.string.voice_engine_elevenlabs else R.string.voice_engine_openai) }
-        val selected = voicePreference.selected
+        val selected = voicePreference.picked
         val current = if (selected == null) 0 else engines.indexOf(selected.provider) + 1
         AlertDialog.Builder(this)
             .setTitle(R.string.voice_engine_title)
@@ -165,7 +171,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** The voices of one engine; picking one stores it. */
     private fun showEngineVoices(voices: List<VoicePreference.Choice>) {
-        val current = voices.indexOfFirst { it.id == voicePreference.selected?.id }
+        val current = voices.indexOfFirst { it.id == voicePreference.selected.id }
         AlertDialog.Builder(this)
             .setTitle(CarmenLook.voice(this).line(getString(R.string.voice_title)))
             .setSingleChoiceItems(voices.map { it.label }.toTypedArray(), current) { dialog, which ->
@@ -212,7 +218,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderVoice() {
-        val label = voicePreference.selected?.label?.takeIf { it.isNotEmpty() }
+        val label = voicePreference.picked?.label?.takeIf { it.isNotEmpty() }
         voiceButton.text = if (label == null) {
             CarmenLook.voice(this).line(getString(R.string.voice_default))
         } else {

@@ -1,8 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
+import { TRANSCRIPT_ONLY_PATTERN } from "../../supabase/functions/_shared/transcript-only-recordings.ts";
 
 /** Full feed select — disambiguated FKs (see #162). */
 export const RECORDINGS_FEED_SELECT =
-  "*, clients!zoom_recordings_client_id_fkey(name), leads(company_name), agencies!zoom_recordings_agency_id_fkey(name)";
+  "*, clients!zoom_recordings_client_id_fkey(name), leads(contact_name, company_name), agencies!zoom_recordings_agency_id_fkey(name)";
 
 const STALE_PROCESSING_MS = 10 * 60 * 1000;
 
@@ -44,6 +45,7 @@ export async function fetchRecordingsFeed(tenantId: string) {
     .from("zoom_recordings")
     .select(RECORDINGS_FEED_SELECT)
     .eq("tenant_id", tenantId)
+    .not("meeting_id", "like", TRANSCRIPT_ONLY_PATTERN)
     .order("start_time", { ascending: false, nullsFirst: false });
 
   const { data, error } = await ordered;
@@ -63,6 +65,7 @@ export async function fetchRecordingsFeed(tenantId: string) {
     .from("zoom_recordings")
     .select("*")
     .eq("tenant_id", tenantId)
+    .not("meeting_id", "like", TRANSCRIPT_ONLY_PATTERN)
     .order("start_time", { ascending: false, nullsFirst: false });
 
   if (fallbackError) {

@@ -11,15 +11,16 @@ import {
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
   detectMeetingPlatform,
-  isSupportedMeetingUrl,
   normalizeMeetingUrl,
   platformLabel,
 } from "../_shared/meeting-url.ts";
 import { resolveCaller } from "./caller.ts";
 import { corsHeaders, json } from "./http.ts";
 import { loadMeetingBotPicture } from "./load-bot-picture.ts";
-import { insertSession, sendBot } from "./session.ts";
+import { claimSession } from "./claim-session.ts";
+import { sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
+import * as request from "./voice-request.ts";
 import { refuseOutsideTenant } from "./tenant-gate.ts";
 
 /** Waits out an abandoned picture fetch so its warnings stay on this request. */
@@ -79,15 +80,9 @@ export async function handleDispatchMeetingBot(
 
     const meeting_url = normalizeMeetingUrl(rawUrl);
     const platform = detectMeetingPlatform(meeting_url);
-    if (!isSupportedMeetingUrl(meeting_url)) {
-      return json(
-        {
-          error:
-            "קישור לא נתמך. נא להדביק קישור Zoom, Google Meet או Microsoft Teams.",
-          platform,
-        },
-        400,
-      );
+    const unsupported = request.refuseUnsupportedUrl(meeting_url, platform);
+    if (unsupported) {
+      return unsupported;
     }
 
     // The bot joins as this org's identity and persona, not the sender's personal character.
@@ -111,7 +106,12 @@ export async function handleDispatchMeetingBot(
       fetch,
     });
 
-    const sessionId = await insertSession(admin, {
+    const voice = await request.resolveVoice(admin, tenantId, body.voice_mode);
+    if (voice instanceof Response) {
+      return voice;
+    }
+    const sessionId = await claimSession(admin, {
+      ...(await request.rowWithPicture(voice, pictureLoading)),
       tenant_id: tenantId,
       client_id: body.client_id || null,
       lead_id: body.lead_id || null,
@@ -136,6 +136,7 @@ export async function handleDispatchMeetingBot(
       bot_name: botName,
       join_at: join_at || null,
       tenantId,
+      voice: request.botVoice(voice, sessionId),
     });
     if (botId instanceof Response) {
       return botId;

@@ -39,8 +39,8 @@ const LEADING_ADDRESS =
 
 /** Whether the message opens with the assistant's name ("לילו, …", "כרמן, …", "היי מיני מי …"); a 🎤 is read past. */
 export function addressesCarmen(message: string): boolean {
-  return /^\s*(?:היי\s+)?(?:[כק]א?רמן|לילו|מיני\s?מי)(?=$|[\s,:.!?\-–—])/iu.test(
-    message.replace(LEADING_VOICE_MARKER, ""),
+  return /^\s*(?:[כק]א?רמן|לילו|מיני\s?מי)(?=$|[\s,:.!?\-–—])/iu.test(
+    message.replace(LEADING_VOICE_MARKER, "").replace(LEADING_GREETING, ""),
   );
 }
 

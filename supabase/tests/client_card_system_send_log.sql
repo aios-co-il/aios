@@ -1,4 +1,5 @@
--- Client card system-send log (20261030093000_client_card_system_send_log):
+-- Client card system-send log (20261030093000_client_card_system_send_log,
+-- 20261224090000_client_card_logs_owner_sends):
 -- Staging or the dev seed. Synthetic chat_messages and report_deliveries rows on
 -- existing clients inside one transaction that is rolled back. Nothing is
 -- sent to anyone: the rows only exercise the triggers that write client card
@@ -287,11 +288,24 @@ BEGIN
     RAISE EXCEPTION 'Carmen''s group message was not logged on the group''s client: %', v_entry;
   END IF;
 
+  -- A message sent in the owner's name (claude-send-as, an approved agent
+  -- send) to the client's group is logged like Carmen's (20261224090000).
+  FOREACH v_kind IN ARRAY ARRAY['owner_send', 'approved_send'] LOOP
+    INSERT INTO public.chat_messages (tenant_id, group_id, direction, message_text, sent_by_user_id, send_kind)
+    VALUES (v_tenant, v_group, 'outbound', v_tag || ' weekly update', v_owner, v_kind)
+    RETURNING id INTO v_msg;
+    SELECT * INTO v_entry FROM pg_temp.qa_entries(v_kind || ':' || v_msg);
+    IF NOT FOUND OR v_entry.client_id <> v_client OR v_entry.update_type <> 'whatsapp_sent'
+      OR v_entry.content NOT LIKE 'נשלח ללקוח עדכון בוואטסאפ בקבוצה "' || v_tag || ' group"%weekly update' THEN
+      RAISE EXCEPTION 'A % group message was not logged on the group''s client: %', v_kind, v_entry;
+    END IF;
+  END LOOP;
+
   -- A signed-in token logs only chat, as the token's person: broadcast,
   -- carmen and automation rows it writes are never logged.
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub', v_member, 'role', 'authenticated')::text, true);
-  FOREACH v_kind IN ARRAY ARRAY['broadcast', 'carmen', 'automation'] LOOP
+  FOREACH v_kind IN ARRAY ARRAY['broadcast', 'carmen', 'automation', 'owner_send', 'approved_send'] LOOP
     INSERT INTO public.chat_messages (tenant_id, client_id, direction, message_text, sent_by_user_id, send_kind, send_ref)
     VALUES (v_tenant, v_client, 'outbound', v_tag, v_owner, v_kind, gen_random_uuid()::text)
     RETURNING id INTO v_msg;

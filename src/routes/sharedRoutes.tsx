@@ -7,6 +7,9 @@ const SharedSeoMonthly = lazy(() => import("@/pages/SharedSeoMonthly"));
 const SharedMeetingSummary = lazy(() => import("@/pages/SharedMeetingSummary"));
 const OAuthConsent = lazy(() => import("@/pages/OAuthConsent/OAuthConsent"));
 const OnboardingChat = lazy(() => import("@/pages/onboarding/OnboardingChat"));
+const OnboardingStart = lazy(
+  () => import("@/pages/onboarding/OnboardingStart"),
+);
 
 /**
  * Public share links: anyone holding the link opens the page without signing in. The OAuth
@@ -30,6 +33,7 @@ export function sharedRoutes() {
         element={<SharedMeetingSummary />}
       />
       <Route path="/oauth/consent" element={<OAuthConsent />} />
+      <Route path="/onboarding" element={<OnboardingStart />} />
       <Route path="/onboarding/:token" element={<OnboardingChat />} />
     </>
   );

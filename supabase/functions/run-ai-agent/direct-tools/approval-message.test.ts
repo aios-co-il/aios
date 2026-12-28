@@ -210,3 +210,9 @@ Deno.test("whatsAppApprovalNotifier", async (t) => {
     assertEquals(warnings, []);
   });
 });
+
+Deno.test("the approval request lists the files that would be sent", () => {
+  const files = ["https://cdn.test/offer.pdf"];
+  const text = approvalMessage({ ...queued, args: { ...queued.args, files } });
+  assert(text.includes("📎 https://cdn.test/offer.pdf"));
+});

@@ -1,4 +1,8 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import {
+  assertEquals,
+  assertObjectMatch,
+  assertStringIncludes,
+} from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
 
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
@@ -125,7 +129,8 @@ function graph(url: URL, accountStatus: number): Response {
   if (path === "/act_1") {
     return Response.json({
       account_status: accountStatus,
-      disable_reason: accountStatus === 1 ? 0 : "UNPAID",
+      // Meta sends a number: 1 is ADS_INTEGRITY_POLICY; unsettled has none (0).
+      disable_reason: accountStatus === 2 ? 1 : 0,
     });
   }
   if (
@@ -223,5 +228,40 @@ Deno.test({
     } finally {
       time.restore();
     }
+  },
+});
+
+Deno.test({
+  name: "a disabled ad account fires and logs its alert with a readable reason",
+  // supabase-js starts an unref'd auth refresh timer per client.
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const { calls } = await cronCalls(
+      { table_ids: ["fb-1"] },
+      { accountStatus: 2 },
+    );
+    function posted(path: string) {
+      return calls.filter(
+        ({ method, url }) => method === "POST" && url.endsWith(path),
+      );
+    }
+    const reason = "הפרת מדיניות הפרסום של מטא";
+
+    const task = posted("/agent_tasks").find(({ body }) =>
+      JSON.stringify(body).includes("בעיית חיוב"),
+    );
+    assertStringIncludes(JSON.stringify(task?.body), `סיבה: ${reason}.`);
+    const [trigger] = posted("/trigger-automation");
+    assertObjectMatch(trigger, {
+      body: { trigger_type: "ad_account_blocked", data: { reason } },
+    });
+    const [logged] = posted("/integration_alerts_log");
+    assertObjectMatch(logged, {
+      body: { tenant_id: TENANT, alert_type: "blocked", reason },
+    });
+    const patches = calls.filter(({ method }) => method === "PATCH");
+    const saved = `"account_disable_reason":"${reason}"`;
+    assertStringIncludes(JSON.stringify(patches), saved);
   },
 });

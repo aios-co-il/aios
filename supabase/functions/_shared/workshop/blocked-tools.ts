@@ -67,6 +67,7 @@ const OUTSIDE_TOOLS = [
   "handoff_marketing_work_item",
   // Creates or changes automations and background runs that act later, outside the workshop.
   "create_agent_task",
+  "cancel_agent_task",
   "propose_automation",
   "propose_automation_edit",
   "toggle_automation",

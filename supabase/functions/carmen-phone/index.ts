@@ -1,6 +1,8 @@
 import { sendStaffAlert } from "../_shared/staff-alert/send.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { elevenLabsSignatureOk, sharedSecretOk } from "./auth.ts";
+import { askAssistant } from "./ask.ts";
+import { carmenBrain } from "./brain.ts";
 import { initiateCall } from "./initiate.ts";
 import { leaveMessage } from "./leave-message.ts";
 import { handlePostCall } from "./post-call.ts";
@@ -9,6 +11,7 @@ import type { SendAlert } from "./recipients.ts";
 // Carmen's phone line: the webhooks of the ElevenLabs phone agent (AIO-511).
 //   POST …/carmen-phone/initiate            a call starts: who is calling, and the call's prompt
 //   POST …/carmen-phone/tools/leave-message the agent passes a message to the team
+//   POST …/carmen-phone/tools/ask          the agent passes a team member's request to the full assistant
 //   POST …/carmen-phone/post-call           the call ended: transcript and summary
 // The first two carry the shared secret header; the last is signed by ElevenLabs.
 Deno.serve(async (req) => {
@@ -35,6 +38,10 @@ Deno.serve(async (req) => {
       return json(
         await leaveMessage(serviceClient(), staffAlert, await req.json()),
       );
+    }
+    if (route === "/tools/ask") {
+      const db = serviceClient();
+      return json(await askAssistant(db, carmenBrain(db), await req.json()));
     }
     return json({ error: "not found" }, 404);
   } catch (e) {

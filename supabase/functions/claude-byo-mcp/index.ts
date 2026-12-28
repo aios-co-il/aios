@@ -9,11 +9,14 @@
 // Tools: Carmen's tools run through run-ai-agent (direct_tool) as the token's user. A 'read'
 // token gets a read-only allowlist; a 'write' token gets the user's whole direct pool, where
 // run-ai-agent applies their role, drops blocked tools and queues sends, deletes, access and
-// money changes in the org's approval queue (_shared/carmen-direct-tools.mjs). Plus pa_memory_read / pa_memory_write on
-// tenant_pa_memory for the token's org (pa_memory_write needs a write token): a write token holder can replace org-wide memory notes,
-// which later sessions read, so treat memory as untrusted input. See ./policy.ts. And
+// money changes in the org's approval queue (_shared/carmen-direct-tools.mjs), except the sends
+// an owner let run at once (run-ai-agent/direct-tools/own-claude-send.ts). Plus pa_memory_read /
+// pa_memory_write on tenant_pa_memory for the token's org and user (pa_memory_write needs a write
+// token): each member's Claude keeps its own notes, which later sessions read, so treat memory as
+// untrusted input. See ./policy.ts. And
 // whatsapp_reply for any scope: it answers only the WhatsApp chat that fired the session, gated
-// by that request's one-time key (./whatsapp-reply.ts).
+// by that request's one-time key (./whatsapp-reply.ts). A file reference in any tool's `files`
+// becomes a link first, and only for a file of the caller's own (./file-tools.ts).
 import {
   handleStreamableMcpRequest,
   isStreamableMcpPath,
@@ -34,17 +37,16 @@ import {
   rpcError,
   rpcResult,
   SERVER_INFO,
+  toolResult,
   toolText,
 } from "./rpc.ts";
 import { type Ctx, listTools, memoryTool, runDirect } from "./store.ts";
-import {
-  WHATSAPP_REPLY_TOOL,
-  whatsappReply,
-  whatsappReplyToolDef,
-} from "./whatsapp-reply.ts";
+import { REPLY_TOOL_DEFS, replyHandler } from "./reply-tools.ts";
+import { withFileLinks } from "../_shared/claude-byo/own-files.ts";
+import { projectFileStore } from "../_shared/project-routes/files.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
-const MAX_RESULT = 60_000;
 
 type RpcParams = {
   protocolVersion?: unknown;
@@ -58,11 +60,16 @@ async function callTool(
   ctx: Ctx,
 ): Promise<Response> {
   const name = String(params.name || "");
-  const args = (params.arguments ?? {}) as Record<string, unknown>;
   try {
+    const args = await withFileLinks(
+      () => projectFileStore(serviceClient()),
+      ctx,
+      (params.arguments ?? {}) as Record<string, unknown>,
+    );
     let result: unknown;
-    if (name === WHATSAPP_REPLY_TOOL) {
-      result = await whatsappReply(ctx, args);
+    const reply = replyHandler(name);
+    if (reply) {
+      result = await reply(ctx, args);
     } else if (isPaMemoryTool(name, ctx.scope)) {
       result = await memoryTool(ctx, name, args);
     } else if (isToolInScope(name, ctx.scope)) {
@@ -72,8 +79,7 @@ async function callTool(
       console.warn(`[claude-byo-mcp] refused tool ${name}`);
       return toolText(id, `❌ Tool not available: ${name}`, true);
     }
-    const failed = Boolean((result as { error?: unknown } | null)?.error);
-    return toolText(id, JSON.stringify(result).slice(0, MAX_RESULT), failed);
+    return toolResult(id, result);
   } catch (e) {
     console.error(`[claude-byo-mcp] tool ${name} failed`, errorMessage(e));
     return toolText(id, `❌ ${errorMessage(e)}`, true);
@@ -101,7 +107,7 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
         return rpcResult(id, {});
       case "tools/list":
         return rpcResult(id, {
-          tools: [...(await listTools(ctx)), whatsappReplyToolDef],
+          tools: [...(await listTools(ctx)), ...REPLY_TOOL_DEFS],
         });
       case "tools/call":
         return await callTool(id, params, ctx);

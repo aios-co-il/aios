@@ -1,3 +1,9 @@
+import {
+  DEFAULT_IDENTITY_SURFACES,
+  isPrivateIdentity,
+  type IdentityRow,
+} from "./carmenPrivateIdentity";
+
 export type StoredPrivatePhoneRow = {
   phone: string;
   label?: string;
@@ -13,15 +19,6 @@ export type StoredPrivatePhoneRow = {
 // Merging assigns one of these sources; stored metadata may contain other strings.
 export type PrivatePhoneRow = Omit<StoredPrivatePhoneRow, "source"> & {
   source?: "policy" | "identity" | "automation";
-};
-
-export type IdentityRow = {
-  phone: string;
-  display_name?: string | null;
-  status?: string;
-  surfaces?: Array<string> | null;
-  dev_escalation_tier?: string | null;
-  relationship_note?: string | null;
 };
 
 export function normalizePrivatePhone(p: string) {
@@ -44,13 +41,21 @@ function sourcePriority(source: PrivatePhoneRow["source"]) {
   return 0;
 }
 
-/** Merge policy, identities, and automation into one private-allowlist view. */
+/**
+ * Merge policy, identities, and automation into one private-allowlist view.
+ * With `savedPolicy`, the policy's phones are the list, and an identity only
+ * fills in the details of a phone on it.
+ */
 export function mergePrivatePhoneAllowlist(params: {
   policyPhones?: Array<StoredPrivatePhoneRow>;
   identities?: Array<IdentityRow>;
   automationPhones?: Array<string>;
+  savedPolicy?: boolean;
 }): Array<PrivatePhoneRow> {
   const byPhone = new Map<string, PrivatePhoneRow>();
+  const inPolicy = new Set(
+    params.policyPhones?.map((row) => normalizePrivatePhone(row.phone)),
+  );
 
   const upsert = (row: PrivatePhoneRow, priority: number) => {
     const phone = normalizePrivatePhone(row.phone);
@@ -79,10 +84,9 @@ export function mergePrivatePhoneAllowlist(params: {
   }
 
   for (const id of params.identities || []) {
-    const surfaces = Array.isArray(id.surfaces)
-      ? id.surfaces
-      : ["whatsapp_private", "whatsapp_group"];
-    if (!surfaces.includes("whatsapp_private")) {
+    const phone = normalizePrivatePhone(id.phone);
+    const listed = inPolicy.has(phone) || byPhone.has(phone);
+    if (!isPrivateIdentity(id) || (params.savedPolicy && !listed)) {
       continue;
     }
 
@@ -91,7 +95,7 @@ export function mergePrivatePhoneAllowlist(params: {
         phone: id.phone,
         label: id.display_name || undefined,
         status: id.status,
-        surfaces,
+        surfaces: id.surfaces ?? DEFAULT_IDENTITY_SURFACES,
         dev_escalation_tier: id.dev_escalation_tier || null,
         relationship_note: id.relationship_note || undefined,
         source: "identity",

@@ -17,6 +17,7 @@ import {
   buildDestinationTypeMaps,
   fetchAdsets,
 } from "../_shared/fb-insights/adsets.ts";
+import { fetchAccountStatus } from "../_shared/fb-insights/account-status.ts";
 import { toDateString } from "../_shared/report-sync-window.ts";
 import { resolveManualSyncWindow } from "../_shared/ads-sync/requested-window.ts";
 import { isWriteSuccess } from "../_shared/ads-sync/outcome.ts";
@@ -28,7 +29,6 @@ import {
 } from "../_shared/ads-sync/save-run.ts";
 import { syncAdsWindow } from "../_shared/ads-sync/write-window.ts";
 import { resolveFacebookToken } from "../_shared/fb-insights/table-token.ts";
-import { accountStatusOf } from "./account-status.ts";
 
 const SOURCE = "sync-facebook-insights";
 
@@ -344,13 +344,7 @@ Deno.serve(async (req) => {
     const resultMetrics = buildResultMetricMaps(adsets);
     const destinationTypes = buildDestinationTypeMaps(adsets);
 
-    // Also fetch ad account status
-    const accountUrl = `https://graph.facebook.com/v21.0/${adAccountId}?fields=account_status,disable_reason,name&access_token=${accessToken}`;
-    const accountResponse = await fetch(accountUrl);
-    const accountData = await accountResponse.json();
-
-    const { accountStatus, accountDisableReason } =
-      accountStatusOf(accountData);
+    const account = await fetchAccountStatus(adAccountId, accessToken);
 
     console.log(
       `[sync-facebook-insights] Fetching campaign/adset/ad insights from FB`,
@@ -442,14 +436,14 @@ Deno.serve(async (req) => {
           : {}),
         last_campaign_updated_at: lastCampaignUpdatedAt,
         last_meta_activity: lastMetaActivity,
-        account_status: accountStatus,
-        account_disable_reason: accountDisableReason,
+        account_status: account.status,
+        account_disable_reason: account.disableReason,
       },
     });
 
     const { body, status } = syncRunBody(outcome, lastSyncAt, {
       by_level: levelCounts,
-      account_status: accountStatus,
+      account_status: account.status,
     });
     return new Response(JSON.stringify(body), {
       status,

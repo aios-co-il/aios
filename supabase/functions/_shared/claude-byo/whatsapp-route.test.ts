@@ -1,104 +1,15 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { inbound } from "../project-routes/private.test-fixture.ts";
-import type { DbClient } from "../supabase-clients.ts";
 import {
   routeOrgClaudeOrDirect,
   routeToTenantClaude,
-  type TenantClaudeMessage,
 } from "./whatsapp-route.ts";
-
-const MINUTE_MS = 60_000;
-
-/** The time that many minutes ago. */
-function ago(minutes: number): string {
-  return new Date(Date.now() - minutes * MINUTE_MS).toISOString();
-}
-
-/** A private message from Felix's phone on his org's line. */
-function message(messageText: string): TenantClaudeMessage {
-  return {
-    tenantId: "org",
-    integrationId: "line",
-    senderPhone: "972501234567",
-    messageText,
-    outgoing: false,
-  };
-}
-
-type LastRequest = {
-  route_id: string;
-  created_at: string;
-  replied_at: string | null;
-  follow_up_ended_at: string | null;
-};
-
-/** A database fake: the org's one route, the chat's last request and stored messages. */
-function fakeDb(
-  options: {
-    wakeWord?: string;
-    last?: LastRequest;
-    chat?: Array<Record<string, unknown>>;
-    chatError?: string;
-    fireError?: string;
-  } = {},
-) {
-  const fired: Array<string> = [];
-  const filters: Array<string> = [];
-  const updates: Array<unknown> = [];
-  /** One query chain on a table; every filter is recorded. */
-  function from(table: string) {
-    /** What the chain resolves to. */
-    function result() {
-      if (table === "tenant_claude_settings") {
-        return { data: { claude_byo_enabled: true }, error: null };
-      }
-      if (table === "tenant_claude_routes") {
-        const wake_word = options.wakeWord ?? "קלוד";
-        const allowed_phones = ["972501234567"];
-        return { data: [{ id: "r1", wake_word, allowed_phones }], error: null };
-      }
-      if (table === "chat_messages") {
-        return options.chatError
-          ? { data: null, error: { message: options.chatError } }
-          : { data: options.chat ?? [], error: null };
-      }
-      return { data: options.last ?? null, error: null };
-    }
-    const chain: Record<string, unknown> = {
-      maybeSingle: () => Promise.resolve(result()),
-      then: (resolve: (value: unknown) => unknown) => resolve(result()),
-      update: (row: unknown) => {
-        updates.push(row);
-        return chain;
-      },
-    };
-    for (const step of ["select", "in", "gte", "order", "limit"]) {
-      chain[step] = () => chain;
-    }
-    for (const step of ["eq", "is"]) {
-      chain[step] = (column: string, value: unknown) => {
-        filters.push(`${table}.${column}=${value}`);
-        return chain;
-      };
-    }
-    return chain;
-  }
-  /** The fire RPC. */
-  function rpc(_name: string, args: { p_message: string }) {
-    fired.push(args.p_message);
-    return Promise.resolve(
-      options.fireError
-        ? { data: null, error: { message: options.fireError } }
-        : { data: "request-1", error: null },
-    );
-  }
-  return {
-    db: { from, rpc } as unknown as DbClient,
-    fired,
-    filters,
-    updates,
-  };
-}
+import {
+  ago,
+  fakeDb,
+  type LastRequest,
+  message,
+} from "./whatsapp-route.test-fixture.ts";
 
 const RECENT: LastRequest = {
   route_id: "r1",
@@ -144,10 +55,9 @@ Deno.test("routeToTenantClaude follow-ups", async (t) => {
     assertEquals(updates.length, 1);
   });
 
-  await t.step("leave approvals, pictures and other phones alone", async () => {
+  await t.step("leave approvals and other phones alone", async () => {
     for (const other of [
       message("כן 0518"),
-      { ...message("מה זה?"), picture: {} },
       { ...message("ומה עם מחר?"), senderPhone: "972509999999" },
       { ...message("ומה עם מחר?"), outgoing: true },
     ]) {
@@ -157,6 +67,18 @@ Deno.test("routeToTenantClaude follow-ups", async (t) => {
       assertEquals(fired, []);
     }
   });
+});
+
+Deno.test("a routine connected to one line answers only there", async () => {
+  for (const text of ["קלוד מה איתו?", "ומה עם מחר?"]) {
+    const own = fakeDb({ line: "line", last: RECENT });
+    assert((await routeToTenantClaude(own.db, message(text))).matched, text);
+
+    const other = fakeDb({ line: "other-line", last: RECENT });
+    const outcome = await routeToTenantClaude(other.db, message(text));
+    assertEquals(outcome, { matched: false }, text);
+    assertEquals(other.fired, []);
+  }
 });
 
 Deno.test("routeToTenantClaude fires the chat's recent messages", async (t) => {
@@ -229,5 +151,98 @@ Deno.test(
     });
     assert(routed.handled);
     assertEquals(routed.reaction, "❌");
+    assertEquals(routed.ackSenderUserId, "dani");
+  },
+);
+
+Deno.test("a voice question is marked on its own org's request", async () => {
+  const spoken = fakeDb();
+  await routeToTenantClaude(spoken.db, message("🎤 קלוד מה המצב"));
+  assertEquals(spoken.updates, [{ voice_note: true }]);
+  assert(spoken.filters.includes("tenant_claude_requests.tenant_id=org"));
+  assert(spoken.filters.includes("tenant_claude_requests.id=request-1"));
+
+  const written = fakeDb();
+  await routeToTenantClaude(written.db, message("קלוד מה המצב"));
+  assertEquals(written.updates, []);
+});
+
+Deno.test(
+  "a picture goes to the org's Claude with a way to see it",
+  async (t) => {
+    const picture = {
+      read: () =>
+        Promise.resolve({
+          ok: true as const,
+          bytes: new Uint8Array([1]),
+          mime: "image/png" as const,
+        }),
+    };
+    const FILE = /file="aios-file:[0-9a-f-]{36}\.png"/;
+
+    await t.step("with or without words, in its owner's folder", async () => {
+      for (const [text, words] of [
+        ["מה זה?", "מה זה?"],
+        ["[מדיה]", ""],
+        ["", ""],
+      ]) {
+        const { db, fired, uploads } = fakeDb({ line: "line" });
+        const outcome = await routeToTenantClaude(db, {
+          ...message(text),
+          picture,
+        });
+        assertEquals(outcome.matched, true);
+        assertEquals(FILE.test(fired[0]), true, fired[0]);
+        assertEquals(fired[0].endsWith(words || '")'), true, fired[0]);
+        assertEquals(fired[0].includes("[מדיה]"), false);
+        assertEquals(uploads.length, 1);
+        assertEquals(
+          uploads[0].startsWith("project-files/org/claude/dani/"),
+          true,
+        );
+      }
+    });
+
+    await t.step("one that can't be read is said so, not guessed", async () => {
+      const { db, fired } = fakeDb({ line: "line" });
+      const unread = () =>
+        Promise.resolve({ ok: false as const, refusal: "too_large" as const });
+      await routeToTenantClaude(db, {
+        ...message("מה זה?"),
+        picture: { read: unread },
+      });
+      assertEquals(fired[0].includes("לא הצלחנו לקרוא"), true);
+    });
+
+    await t.step("one with a voice note's sign in its words too", async () => {
+      const { db, fired, updates } = fakeDb({ line: "line" });
+      await routeToTenantClaude(db, { ...message("🎤 מה זה?"), picture });
+      assertEquals(FILE.test(fired[0]), true, fired[0]);
+      assertEquals(updates, []);
+    });
+
+    await t.step("one of an unknown member's is not kept", async () => {
+      const { db, fired, uploads } = fakeDb({
+        line: "line",
+        owners: ["dani", "raya"],
+        lastError: "down",
+      });
+      const outcome = await routeToTenantClaude(db, {
+        ...message("מה זה?"),
+        picture,
+      });
+      assertEquals(outcome.matched && !outcome.fired, true);
+      assertEquals([fired, uploads], [[], []]);
+    });
+
+    await t.step("one Carmen keeps is never read", async () => {
+      const { db, fired, uploads } = fakeDb({ line: "line" });
+      const outcome = await routeToTenantClaude(db, {
+        ...message("כרמן, מה זה?"),
+        picture,
+      });
+      assertEquals(outcome, { matched: false });
+      assertEquals([fired, uploads], [[], []]);
+    });
   },
 );

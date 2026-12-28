@@ -55,7 +55,7 @@ export function ClientGridCard({
               </p>
             )}
           </div>
-          <div className="flex shrink-0 gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+          <div className="flex shrink-0 gap-1 md:opacity-0 transition-opacity focus-within:opacity-100 md:group-hover:opacity-100">
             <Button
               size="icon"
               variant="ghost"

@@ -1,3 +1,4 @@
+import type { TablesUpdate } from "../../_shared/database.types.ts";
 import { sendCarmenReplyViaActionStep } from "../../_shared/carmen.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { resolveNotifyAutomation } from "../notify/automation.ts";
@@ -17,10 +18,10 @@ import {
  */
 export async function deliverReminder(
   run: TaskRun,
-  message: unknown,
+  message: string,
   notify: TaskNotify,
 ): Promise<Response> {
-  const { supabase, task, taskId, checkpoint, runCount } = run;
+  const { supabase, task } = run;
   if (!originatingNotifyIsValid(notify)) {
     return await requeueForRetry(
       run,
@@ -57,26 +58,49 @@ export async function deliverReminder(
     );
   }
 
-  const deliveredAt = new Date().toISOString();
-  await supabase
-    .from("agent_tasks")
-    .update({
-      status: "completed",
-      completed_at: deliveredAt,
-      result: {
-        ...checkpoint,
-        delivered: true,
-        delivered_at: deliveredAt,
-        run_count: runCount,
-        completed: true,
-        final_output: message,
-      },
-    })
-    .eq("id", taskId);
-  await maybeAdvanceLane(supabase, task);
+  await markReminderDelivered(run, message);
   return respond({
     success: true,
     delivered: true,
     destination: notify.is_group ? "group" : "private",
   });
+}
+
+/**
+ * Closes a reminder whose message went out. A failed update is tried once more, since a task left
+ * running is never picked up again; the message itself is not sent again.
+ */
+export async function markReminderDelivered(
+  run: TaskRun,
+  message: string,
+  extra: { delivery_unknown?: boolean } = {},
+): Promise<void> {
+  const { supabase, task, taskId, checkpoint, runCount } = run;
+  const deliveredAt = new Date().toISOString();
+  async function close() {
+    return await supabase
+      .from("agent_tasks")
+      .update({
+        status: "completed",
+        completed_at: deliveredAt,
+        result: {
+          ...checkpoint,
+          delivered: true,
+          delivered_at: deliveredAt,
+          run_count: runCount,
+          completed: true,
+          final_output: message,
+          ...extra,
+        },
+      } satisfies TablesUpdate<"agent_tasks">)
+      .eq("id", taskId);
+  }
+  const first = await close();
+  const { error } = first.error ? await close() : first;
+  if (error) {
+    console.error(
+      `[run-agent-task] reminder ${taskId} sent but not closed: ${error.message}`,
+    );
+  }
+  await maybeAdvanceLane(supabase, task);
 }

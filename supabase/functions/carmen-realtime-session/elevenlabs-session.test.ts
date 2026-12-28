@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   elevenLabsConfig,
   mintElevenLabsSession,
+  readyElevenLabs,
 } from "./elevenlabs-session.ts";
 import { ELEVENLABS_VOICES } from "../_shared/carmen/voices/elevenlabs-voices.ts";
 
@@ -35,12 +36,7 @@ Deno.test("config needs both the key and the agent id", () => {
 Deno.test(
   "an environment without the agent is refused as not configured",
   async () => {
-    const result = await mintElevenLabsSession(
-      null,
-      "prompt",
-      VOICE,
-      fakeFetch(200, {}),
-    );
+    const result = await readyElevenLabs(null, fakeFetch(200, {}));
     assertEquals(result, {
       ok: false,
       status: 503,
@@ -62,8 +58,11 @@ Deno.test(
       fakeFetch(200, { signed_url: signed }, seen),
       "כן, אני איתך.",
     );
-    assertEquals(seen[0].headers.get("xi-api-key"), "key");
-    assertEquals(new URL(seen[0].url).searchParams.get("agent_id"), "agent_1");
+    assertEquals(seen[seen.length - 1].headers.get("xi-api-key"), "key");
+    assertEquals(
+      new URL(seen[seen.length - 1].url).searchParams.get("agent_id"),
+      "agent_1",
+    );
     assertEquals(result, {
       ok: true,
       session: {

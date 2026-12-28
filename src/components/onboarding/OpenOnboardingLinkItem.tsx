@@ -15,6 +15,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { onboardingLinkErrorText } from "@/lib/onboardingLinkError";
 import { onboardingUrl } from "@/lib/onboardingUrl";
 
 /**
@@ -36,7 +37,7 @@ export function OpenOnboardingLinkItem() {
       return onboardingUrl(data.token);
     },
     onSuccess: setUrl,
-    onError: () => toast.error("לא הצלחנו ליצור קישור אונבורדינג"),
+    onError: async (error) => toast.error(await onboardingLinkErrorText(error)),
   });
   const busy = create.isPending;
 

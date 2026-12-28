@@ -29,4 +29,16 @@ class CarmenLookTest {
         assertEquals(CarmenLook.ORBS, CarmenLook.parseStyle(JSONArray("""[{"setting_value":{"style":"robot"}}]""")))
         assertEquals(CarmenLook.ORBS, CarmenLook.parseStyle(JSONArray("""[{"setting_value":null}]""")))
     }
+
+    @Test
+    fun anOrgDefaultBuiltInWithItsOwnPictureWinsOverItsStyle() {
+        assertEquals(
+            CarmenLook.ZUMI,
+            CarmenLook.parseStyle(JSONArray("""[{"setting_value":{"style":"minime","builtin":"zumi"}}]""")),
+        )
+        assertEquals(
+            CarmenLook.MINIME,
+            CarmenLook.parseStyle(JSONArray("""[{"setting_value":{"style":"minime","builtin":"minime"}}]""")),
+        )
+    }
 }

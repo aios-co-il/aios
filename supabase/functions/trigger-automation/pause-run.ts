@@ -40,6 +40,8 @@ export async function pauseRunAtDelay(
       new Date(),
     ),
     resume_at: run.resumeAt.toISOString(),
+    // A restarted wait asks again: a yes covers only the message it was given for.
+    approved_at: null,
   };
   const restartedId = await restartOpenWait(supabase, run, wait);
   if (restartedId) {
@@ -80,6 +82,7 @@ type WaitValues = {
   status_guard: Json;
   reply_guard: Json;
   resume_at: string;
+  approved_at: null;
 };
 
 /** Restarts the open wait of the run's automation, step and entity; null when there is none. */

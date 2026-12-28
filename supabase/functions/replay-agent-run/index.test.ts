@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 
 import {
@@ -31,8 +32,15 @@ const TABLES = {
 };
 
 /** What replay-agent-run answers to one request. */
-function replay(call: RunCall) {
-  return callRunFunction(new URL("./index.ts", import.meta.url), TABLES, call);
+async function replay(call: RunCall) {
+  using time = new FakeTime();
+  void time;
+
+  return await callRunFunction(
+    new URL("./index.ts", import.meta.url),
+    TABLES,
+    call,
+  );
 }
 
 /** MEMBER_A replaying a run under a tenant. */

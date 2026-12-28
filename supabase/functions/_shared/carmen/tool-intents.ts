@@ -8,9 +8,14 @@ const WA_MEDIA_INTENT =
 const SUPPLIER_INVOICE_INTENT =
   /(חשבוני(?:ת|ות)\s*(?:של\s*)?(?:ה)?ספק|חשבוניות\s*(?:שנקלטו|שהגיעו|לבדיקה)|supplier\s*invoice)/i;
 
+/** Carmen asked to speak in another voice (change_carmen_voice). */
+const VOICE_CHANGE_INTENT =
+  /(תחליפ|להחליף|תשנ|לשנות|תעבר|לעבור|תדבר|לדבר|תענ|לענות).{0,25}(ה?קול|בקול|לקול)(?![א-ת])/;
+
 /**
  * Tools a message's wording asks for, which the lazy router adds even when the
- * semantic match misses them: the pulse, chat media links, supplier invoices.
+ * semantic match misses them: the pulse, chat media links, supplier invoices, her
+ * own voice.
  */
 export function intentToolNames(userText: string): Array<string> {
   const names: Array<string> = [];
@@ -22,6 +27,9 @@ export function intentToolNames(userText: string): Array<string> {
   }
   if (SUPPLIER_INVOICE_INTENT.test(userText)) {
     names.push("list_supplier_invoices");
+  }
+  if (VOICE_CHANGE_INTENT.test(userText)) {
+    names.push("change_carmen_voice");
   }
   return names;
 }

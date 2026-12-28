@@ -13,10 +13,11 @@
 // Response (persona, to draw the caller's character): EffectivePersonaReply from persona-reply.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
-import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
 import { chooseRealtimeVoice } from "../_shared/carmen/voices/voice-choice.ts";
 import { voiceListReply } from "./voice-list.ts";
 import { elevenLabsReply } from "./elevenlabs-reply.ts";
+import { mayCallOnOrgKey } from "./org-key-access.ts";
+import { orgKeyRefusal } from "./org-key-refusal.ts";
 import { ASK_CARMEN_TOOL } from "./ask-carmen-tool.ts";
 import { SAVE_PRONUNCIATION_TOOL } from "./pronunciations.ts";
 import {
@@ -87,24 +88,20 @@ Deno.serve(async (req) => {
       return json(reply.status, reply.body);
     }
 
-    const isOwner = orgVoiceKeyAllowed(caller.email, Deno.env.get("APP_ENV"));
-
     if (provider === "elevenlabs") {
-      const reply = await elevenLabsReply(caller.id, isOwner, {
-        voice,
-        tenant_id,
-      });
+      const reply = await elevenLabsReply(
+        caller.id,
+        () => mayCallOnOrgKey(caller, tenant_id),
+        { voice, tenant_id },
+      );
       return json(reply.status, reply.body);
     }
 
     // Bring-your-own-key: a personal key grants access and gets billed;
-    // owners, and everyone outside Production, may fall back to the org key.
+    // callers mayCallOnOrgKey allows may fall back to the org key.
     const userKey = await getUserOpenAIKey(caller.id);
-    if (!userKey && !isOwner) {
-      return json(403, {
-        error: "personal_key_required",
-        message: "כדי להשתמש בכרמן יש להזין API key אישי של OpenAI בפרופיל שלך",
-      });
+    if (!userKey && !(await mayCallOnOrgKey(caller, tenant_id))) {
+      return json(403, await orgKeyRefusal(caller.id, tenant_id));
     }
 
     const key = userKey ?? (await resolveOpenAIKey());

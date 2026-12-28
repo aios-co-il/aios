@@ -4,12 +4,14 @@
  * straight to the project. Carmen does not wake and no Carmen session opens; the answer comes
  * back to the same chat, and so does a reply that quotes a project's answer. The chat's next
  * messages follow the project until they name Carmen or 30 quiet minutes pass (focus.ts). A
- * listed phone's message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). Any other
+ * listed phone's message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). A message the
+ * default project fails to take goes to Cursor, then to Carmen (cursor-backup.ts). Any other
  * message goes on to the org's own Claude (claude-byo), Claude Direct's words, then Carmen.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeOrgClaudeOrDirect } from "../claude-byo/whatsapp-route.ts";
 import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
+import { cursorBacksUp } from "./cursor-backup.ts";
 import { grokTakesOver } from "./grok-fallback.ts";
 import { engineCommand, sendToEngine } from "./engine.ts";
 import { chatTarget } from "./focus.ts";
@@ -25,7 +27,7 @@ import {
   settleReaction,
 } from "./inbound.ts";
 import { sharePicture } from "./files.ts";
-import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
+import { sendAck } from "./private-ack.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
 import { staysWithCarmen } from "./private-stays-with-carmen.ts";
@@ -52,7 +54,14 @@ export type PrivateMessage = {
 /** What the webhook does with the message: nothing, or send the ack and stop. */
 type PrivateRouting =
   | { handled: false }
-  | { handled: true; provider: string; ack: string; reaction?: string };
+  | {
+      handled: true;
+      provider: string;
+      ack: string;
+      reaction?: string;
+      /** Who sends the ack on a line that belongs to no user. */
+      ackSenderUserId?: string | null;
+    };
 
 /**
  * Routes the message to a project or a direct channel; unhandled goes on to Carmen. Never
@@ -74,29 +83,12 @@ export async function routePrivateMessage(
       await settleReaction(message.inbound, routed.reaction ?? REACTION.done);
     }
     if (routed.handled && routed.ack) {
-      await sendAck(message, routed.ack);
+      await sendAck(message, routed.ack, routed.ackSenderUserId ?? null);
     }
     return routed;
   } catch (error) {
     console.error("[project-routes] private routing failed:", error);
     return { handled: false };
-  }
-}
-
-/** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
-async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
-  // To the route's own listed phone, never a client: kept off client cards.
-  const outcome = await postManusWaSend("staff_alert", {
-    integrationId: message.integrationId,
-    tenantId: message.tenantId,
-    phoneNumber: message.senderPhone,
-    senderUserId: message.connectionUserId,
-    message: ack,
-  });
-  if (!senderAccepted(outcome)) {
-    console.error(
-      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
-    );
   }
 }
 
@@ -160,6 +152,11 @@ export async function routePrivateToProject(
     park: !trigger.byDefault,
     watch: { integrationId: message.integrationId },
   });
+  const backup = await cursorBacksUp(message, trigger, outcome);
+  if (backup) {
+    await settleReaction(inbound, REACTION.done);
+    return { handled: true, provider: "cursor", ack: backup };
+  }
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };
   }

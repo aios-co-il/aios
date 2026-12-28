@@ -16,7 +16,7 @@ export type WaitStore = {
   record(run: PausedRun, result: ResumeResult): Promise<void>;
 };
 
-/** How many waits a worker call resumed, cancelled, failed, or left for the next call. */
+/** How many waits a worker call resumed, held for approval, cancelled, failed, or left for the next call. */
 export type DrainCounts = Record<ResumeResult["status"], number> & {
   left_waiting: number;
 };
@@ -33,6 +33,7 @@ export async function resumeDueRuns(
 ): Promise<DrainCounts> {
   const counts: DrainCounts = {
     resumed: 0,
+    awaiting_approval: 0,
     cancelled: 0,
     failed: 0,
     left_waiting: 0,

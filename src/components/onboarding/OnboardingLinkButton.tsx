@@ -3,6 +3,7 @@ import { Loader2, MessageCircleQuestion } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { onboardingLinkErrorText } from "@/lib/onboardingLinkError";
 import { onboardingUrl } from "@/lib/onboardingUrl";
 import type { CrmContact } from "@/lib/sendCrmWhatsapp";
 import { OnboardingSendDialog } from "./OnboardingSendDialog";
@@ -35,7 +36,7 @@ export function OnboardingLinkButton(props: Target) {
         { body },
       );
       if (error || !data?.token) {
-        toast.error("לא הצלחנו ליצור קישור אונבורדינג");
+        toast.error(await onboardingLinkErrorText(error));
         return;
       }
       const fallback: CrmContact =

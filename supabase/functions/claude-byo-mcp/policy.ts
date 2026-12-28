@@ -72,7 +72,7 @@ export const PA_MEMORY_TOOL_DEFS = [
   {
     name: "pa_memory_read",
     description:
-      "Read the PA's lasting memory for this organization. Without a key, lists all keys with their content.",
+      "Read your lasting memory of this user in this organization. Other members' Claudes keep their own. Without a key, lists all keys with their content.",
     inputSchema: {
       type: "object",
       properties: { key: { type: "string" } },
@@ -81,7 +81,7 @@ export const PA_MEMORY_TOOL_DEFS = [
   {
     name: "pa_memory_write",
     description:
-      "Save or replace one memory note (a subject key such as 'preferences') for this organization.",
+      "Save or replace one memory note (a subject key such as 'preferences') of this user in this organization.",
     inputSchema: {
       type: "object",
       properties: { key: { type: "string" }, content: { type: "string" } },

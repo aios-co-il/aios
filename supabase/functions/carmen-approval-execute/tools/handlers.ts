@@ -21,6 +21,7 @@ import {
   recordIncomePayment,
 } from "./incomes.ts";
 import { sendLeadMessage } from "./lead-message.ts";
+import { releaseFollowUp } from "./release-follow-up.ts";
 import { updateClientRetainer } from "./retainer.ts";
 import { scheduleCampaignToggle } from "./schedule-campaign-toggle.ts";
 
@@ -49,6 +50,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
     ),
   create_automation: createAutomation,
   send_lead_message: sendLeadMessage,
+  release_follow_up: releaseFollowUp,
   send_broadcast_now: sendBroadcastNow,
   schedule_broadcast: scheduleBroadcast,
   cancel_broadcast: cancelBroadcast,

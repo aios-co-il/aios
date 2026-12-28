@@ -36,7 +36,7 @@ export function ApprovalCard({
             />
           </div>
           {item.description && (
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">
               {item.description}
             </p>
           )}

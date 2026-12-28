@@ -2,15 +2,16 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import type { PublicFetchResult } from "../../_shared/public-fetch.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
 import {
-  MEETING_ID_PREFIX,
+  AGENT_RECORDINGS_FILTER,
   saveRecording,
-  startTranscription,
+  transcribeAgentRecording,
 } from "./agent-recording.ts";
 
 type TranscribeRecordingArgs = {
   message_id?: string;
   url?: string;
   title?: string;
+  keep?: boolean;
   recording_id?: string;
 };
 
@@ -35,9 +36,9 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 40_000;
 
 /**
- * Transcribes a recording an agent was given: the file is kept in the private recordings bucket
- * as a manual recording of the caller's org, transcribe-recording runs in the background, and a
- * second call with recording_id returns the transcript. Nothing is sent.
+ * Transcribes a recording an agent was given: transcribe-recording runs in the background, and a
+ * second call with recording_id returns the transcript. The recording joins the org's recordings
+ * screen only with keep; otherwise its file is dropped once transcribed. Nothing is sent.
  */
 export async function executeTranscribeRecording(
   args: TranscribeRecordingArgs,
@@ -75,14 +76,19 @@ export async function executeTranscribeRecording(
     };
   }
 
-  const recordingId = await saveRecording(
-    { bytes: file.bytes, mime, title: args.title?.trim() },
+  const recording = await saveRecording(
+    {
+      bytes: file.bytes,
+      mime,
+      title: args.title?.trim(),
+      keep: args.keep === true,
+    },
     context,
   );
-  ports.background(startTranscription(recordingId, context));
+  ports.background(transcribeAgentRecording(recording, context));
   return {
     success: true,
-    recording_id: recordingId,
+    recording_id: recording.id,
     status: "processing",
     message: "התמלול רץ ברקע. קוראים שוב עם recording_id אחרי כחצי דקה.",
   };
@@ -118,7 +124,7 @@ async function transcriptOf(
     )
     .eq("tenant_id", tenantId)
     .eq("id", recordingId)
-    .like("meeting_id", `${MEETING_ID_PREFIX}%`)
+    .or(AGENT_RECORDINGS_FILTER)
     .maybeSingle();
   if (error) {
     throw error;

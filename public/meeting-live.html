@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>AIOS</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #12141c;
+        color: #fff;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+      #name {
+        font-size: 56px;
+        font-weight: 700;
+      }
+      #status {
+        font-size: 28px;
+        opacity: 0.75;
+      }
+      #face {
+        width: 360px;
+        height: 360px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: none;
+        box-shadow: 0 0 calc(20px + var(--level, 0) * 120px)
+          calc(var(--level, 0) * 40px) rgba(58, 210, 159, 0.85);
+        transition: box-shadow 0.08s linear;
+      }
+      #face.muted {
+        box-shadow: none;
+        filter: grayscale(1);
+        opacity: 0.6;
+      }
+      #dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #7a7f8c;
+      }
+      #dot.on {
+        background: #3ad29f;
+      }
+      #dot.off {
+        background: #e5534b;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img id="face" alt="" />
+      <div id="dot"></div>
+      <div id="name"></div>
+      <div id="status">מתחברת…</div>
+      <audio id="out" autoplay></audio>
+    </main>
+    <script type="module" src="/meeting-live/page.js"></script>
+  </body>
+</html>

@@ -53,9 +53,20 @@ export function ReportTh({ children }: { children?: ReactNode }) {
 }
 
 /** A body row of a report table. */
-export function ReportTr({ children }: { children: ReactNode }) {
+export function ReportTr({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <tr className="border-b transition-colors last:border-0 hover:bg-muted/40">
+    <tr
+      className={cn(
+        "border-b transition-colors last:border-0 hover:bg-muted/40",
+        className,
+      )}
+    >
       {children}
     </tr>
   );

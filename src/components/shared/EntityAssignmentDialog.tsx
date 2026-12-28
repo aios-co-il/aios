@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Search, Unlink } from "lucide-react";
+import { Loader2, Search, Unlink } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,12 +11,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 import {
   filterEntityAssignmentOptions,
   toggleEntityAssignmentId,
   type EntityAssignmentOption,
 } from "@/lib/entityAssignment";
+import { EntityAssignmentOptions } from "./EntityAssignmentOptions";
 
 export type EntityAssignmentGroup = {
   type: string;
@@ -25,6 +25,7 @@ export type EntityAssignmentGroup = {
   options: Array<EntityAssignmentOption>;
   multiple?: boolean;
   emptyLabel?: string;
+  loading?: boolean;
 };
 
 export type EntityAssignmentSelection = {
@@ -39,6 +40,8 @@ interface EntityAssignmentDialogProps {
   groups: Array<EntityAssignmentGroup>;
   currentSelection: EntityAssignmentSelection;
   onSave: (selection: EntityAssignmentSelection) => void | Promise<void>;
+  /** Told of each search, for a group whose options come from a server search. */
+  onSearchChange?: (search: string) => void;
 }
 
 /**
@@ -52,6 +55,7 @@ export function EntityAssignmentDialog({
   groups,
   currentSelection,
   onSave,
+  onSearchChange,
 }: EntityAssignmentDialogProps) {
   const [activeType, setActiveType] = useState("");
   const [selectedIds, setSelectedIds] = useState<Array<string>>([]);
@@ -76,6 +80,8 @@ export function EntityAssignmentDialog({
     // rebuilds equivalent group/selection objects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, currentFingerprint, groupTypes]);
+
+  useEffect(() => onSearchChange?.(search), [onSearchChange, search]);
 
   const activeGroup =
     groups.find((group) => group.type === activeType) || groups[0];
@@ -141,57 +147,25 @@ export function EntityAssignmentDialog({
           />
         </div>
 
-        <div className="max-h-80 overflow-y-auto rounded-md border">
-          {visibleOptions.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
-              {activeGroup?.emptyLabel || "לא נמצאו תוצאות"}
-            </p>
-          ) : (
-            visibleOptions.map((option) => {
-              const selected = selectedIds.includes(option.id);
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  disabled={saving}
-                  onClick={() =>
-                    setSelectedIds((previous) =>
-                      toggleEntityAssignmentId(
-                        previous,
-                        option.id,
-                        Boolean(activeGroup?.multiple),
-                      ),
-                    )
-                  }
-                  className={cn(
-                    "flex w-full items-center justify-between border-b p-3 text-right last:border-b-0 hover:bg-muted/50 disabled:opacity-50",
-                    selected && "bg-primary/5",
-                  )}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">
-                      {option.label}
-                    </span>
-                    {option.description && (
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {option.description}
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      "mr-3 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                      selected &&
-                        "border-primary bg-primary text-primary-foreground",
-                    )}
-                  >
-                    {selected && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
+        <EntityAssignmentOptions
+          options={visibleOptions}
+          selectedIds={selectedIds}
+          disabled={saving}
+          emptyLabel={
+            activeGroup?.loading
+              ? "טוען..."
+              : activeGroup?.emptyLabel || "לא נמצאו תוצאות"
+          }
+          onToggle={(id) =>
+            setSelectedIds((previous) =>
+              toggleEntityAssignmentId(
+                previous,
+                id,
+                Boolean(activeGroup?.multiple),
+              ),
+            )
+          }
+        />
 
         <DialogFooter className="gap-2 sm:justify-between">
           <Button

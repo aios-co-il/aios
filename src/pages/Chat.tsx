@@ -4,8 +4,6 @@ import { useQuery, useQueryClient, skipToken } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { useUserAgencies } from "@/hooks/useUserAgencies";
-import { useAgency } from "@/contexts/AgencyContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Card } from "@/components/ui/card";
@@ -67,26 +65,8 @@ import {
   type ChatFilter,
 } from "@/components/chat/ChatConnectionSelector";
 import { fetchTenantContactTags } from "@/components/chat/fetchTenantContactTags";
-
-interface Contact {
-  id: string;
-  name: string;
-  contact_name: string | null;
-  phone: string | null;
-  email: string | null;
-  agency_id: string | null;
-  agency_name: string | null;
-  manychat_subscriber_id: string | null;
-  active_chat_provider: string | null;
-  unread_count: number;
-  contact_type: "client" | "lead" | "group" | "unknown" | "telegram";
-  last_message_at: string | null;
-  sender_phone?: string;
-  is_blocked?: boolean;
-  has_messages?: boolean;
-  whatsapp_avatar_url?: string | null;
-  telegram_chat_id?: string;
-}
+import type { ChatContact } from "@/components/chat/chatContact";
+import { useActiveChats } from "@/components/chat/useActiveChats";
 
 type SelectedContact = {
   id: string;
@@ -101,8 +81,6 @@ export default function Chat() {
   const { clientId } = useParams();
   const { tenantId } = useCurrentTenant();
   const { buildPath } = useTenantPath();
-  const { userAgencyIds } = useUserAgencies();
-  const { selectedAgency } = useAgency();
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
@@ -166,7 +144,7 @@ export default function Chat() {
 
   // Get tags for a specific contact
   const getContactTagIds = useCallback(
-    (contact: Contact): Array<string> => {
+    (contact: ChatContact): Array<string> => {
       return allContactTags
         .filter((ct) => {
           if (
@@ -198,82 +176,10 @@ export default function Chat() {
   // Fetch active chats (default mode - no search)
   const { data: chatConnections = [] } = useChatConnections(tenantId);
 
-  // Build the list of owner user_ids whose chats we want to include in the contact list.
-  // For specific connection → just that connection's owner.
-  // Otherwise → all owners the current user has access to (own + shared).
-  const connectionUserIds = useMemo(() => {
-    if (chatFilter.kind === "connection") {
-      const c = chatConnections.find((c) => c.id === chatFilter.integrationId);
-      return c?.user_id ? [c.user_id] : null;
-    }
-    const ids = Array.from(
-      new Set(
-        chatConnections
-          .map((c) => c.user_id)
-          .filter((id): id is string => !!id),
-      ),
-    );
-    return ids.length > 0 ? ids : null;
-  }, [chatConnections, chatFilter]);
-
-  // When filtering by a specific connection, also constrain by its provider
-  // (helps disambiguate e.g. Green API vs Telegram owned by the same user).
-  const providerFilter = useMemo<string | null>(() => {
-    if (chatFilter.kind !== "connection") {
-      return null;
-    }
-    const c = chatConnections.find((c) => c.id === chatFilter.integrationId);
-    return c?.active_chat_provider ?? null;
-  }, [chatConnections, chatFilter]);
-
-  const { data: activeChats, isLoading: activeChatsLoading } = useQuery({
-    queryKey: [
-      "active-chats",
-      tenantId,
-      userAgencyIds,
-      selectedAgency,
-      connectionUserIds?.join(",") ?? "self",
-      providerFilter ?? "any",
-    ],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [];
-      }
-
-      const { data, error } = await supabase.rpc("get_chat_contacts", {
-        p_tenant_id: tenantId,
-        p_connection_user_ids: connectionUserIds ?? null,
-        p_provider: providerFilter ?? null,
-      } as any);
-
-      if (error) {
-        console.error("Error fetching active chats:", error);
-        throw error;
-      }
-
-      return (data || []).map((contact: any) => ({
-        id: contact.contact_id,
-        name: contact.name,
-        contact_name: contact.contact_name,
-        phone: contact.phone,
-        email: contact.email,
-        agency_id: contact.agency_id,
-        agency_name: contact.agency_name,
-        manychat_subscriber_id: contact.manychat_subscriber_id,
-        active_chat_provider: contact.active_chat_provider,
-        contact_type: contact.contact_type,
-        unread_count: contact.unread_count || 0,
-        last_message_at: contact.last_message_at,
-        sender_phone: contact.sender_phone,
-        is_blocked: contact.is_blocked || false,
-        has_messages: true,
-        whatsapp_avatar_url: contact.whatsapp_avatar_url,
-      }));
-    },
-    // userAgencyIds is in the queryKey — refetch fires automatically once agencies load.
-    // No need to block the entire query while agencies are loading.
-    enabled: !!tenantId && !debouncedSearch,
-    refetchInterval: 30000,
+  const { activeChats, isLoading: activeChatsLoading } = useActiveChats({
+    tenantId,
+    chatFilter,
+    isSearching: !!debouncedSearch,
   });
 
   // Realtime subscription for whatsapp_groups updates (name changes)
@@ -573,7 +479,7 @@ export default function Chat() {
     setSearchTerm(e.target.value);
   };
 
-  const handleEditContact = async (contact: Contact) => {
+  const handleEditContact = async (contact: ChatContact) => {
     if (contact.contact_type === "client") {
       const { data } = await supabase
         .from("clients")

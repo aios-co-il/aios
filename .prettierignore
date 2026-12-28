@@ -21,3 +21,7 @@ supabase/functions/_shared/database.types.ts
 # Carmen Android build output (see mobile/carmen-android/.gitignore)
 mobile/carmen-android/**/build/
 mobile/carmen-android/.gradle/
+
+# Desktop app lockfile (npm)
+desktop/package-lock.json
+desktop/release/

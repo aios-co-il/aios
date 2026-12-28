@@ -18,6 +18,8 @@ export type WhatsAppDirectOptions = {
   grokDestination?: GrokWebhookDestination | null;
   projectRoute?: WhatsAppProjectRouteContext | null;
   correlationId?: string | null;
+  /** Give Cursor the owner's shared memory with the message, as Grok always gets it. */
+  sharedMemory?: boolean;
 };
 
 /** A private WhatsApp message on the line, as the webhook resolved it. */
