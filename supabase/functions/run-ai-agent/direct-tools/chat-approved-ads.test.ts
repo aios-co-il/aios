@@ -2,9 +2,13 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
 import type { ApprovalExecResult } from "../approvals/executor.ts";
 import { CHAT_APPROVED_AD_TOOLS } from "./chat-approved-ads.ts";
+import { OWNER_USER_ID } from "../../_shared/carmen/owner-connection.ts";
 import { handleDirectTool } from "./handle.ts";
 
-const USER = "22222222-2222-4222-8222-222222222222";
+const TENANT = "t1";
+const OTHER_USER = "22222222-2222-4222-8222-222222222222";
+Deno.env.set("CARMEN_MCP_TENANT_ID", TENANT);
+
 const QUEUED = { pending_approval: true, approval_id: "new-row" };
 const EXECUTED: ApprovalExecResult = {
   success: true,
@@ -19,6 +23,8 @@ type Call = {
   args?: Record<string, unknown>;
   answer?: Record<string, unknown>;
   outcome?: ApprovalExecResult;
+  tenantId?: string;
+  userId?: string | null;
 };
 
 /** Makes the ad call through handleDirectTool; returns the answer and the rows run. */
@@ -28,6 +34,8 @@ async function callAd({
   args = {},
   answer = QUEUED,
   outcome = EXECUTED,
+  tenantId = TENANT,
+  userId = OWNER_USER_ID,
 }: Call) {
   const ran: Array<[string, string]> = [];
   const { context } = executorClient((request) => {
@@ -50,8 +58,8 @@ async function callAd({
   });
   const response = await handleDirectTool(
     {
-      tenant_id: "t1",
-      user_id: USER,
+      tenant_id: tenantId,
+      user_id: userId,
       direct_tool: { action: "call", caller, name, args },
     },
     context.supabase,
@@ -64,7 +72,8 @@ async function callAd({
       },
     },
   );
-  return { result: (await response.json()).result, ran };
+  const body = await response.json();
+  return { result: body.result, error: body.error, ran };
 }
 
 Deno.test(
@@ -75,7 +84,7 @@ Deno.test(
       name: "fb_create_ad",
     });
     assertEquals(result, EXECUTED);
-    assertEquals(ran, [["new-row", USER]]);
+    assertEquals(ran, [["new-row", OWNER_USER_ID]]);
   },
 );
 
@@ -87,11 +96,59 @@ Deno.test("any other caller's ad still waits for approval", async () => {
   }
 });
 
+Deno.test(
+  "another user's call waits, also through the same caller",
+  async () => {
+    for (const name of ["fb_create_ad", "fb_resume", "fb_update_budget"]) {
+      const call = { caller: "claude", name, userId: OTHER_USER };
+      const { result, ran } = await callAd(call);
+      assertEquals(result, QUEUED, name);
+      assertEquals(ran, [], name);
+    }
+  },
+);
+
+Deno.test("an owner of another organization waits", async () => {
+  for (const userId of [OTHER_USER, OWNER_USER_ID]) {
+    const { result, ran } = await callAd({
+      caller: "claude",
+      name: "fb_create_ad",
+      tenantId: "t2",
+      userId,
+    });
+    assertEquals(result, QUEUED, userId);
+    assertEquals(ran, [], userId);
+  }
+});
+
+Deno.test("a call with no identified user is refused", async () => {
+  for (const userId of [null, "", "not-a-user-id"]) {
+    const call = { caller: "claude", name: "fb_create_ad", userId };
+    const { error, ran } = await callAd(call);
+    assertEquals(error, "tenant_id and user_id are required");
+    assertEquals(ran, []);
+  }
+});
+
+Deno.test("with no configured organization every ad waits", async () => {
+  Deno.env.delete("CARMEN_MCP_TENANT_ID");
+  try {
+    const { result, ran } = await callAd({
+      caller: "claude",
+      name: "fb_create_ad",
+    });
+    assertEquals(result, QUEUED);
+    assertEquals(ran, []);
+  } finally {
+    Deno.env.set("CARMEN_MCP_TENANT_ID", TENANT);
+  }
+});
+
 Deno.test("a budget change in the owner's chat runs at once too", async () => {
   for (const name of ["fb_update_budget", "gads_update_budget"]) {
     const { result, ran } = await callAd({ caller: "claude", name });
     assertEquals(result, EXECUTED, name);
-    assertEquals(ran, [["new-row", USER]], name);
+    assertEquals(ran, [["new-row", OWNER_USER_ID]], name);
   }
 });
 
