@@ -9,6 +9,7 @@
 -- tenant_claude_links.saved_by:       who saved the connection last.
 -- tenant_claude_save_user(...):       whose connection a save is for, or refuses. Internal.
 -- tenant_claude_phone(...):           a phone as the WhatsApp delivery compares it. Internal.
+-- tenant_member_phone_save(...):      as in 20261226100000_tenant_member_phones, storing that form.
 -- tenant_claude_link_save(...), tenant_claude_route_save(...), tenant_claude_connection_save(...):
 --   as in 20261224182000_claude_byo_members, with an optional p_for_user_id. The earlier signatures
 --   are dropped, so a call without it stays unambiguous. A save without phones keeps the saved ones.
@@ -18,7 +19,8 @@
 --
 -- Triggers fired: none by the migration.
 -- Rollback: DROP the three functions with p_for_user_id, tenant_claude_save_user, tenant_claude_phone and the column;
--- restore the three from 20261224182000_claude_byo_members. Saved connections stay valid.
+-- restore the three from 20261224182000_claude_byo_members and tenant_member_phone_save from
+-- 20261226100000_tenant_member_phones. Saved connections stay valid.
 
 ALTER TABLE public.tenant_claude_links
   ADD COLUMN IF NOT EXISTS saved_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
@@ -85,6 +87,50 @@ AS $fn$
 $fn$;
 
 REVOKE ALL ON FUNCTION public.tenant_claude_phone(text) FROM PUBLIC, anon, authenticated;
+
+-- Sets the phone of a member of the caller's org. Org admins only. As before, but stored in
+-- one form (tenant_claude_phone), so +972 (0)50… and 050… are one phone and one person.
+CREATE OR REPLACE FUNCTION public.tenant_member_phone_save(
+  p_tenant_id uuid,
+  p_user_id uuid,
+  p_phone text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_phone text := public.tenant_claude_phone(public.carmen_normalize_staff_phone(p_phone));
+BEGIN
+  IF auth.uid() IS NULL OR NOT COALESCE(public.caller_is_tenant_admin(p_tenant_id), false) THEN
+    RAISE EXCEPTION 'tenant_member_phone_save: only an org admin can set a member''s phone';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tenant_users tu WHERE tu.tenant_id = p_tenant_id AND tu.user_id = p_user_id
+  ) THEN
+    RAISE EXCEPTION 'tenant_member_phone_save: the user is not a member of this org';
+  END IF;
+  IF v_phone IS NULL OR v_phone !~ '^[1-9][0-9]{8,14}$' THEN
+    RAISE EXCEPTION 'tenant_member_phone_save: the phone is not valid';
+  END IF;
+  -- The member list of AIOS × Claude names a phone too; one phone must stay one person.
+  IF EXISTS (
+    SELECT 1 FROM public.tenant_claude_members c
+    WHERE c.tenant_id = p_tenant_id AND public.tenant_claude_phone(c.phone) = v_phone AND c.user_id <> p_user_id
+  ) THEN
+    RAISE EXCEPTION 'tenant_member_phone_save: this phone belongs to another member of the org';
+  END IF;
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone, set_by)
+  VALUES (p_tenant_id, p_user_id, v_phone, auth.uid())
+  ON CONFLICT (tenant_id, user_id) DO UPDATE
+    SET phone = EXCLUDED.phone,
+        set_by = EXCLUDED.set_by;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tenant_member_phone_save(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tenant_member_phone_save(uuid, uuid, text) TO authenticated;
 
 DROP FUNCTION IF EXISTS public.tenant_claude_connection_save(uuid, text, text, text, text[], uuid);
 DROP FUNCTION IF EXISTS public.tenant_claude_route_save(uuid, text, text[], uuid);

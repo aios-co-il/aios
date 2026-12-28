@@ -41,7 +41,7 @@ export function OrgClaudePhones({
       </p>
     );
   }
-  if (access.turnsOn) {
+  if (access.savedIsOff) {
     return (
       <p className="text-sm text-muted-foreground">
         החיבור השמור לקו הזה כבוי. השמירה תפעיל אותו שוב, ומורשים בו:{" "}

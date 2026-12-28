@@ -243,6 +243,10 @@ AS $fn$
 DECLARE
   v_phone text := public.tenant_claude_phone(OLD.phone);
 BEGIN
+  -- The same phone written another way is still the member's.
+  IF TG_OP = 'UPDATE' AND public.tenant_claude_phone(NEW.phone) = v_phone THEN
+    RETURN NULL;
+  END IF;
   -- The lock of every change to a route: an access change under way finishes first, and one that
   -- starts later no longer finds the phone.
   PERFORM pg_advisory_xact_lock(hashtextextended('tenant_claude_route_save:' || OLD.tenant_id::text, 0));

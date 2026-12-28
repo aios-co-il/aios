@@ -10,7 +10,7 @@ export type DraftAccess = {
   /** The connection is already saved; whoever reaches it now stays as it is. */
   keepsSaved: boolean;
   /** That saved connection is off; the save turns it on again with the phones it has. */
-  turnsOn?: boolean;
+  savedIsOff: boolean;
   error: Error | null;
 };
 
@@ -33,7 +33,13 @@ export function useDraftAccess(
     return null;
   }
   if (error) {
-    return { rows: [], allowed: [], keepsSaved: false, error };
+    return {
+      rows: [],
+      allowed: [],
+      keepsSaved: false,
+      savedIsOff: false,
+      error,
+    };
   }
   if (!members.data || !connections.data) {
     return null;
@@ -44,14 +50,14 @@ export function useDraftAccess(
   );
   if (saved) {
     const allowed = saved.allowed_phones;
-    const turnsOn = !saved.active;
-    return { rows: [], allowed, keepsSaved: true, turnsOn, error: null };
+    const savedIsOff = !saved.active;
+    return { rows: [], allowed, keepsSaved: true, savedIsOff, error: null };
   }
   const rows = accessRows(members.data, []);
   const allowed = rows
     .filter((row) => draft.access[row.userId ?? ""] ?? row.userId === ownerId)
     .flatMap((row) => row.phone ?? []);
-  return { rows, allowed, keepsSaved: false, error: null };
+  return { rows, allowed, keepsSaved: false, savedIsOff: false, error: null };
 }
 
 /** The rows whose phone is allowed: what the save approves first. */

@@ -41,6 +41,7 @@ DECLARE
   v_far_camp uuid;
   v_link uuid;
   v_known text;
+  v_role text;
   v_error text;
   v_case record;
   v_url constant text := 'https://api.anthropic.com/v1/claude_code/routines/trig_QA' || 'test/fire';
@@ -199,15 +200,24 @@ BEGIN
     RAISE EXCEPTION 'a switch that changes nothing must leave the connection as it was: %', v_error;
   END IF;
 
+  -- The same phone written another way stays open, and is stored in one form.
+  UPDATE public.tenant_member_phones SET phone = '9720502222222' WHERE tenant_id = v_org AND user_id = v_staff;
+  v_error := pg_temp.qa_error_as(v_owner, format(v_name, v_org, v_staff, '+972 (0)50-222-2222'));
+  IF v_error IS NOT NULL
+    OR (SELECT phone FROM public.tenant_member_phones WHERE tenant_id = v_org AND user_id = v_staff) <> '972502222222'
+    OR (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link) <> 1 THEN
+    RAISE EXCEPTION 'writing the same phone another way must not close it: %', v_error;
+  END IF;
+
   -- On the member list the phone of the member's own connection stays when it is cleared here; once
   -- they are an admin that list decides nothing, and it closes.
   INSERT INTO public.tenant_claude_members (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972502222222');
-  FOREACH v_known IN ARRAY ARRAY['member', 'admin'] LOOP
-    UPDATE public.tenant_users SET role = v_known WHERE tenant_id = v_org AND user_id = v_owner;
+  FOREACH v_role IN ARRAY ARRAY['member', 'admin'] LOOP
+    UPDATE public.tenant_users SET role = v_role WHERE tenant_id = v_org AND user_id = v_owner;
     DELETE FROM public.tenant_member_phones WHERE tenant_id = v_org AND user_id = v_staff;
     IF (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link)
-        <> (CASE v_known WHEN 'member' THEN 1 ELSE 0 END) THEN
-      RAISE EXCEPTION 'clearing a phone on the connection of a listed % went wrong', v_known;
+        <> (CASE v_role WHEN 'member' THEN 1 ELSE 0 END) THEN
+      RAISE EXCEPTION 'a cleared phone must stay for a listed member and close for an admin: %', v_role;
     END IF;
     INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_staff, '972502222222');
   END LOOP;
