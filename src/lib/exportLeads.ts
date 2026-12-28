@@ -1,3 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { z } from "zod";
 import * as XLSX from "xlsx";
 import { applyFollowUpFilter } from "./leadFollowUpFilter.ts";
 import {
@@ -100,9 +103,14 @@ export type LeadExportRecord = {
   updates?: Array<LeadExportUpdate>;
 };
 
-type QueryClient = {
-  from: (table: string) => any;
-};
+type QueryClient = Pick<SupabaseClient<Database>, "from">;
+
+interface TenantQuery<Q> {
+  or(filter: string): Q;
+  eq(column: string, value: string): Q;
+}
+
+const formFields = z.record(z.unknown());
 
 const LEAD_EXPORT_SELECT = `
   id,
@@ -212,14 +220,8 @@ export function collectFormDataKeys(
 ): Array<string> {
   const keys = new Set<string>();
   for (const lead of leads) {
-    if (
-      !lead.form_data ||
-      typeof lead.form_data !== "object" ||
-      Array.isArray(lead.form_data)
-    ) {
-      continue;
-    }
-    for (const key of Object.keys(lead.form_data as Record<string, unknown>)) {
+    const { data } = formFields.safeParse(lead.form_data);
+    for (const key of Object.keys(data ?? {})) {
       if (key.trim()) {
         keys.add(key);
       }
@@ -251,10 +253,10 @@ export function leadMatchesTagFilter(
 }
 
 /** Same tenant/agency clause the leads page uses before its security guard. */
-export function applyLeadExportTenantScope(
-  query: any,
+export function applyLeadExportTenantScope<Q extends TenantQuery<Q>>(
+  query: Q,
   filters: LeadExportFilters,
-): any {
+): Q {
   const tenantId = filters.tenantId;
   const selectedAgency = filters.selectedAgency;
   const agencyIds = filters.agencyIds || [];
@@ -285,7 +287,20 @@ export function leadExportMatchesPageScope(
   return !!(lead.agency_id && filters.userAgencyIds?.includes(lead.agency_id));
 }
 
-function applyLeadExportFilters(query: any, filters: LeadExportFilters): any {
+/** Select the export rows in stable pagination order. */
+function leadExportQuery(supabase: QueryClient) {
+  return supabase
+    .from("leads")
+    .select(LEAD_EXPORT_SELECT)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+}
+
+/** Apply the same visibility and search filters as the leads list. */
+function applyLeadExportFilters(
+  query: ReturnType<typeof leadExportQuery>,
+  filters: LeadExportFilters,
+) {
   query = applyLeadExportTenantScope(query, filters);
 
   if (!filters.includeArchived) {
@@ -366,18 +381,14 @@ export async function fetchAllLeadsForExport(
 }> {
   const tenantId = filters.tenantId;
   const leads = await paginateQuery<LeadExportRecord>(async (from, to) => {
-    let query = supabase
-      .from("leads")
-      .select(LEAD_EXPORT_SELECT)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false });
-    query = applyLeadExportFilters(query, filters);
-    query = query.range(from, to);
-    const { data, error } = await query;
+    const { data, error } = await applyLeadExportFilters(
+      leadExportQuery(supabase),
+      filters,
+    ).range(from, to);
     if (error) {
       throw error;
     }
-    return (data || []) as Array<LeadExportRecord>;
+    return data || [];
   }).then((rows) =>
     rows.filter((lead) => leadExportMatchesPageScope(lead, filters)),
   );
@@ -434,7 +445,6 @@ export async function fetchAllLeadsForExport(
       lead_id: string;
       content: string;
       created_at: string;
-      user_id: string;
       profiles?: { full_name?: string | null } | null;
     };
     const updateRows: Array<UpdateRow> = [];
@@ -534,8 +544,8 @@ export async function fetchAllLeadsForExport(
 
   return {
     leads: filteredLeads,
-    stages: (stages || []) as Array<LeadExportStage>,
-    statuses: (statuses || []) as Array<LeadExportStatus>,
+    stages: stages || [],
+    statuses: statuses || [],
   };
 }
 
@@ -602,14 +612,9 @@ export function buildLeadExportRows(
       row[`עדכון ${i + 1}`] = update ? formatLeadExportUpdate(update) : "";
     }
 
-    const formData =
-      lead.form_data &&
-      typeof lead.form_data === "object" &&
-      !Array.isArray(lead.form_data)
-        ? (lead.form_data as Record<string, unknown>)
-        : {};
+    const { data: formData } = formFields.safeParse(lead.form_data);
     for (const key of formKeys) {
-      row[`טופס: ${key}`] = stringifyFormValue(formData[key]);
+      row[`טופס: ${key}`] = stringifyFormValue(formData?.[key]);
     }
 
     return row;

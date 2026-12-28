@@ -1,3 +1,5 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { expect, test } from "vitest";
 import {
   applyLeadExportTenantScope,
@@ -163,52 +165,37 @@ test("owner export keeps all current-tenant leads when an agency is selected", (
 });
 
 function makeClient(
-  tables: Record<string, Array<any>>,
+  tables: Record<string, Array<unknown>>,
   ordersByTable: Record<
     string,
     Array<{ column: string; ascending?: boolean }>
   > = {},
 ) {
-  return {
-    from(table: string) {
-      const rows = tables[table] || [];
-      const state = {
-        from: 0,
-        to: Math.max(rows.length - 1, 0),
-        usedRange: false,
-      };
-      ordersByTable[table] = [];
-      const api: any = {
-        select: () => api,
-        eq: () => api,
-        is: () => api,
-        in: () => api,
-        or: () => api,
-        gte: () => api,
-        lte: () => api,
-        order: (column: string, opts?: { ascending?: boolean }) => {
-          ordersByTable[table].push({ column, ascending: opts?.ascending });
-          return api;
-        },
-        range: (from: number, to: number) => {
-          state.from = from;
-          state.to = to;
-          state.usedRange = true;
-          return api;
-        },
-        then: (resolve: any, reject: any) => {
-          const slice = state.usedRange
-            ? rows.slice(state.from, state.to + 1)
-            : rows;
-          return Promise.resolve({ data: slice, error: null }).then(
-            resolve,
-            reject,
-          );
-        },
-      };
-      return api;
+  return createClient<Database>("https://export.test", "test-key", {
+    auth: {
+      persistSession: false,
+      storageKey: crypto.randomUUID(),
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
-  };
+    global: {
+      async fetch(input) {
+        const url = new URL(input instanceof Request ? input.url : input);
+        const table = url.pathname.split("/").pop() ?? "";
+        const rows = tables[table] ?? [];
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        const limit = Number(url.searchParams.get("limit") ?? rows.length);
+        const sorting = url.searchParams.get("order");
+        ordersByTable[table] = sorting
+          ? sorting.split(",").map((key) => {
+              const [column, direction] = key.split(".");
+              return { column, ascending: direction !== "desc" };
+            })
+          : [];
+        return Response.json(rows.slice(offset, offset + limit));
+      },
+    },
+  });
 }
 
 test("fetchAllLeadsForExport pages past the loaded UI window", async () => {
