@@ -4,16 +4,13 @@ import {
   readElevenLabsCredit,
 } from "../../_shared/carmen/voices/elevenlabs-subscription.ts";
 import { DAVID_TENANT } from "../config.ts";
+import { isDaytime } from "../daytime.ts";
 
 /** Percent of the cycle's credits that alerts, highest first. */
 const THRESHOLDS = [
   { percent: 95, alertType: "credit_95" },
   { percent: 80, alertType: "credit_80" },
 ] as const;
-
-/** WhatsApp alerts go out from 07:00 to 21:00 in Israel; one that is due at night waits. */
-const DAY_START_HOUR = 7;
-const DAY_END_HOUR = 21;
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -83,18 +80,6 @@ async function releaseClaim(
   if (error) {
     console.error("[probe] elevenlabs alert release failed", error.message);
   }
-}
-
-/** Is it a time of day in Israel when a WhatsApp may go out? */
-function isDaytime(now: Date): boolean {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Jerusalem",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(now),
-  );
-  return hour >= DAY_START_HOUR && hour < DAY_END_HOUR;
 }
 
 /** Names the billing cycle: the day it resets, or this month when the account gives none. */
