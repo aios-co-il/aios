@@ -35,6 +35,7 @@ export function broadcast(overrides: Record<string, unknown> = {}) {
     created_by: SENDER,
     body_text: "שלום {{name}}",
     daily_cap: 300,
+    line_daily_cap: null,
     throttle_min_seconds: 20,
     throttle_max_seconds: 40,
     origin: "manual",
@@ -43,17 +44,22 @@ export function broadcast(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** The pending queue: each read answers the next recipient, then none. */
+/** The pending queue: each claim answers the next recipient, then none. */
 export function queue(...recipients: Array<Record<string, unknown>>): Route {
   let at = 0;
+  return rest("POST", "rpc/claim_broadcast_recipient", () => {
+    const next = recipients[at++];
+    return next ? [next] : [];
+  });
+}
+
+/** The line's waits, one per send; null = busy past the run's time. */
+export function lineWaits(...waits: Array<number | null>): Route {
+  let at = 0;
   return rest(
-    "GET",
-    "broadcast_recipients",
-    () => {
-      const next = recipients[at++];
-      return next ? [next] : [];
-    },
-    (c) => c.url.includes("limit=1"),
+    "POST",
+    "rpc/reserve_line_send_slot",
+    () => waits[Math.min(at++, waits.length - 1)],
   );
 }
 
@@ -80,7 +86,18 @@ export function working(
     rest("GET", "tenants", [{ slug: "acme" }]),
     count("status=eq.pending", pendingBefore, pendingAfter),
     count("", 0),
+    lineWaits(0),
   ];
+}
+
+/** The call without the run's time left, which differs between runs. */
+function stableWait(call: Call): Call {
+  if (!call.url.endsWith("/rpc/reserve_line_send_slot")) {
+    return call;
+  }
+  const body = { ...(call.body as Record<string, unknown>) };
+  delete body.p_max_wait_ms;
+  return { ...call, body };
 }
 
 /** Runs one dispatch on the recorded network. */
@@ -105,7 +122,7 @@ export async function dispatch(
     } catch {
       // The preflight answers "ok".
     }
-    return { status: res.status, body, calls: network.calls };
+    return { status: res.status, body, calls: network.calls.map(stableWait) };
   } finally {
     Reflect.set(globalThis, "setTimeout", wait);
     network.restore();

@@ -72,6 +72,31 @@ export const whatsappTools = [
     },
   },
   {
+    name: "send_whatsapp_list",
+    description:
+      "שליחת אותה הודעת וואטסאפ לרשימת מספרים מקו הארגון. זה הכלי לכל שליחה ליותר מ-3 אנשים, במקום לקרוא שוב ושוב ל-send_whatsapp_via_gateway. לפני הקריאה מציגים למשתמש את הנוסח ואת מספר הנמענים ומקבלים אישור אחד לכל הרשימה. המערכת שולחת ברקע במרווח אקראי של 5 עד 20 שניות, עד 100 ביום לקו, ומדלגת על מי שכבר קיבל את אותו נוסח או ביקש הסרה. לכל הודעה מתווספת שורת הסרה. זמין רק מחיבור Claude.",
+    parameters: {
+      type: "object",
+      properties: {
+        phones: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 500,
+          description: "כל המספרים בקריאה אחת. מספרים ישראליים בלבד",
+        },
+        message: { type: "string", description: "תוכן ההודעה" },
+        name: { type: "string", description: "שם לרשימה (לא חובה)" },
+        integrationId: {
+          type: "string",
+          description:
+            "מזהה קו manus_wa מסוים (לא חובה; בלי זה נשלח מהקו הפעיל של הארגון)",
+        },
+      },
+      required: ["phones", "message"],
+    },
+  },
+  {
     name: "delegate_to_github_agent",
     description:
       "האצלת בעיה טכנית/באג במערכת לסוכן הגיטהאב לאבחון או תיקון. השתמש כשמדווחים על תקלה במערכת או באג בקוד.",

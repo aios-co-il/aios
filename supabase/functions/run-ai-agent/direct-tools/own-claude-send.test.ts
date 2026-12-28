@@ -94,6 +94,7 @@ const SENDS = [
   "send_whatsapp_via_gateway",
   "send_whatsapp_to_staff",
   "send_message_to_campaigner",
+  "send_whatsapp_list",
 ];
 
 describe("the own-Claude approval switch", () => {
@@ -146,7 +147,7 @@ describe("the own-Claude approval switch", () => {
 
     assertEquals(
       SENDS.map((name) => needs.get(name)),
-      [false, false, false],
+      [false, false, false, false],
     );
     assertEquals(needs.get("send_message"), true);
   });

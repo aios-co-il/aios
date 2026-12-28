@@ -1,11 +1,11 @@
-import { writeEnqueueStats } from "../broadcast-enqueue/stats.ts";
+import { writeEnqueueStats } from "../../broadcast-enqueue/stats.ts";
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   sendApprovedBroadcast,
   invokeBroadcastEnqueue,
   BroadcastEnqueueError,
-} from "./send-broadcast.ts";
-import { executorClient } from "../run-ai-agent/executors/executor-client.test-fixture.ts";
+} from "./start-broadcast.ts";
+import { executorClient } from "../../run-ai-agent/executors/executor-client.test-fixture.ts";
 
 Deno.test("stale broadcast approval performs no enqueue", async () => {
   const f = executorClient([null]);
