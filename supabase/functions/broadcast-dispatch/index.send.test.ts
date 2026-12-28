@@ -47,7 +47,7 @@ async function sendTo(
   // The run's bookkeeping is pinned by index.run.test.ts; keep the send.
   return run.calls.filter(
     (call) =>
-      !/broadcasts|broadcast_recipients\?select|tenants|rpc\/broadcast_dispatch/.test(
+      !/broadcasts|broadcast_recipients\?select|tenants|rpc\/(broadcast_dispatch|claim_broadcast|reserve_line)/.test(
         call.url,
       ),
   );

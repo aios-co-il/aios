@@ -35,6 +35,7 @@ Deno.test(
       "send_message",
       "send_whatsapp_to_staff",
       "send_whatsapp_via_gateway",
+      "send_whatsapp_list",
       "send_broadcast_now",
       "send_calendar_invite",
       "join_meeting_for_client",

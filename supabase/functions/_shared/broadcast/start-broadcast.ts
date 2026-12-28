@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import type { Json } from "../_shared/database.types.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { Json } from "../database.types.ts";
+import type { DbClient } from "../supabase-clients.ts";
 
 /** Claim eligible broadcasts before rebuilding recipients; failed preparation stays unsendable. */
 export async function sendApprovedBroadcast(
