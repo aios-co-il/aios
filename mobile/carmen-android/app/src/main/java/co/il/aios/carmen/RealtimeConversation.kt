@@ -337,7 +337,7 @@ class RealtimeConversation(
         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
         transcript.carmen(reply.content)
         listener.onTranscript(reply.content)
-        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.answersAs(), toolbox.passedTo)))
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.answersAs(reply), toolbox.passedTo)))
         if (responses.requestCreate()) requestResponse()
         resetIdleTimer()
     }

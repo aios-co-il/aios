@@ -44,6 +44,9 @@ class ConversationTools(
     /** Whose answers, coming later, the voice says as its own: the call's project, else the own Claude. */
     fun answersAs(): String? = activeProject() ?: ownClaude
 
+    /** Whose words the voice says [reply] as: the call's project, or the own Claude for its own answers only. */
+    fun answersAs(reply: ProjectReply): String? = speaksAs(reply, activeProject(), ownClaude)
+
     fun handles(name: String): Boolean =
         name == ASK_CARMEN || name == Pronunciations.TOOL || name == WhatsAppSend.TOOL || phone.handles(name)
 
@@ -141,6 +144,10 @@ class ConversationTools(
             val others = routes.filterNot { it.answersTo(project) }
             return ProjectHandOver.opening(question, others) ?: ProjectHandOver.asked(question, others)
         }
+
+        /** The call's [project], else [ownClaude] when [reply] is its answer; null for another project's. */
+        fun speaksAs(reply: ProjectReply, project: String?, ownClaude: String?): String? =
+            project ?: ownClaude?.takeIf { it == reply.label }
 
         /** The result of a question the server handed to the user's own Claude, or null for a real [answer]. */
         fun ownClaudeResult(answer: String): PhoneTools.Result? = ChatHandOff.ownClaudeOf(answer)?.let { projectResult(it, answer) }

@@ -67,7 +67,7 @@ export type SessionContext = {
   speaker: PersonaSpeaker | null;
   /** The caller's own Claude projects, which the call can send requests to (aios#1624). */
   projectRoutes: Array<VoiceProjectRoute>;
-  /** The caller connected their own Claude in this org, so ask_carmen reaches what it is connected to. */
+  /** The caller connected their own Claude in this org. */
   ownClaude: boolean;
   /** What the caller's projects shared with Carmen; only for a caller who has projects (aios#1710). */
   sharedMemory: Array<SharedMemoryItem>;
@@ -146,7 +146,10 @@ export function sessionInstructions(
     context.orgBrief ? orgBriefInstructions(context.orgBrief) : "",
     context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
     projectRoutesInstructions(context.projectRoutes),
-    context.ownClaude ? ownClaudeInstructions() : "",
+    // A project the caller has may take the question first, so only without one is it promised.
+    context.ownClaude && context.projectRoutes.length === 0
+      ? ownClaudeInstructions()
+      : "",
     sharedMemoryPromptSection(context.sharedMemory),
     context.whatsAppChat ? whatsAppChatInstructions(context.whatsAppChat) : "",
     context.lastConversation

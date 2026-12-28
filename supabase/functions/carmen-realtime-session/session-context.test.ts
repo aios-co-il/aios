@@ -133,6 +133,18 @@ Deno.test("sessionInstructions", async (t) => {
         sessionInstructions(withMiniMe(null), ""),
         /Claude האישי של המשתמש/,
       );
+      // Their project may take the question before their own Claude, so nothing is promised.
+      assertNotMatch(
+        sessionInstructions(
+          {
+            ...withMiniMe(null),
+            ownClaude: true,
+            projectRoutes: [{ trigger_word: "CTO", label: "CTO" }],
+          },
+          "",
+        ),
+        /Claude האישי של המשתמש/,
+      );
     },
   );
 });
