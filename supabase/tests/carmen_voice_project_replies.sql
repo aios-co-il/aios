@@ -24,6 +24,7 @@ DECLARE
   v_other uuid;
   v_conversation uuid;
   v_own uuid;
+  v_other_own uuid;
   v_answer text := '🧭 *PA*' || chr(10) || 'הפגישה נקבעה למחר ב-10.';
   v_transcript jsonb := '[{"role":"user","content":"לילו תקבע פגישה"},{"role":"assistant","content":"העברתי ל-PA"}]';
   v_messages jsonb;
@@ -90,6 +91,29 @@ BEGIN
   IF v_rows <> 1 OR v_label IS DISTINCT FROM 'זומי' THEN
     RAISE EXCEPTION 'member: only the own Claude answer must read, got % rows, %', v_rows, v_label;
   END IF;
+
+  -- It holds for every organization, with nothing to set per org: a member of another one reads
+  -- their own Claude's answer there, and not the first organization's.
+  RESET ROLE;
+  INSERT INTO public.ai_conversations (user_id, tenant_id, title, messages)
+  VALUES (v_outsider, v_other, 'QA own Claude, other org', '[]') RETURNING id INTO v_other_own;
+  INSERT INTO public.ai_conversation_messages
+    (tenant_id, conversation_id, role, speaker, channel, content, metadata)
+  VALUES (v_other, v_other_own, 'assistant', 'claude', 'claude', 'אין פגישות היום.',
+    jsonb_build_object('project_label', 'קלוד', 'claude_request_id', gen_random_uuid()));
+  PERFORM pg_temp.qa_sign_in(v_outsider);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*), max(r.project_label) INTO v_rows, v_label
+  FROM public.carmen_project_replies(v_other, v_other_own, now() - interval '1 minute') r;
+  IF v_rows <> 1 OR v_label IS DISTINCT FROM 'קלוד' THEN
+    RAISE EXCEPTION 'other org: its member must read their own Claude''s answer, got % rows, %', v_rows, v_label;
+  END IF;
+  SELECT count(*) INTO v_rows
+  FROM public.carmen_project_replies(v_other, v_own, now() - interval '1 minute');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'other org: the first organization''s answers must not read';
+  END IF;
+  PERFORM pg_temp.qa_sign_in(v_member);
 
   -- The end-of-call save with the phone's transcript, which lacks the answer, keeps it
   -- (the old function replaced the messages and lost it).
