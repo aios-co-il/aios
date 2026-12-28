@@ -75,6 +75,7 @@ export async function requestModelRound(
         from,
         run.llm.label,
         malformed ? "תגובה לא תקינה" : failoverReason(res.status, err),
+        malformed,
       ).catch(() => {});
       continue; // retry the same round on the next provider
     }

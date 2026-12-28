@@ -2,6 +2,7 @@
 // run-agent-task, spawnSubagent and run-ai-agent's task creation).
 import { z } from "npm:zod@3.25.76";
 import type { Tables } from "../_shared/database.types.ts";
+import { pulseReportJobSchema } from "./pulse-report/types.ts";
 
 const optionalText = z
   .string()
@@ -96,6 +97,12 @@ const checkpointSchema = z
       .object({ message: z.string() })
       .optional()
       .catch(() => checkpointDefault(undefined)),
+    // Malformed: nobody on the job, so the task fails instead of running as AI work.
+    pulse_report: pulseReportJobSchema
+      .optional()
+      .catch(() =>
+        checkpointDefault({ campaigner_ids: [], whole_org_ids: [] }),
+      ),
   })
   .catch(() => checkpointDefault({ conversation_history: [], tool_log: [] }));
 

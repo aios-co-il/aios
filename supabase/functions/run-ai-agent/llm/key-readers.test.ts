@@ -113,8 +113,8 @@ Deno.test(
               ),
               [],
             );
-            // One lookup per model of the chain: Gemini (primary and first fallback), OpenAI and Claude.
-            assertEquals(logs.length, 3);
+            // One lookup per model of the chain: Gemini (primary and first fallback) and Claude.
+            assertEquals(logs.length, 2);
             assertEquals(
               JSON.stringify(logs).includes("secret-database-detail"),
               false,

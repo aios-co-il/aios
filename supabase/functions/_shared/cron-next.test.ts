@@ -154,11 +154,13 @@ Deno.test("freshOccurrenceResult drops the previous conversation", () => {
     conversation_history: [{ role: "user", content: "x" }],
     total_tool_calls: 12,
     notify: { surface: "whatsapp", chat_id: "1@c.us" },
+    pulse_report: { campaigner_ids: ["c1"] },
     last_output: "ok",
     tool_log: ["a"],
   });
   assertEquals(fresh, {
     notify: { surface: "whatsapp", chat_id: "1@c.us" },
+    pulse_report: { campaigner_ids: ["c1"] },
     last_output: "ok",
     conversation_history: [],
     total_tool_calls: 0,

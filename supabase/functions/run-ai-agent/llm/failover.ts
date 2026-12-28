@@ -1,16 +1,14 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { llmEndpoint } from "../../_shared/llm-endpoint.ts";
 
-/**
- * Records a provider switch once per tenant per 30 minutes. It sends no message: the next
- * provider answered, so there is nothing for the owner to do.
- */
+/** Reports a provider switch once per tenant per 30 minutes; malformed responses never recommend buying credit. */
 export async function recordProviderFailover(
   supabase: DbClient,
   tenantId: string,
   fromLabel: string,
   toLabel: string,
   reason: string,
+  malformedResponse = false,
 ) {
   try {
     const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
@@ -38,6 +36,15 @@ export async function recordProviderFailover(
       });
     if (insertError) {
       throw new Error("insert");
+    }
+
+    const { error: notifyError } = await supabase.rpc("claude_notify_david", {
+      p_message: malformedResponse
+        ? `♻️ כרמן המשיכה לעבוד ללא הפרעה: הספק ${fromLabel} החזיר תשובה לא תקינה ועברתי אוטומטית ל-${toLabel}.`
+        : `♻️ כרמן המשיכה לעבוד ללא הפרעה: הספק ${fromLabel} נגמר/נחסם ועברתי אוטומטית ל-${toLabel}. כדאי לטעון קרדיט לספק המקורי.`,
+    });
+    if (notifyError) {
+      throw new Error("notification");
     }
   } catch {
     // Reporting is best-effort; never include provider responses or keys in logs.
