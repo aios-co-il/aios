@@ -8,13 +8,15 @@ export interface FeedRecording {
   source: string | null;
   recording_type: string | null;
   file_path: string | null;
+  audio_file_path?: string | null;
+  audio_file_paths?: Array<string> | null;
   recording_url: string | null;
   thumbnail_path: string | null;
   folder_id: string | null;
   client_id: string | null;
   agency_id?: string | null;
   lead_id: string | null;
-  summary_scope?: "auto" | "client" | "lead" | "campaigner" | "agency" | null;
+  summary_scope?: string | null;
   transcription: string | null;
   transcription_status: string | null;
   summary_md: string | null;
@@ -26,7 +28,6 @@ export interface FeedRecording {
   clients?: { name: string } | null;
   leads?: { contact_name: string | null; company_name: string | null } | null;
   agencies?: { name: string } | null;
-  // deno-style loose grouping payload from the page
   _group?: Array<FeedRecording>;
 }
 
