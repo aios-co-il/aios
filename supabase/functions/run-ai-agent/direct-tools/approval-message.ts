@@ -31,6 +31,9 @@ export function approvalMessage(queued: QueuedApproval): string {
   if (target) {
     lines.push(`יעד: ${target}`);
   }
+  if (Array.isArray(args.phones)) {
+    lines.push(`יעד: רשימה של ${args.phones.length} מספרים`);
+  }
   if (text) {
     const body = text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text;
     lines.push("", "הנוסח:", body);

@@ -9,6 +9,7 @@ import { CLAUDE_BYO_CALLER } from "./member-caller.ts";
  */
 const OWN_CLAUDE_SENDS: ReadonlySet<string> = new Set([
   "send_whatsapp_via_gateway",
+  "send_whatsapp_list",
   "send_whatsapp_to_staff",
   "send_message_to_campaigner",
 ]);

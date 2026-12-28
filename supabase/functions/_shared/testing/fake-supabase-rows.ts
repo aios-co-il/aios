@@ -54,9 +54,12 @@ function matchesRestFilter(
   return matches(columnValue(row, column), expression);
 }
 
-/** A column's value, or one text field of a jsonb column (`context->>source`). */
+/**
+ * A column's value, one text field of a jsonb column (`context->>source`), or a
+ * column of an inner-joined row (`clients.tenant_id`), seeded inside the row.
+ */
 function columnValue(row: Row, column: string): unknown {
-  const [name, key] = column.split("->>");
+  const [name, key] = column.split(/->>|\./);
   return key === undefined ? row[name] : (Object(row[name]) as Row)[key];
 }
 

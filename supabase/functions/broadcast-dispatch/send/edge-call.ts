@@ -1,7 +1,7 @@
-import { providerMessageId } from "./providerMessageId.ts";
 // Calls another edge function as the service role, and reads its answer as
 // a send outcome.
 import type { SendOutcome } from "../types.ts";
+import { providerMessageId } from "./providerMessageId.ts";
 
 export type EdgeAnswer = { ok: boolean; json: Record<string, unknown> };
 
@@ -25,8 +25,18 @@ export async function invokeEdgeFn(
   return { ok: res.ok, json };
 }
 
-/** The message id under `idKey` on success, else the answer (300 chars). */
+/**
+ * The message id under `idKey` on success, else the answer (300 chars). A
+ * message the gateway kept in its own queue was not sent.
+ */
 export function outcome(answer: EdgeAnswer, idKey = "messageId"): SendOutcome {
+  if (answer.ok && answer.json.queued === true) {
+    return {
+      ok: false,
+      error: "queued_at_gateway",
+      lineDown: Boolean(answer.json.lineStatus),
+    };
+  }
   return answer.ok
     ? { ok: true, messageId: providerMessageId(answer.json, idKey) }
     : { ok: false, error: JSON.stringify(answer.json).slice(0, 300) };

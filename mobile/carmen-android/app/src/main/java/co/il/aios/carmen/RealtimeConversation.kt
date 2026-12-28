@@ -217,7 +217,7 @@ class RealtimeConversation(
             if (result.handedOff) projectWait.sent()
             if (ended) return@execute
             result.afterConversation?.let { afterConversation = it }
-            val project = toolbox.activeProject()
+            val project = toolbox.answersAs()
             val output = if (result.handedOff && project != null) {
                 ProjectCall.waitingNote(project, ProjectCall.saidWait(transcript.turns()))
             } else {
@@ -337,7 +337,7 @@ class RealtimeConversation(
         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
         transcript.carmen(reply.content)
         listener.onTranscript(reply.content)
-        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.activeProject(), toolbox.passedTo)))
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.answersAs(reply), toolbox.passedTo)))
         if (responses.requestCreate()) requestResponse()
         resetIdleTimer()
     }
