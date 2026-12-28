@@ -1,4 +1,4 @@
--- AIOS × Claude (20261229090000_claude_byo_save_for_member): a super admin saves a connection for a
+-- AIOS × Claude (20261229094000_claude_byo_save_for_member): a super admin saves a connection for a
 -- current member of any org who may connect Claude, and that member's Claude answers. Nobody else
 -- can save for another user, and a save without p_for_user_id works for the caller as before.
 -- Synthetic users and orgs, rolled back.

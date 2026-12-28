@@ -189,7 +189,7 @@ describe("OrgClaudeCard", () => {
     ];
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
-    await screen.findByText(/יש כבר חיבור שמור לקו הזה/);
+    await screen.findByText(/כבר יש חיבור שמור על שמך/);
     await fillAndSave(user);
 
     await waitFor(() => expect(state.calls).toHaveLength(1));

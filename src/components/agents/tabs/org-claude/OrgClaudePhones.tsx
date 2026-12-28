@@ -44,8 +44,7 @@ export function OrgClaudePhones({
   if (access.keepsSaved) {
     return (
       <p className="text-sm text-muted-foreground">
-        יש כבר חיבור שמור לקו הזה. השמירה תחליף את המשימה ואת מילת ההפעלה, ומי
-        שמורשה למעלה יישאר מורשה.
+        מי שמורשה למעלה בחיבור השמור לקו הזה יישאר מורשה.
       </p>
     );
   }

@@ -8,13 +8,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { MyClaudeConnections } from "./MyClaudeConnections";
 import { OrgClaudeAccess } from "./OrgClaudeAccess";
 import { OrgClaudeLineSelect } from "./OrgClaudeLineSelect";
 import { OrgClaudeOwnerSelect } from "./OrgClaudeOwnerSelect";
 import { OrgClaudePhones } from "./OrgClaudePhones";
+import { OrgClaudeReplaceWarning } from "./OrgClaudeReplaceWarning";
+import {
+  OrgClaudeRoutineFields,
+  type RoutineFields,
+} from "./OrgClaudeRoutineFields";
 import { allowedRows, useDraftAccess } from "./useDraftAccess";
 import {
   type OrgClaudeDraft,
@@ -69,8 +72,8 @@ export function OrgClaudeCard({
     return null;
   }
 
-  function set(key: "fireUrl" | "fireToken" | "wakeWord") {
-    return (value: string) => setDraft((d) => ({ ...d, [key]: value }));
+  function set(change: RoutineFields) {
+    setDraft((d) => ({ ...d, ...change }));
   }
 
   function submit() {
@@ -125,35 +128,7 @@ export function OrgClaudeCard({
           value={draft.lineId}
           onChange={(lineId) => setDraft((d) => ({ ...d, lineId, access: {} }))}
         />
-        <div className="space-y-1">
-          <Label htmlFor="org-claude-url">כתובת ה-API של המשימה</Label>
-          <Input
-            id="org-claude-url"
-            dir="ltr"
-            placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire"
-            value={draft.fireUrl}
-            onChange={(e) => set("fireUrl")(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="org-claude-token">טוקן</Label>
-          <Input
-            id="org-claude-token"
-            dir="ltr"
-            type="password"
-            autoComplete="off"
-            value={draft.fireToken}
-            onChange={(e) => set("fireToken")(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="org-claude-word">מילת הפעלה</Label>
-          <Input
-            id="org-claude-word"
-            value={draft.wakeWord}
-            onChange={(e) => set("wakeWord")(e.target.value)}
-          />
-        </div>
+        <OrgClaudeRoutineFields draft={draft} onChange={set} />
         <OrgClaudePhones
           tenantId={tenantId}
           fixedPhone={fixedPhone}
@@ -164,6 +139,9 @@ export function OrgClaudeCard({
             setDraft((d) => ({ ...d, access: { ...d.access, [userId]: on } }))
           }
         />
+        {!memberPhone && (
+          <OrgClaudeReplaceWarning tenantId={tenantId} draft={draft} />
+        )}
         <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
           שמירה
         </Button>

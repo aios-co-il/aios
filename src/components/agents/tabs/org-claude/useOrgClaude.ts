@@ -141,7 +141,11 @@ export function useSaveOrgClaude(tenantId: string) {
     onError: (e: Error) => toast.error(`השמירה נכשלה: ${e.message}`),
     onSettled: () =>
       Promise.all(
-        ["tenant-member-phones", "tenant-claude-settings"].map((key) =>
+        [
+          "tenant-member-phones",
+          "tenant-claude-settings",
+          "tenant-claude-members",
+        ].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key, tenantId] }),
         ),
       ),
