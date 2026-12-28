@@ -2,7 +2,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PARKED_RETRY_MS, type ParkedSends, resendParked } from "./parked.ts";
 import type { ParkedRequest, SendResult } from "./parked-queue.ts";
 import { delayedPrompt, droppedLine } from "./parked-words.ts";
-import { fakeDb, scopedTo } from "./fake-db.test-fixture.ts";
+import { type Call, fakeDb, scopedTo } from "./fake-db.test-fixture.ts";
 
 const NOW = Date.parse("2026-12-28T15:00:00Z");
 const ROUTE = {
@@ -74,8 +74,16 @@ async function run(args: {
 
 const OK = { id: "moved" };
 
+/** The `active` values a run's first route lookup accepts. */
+function routeStates(calls: Array<Call>): unknown {
+  const lookup = calls.find(({ table }) => table === "carmen_project_routes");
+  return lookup?.steps.find(
+    ([step, args]) => step === "in" && args[0] === "active",
+  )?.[1][1];
+}
+
 Deno.test("parked messages are sent again, oldest first", async () => {
-  const { counts, sent, told, updates } = await run({
+  const { counts, sent, told, updates, calls } = await run({
     recent: [[parked("a", 20)], OK, OK, [parked("b", 10)], OK, OK],
   });
 
@@ -85,6 +93,8 @@ Deno.test("parked messages are sent again, oldest first", async () => {
   // Settled before the send, and its text cleared after it.
   assertEquals(updates[0].status, "sent");
   assertEquals(updates[1], { parked_prompt: null });
+  // Only an active route is sent to.
+  assertEquals(routeStates(calls), [true]);
 });
 
 Deno.test(
@@ -165,7 +175,7 @@ Deno.test("an unconfirmed send is told and never repeated", async () => {
 Deno.test(
   "an old message is dropped and its chat asked to resend",
   async () => {
-    const { counts, sent, told, updates } = await run({
+    const { counts, sent, told, updates, calls } = await run({
       old: [parked("a", PARKED_RETRY_MS / 60_000 + 5)],
     });
 
@@ -175,6 +185,8 @@ Deno.test(
     assertEquals(updates[0].parked_prompt, null);
     assert(told[0].includes("כדאי לשלוח שוב"));
     assert(told[0].endsWith('ההודעה: "תבדוק את הקמפיין"'));
+    // The chat is told even when its route was switched off meanwhile.
+    assertEquals(routeStates(calls), [true, false]);
   },
 );
 
