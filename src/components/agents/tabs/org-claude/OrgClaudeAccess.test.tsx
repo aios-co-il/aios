@@ -4,11 +4,13 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import { OrgClaudeAccess } from "./OrgClaudeAccess";
+import { useClaudeConnections } from "./useClaudeAccess";
 
 const state = vi.hoisted(() => ({
   writes: [] as Array<[string, Record<string, unknown>]>,
   allowed: [] as Array<string>,
   refusal: null as Error | null,
+  active: true,
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -30,7 +32,7 @@ vi.mock("@/integrations/supabase/client", () => ({
           integration_id: null,
           wake_word: "קלוד",
           allowed_phones: state.allowed,
-          active: true,
+          active: state.active,
         };
         return { data: [connection], error: null };
       }
@@ -58,6 +60,12 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 const CHANGE = { p_tenant_id: "tenant-a", p_link_id: "link-1" };
 
+/** Says when the list has loaded, for a test that expects nothing in it. */
+function SettledQueries() {
+  const loaded = useClaudeConnections("tenant-a").isSuccess;
+  return loaded ? <p>settled</p> : null;
+}
+
 /** Shows the list and presses the member's switch. */
 async function press(name: string) {
   const user = userEvent.setup();
@@ -69,6 +77,7 @@ beforeEach(() => {
   state.writes = [];
   state.allowed = [];
   state.refusal = null;
+  state.active = true;
   vi.clearAllMocks();
 });
 
@@ -93,6 +102,20 @@ describe("OrgClaudeAccess", () => {
         ],
       ]),
     );
+  });
+
+  it("shows no switches for a connection that was switched off", async () => {
+    state.active = false;
+    render(
+      withTestQuery(
+        <>
+          <OrgClaudeAccess tenantId="tenant-a" />
+          <SettledQueries />
+        </>,
+      ),
+    );
+    await screen.findByText("settled");
+    expect(screen.queryByText(/מי מגיע ל-Claude/)).toBeNull();
   });
 
   it("blocks a member and changes nothing else", async () => {

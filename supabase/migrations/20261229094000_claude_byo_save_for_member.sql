@@ -8,6 +8,7 @@
 --
 -- tenant_claude_links.saved_by:       who saved the connection last.
 -- tenant_claude_save_user(...):       whose connection a save is for, or refuses. Internal.
+-- tenant_claude_phone(...):           a phone as the WhatsApp delivery compares it. Internal.
 -- tenant_claude_link_save(...), tenant_claude_route_save(...), tenant_claude_connection_save(...):
 --   as in 20261224182000_claude_byo_members, with an optional p_for_user_id. The earlier signatures
 --   are dropped, so a call without it stays unambiguous. A save without phones keeps the saved ones.
@@ -16,7 +17,7 @@
 -- also when a super admin saved it for them.
 --
 -- Triggers fired: none by the migration.
--- Rollback: DROP the three functions with p_for_user_id, tenant_claude_save_user and the column;
+-- Rollback: DROP the three functions with p_for_user_id, tenant_claude_save_user, tenant_claude_phone and the column;
 -- restore the three from 20261224182000_claude_byo_members. Saved connections stay valid.
 
 ALTER TABLE public.tenant_claude_links
@@ -65,6 +66,25 @@ END;
 $fn$;
 
 REVOKE ALL ON FUNCTION public.tenant_claude_save_user(uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+-- As normalizeNotifyPhone (_shared/carmen-notify-target/phone.ts), which decides whether a sender
+-- is on a route: 050…, 00972…, 9720… and 97250… are one phone, and another country's is not.
+CREATE OR REPLACE FUNCTION public.tenant_claude_phone(p_phone text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public, pg_temp
+AS $fn$
+  SELECT regexp_replace(
+    CASE
+      WHEN d LIKE '00%' THEN substr(d, 3)
+      WHEN d LIKE '0%' AND length(d) >= 9 THEN '972' || substr(d, 2)
+      ELSE d
+    END, '^9720', '972')
+  FROM regexp_replace(p_phone, '\D', '', 'g') AS d;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tenant_claude_phone(text) FROM PUBLIC, anon, authenticated;
 
 DROP FUNCTION IF EXISTS public.tenant_claude_connection_save(uuid, text, text, text, text[], uuid);
 DROP FUNCTION IF EXISTS public.tenant_claude_route_save(uuid, text, text[], uuid);
@@ -157,8 +177,7 @@ GRANT EXECUTE ON FUNCTION public.tenant_claude_link_save(uuid, text, text, uuid,
 
 -- Sets the wake word of that user's link on this line (NULL = any line) and returns the route id.
 -- An admin's route takes the phones named, or keeps the saved ones when none are given (NULL);
--- saved for another admin, a phone it did not have must be one set in tenant_member_phones. A
--- member's route always takes the phone the admin set.
+-- a phone it did not have must be one an admin set (tenant_member_phones). A member's route always takes the phone the admin set.
 CREATE OR REPLACE FUNCTION public.tenant_claude_route_save(
   p_tenant_id uuid,
   p_wake_word text,
@@ -199,6 +218,7 @@ BEGIN
   WHERE tenant_id = p_tenant_id AND link_id = v_link
   ORDER BY active DESC, updated_at DESC, id
   LIMIT 1;
+
   p_wake_word := btrim(coalesce(p_wake_word, ''));
   SELECT coalesce(array_agg(DISTINCT d) FILTER (WHERE d ~ '^[0-9]{9,15}$'), '{}')
   INTO v_phones
@@ -210,11 +230,14 @@ BEGIN
   ELSIF p_allowed_phones IS NULL THEN
     -- Read under the lock, so a phone closed since the screen loaded stays closed.
     v_phones := coalesce(v_saved, '{}');
-  ELSIF v_user <> auth.uid() AND EXISTS (
+  ELSIF EXISTS (
     SELECT 1 FROM unnest(v_phones) AS mine
-    WHERE mine <> ALL (coalesce(v_saved, '{}')) AND NOT EXISTS (
+    WHERE NOT EXISTS (
+      SELECT 1 FROM unnest(v_saved) AS kept
+      WHERE public.tenant_claude_phone(kept) = public.tenant_claude_phone(mine)
+    ) AND NOT EXISTS (
       SELECT 1 FROM public.tenant_member_phones m
-      WHERE m.tenant_id = p_tenant_id AND m.phone = public.carmen_normalize_staff_phone(mine)
+      WHERE m.tenant_id = p_tenant_id AND m.phone = public.tenant_claude_phone(mine)
     )
   ) THEN
     RAISE EXCEPTION 'tenant_claude_route_save: an admin must set this phone for a member first';
@@ -233,10 +256,9 @@ BEGIN
       AND r.link_id <> v_link
       AND lower(r.wake_word) = lower(p_wake_word)
       AND k.integration_id IS NOT DISTINCT FROM p_integration_id
-      -- The last 9 digits, so 050… and 97250… are the same phone.
       AND EXISTS (
         SELECT 1 FROM unnest(r.allowed_phones) AS theirs, unnest(v_phones) AS mine
-        WHERE right(theirs, 9) = right(mine, 9)
+        WHERE public.tenant_claude_phone(theirs) = public.tenant_claude_phone(mine)
       )
   ) THEN
     RAISE EXCEPTION 'tenant_claude_route_save: this phone and wake word already wake another Claude on this line';

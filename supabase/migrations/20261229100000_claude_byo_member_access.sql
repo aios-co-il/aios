@@ -118,8 +118,8 @@ REVOKE ALL ON FUNCTION public.tenant_member_phone_list(uuid) FROM PUBLIC, anon, 
 GRANT EXECUTE ON FUNCTION public.tenant_member_phone_list(uuid) TO authenticated;
 
 -- The saved connections whose phones the caller may change, also one that was switched off when
--- another took over (active is false), whose routine a new save still replaces: their own as an admin of the org, or
--- any for a super admin. A connection of a member who is not an admin is left out: it takes only
+-- another took over (active is false), whose routine a new save still replaces: their own as an
+-- admin of the org, or any for a super admin. A connection of a member on the admin's list is left out: it takes only
 -- the phone set in tenant_claude_members. Never returns the URL, the token or their Vault names.
 DROP FUNCTION IF EXISTS public.tenant_claude_connections(uuid);
 CREATE FUNCTION public.tenant_claude_connections(p_tenant_id uuid)
@@ -143,8 +143,17 @@ AS $fn$
   ) r
   JOIN public.tenant_users tu ON tu.tenant_id = l.tenant_id AND tu.user_id = l.user_id
   WHERE l.tenant_id = p_tenant_id
-    AND (l.user_id = auth.uid() OR public.is_super_admin(auth.uid()))
-    AND public.tenant_claude_user_is_admin(p_tenant_id, l.user_id)
+    AND (
+      (l.user_id = auth.uid() AND public.tenant_claude_user_is_admin(p_tenant_id, l.user_id))
+      OR (public.is_super_admin(auth.uid()) AND (
+        public.tenant_claude_user_is_admin(p_tenant_id, l.user_id)
+        -- Someone who is no longer an admin: their connection can still be closed.
+        OR NOT EXISTS (
+          SELECT 1 FROM public.tenant_claude_members m
+          WHERE m.tenant_id = p_tenant_id AND m.user_id = l.user_id
+        )
+      ))
+    )
     AND l.status <> 'disabled'
   ORDER BY l.created_at;
 $fn$;
@@ -166,7 +175,7 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
 DECLARE
-  v_phone text := public.carmen_normalize_staff_phone(p_phone);
+  v_phone text := public.tenant_claude_phone(public.carmen_normalize_staff_phone(p_phone));
   v_connection record;
   v_phones text[];
 BEGIN
@@ -183,7 +192,7 @@ BEGIN
 
   SELECT COALESCE(array_agg(a ORDER BY n), '{}') INTO v_phones
   FROM unnest(v_connection.allowed_phones) WITH ORDINALITY AS t(a, n)
-  WHERE public.carmen_normalize_staff_phone(a) <> v_phone;
+  WHERE public.tenant_claude_phone(a) <> v_phone;
 
   IF p_allowed THEN
     IF NOT EXISTS (
@@ -203,7 +212,7 @@ BEGIN
         AND k.integration_id IS NOT DISTINCT FROM v_connection.integration_id
         AND EXISTS (
           SELECT 1 FROM unnest(r.allowed_phones) AS a
-          WHERE public.carmen_normalize_staff_phone(a) = v_phone
+          WHERE public.tenant_claude_phone(a) = v_phone
         )
     ) THEN
       RAISE EXCEPTION 'tenant_claude_phone_set: this phone and wake word already wake another Claude on this line';
@@ -235,12 +244,12 @@ BEGIN
   UPDATE public.tenant_claude_routes r
   SET allowed_phones = ARRAY(
     SELECT a FROM unnest(r.allowed_phones) WITH ORDINALITY AS t(a, n)
-    WHERE public.carmen_normalize_staff_phone(a) <> OLD.phone ORDER BY n
+    WHERE public.tenant_claude_phone(a) <> OLD.phone ORDER BY n
   )
   WHERE r.tenant_id = OLD.tenant_id
     AND EXISTS (
       SELECT 1 FROM unnest(r.allowed_phones) AS a
-      WHERE public.carmen_normalize_staff_phone(a) = OLD.phone
+      WHERE public.tenant_claude_phone(a) = OLD.phone
     )
     AND NOT EXISTS (
       SELECT 1

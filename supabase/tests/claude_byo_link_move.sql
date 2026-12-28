@@ -60,6 +60,7 @@ BEGIN
   INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
     (v_own, v_admin, 'admin'), (v_own, v_second, 'admin'), (v_own, v_member, 'member'), (v_other, v_second, 'admin');
   INSERT INTO public.tenant_claude_settings (tenant_id, claude_byo_enabled) VALUES (v_own, true), (v_other, true);
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_own, v_admin, '972501234567');
   INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
   VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_line;
   -- An org holds one line without a user, so the other two belong to users.

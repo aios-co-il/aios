@@ -100,13 +100,17 @@ BEGIN
     RAISE EXCEPTION 'tenant_claude_save_user must stay internal';
   END IF;
 
-  -- For another admin only a phone an admin set opens, and a new connection needs one.
+  -- Only a phone an admin set opens, for another admin or on one's own, and a new connection needs one.
+  IF pg_temp.qa_error_as(v_owner, format(v_both, v_org, v_url, 'קלוד', '0502222222', v_line, NULL)) IS NULL THEN
+    RAISE EXCEPTION 'an own save must not open a phone no admin set';
+  END IF;
   FOREACH v_refused IN ARRAY ARRAY['0502222222', 'none'] LOOP
     IF pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', v_refused, v_line, v_owner)) IS NULL THEN
       RAISE EXCEPTION 'a phone no admin set must not open: %', v_refused;
     END IF;
   END LOOP;
-  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972502222222');
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES
+    (v_org, v_owner, '972502222222'), (v_org, v_admin, '972504444444');
 
   -- A super admin saves for an org admin: the link is the admin's, with the phones named.
   v_refused := pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0502222222', v_line, v_owner));

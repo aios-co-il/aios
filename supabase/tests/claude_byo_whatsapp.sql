@@ -44,6 +44,8 @@ BEGIN
     (v_own, v_admin, 'admin'),
     (v_own, v_second_admin, 'admin'),
     (v_own, v_member, 'member');
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES
+    (v_own, v_admin, '972501234567'), (v_own, v_second_admin, '972509999999');
   -- Two lines of one org: org-level rows are unique per type, so the second belongs to a user.
   INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
   VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_own_line;

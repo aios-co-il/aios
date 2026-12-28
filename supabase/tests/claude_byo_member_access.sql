@@ -101,6 +101,7 @@ BEGIN
     RAISE EXCEPTION 'the suggestions are read only through the list';
   END IF;
 
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972501111111');
   v_error := pg_temp.qa_error_as(v_owner, format(
     'SELECT public.tenant_claude_connection_save(%L, %L, repeat(''t'', 40), %L, ARRAY[%L])',
     v_org, v_url, 'QAword', '972501111111'));
@@ -133,6 +134,36 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.tenant_claude_connections(v_org)) THEN
     RAISE EXCEPTION 'another admin must not see the connection';
   END IF;
+
+  -- A typed phone from before closes whichever way it was written, also when its member's is
+  -- cleared; another country's with the same ending stays.
+  FOREACH v_known IN ARRAY ARRAY['0502222222', '00972502222222', '9720502222222'] LOOP
+    UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY[v_known, '447502222222'] WHERE link_id = v_link;
+    v_error := pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', false));
+    IF v_error IS NOT NULL OR (SELECT allowed_phones FROM public.tenant_claude_routes WHERE link_id = v_link)
+        <> ARRAY['447502222222'] THEN
+      RAISE EXCEPTION 'blocking must close % and nothing else: %', v_known, v_error;
+    END IF;
+    UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY[v_known, '447502222222'] WHERE link_id = v_link;
+    DELETE FROM public.tenant_member_phones WHERE tenant_id = v_org AND user_id = v_staff;
+    IF (SELECT allowed_phones FROM public.tenant_claude_routes WHERE link_id = v_link) <> ARRAY['447502222222'] THEN
+      RAISE EXCEPTION 'clearing a phone must close % and nothing else', v_known;
+    END IF;
+    INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_staff, '972502222222');
+  END LOOP;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972501111111'] WHERE link_id = v_link;
+
+  -- The connection of someone who is no longer an admin: a super admin closes it, they do not.
+  UPDATE public.tenant_users SET role = 'member' WHERE tenant_id = v_org AND user_id = v_owner;
+  IF pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972501111111', false)) IS NULL THEN
+    RAISE EXCEPTION 'a former admin must not change who reaches the connection';
+  END IF;
+  v_error := pg_temp.qa_error_as(v_super, format(v_set, v_org, v_link, '972501111111', false));
+  IF v_error IS NOT NULL THEN
+    RAISE EXCEPTION 'a super admin must be able to close a former admin''s connection: %', v_error;
+  END IF;
+  UPDATE public.tenant_users SET role = 'admin' WHERE tenant_id = v_org AND user_id = v_owner;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972501111111'] WHERE link_id = v_link;
 
   -- The owner opens it, twice without a double; a super admin closes the owner's own phone.
   v_error := COALESCE(

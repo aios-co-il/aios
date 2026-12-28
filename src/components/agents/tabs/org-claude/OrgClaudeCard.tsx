@@ -62,9 +62,9 @@ export function OrgClaudeCard({
   const [draft, setDraft] = useState<OrgClaudeDraft>(EMPTY);
   const { owners } = useClaudeOwners(tenantId, canChooseOwner);
   // The member's phone may have changed since they were chosen, also by the save itself.
-  const current = (chosen: ClaudeOwner | null) =>
+  const withLatestPhone = (chosen: ClaudeOwner | null) =>
     owners.find((o) => o.userId === chosen?.userId) ?? chosen;
-  const owner = current(draft.owner);
+  const owner = withLatestPhone(draft.owner);
   // The phone an admin set for a member, which the route takes whatever is typed here.
   const fixedPhone = memberPhone ?? owner?.memberPhone ?? null;
 
@@ -102,13 +102,13 @@ export function OrgClaudeCard({
   }
 
   const saved = save.variables;
-  const savedPhone = saved && current(saved.draft.owner)?.memberPhone;
+  const savedPhone = saved && withLatestPhone(saved.draft.owner)?.memberPhone;
   const justSaved = save.isSuccess && !draft.fireUrl && !draft.fireToken;
   const phones = fixedPhone ? [fixedPhone] : (access?.allowed ?? []);
-  // Without a phone the connection is saved and no message ever wakes it.
-  const hasPhone = phones.length > 0 || Boolean(access?.keepsSaved);
+  // A new connection without a phone would never wake; a saved one keeps what it has.
+  const mayReach = phones.length > 0 || Boolean(access?.keepsSaved);
   const routineFilled = draft.fireUrl.trim() && draft.fireToken.trim();
-  const ready = routineFilled && draft.wakeWord.trim() && hasPhone;
+  const ready = routineFilled && draft.wakeWord.trim() && mayReach;
 
   return (
     <Card dir="rtl">
@@ -147,7 +147,7 @@ export function OrgClaudeCard({
           fixedPhone={fixedPhone}
           isMine={!owner}
           access={access}
-          missing={Boolean(routineFilled) && !hasPhone}
+          missing={Boolean(routineFilled) && !mayReach}
           onChange={(userId, on) =>
             setDraft((d) => ({ ...d, access: { ...d.access, [userId]: on } }))
           }

@@ -91,6 +91,10 @@ describe("OrgClaudeSavedNotice", () => {
     await user.type(screen.getByLabelText("טוקן"), "token-2");
     expect(screen.queryByText(/החיבור נשמר, עם מילת/)).toBeNull();
     expect(screen.getByText(/כבר יש חיבור שמור/)).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("טוקן"));
+    await save(user);
+    expect(await screen.findByText(/נשאר מורשה, כמו ברשימה/)).toBeVisible();
   });
 
   it("does not claim a save that failed, and keeps the fields", async () => {

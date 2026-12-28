@@ -19,9 +19,13 @@ export function samePhone(a: string, b: string): boolean {
   return fullPhone(a) === fullPhone(b);
 }
 
-/** With the country code, as carmen_normalize_staff_phone writes it. */
+/** With the country code, as tenant_claude_phone and the WhatsApp delivery compare it. */
 function fullPhone(phone: string): string {
-  return phone.replace(/\D/g, "").replace(/^0?([5-9]\d{8})$/, "972$1");
+  return phone
+    .replace(/\D/g, "")
+    .replace(/^0(?=[1-9]\d{7})/, "972")
+    .replace(/^00/, "")
+    .replace(/^9720/, "972");
 }
 
 /** Every member with their phone, then the allowed phones that are no member's. */

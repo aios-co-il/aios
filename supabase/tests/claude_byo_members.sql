@@ -170,6 +170,8 @@ BEGIN
 
   -- An admin's route on the line holds a phone and word: a member cannot be moved onto them, and
   -- nothing of the refused change stays.
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES
+    (v_own, v_admin, '972508888888'), (v_own, v_raya, '972507654321');
   IF pg_temp.qa_error_as(v_admin, format(v_both, v_own, v_url, 'זומי', '0508888888', v_line)) IS NOT NULL THEN
     RAISE EXCEPTION 'an admin must be able to connect in one save';
   END IF;

@@ -23018,6 +23018,7 @@ export type Database = {
           wake_word: string
         }[]
       }
+      tenant_claude_phone: { Args: { p_phone: string }; Returns: string }
       tenant_claude_phone_set: {
         Args: {
           p_allowed: boolean
