@@ -36,6 +36,13 @@ export type AccountStatus = {
   disableReason: string | null;
 };
 
+/** Graph's answer for one ad account; an error answer has only `error`. */
+type AccountAnswer = {
+  account_status?: number;
+  disable_reason?: number;
+  error?: { message?: string };
+};
+
 /** The ad account's status ("active" when Meta gives none). */
 export async function fetchAccountStatus(
   adAccountId: string,
@@ -43,7 +50,13 @@ export async function fetchAccountStatus(
 ): Promise<AccountStatus> {
   const accountUrl = `https://graph.facebook.com/v21.0/${adAccountId}?fields=account_status,disable_reason,name&access_token=${accessToken}`;
   const accountResponse = await fetch(accountUrl);
-  const accountData = await accountResponse.json();
+  const accountData: AccountAnswer = await accountResponse.json();
+  if (accountData.error) {
+    console.error(
+      `[fb-insights] account status read failed for ${adAccountId}:`,
+      accountData.error.message,
+    );
+  }
   if (!accountData.account_status) {
     return { status: "active", disableReason: null };
   }
@@ -56,7 +69,7 @@ export async function fetchAccountStatus(
 }
 
 /** The readable reason Meta disabled an account, or null when it gives none (0). */
-function disableReasonLabel(code: number | null | undefined): string | null {
+function disableReasonLabel(code: number | undefined): string | null {
   if (!code) {
     return null;
   }

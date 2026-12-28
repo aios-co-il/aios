@@ -11,12 +11,12 @@ import {
   FB_INSIGHTS_FIELD_TYPES,
   latestCampaignUpdatedTime,
 } from "../_shared/fbInsights.ts";
-import { fetchAccountStatus } from "../_shared/fb-insights/account-status.ts";
 import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   buildDestinationTypeMaps,
   fetchAdsets,
 } from "../_shared/fb-insights/adsets.ts";
+import { fetchAccountStatus } from "../_shared/fb-insights/account-status.ts";
 import { toDateString } from "../_shared/report-sync-window.ts";
 import { resolveManualSyncWindow } from "../_shared/ads-sync/requested-window.ts";
 import { isWriteSuccess } from "../_shared/ads-sync/outcome.ts";

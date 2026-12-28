@@ -241,7 +241,6 @@ Deno.test({
       { table_ids: ["fb-1"] },
       { accountStatus: 2 },
     );
-    /** The calls that posted to this path. */
     function posted(path: string) {
       return calls.filter(
         ({ method, url }) => method === "POST" && url.endsWith(path),
@@ -261,5 +260,8 @@ Deno.test({
     assertObjectMatch(logged, {
       body: { tenant_id: TENANT, alert_type: "blocked", reason },
     });
+    const patches = calls.filter(({ method }) => method === "PATCH");
+    const saved = `"account_disable_reason":"${reason}"`;
+    assertStringIncludes(JSON.stringify(patches), saved);
   },
 });
