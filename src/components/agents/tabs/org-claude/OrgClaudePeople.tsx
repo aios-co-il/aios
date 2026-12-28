@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { type AccessRow, samePhone } from "./claudeAccess";
 import { useSetMemberPhone } from "./useMemberPhones";
 import { parsePhones } from "./useOrgClaude";
@@ -29,9 +30,15 @@ export function OrgClaudePeople({
         return (
           <div
             key={row.userId ?? phone}
-            className="flex flex-wrap items-center gap-2"
+            // The phone field may drop to its own line on a narrow screen; a switch stays beside the name.
+            className={cn(
+              "flex items-center gap-2",
+              phone === null && "flex-wrap",
+            )}
           >
-            <div className="min-w-40 flex-1">
+            <div
+              className={cn("flex-1", phone === null ? "min-w-40" : "min-w-0")}
+            >
               <div className="text-sm font-medium">
                 {row.name}
                 {row.isOwner && " (בעלים)"}
@@ -42,7 +49,7 @@ export function OrgClaudePeople({
               </div>
             </div>
             {phone !== null ? (
-              <label className="flex items-center gap-2 text-xs">
+              <label className="flex shrink-0 items-center gap-2 text-xs">
                 {open ? "מורשה" : "חסום"}
                 <Switch
                   aria-label={`גישה של ${row.userId ? row.name : phone}`}
