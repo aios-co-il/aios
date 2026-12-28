@@ -9,7 +9,15 @@ import { tenantRowsFilterOf } from "../tool-execution/tenants.ts";
 /** Loads and scopes the freshest cached pulse without changing fallback order. */
 export async function loadPulseCacheRows(
   args: GetLatestCampaignPulseArgs,
-  context: ToolExecutionContext,
+  context: Pick<
+    ToolExecutionContext,
+    | "supabase"
+    | "accessibleTenantIds"
+    | "tenantRowsFilter"
+    | "callerCampaignerId"
+    | "callerManagedAgencyIds"
+    | "bypassCampaignerScope"
+  >,
 ) {
   const {
     supabase,
