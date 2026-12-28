@@ -50,8 +50,8 @@ export function checkKeyword(
 
 /**
  * `keyword_match: "addressed"`: the message must speak to the person whose
- * names are the keywords and whose numbers are `mention_phones`. Their own
- * messages never match.
+ * names are the keywords and whose numbers are `mention_phones`. Messages
+ * sent from those numbers never match.
  */
 export function checkAddressed(
   config: { keyword?: string; mention_phones?: string },
