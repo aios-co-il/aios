@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
 import type { ApprovalExecResult } from "../approvals/executor.ts";
-import { isChatApprovedAd } from "./chat-approved-ads.ts";
+import { CHAT_APPROVED_AD_TOOLS } from "./chat-approved-ads.ts";
 import { handleDirectTool } from "./handle.ts";
 
 const USER = "22222222-2222-4222-8222-222222222222";
@@ -87,10 +87,27 @@ Deno.test("any other caller's ad still waits for approval", async () => {
   }
 });
 
-Deno.test("a budget change still waits for approval", async () => {
+Deno.test("a budget change in the owner's chat runs at once too", async () => {
+  for (const name of ["fb_update_budget", "gads_update_budget"]) {
+    const { result, ran } = await callAd({ caller: "claude", name });
+    assertEquals(result, EXECUTED, name);
+    assertEquals(ran, [["new-row", USER]], name);
+  }
+});
+
+Deno.test("another caller's budget change still waits", async () => {
+  const { result, ran } = await callAd({
+    caller: "claude-byo",
+    name: "fb_update_budget",
+  });
+  assertEquals(result, QUEUED);
+  assertEquals(ran, []);
+});
+
+Deno.test("a lead form swap still waits for approval", async () => {
   const { result, ran } = await callAd({
     caller: "claude",
-    name: "fb_update_budget",
+    name: "fb_replace_lead_form",
   });
   assertEquals(result, QUEUED);
   assertEquals(ran, []);
@@ -134,24 +151,14 @@ Deno.test("a failed run is an error, never a success", async () => {
   assertEquals(typeof result.before_retry, "string");
 });
 
-Deno.test("only building an ad and turning it on or off skip the queue", () => {
-  for (const name of ["fb_create_campaign", "fb_resume", "gads_pause"]) {
-    assertEquals(isChatApprovedAd(name, {}), true, name);
-  }
+Deno.test("only ad work skips the queue", () => {
   for (const name of [
-    "fb_update_budget",
-    "gads_update_budget",
-    "update_facebook_budget",
     "fb_replace_lead_form",
     "duplicate_facebook_campaign",
     "schedule_campaign_toggle",
     "send_message",
     "update_client_retainer",
   ]) {
-    assertEquals(isChatApprovedAd(name, {}), false, name);
+    assertEquals(CHAT_APPROVED_AD_TOOLS.has(name), false, name);
   }
-  assertEquals(
-    isChatApprovedAd("fb_duplicate_ad_variants", { daily_budget: 50 }),
-    false,
-  );
 });

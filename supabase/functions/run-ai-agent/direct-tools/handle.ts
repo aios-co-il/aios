@@ -171,7 +171,7 @@ export async function handleDirectTool(
     const answer = await runTool();
     // The approval David gave in his Claude chat is the only one an ad needs.
     const result = asCarmen
-      ? await runChatApprovedAd(ownCall, args, answer, dependencies.runApproval)
+      ? await runChatApprovedAd(ownCall, answer, dependencies.runApproval)
       : answer;
 
     return json({ result });
