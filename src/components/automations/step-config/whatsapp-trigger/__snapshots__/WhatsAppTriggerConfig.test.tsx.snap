@@ -9,9 +9,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 0, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "a32b6af0aaa3be0da6e211c9256a1280a488b4356e442fc38ebe7bd80aea7026",
+  "hash": "a9fb621489c436f4a26cd6e1547e1d1a02a10cd37f741d3e59f9f6fe71089a9d",
 }
 `;
 
@@ -24,9 +25,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 0, rows 1 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "a32b6af0aaa3be0da6e211c9256a1280a488b4356e442fc38ebe7bd80aea7026",
+  "hash": "a9fb621489c436f4a26cd6e1547e1d1a02a10cd37f741d3e59f9f6fe71089a9d",
 }
 `;
 
@@ -40,9 +42,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 0, rows 2 1
   "changes": [
     "keyword=" 9725 9726 "",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "b09a70d31717b9adf8b20cbe5efeb82fceafefa4ca79a60c9d8da4115bff065e",
+  "hash": "2473db7212386591d99bae222779cd2c356aea21f46f5b04528105179cdce3a7",
 }
 `;
 
@@ -55,9 +58,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "5eefa5987b430fd13116fd93124fb70e92cff3c2e06daa209998de59c622f5a6",
+  "hash": "eb552258c62e53b179c7d1fa630658ce22b27cdb935e870c982f27db6c20fce1",
 }
 `;
 
@@ -70,9 +74,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 1 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "56ff65f5b7f34f99e61795949626a306b7ef7a9e2d46dc6aef8216ebe3580396",
+  "hash": "9899d2f28a3f21c20223588eb3c8da77e067f9ee336adbf5216a40844736cbdc",
 }
 `;
 
@@ -86,10 +91,11 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 2 1
   "changes": [
     "keyword=" 9725 9726 "",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "group_id="g-2"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "58a8e26b4569ea3f522b2cbdb240c7aea5270e7e54db773d15a36213c66a142b",
+  "hash": "2bf80a4f180b78ddd6781e15197006769d8d2f709573fecfd008dd8cf0d2b002",
 }
 `;
 
@@ -102,9 +108,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 2, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "7c62bb699bbb662d7d5dcd1199b2c68efb01cb24dc4f65605d4ef98e474d9a94",
+  "hash": "5dc4498cc7fbe9bad8831416252e3d6b3717d32c395d0448551cb822b781d146",
 }
 `;
 
@@ -118,9 +125,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 2, rows 1 1
   "changes": [
     "keyword=" 9725 9726 "",
     "selected_group_ids=["g-2","g-1"]",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "1f660272521c61525ff30f56104b00942ae440d714043e861e6adfce18bb3069",
+  "hash": "b93d2aa78606a14204c9351ded426e3f7c2a3a1ab2cbad55b3a5a766c87e2a5e",
 }
 `;
 
@@ -136,9 +144,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 2, rows 2 1
     "selected_group_ids=["g-2","g-1"]",
     "selected_group_ids=[]",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "f025ba5b834014a33e0c1436859cffc7dd0b7ad054facfbe1b40c867b35332c6",
+  "hash": "d60bc42d8d030b33de4c79385d246dddc0e4c0df21d43e938b91444cec7d329e",
 }
 `;
 
@@ -151,9 +160,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 3, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "45b33405859f5d3b5611b5dd5633ed52dac94c9405d4c2a7b86eb17b0aaf7f7a",
+  "hash": "4f80b77ac425e4cbdf8fd9424523c13e5c7468690774b26fb9b3a5cc51cf4335",
 }
 `;
 
@@ -167,9 +177,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 3, rows 1 1
   "changes": [
     "keyword=" 9725 9726 "",
     "excluded_group_ids=[]",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "85a17e3128c00e413072f2ffed2282748f41919e9811c19f819ca651922ba542",
+  "hash": "e9b4a8e909914bed9becd64343d44ca4d1cf3080bff4e5aaa0f0942342811ff7",
 }
 `;
 
@@ -185,9 +196,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 3, rows 2 1
     "excluded_group_ids=[]",
     "excluded_group_ids=["g-1","g-2"]",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "1def9c7d85e2f7cb0265e6292a14dcb6f39fd513d12d3534153e5bba6592c690",
+  "hash": "9f3cecc70bbe8ca9b5ef83c3028c0f95ad71769d2a13f708c9a22524c1a4738b",
 }
 `;
 
@@ -200,8 +212,9 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 4, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
   ],
-  "hash": "83d5d06a3a28785dc85be13d18f57583131e8ad95cdadf87ec2fc37723e3519f",
+  "hash": "9959c95430cf04dce7bac828439ada8eecc7e9ffdbea84f448f1487143c053de",
 }
 `;
 
@@ -214,9 +227,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 4, rows 1 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "tag_id="t-1"",
   ],
-  "hash": "32ef5aef6dc1f47ad5adbfc6a46b6de03144b68b81d288593b539243968c7ad1",
+  "hash": "5628507c60387ee9627384bc71a5643a1daa5c3be3f0f51b0403d8a4393fa181",
 }
 `;
 
@@ -229,8 +243,9 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 4, rows 2 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
   ],
-  "hash": "166fc322c4cabd4783b6ee0755cbe5e7722fa9803ca069a41ee31559212f6e18",
+  "hash": "04a8a79667a3ec8d50ad42439db8c52f083024a360b49052ada44c79ae4bbc9a",
 }
 `;
 
@@ -244,9 +259,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 5, rows 0 1
   "changes": [
     "allowed_phones=["9725","9726"]",
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "cd6e5e6190e6789bcf6d756da09eecb1135a250724ca231312db9022e28730bd",
+  "hash": "4490febadfb1c396e3205d88ff7a2df621e64b4ee4be0ad97d50879f2bde085d",
 }
 `;
 
@@ -260,9 +276,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 5, rows 1 1
   "changes": [
     "allowed_phones=["9725","9726"]",
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "cd6e5e6190e6789bcf6d756da09eecb1135a250724ca231312db9022e28730bd",
+  "hash": "4490febadfb1c396e3205d88ff7a2df621e64b4ee4be0ad97d50879f2bde085d",
 }
 `;
 
@@ -277,9 +294,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 5, rows 2 1
     "allowed_phones=["9725","9726"]",
     "keyword=" 9725 9726 "",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "8b4112f412bd8d0f0ac328e02ccfc88c1f68be43ab73cabc2a6990b812047fa7",
+  "hash": "d4000193eb93b8cc695e12a23b93afa6362b83860495b61a1e3a7730f1006061",
 }
 `;
 
@@ -293,9 +311,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 6, rows 0 1
   "changes": [
     "allowed_phones=["9725","9726"]",
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "2f9548a56652a52a507e5c729d06b804d32eebf1a67c50db501d6d6e726626e4",
+  "hash": "56a734ea8daa4e8b25a5ca23b6542c2138f1222f8a2f1c1e135250cccc4677c6",
 }
 `;
 
@@ -309,9 +328,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 6, rows 1 1
   "changes": [
     "allowed_phones=["9725","9726"]",
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "2f9548a56652a52a507e5c729d06b804d32eebf1a67c50db501d6d6e726626e4",
+  "hash": "56a734ea8daa4e8b25a5ca23b6542c2138f1222f8a2f1c1e135250cccc4677c6",
 }
 `;
 
@@ -326,9 +346,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 6, rows 2 1
     "allowed_phones=["9725","9726"]",
     "keyword=" 9725 9726 "",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "bad4e16e5b23cc32cb6a90c4a32fb32a27ebb7fc6bb2365844ed2df7013b6038",
+  "hash": "8901a485f7f2df2576714f8561a0893c8ed848f43859c68215dd8fb629d12162",
 }
 `;
 
@@ -341,9 +362,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 7, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "a794861e793db8da6636eef9bf8c272f0b346654c3df3f80fa4b4cb70c627d1d",
+  "hash": "e1428e1bde38786b270fcf919eb0d0b669dd2d398c3f8638079cce4012d94298",
 }
 `;
 
@@ -357,9 +379,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 7, rows 1 1
   "changes": [
     "keyword=" 9725 9726 "",
     "selected_group_ids=["g-1"]",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "03cc7e481ff28cc18915752df85e55e0ee1da797c95d3b9b21d63ac50d9b860b",
+  "hash": "2aab87853714a99c28fbed47cefea7f9d6507c9eb38752b0ee6d696ee13d15d3",
 }
 `;
 
@@ -375,9 +398,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 7, rows 2 1
     "selected_group_ids=["g-1"]",
     "selected_group_ids=["g-2"]",
     "connection_user_id="u-2"",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "91598b7bdb73f9b73fee2d3cc86a64e50cc3f6e801e6740cbc42536ca268b9a8",
+  "hash": "13497786e92cbbbfca7a65cf33632e9aac2a4895a29fd33bff13e7d74e624047",
 }
 `;
 
@@ -390,9 +414,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 8, rows 0 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "01e5495ae6d4ff4d05ed7dc131aabab63c8c14d0c2f76bb2b53f27f6499e4b9f",
+  "hash": "aad7068cb3f7bd3e3799c0be1192c49308090304ab93c776119363626f984420",
 }
 `;
 
@@ -405,9 +430,10 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 8, rows 1 1
   ],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "01e5495ae6d4ff4d05ed7dc131aabab63c8c14d0c2f76bb2b53f27f6499e4b9f",
+  "hash": "aad7068cb3f7bd3e3799c0be1192c49308090304ab93c776119363626f984420",
 }
 `;
 
@@ -416,8 +442,9 @@ exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 8, rows 2 1
   "calls": [],
   "changes": [
     "keyword=" 9725 9726 "",
+    "keyword_match="addressed"",
     "source_filter="tagged_contact"",
   ],
-  "hash": "01e5495ae6d4ff4d05ed7dc131aabab63c8c14d0c2f76bb2b53f27f6499e4b9f",
+  "hash": "aad7068cb3f7bd3e3799c0be1192c49308090304ab93c776119363626f984420",
 }
 `;

@@ -5,6 +5,7 @@ import {
 import { impliedStatusKind } from "../../../_shared/automation-status/triggers.ts";
 import { checkCarmenScope } from "./carmen-scope.ts";
 import {
+  checkAddressed,
   checkKeyword,
   checkPinnedSource,
   checkSourceFilter,
@@ -81,7 +82,9 @@ export function validateFlowTriggerConfig(
   const keywordConfig = safeConfig.trigger_keyword || safeConfig.keyword;
   const result =
     checkPinnedSource(safeConfig, safeData) ??
-    checkKeyword(keywordConfig, safeData) ??
+    (safeConfig.keyword_match === "addressed"
+      ? checkAddressed(safeConfig, safeData)
+      : checkKeyword(keywordConfig, safeData)) ??
     checkSourceFilter(safeConfig, safeData) ??
     (statusMatches(safeConfig, safeData) ? null : noMatch("status_mismatch")) ??
     checkSpecificPhones(safeConfig, safeData);
