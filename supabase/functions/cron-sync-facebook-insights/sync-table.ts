@@ -6,6 +6,7 @@ import {
   isWriteSuccess,
   scheduledMarkerPatch,
 } from "../_shared/ads-sync/outcome.ts";
+import { fetchAccountStatus } from "../_shared/fb-insights/account-status.ts";
 import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import { latestCampaignUpdatedTime } from "../_shared/fbInsights.ts";
 import { runTableAlerts } from "./alerts/run-alerts.ts";
@@ -19,7 +20,7 @@ import {
   stringSetting,
 } from "./context.ts";
 import { ensureInsightFields } from "./fields.ts";
-import { adAccountIdOf, fetchAccountStatus } from "./meta/account.ts";
+import { adAccountIdOf } from "./meta/account.ts";
 import { fetchCampaignStatuses } from "./meta/campaigns.ts";
 import { fetchResultMaps } from "./meta/result-maps.ts";
 import { syncScheduledWindows } from "./windows.ts";
