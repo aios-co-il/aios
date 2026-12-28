@@ -6,6 +6,7 @@ import {
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createWatchdogHandler, watchdogEnabled } from "./handler.ts";
 import { reportGrokSilence } from "./grok-silence.ts";
+import { resendParked } from "./parked.ts";
 import { takeOver } from "./takeover.ts";
 
 Deno.serve(
@@ -20,5 +21,6 @@ Deno.serve(
     createSupabase: serviceClient,
     takeOver: (sb, request, run) => takeOver(sb, request, run),
     reportSilence: reportGrokSilence,
+    resendParked: (sb, now) => resendParked(sb, now),
   }),
 );
