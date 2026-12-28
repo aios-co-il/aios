@@ -57,6 +57,8 @@ export function decideRecurringRun(
 export type RetainedTaskResultFields<Value> = {
   notify?: Value;
   reminder_delivery?: Value;
+  /** Who a no-AI pulse report task sends to (run-agent-task/pulse-report). */
+  pulse_report?: Value;
   last_output?: Value;
   final_output?: Value;
 };
@@ -79,6 +81,7 @@ export function freshOccurrenceResult<Value>(
   for (const key of [
     "notify",
     "reminder_delivery",
+    "pulse_report",
     "last_output",
     "final_output",
   ] as const) {
