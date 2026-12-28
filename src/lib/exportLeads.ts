@@ -110,7 +110,10 @@ interface TenantQuery<Q> {
   eq(column: string, value: string): Q;
 }
 
-const formFields = z.record(z.unknown());
+/** Keep the original keys because Zod omits an own __proto__ field on parse. */
+function hasFormFields(value: unknown): value is Record<string, unknown> {
+  return z.record(z.unknown()).safeParse(value).success;
+}
 
 const LEAD_EXPORT_SELECT = `
   id,
@@ -196,10 +199,7 @@ function stringifyFormValue(value: unknown): string {
   if (value == null) {
     return "";
   }
-  if (typeof value === "string") {
-    return value;
-  }
-  if (typeof value === "number" || typeof value === "boolean") {
+  if (typeof value !== "object") {
     return String(value);
   }
   if (Array.isArray(value)) {
@@ -220,8 +220,8 @@ export function collectFormDataKeys(
 ): Array<string> {
   const keys = new Set<string>();
   for (const lead of leads) {
-    const { data } = formFields.safeParse(lead.form_data);
-    for (const key of Object.keys(data ?? {})) {
+    const data = hasFormFields(lead.form_data) ? lead.form_data : {};
+    for (const key of Object.keys(data)) {
       if (key.trim()) {
         keys.add(key);
       }
@@ -612,7 +612,7 @@ export function buildLeadExportRows(
       row[`עדכון ${i + 1}`] = update ? formatLeadExportUpdate(update) : "";
     }
 
-    const { data: formData } = formFields.safeParse(lead.form_data);
+    const formData = hasFormFields(lead.form_data) ? lead.form_data : undefined;
     for (const key of formKeys) {
       row[`טופס: ${key}`] = stringifyFormValue(formData?.[key]);
     }

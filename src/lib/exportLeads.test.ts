@@ -6,6 +6,7 @@ import {
   buildLeadExportRows,
   collectFormDataKeys,
   formatLeadExportUpdate,
+  fetchAllLeadsForExport,
   leadExportMatchesPageScope,
   leadMatchesTagFilter,
   type LeadExportRecord,
@@ -164,12 +165,14 @@ test("owner export keeps all current-tenant leads when an agency is selected", (
   ).toBe(false);
 });
 
+type OrdersByTable = Record<
+  string,
+  Array<{ column: string; ascending: boolean }>
+>;
+
 function makeClient(
   tables: Record<string, Array<unknown>>,
-  ordersByTable: Record<
-    string,
-    Array<{ column: string; ascending?: boolean }>
-  > = {},
+  ordersByTable: OrdersByTable = {},
 ) {
   return createClient<Database>("https://export.test", "test-key", {
     auth: {
@@ -199,7 +202,6 @@ function makeClient(
 }
 
 test("fetchAllLeadsForExport pages past the loaded UI window", async () => {
-  const { fetchAllLeadsForExport } = await import("./exportLeads.ts");
   const leadRows = Array.from({ length: 1205 }, (_, i) => ({
     id: `lead-${i}`,
     tenant_id: "tenant-1",
@@ -208,17 +210,11 @@ test("fetchAllLeadsForExport pages past the loaded UI window", async () => {
     status: "new",
     source: "website",
   }));
-  const ordersByTable: Record<
-    string,
-    Array<{ column: string; ascending?: boolean }>
-  > = {};
+  const ordersByTable: OrdersByTable = {};
   const supabase = makeClient(
     {
       leads: leadRows,
-      chat_contact_tags: [],
-      lead_updates: [],
       lead_pipeline_stages: [{ stage_key: "new", label: "חדש" }],
-      lead_statuses: [],
     },
     ordersByTable,
   );
@@ -234,11 +230,7 @@ test("fetchAllLeadsForExport pages past the loaded UI window", async () => {
 });
 
 test("paged tag and update queries use a unique id order", async () => {
-  const { fetchAllLeadsForExport } = await import("./exportLeads.ts");
-  const ordersByTable: Record<
-    string,
-    Array<{ column: string; ascending?: boolean }>
-  > = {};
+  const ordersByTable: OrdersByTable = {};
   const supabase = makeClient(
     {
       leads: [
@@ -267,7 +259,6 @@ test("paged tag and update queries use a unique id order", async () => {
         },
       ],
       lead_pipeline_stages: [{ stage_key: "new", label: "חדש" }],
-      lead_statuses: [],
     },
     ordersByTable,
   );
@@ -282,4 +273,15 @@ test("paged tag and update queries use a unique id order", async () => {
     { column: "created_at", ascending: true },
     { column: "id", ascending: true },
   ]);
+});
+
+test("lead export retains own form fields with special property names", () => {
+  const form_data = Object.fromEntries([
+    ["__proto__", "answer"],
+    ["city", "Paris"],
+  ]);
+  const [row] = buildLeadExportRows([{ id: "1", form_data }], [], []);
+
+  expect(row["טופס: __proto__"]).toBe("answer");
+  expect(row["טופס: city"]).toBe("Paris");
 });
