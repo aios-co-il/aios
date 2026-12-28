@@ -23,9 +23,8 @@ class SignInActivity : AppCompatActivity() {
         account = AiosAccount(this)
         status = findViewById(R.id.sign_in_status)
         findViewById<View>(R.id.sign_in_portrait).clipToOutline = true
-        CarmenLook.showPortrait(findViewById(R.id.sign_in_portrait))
         signInButton = findViewById(R.id.sign_in_button)
-        findViewById<TextView>(R.id.sign_in_env).text = getString(R.string.env_label, BuildConfig.APP_ENV)
+        showEnvironment()
         signInButton.setOnClickListener { signInWithPassword() }
         findViewById<Button>(R.id.google_button).setOnClickListener { signInWithGoogle() }
         if (!account.isConfigured) showStatus(getString(R.string.not_configured))
@@ -35,6 +34,13 @@ class SignInActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (account.isReady) openHome(this)
+    }
+
+    /** Names the environment under the app's name, outside Production only. */
+    private fun showEnvironment() {
+        val env = findViewById<TextView>(R.id.sign_in_env)
+        env.text = getString(R.string.env_label, BuildConfig.APP_ENV)
+        env.visibility = if (BuildConfig.APP_ENV == "production") View.GONE else View.VISIBLE
     }
 
     private fun signInWithPassword() {

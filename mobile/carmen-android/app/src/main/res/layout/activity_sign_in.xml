@@ -22,7 +22,7 @@
             android:background="@drawable/rounded_tile"
             android:contentDescription="@string/app_name"
             android:scaleType="fitCenter"
-            android:src="@drawable/carmen_orb_call" />
+            android:src="@drawable/sign_in_character" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -31,12 +31,14 @@
             android:orientation="vertical"
             android:padding="24dp">
 
-            <ImageView
+            <TextView
                 android:layout_width="match_parent"
-                android:layout_height="72dp"
-                android:contentDescription="@string/brand_name"
-                android:scaleType="fitCenter"
-                android:src="@drawable/aios_wordmark" />
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/app_name"
+                android:textColor="@color/carmen_text"
+                android:textSize="32sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"

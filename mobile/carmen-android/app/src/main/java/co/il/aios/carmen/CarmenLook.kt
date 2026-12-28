@@ -14,8 +14,9 @@ import kotlin.concurrent.thread
  * organization (`carmen_persona_choices`, see [PersonaChoice]), else the style chosen on the web under Settings →
  * Branding → סגנון כרמן (`tenant_settings.carmen_avatar_style`): the glass orb by default, the
  * Mini Me in the user's male or female set, or the illustrated character. לילו and זומי draw as
- * their own pictures. The last known look is kept on the phone so screens draw at once, and it is
- * refreshed in the background on each home-screen visit.
+ * their own pictures. An app built as one character (`BuildConfig.ASSISTANT_LOOK`, the zumi
+ * variant) shows only that one. The last known look, לילו until the first read, is kept on the
+ * phone so screens draw at once, and it is refreshed in the background on each home-screen visit.
  */
 object CarmenLook {
 
@@ -35,7 +36,7 @@ object CarmenLook {
         else -> null
     }
 
-    /** The large picture on the home, call and sign-in screens. */
+    /** The large picture on the home and call screens. */
     fun showPortrait(view: ImageView) = when (stored(view.context).style) {
         CHARACTER -> view.setImageResource(R.drawable.carmen_call)
         LILO, ZUMI -> view.setImageResource(portraitPicture(view.context) ?: R.drawable.carmen_orb_call)
@@ -81,6 +82,7 @@ object CarmenLook {
      * user's set, and calls [onChanged] on the main thread if any of them changed.
      */
     fun refresh(context: Context, account: AiosAccount, onChanged: () -> Unit) {
+        if (isOneCharacter) return
         val app = context.applicationContext
         thread(name = "carmen-look") {
             val was = stored(app)
@@ -128,10 +130,16 @@ object CarmenLook {
     /** The look as last read: the style, a user's stored Mini Me set and their own name for it. */
     private data class Look(val style: String, val set: MiniMeSet.Stored, val name: String? = null)
 
+    /** Whether the app was built as one character, which no pick on the web changes. */
+    val isOneCharacter: Boolean get() = BuildConfig.ASSISTANT_LOOK.isNotEmpty()
+
+    /** The style to draw: [appLook], the app's one character, else the one last read, else לילו. */
+    fun shownStyle(appLook: String, stored: String?): String = appLook.ifEmpty { stored ?: LILO }
+
     private fun stored(context: Context): Look {
         val prefs = prefs(context)
         return Look(
-            prefs.getString(KEY_STYLE, ORBS) ?: ORBS,
+            shownStyle(BuildConfig.ASSISTANT_LOOK, prefs.getString(KEY_STYLE, null)),
             MiniMeSet.Stored(prefs.getString(KEY_SET_OWNER, null), prefs.getString(KEY_SET, null)),
             prefs.getString(KEY_NAME, null),
         )

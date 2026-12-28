@@ -74,7 +74,7 @@ class PhoneTools(private val context: Context) {
 
     private fun findContacts(query: String): String {
         if (query.isBlank()) return "לא נאמר שם או מספר לחיפוש."
-        if (!granted(Manifest.permission.READ_CONTACTS)) return NO_CONTACTS_PERMISSION
+        if (!granted(Manifest.permission.READ_CONTACTS)) return noContactsPermission()
         val found = ContactSearch.find(loadContacts(), query.trim(), MAX_MATCHES)
         if (found.total == 0) {
             return if (ContactSearch.isNumber(query)) "המספר $query לא שמור באנשי הקשר." else "לא נמצא איש קשר בשם \"$query\"."
@@ -115,7 +115,7 @@ class PhoneTools(private val context: Context) {
             return Result("עוד לא חייגתי: קודם אמרי למי ולאיזה מספר, וחכי לאישור של המשתמש.")
         }
         if (!PhoneNumber.isDialable(number)) return Result("המספר \"$number\" לא תקין לחיוג.")
-        if (!granted(Manifest.permission.CALL_PHONE)) return Result(NO_CALL_PERMISSION)
+        if (!granted(Manifest.permission.CALL_PHONE)) return Result(noCallPermission())
         val who = args.optString("contact_name").ifBlank { number }
         return Result("מתקשרת עכשיו ל$who. אמרי משפט קצר אחד, השיחה איתך מסתיימת והחיוג מתחיל.") {
             placeCall(PhoneNumber.normalize(number))
@@ -160,16 +160,19 @@ class PhoneTools(private val context: Context) {
 
     private fun stringProp(description: String) = JSONObject().put("type", "string").put("description", description)
 
+    private fun noContactsPermission() = "אין לי הרשאה לאנשי הקשר. ${howToAllow()}"
+
+    private fun noCallPermission() = "אין לי הרשאה לחייג. ${howToAllow()}"
+
+    private fun howToAllow() =
+        "אפשר לאשר במסך הבית של האפליקציה או בהגדרות הטלפון ← אפליקציות ← ${context.getString(R.string.app_name)} ← הרשאות."
+
     companion object {
         const val FIND_CONTACT = "find_contact"
         const val CALL_PHONE = "call_phone"
         const val MEDIA_CONTROL = "media_control"
         private val NAMES = setOf(FIND_CONTACT, CALL_PHONE, MEDIA_CONTROL)
         private const val MAX_MATCHES = 8
-        private const val NO_CONTACTS_PERMISSION =
-            "אין לי הרשאה לאנשי הקשר. אפשר לאשר במסך הבית של האפליקציה או בהגדרות הטלפון ← אפליקציות ← Carmen ← הרשאות."
-        private const val NO_CALL_PERMISSION =
-            "אין לי הרשאה לחייג. אפשר לאשר במסך הבית של האפליקציה או בהגדרות הטלפון ← אפליקציות ← Carmen ← הרשאות."
     }
 }
 

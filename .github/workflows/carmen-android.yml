@@ -1,6 +1,7 @@
 # Builds the Carmen Android app. On PRs and develop: unit tests and the Staging APK
-# (artifact carmen-staging-apk), built from public repository variables. On main: also the
-# Production APK (artifact carmen-production-apk), signed with the release key secrets.
+# (artifact carmen-staging-apk), built from public repository variables, and a compile of the
+# zumi variant. On main: also the Production APKs (artifacts carmen-production-apk and
+# zumi-production-apk), signed with the release key secrets.
 name: Carmen Android
 
 on:
@@ -49,6 +50,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
         run: ./gradlew --no-daemon testStagingDebugUnitTest
+      - name: Compile the zumi app
+        # Its APK is built on main only; this catches a break in its own code and resources before.
+        run: ./gradlew --no-daemon compileZumiDebugKotlin processZumiDebugResources
       - name: Check backend variables
         env:
           CARMEN_SUPABASE_URL: ${{ vars.CARMEN_ANDROID_SUPABASE_URL }}
@@ -85,7 +89,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build Production APK
+      - name: Build Production APKs
         # The release key reaches this step only; the backend values come from the tracked .env.
         env:
           KEYSTORE_BASE64: ${{ secrets.CARMEN_RELEASE_KEYSTORE_BASE64 }}
@@ -94,15 +98,20 @@ jobs:
           CARMEN_RELEASE_KEY_PASSWORD: ${{ secrets.CARMEN_RELEASE_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$CARMEN_RELEASE_STORE_PASSWORD" ] || [ -z "$CARMEN_RELEASE_KEY_ALIAS" ]; then
-            echo "::error::Set the CARMEN_RELEASE_* secrets (release keystore, passwords and alias) to build the Production APK."
+            echo "::error::Set the CARMEN_RELEASE_* secrets (release keystore, passwords and alias) to build the Production APKs."
             exit 1
           fi
           export CARMEN_RELEASE_STORE_FILE="$RUNNER_TEMP/carmen-release.jks"
           echo "$KEYSTORE_BASE64" | base64 -d > "$CARMEN_RELEASE_STORE_FILE"
-          ./gradlew --no-daemon assembleProductionRelease
+          ./gradlew --no-daemon assembleProductionRelease assembleZumiRelease
           rm -f "$CARMEN_RELEASE_STORE_FILE"
       - uses: actions/upload-artifact@v4
         with:
           name: carmen-production-apk
           path: mobile/carmen-android/app/build/outputs/apk/production/release/app-production-release.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zumi-production-apk
+          path: mobile/carmen-android/app/build/outputs/apk/zumi/release/app-zumi-release.apk
           if-no-files-found: error
