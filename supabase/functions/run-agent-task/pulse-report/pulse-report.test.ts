@@ -116,8 +116,10 @@ async function runTask(
         campaigner(OTHER_ORG, "Stranger", "0500000004", "other"),
       ],
       client_team: [
-        { campaigner_id: LEON, client_id: "c1" },
-        { campaigner_id: AVIAD, client_id: "c2" },
+        teamLink(LEON, "c1"),
+        teamLink(AVIAD, "c2"),
+        // Another org's link never widens a report.
+        teamLink(LEON, "c2", "other"),
       ],
       campaign_pulse_snapshots: [
         snapshot("c1", "Leon client", calculatedAt),
@@ -187,6 +189,15 @@ async function runTask(
   const closed = http.calls.filter((call) => call.method === "PATCH").at(-1)
     ?.body as Closed;
   return { messages, aiCalls, closed };
+}
+
+/** A client_team row, whose org is its campaigner's. */
+function teamLink(
+  campaigner_id: string,
+  client_id: string,
+  tenant_id = "tenant",
+) {
+  return { campaigner_id, client_id, campaigners: { tenant_id } };
 }
 
 function campaigner(

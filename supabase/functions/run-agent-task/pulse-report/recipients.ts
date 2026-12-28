@@ -32,7 +32,8 @@ export async function loadPulseReportRecipients(
       .in("id", ids),
     supabase
       .from("client_team")
-      .select("campaigner_id, client_id")
+      .select("campaigner_id, client_id, campaigners!inner(tenant_id)")
+      .eq("campaigners.tenant_id", tenantId)
       .in("campaigner_id", job.campaigner_ids),
     supabase.rpc("carmen_report_staff", { p_tenant_id: tenantId }),
   ]);
