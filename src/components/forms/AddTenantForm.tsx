@@ -111,7 +111,7 @@ export function AddTenantForm({
     queryKey: ["terminology-presets"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("terminology_presets" as any)
+        .from("terminology_presets")
         .select("id, name, description, is_public")
         .order("name");
       if (error) {

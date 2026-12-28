@@ -47,7 +47,6 @@ export function useMenuItems() {
     menuItemsMap.set(item.menu_key, item);
   });
 
-  // Get org_type and is_premium directly from DB (types not updated yet)
   const { data: tenantData } = useQuery({
     queryKey: ["tenant-premium-status", tenantId],
     queryFn: async () => {
@@ -59,7 +58,7 @@ export function useMenuItems() {
         .select("org_type, is_premium")
         .eq("id", tenantId)
         .single();
-      return data as any;
+      return data;
     },
     enabled: !!tenantId,
   });
