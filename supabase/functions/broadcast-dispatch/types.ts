@@ -8,7 +8,13 @@ export type Broadcast =
 export type Recipient = Tables<"broadcast_recipients">;
 
 /** One recipient's send: the provider's message id, or why it failed. */
-export type SendOutcome = { ok: boolean; messageId?: string; error?: string };
+export type SendOutcome = {
+  ok: boolean;
+  messageId?: string;
+  error?: string;
+  /** The gateway line is disconnected, so nothing goes out until it is back. */
+  lineDown?: boolean;
+};
 
 /** An automation stream (no audience source) never completes; it waits for recipients. */
 export function isStream(b: {

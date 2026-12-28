@@ -7,6 +7,7 @@ import {
   type KeptFile,
 } from "../../_shared/project-routes/files-to-send.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { waitForDirectSend } from "./direct-send-turn.ts";
 import { defaultGatewayLine } from "../whatsapp-lines.ts";
 
 type SendWhatsappViaGatewayArgs = {
@@ -32,6 +33,10 @@ export async function executeSendWhatsappViaGateway(
   );
   if ("error" in kept) {
     return kept;
+  }
+  const busy = await waitForDirectSend(context, line.integrationId);
+  if (busy) {
+    return busy;
   }
   const res = await invokeExecutorFunction(
     context.supabase,

@@ -14,7 +14,7 @@ export async function executeListBroadcasts(
   let q = supabase
     .from("broadcasts")
     .select(
-      "id, name, channel, status, scheduled_at, stats, created_at, body_text",
+      "id, name, channel, status, scheduled_at, stats, created_at, body_text, last_error",
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
