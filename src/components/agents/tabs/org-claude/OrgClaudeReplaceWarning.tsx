@@ -27,7 +27,9 @@ export function OrgClaudeReplaceWarning({
       c.user_id === ownerId &&
       (c.integration_id === lineId ||
         // A connection for one line takes over from the same user's every-line one.
-        (c.integration_id === null && c.wake_word.toLowerCase() === word)),
+        (c.active &&
+          c.integration_id === null &&
+          c.wake_word.toLowerCase() === word)),
   );
   const maybeReplaced = members.data?.some(
     (m) => m.user_id === ownerId && m.connected,

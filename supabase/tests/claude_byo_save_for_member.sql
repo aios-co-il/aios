@@ -42,7 +42,10 @@ DECLARE
   v_rows integer;
   v_url constant text := 'https://api.anthropic.com/v1/claude_code/routines/trig_QA' || 'test/fire';
   v_both constant text := 'SELECT public.tenant_claude_connection_save(%L, %L, repeat(''t'', 40), %L, ARRAY[%L], %L, %L)';
+  v_keep constant text :=
+    'SELECT public.tenant_claude_connection_save(%L, %L, repeat(''t'', 40), ''קלוד'', p_integration_id => %L, p_for_user_id => %L)';
   v_refused text;
+  v_phones text[];
   v_case record;
 BEGIN
   INSERT INTO auth.users (id, email)
@@ -97,6 +100,14 @@ BEGIN
     RAISE EXCEPTION 'tenant_claude_save_user must stay internal';
   END IF;
 
+  -- For another admin only a phone an admin set opens, and a new connection needs one.
+  FOREACH v_refused IN ARRAY ARRAY['0502222222', 'none'] LOOP
+    IF pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', v_refused, v_line, v_owner)) IS NULL THEN
+      RAISE EXCEPTION 'a phone no admin set must not open: %', v_refused;
+    END IF;
+  END LOOP;
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972502222222');
+
   -- A super admin saves for an org admin: the link is the admin's, with the phones named.
   v_refused := pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0502222222', v_line, v_owner));
   IF v_refused IS NOT NULL THEN
@@ -110,6 +121,30 @@ BEGIN
   IF v_route IS NULL OR EXISTS (SELECT 1 FROM public.tenant_claude_links WHERE user_id = v_super) THEN
     RAISE EXCEPTION 'the connection must belong to the member it was saved for';
   END IF;
+
+  -- With the connection there, whoever may not save it still may not change its route.
+  FOR v_case IN SELECT * FROM (VALUES (v_admin), (v_listed), (v_stranger)) AS c(caller) LOOP
+    IF pg_temp.qa_error_as(v_case.caller, format(
+        'SELECT public.tenant_claude_route_save(%L, ''אחר'', ARRAY[''0502222222''], %L, %L)', v_org, v_line, v_owner)) IS NULL
+      OR (SELECT wake_word FROM public.tenant_claude_routes WHERE id = v_route) <> 'קלוד' THEN
+      RAISE EXCEPTION 'only the owner or a super admin changes a saved route';
+    END IF;
+  END LOOP;
+
+  -- Saved again without phones, it keeps the ones it has, also when all are closed.
+  FOREACH v_phones SLICE 1 IN ARRAY ARRAY[ARRAY['0509999999'], ARRAY['0502222222']] LOOP
+    UPDATE public.tenant_claude_routes SET allowed_phones = v_phones WHERE id = v_route;
+    v_refused := pg_temp.qa_error_as(v_super, format(v_keep, v_org, v_url, v_line, v_owner));
+    IF v_refused IS NOT NULL OR (SELECT allowed_phones FROM public.tenant_claude_routes WHERE id = v_route) <> v_phones THEN
+      RAISE EXCEPTION 'a save without phones must keep the saved ones: %', v_refused;
+    END IF;
+  END LOOP;
+  UPDATE public.tenant_claude_routes SET allowed_phones = '{}' WHERE id = v_route;
+  v_refused := pg_temp.qa_error_as(v_super, format(v_keep, v_org, v_url, v_line, v_owner));
+  IF v_refused IS NOT NULL OR (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE id = v_route) <> 0 THEN
+    RAISE EXCEPTION 'a connection closed to everyone must stay closed: %', v_refused;
+  END IF;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['0502222222'] WHERE id = v_route;
 
   -- The member's own Claude answers, and the super admin's does not.
   INSERT INTO public.tenant_claude_requests (tenant_id, route_id, integration_id, chat_phone, reply_key_hash)

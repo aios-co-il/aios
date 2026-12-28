@@ -7,7 +7,7 @@ import type { OrgClaudeDraft } from "./useOrgClaude";
 export type DraftAccess = {
   rows: Array<AccessRow>;
   allowed: Array<string>;
-  /** The connection is already saved with phones, which stay as they are. */
+  /** The connection is already saved; whoever reaches it now stays as it is. */
   keepsSaved: boolean;
   error: Error | null;
 };
@@ -38,9 +38,10 @@ export function useDraftAccess(
   }
   const ownerId = draft.owner?.userId ?? userId;
   const saved = connections.data.find(
-    (c) => c.user_id === ownerId && c.integration_id === draft.lineId,
+    (c) =>
+      c.active && c.user_id === ownerId && c.integration_id === draft.lineId,
   );
-  if (saved?.allowed_phones.length) {
+  if (saved) {
     const allowed = saved.allowed_phones;
     return { rows: [], allowed, keepsSaved: true, error: null };
   }

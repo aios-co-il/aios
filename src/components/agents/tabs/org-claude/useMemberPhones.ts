@@ -14,6 +14,7 @@ export type MemberPhone = {
   /** Where it is from: "staff" (the org's staff records) or "profile" (typed by the member). */
   known_source: string | null;
   is_owner: boolean;
+  is_admin: boolean;
 };
 
 /** What an admin should know before approving a phone that nobody approved yet. */

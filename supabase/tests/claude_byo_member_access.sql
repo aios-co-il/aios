@@ -144,6 +144,33 @@ BEGIN
     RAISE EXCEPTION 'opening and closing must change only that phone: %', v_error;
   END IF;
 
+  -- A phone of another country with the same ending is another phone, and an access change leaves
+  -- the connection's place for the in-app chat.
+  v_error := pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '447502222222', false));
+  IF v_error IS NOT NULL OR (SELECT allowed_phones FROM public.tenant_claude_routes WHERE link_id = v_link)
+      <> ARRAY['972502222222'] THEN
+    RAISE EXCEPTION 'closing a foreign phone must leave the local one: %', v_error;
+  END IF;
+  UPDATE public.tenant_claude_routes
+  SET allowed_phones = ARRAY['972502222222', '447502222222'], updated_at = '2020-01-01'
+  WHERE link_id = v_link;
+  v_error := pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '447502222222', false));
+  IF v_error IS NOT NULL OR NOT EXISTS (
+    SELECT 1 FROM public.tenant_claude_routes
+    WHERE link_id = v_link AND allowed_phones = ARRAY['972502222222'] AND updated_at = '2020-01-01'
+  ) THEN
+    RAISE EXCEPTION 'any phone closes, and only the phones change: %', v_error;
+  END IF;
+
+  -- A connection that was switched off is listed as such, and its phones do not change.
+  UPDATE public.tenant_claude_routes SET active = false WHERE link_id = v_link;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+  IF (SELECT active FROM public.tenant_claude_connections(v_org) WHERE link_id = v_link) IS DISTINCT FROM false
+    OR pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', false)) IS NULL THEN
+    RAISE EXCEPTION 'a connection that is off must be listed as off and not change';
+  END IF;
+  UPDATE public.tenant_claude_routes SET active = true WHERE link_id = v_link;
+
   -- The member changes their own profile phone: nothing opens. An admin changes the set phone, or
   -- the member leaves: the old one closes.
   UPDATE public.profiles SET phone = '0507777777' WHERE id = v_staff;

@@ -12,6 +12,8 @@ export type ClaudeConnection = {
   integration_id: string | null;
   wake_word: string;
   allowed_phones: Array<string>;
+  /** False when another connection took over; its routine is still saved. */
+  active: boolean;
 };
 
 /** The admin's own connections; for a super admin, those of every admin of the org. */

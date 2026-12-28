@@ -10,18 +10,19 @@ export type ClaudeOwner = {
 };
 
 /** The org's members who may connect Claude: its admins, and the members on the admin's list. */
-export function useClaudeOwners(tenantId: string) {
-  const everyone = useMemberPhones(tenantId);
-  const notAdmins = useClaudeMembers(tenantId);
+export function useClaudeOwners(tenantId: string, enabled = true) {
+  const everyone = useMemberPhones(tenantId, enabled);
+  const notAdmins = useClaudeMembers(tenantId, enabled);
   const phones = new Map(notAdmins.data?.map((m) => [m.user_id, m.phone]));
   const owners: Array<ClaudeOwner> =
     everyone.data && notAdmins.data
       ? everyone.data
-          .filter((m) => phones.get(m.user_id) !== null)
+          .filter((m) => m.is_admin || phones.get(m.user_id))
           .map((m) => ({
             userId: m.user_id,
             name: m.full_name || m.email || "משתמש ללא שם",
-            memberPhone: phones.get(m.user_id) ?? null,
+            // An admin may still be on the members' list from before; their phones are switches.
+            memberPhone: m.is_admin ? null : (phones.get(m.user_id) ?? null),
           }))
       : [];
   return { owners, error: everyone.error ?? notAdmins.error };

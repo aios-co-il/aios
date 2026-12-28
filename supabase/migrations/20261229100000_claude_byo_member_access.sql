@@ -10,17 +10,22 @@
 --
 -- tenant_member_known_phones(...):     the phone the org already holds per member. Internal.
 -- tenant_member_phone_list(...):       as in 20261226100000_tenant_member_phones, with that phone,
---                                      where it is from, and whether the member is an owner.
+--                                      where it is from, and whether the member is an owner
+--                                      or an admin of the org.
 -- tenant_claude_connections(...):      the connections the caller may open and close, with phones.
 -- tenant_claude_phone_set(...):        opens or closes one phone on one of them.
 -- tenant_member_phone_close():         a phone that is cleared or changed, or whose member left
 --                                      the org, closes on the org's connections.
 --
+-- trg_tenant_claude_routes_updated_at: no longer fires when only the phones change, since the
+--                                      in-app chat picks the member's latest saved routine by it.
+--
 -- Triggers fired: none by the migration (two new ones on tenant_member_phones). No saved
 -- connection changes.
 -- Rollback: DROP trg_tenant_member_phones_close, trg_tenant_member_phones_change_close,
 -- tenant_member_phone_close, tenant_claude_phone_set, tenant_claude_connections and
--- tenant_member_phone_list; restore the last from 20261226100000; DROP tenant_member_known_phones.
+-- tenant_member_phone_list; restore the last from 20261226100000; DROP tenant_member_known_phones;
+-- restore trg_tenant_claude_routes_updated_at from 20261207000000_claude_byo_stage0.
 
 -- The phone the org holds for each member who has none set by an admin: from the staff records of
 -- this org, which its managers keep (linked to the member, or with their email), else the one on the member's own profile. A phone two members
@@ -85,7 +90,7 @@ DROP FUNCTION IF EXISTS public.tenant_member_phone_list(uuid);
 CREATE FUNCTION public.tenant_member_phone_list(p_tenant_id uuid)
 RETURNS TABLE (
   user_id uuid, full_name text, email text, phone text,
-  known_phone text, known_source text, is_owner boolean
+  known_phone text, known_source text, is_owner boolean, is_admin boolean
 )
 LANGUAGE plpgsql
 STABLE
@@ -98,7 +103,8 @@ BEGIN
   END IF;
   RETURN QUERY
   SELECT tu.user_id, p.full_name::text, p.email::text, m.phone, k.phone, k.source,
-    COALESCE(tu.role = 'owner', false)
+    COALESCE(tu.role = 'owner', false),
+    COALESCE(public.tenant_claude_user_is_admin(p_tenant_id, tu.user_id), false)
   FROM public.tenant_users tu
   LEFT JOIN public.profiles p ON p.id = tu.user_id
   LEFT JOIN public.tenant_member_phones m ON m.tenant_id = tu.tenant_id AND m.user_id = tu.user_id
@@ -111,28 +117,35 @@ $fn$;
 REVOKE ALL ON FUNCTION public.tenant_member_phone_list(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tenant_member_phone_list(uuid) TO authenticated;
 
--- The live connections whose phones the caller may change: their own as an admin of the org, or
+-- The saved connections whose phones the caller may change, also one that was switched off when
+-- another took over (active is false), whose routine a new save still replaces: their own as an admin of the org, or
 -- any for a super admin. A connection of a member who is not an admin is left out: it takes only
 -- the phone set in tenant_claude_members. Never returns the URL, the token or their Vault names.
-CREATE OR REPLACE FUNCTION public.tenant_claude_connections(p_tenant_id uuid)
+DROP FUNCTION IF EXISTS public.tenant_claude_connections(uuid);
+CREATE FUNCTION public.tenant_claude_connections(p_tenant_id uuid)
 RETURNS TABLE (
-  link_id uuid, user_id uuid, integration_id uuid, wake_word text, allowed_phones text[]
+  link_id uuid, user_id uuid, integration_id uuid, wake_word text, allowed_phones text[],
+  active boolean
 )
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
-  SELECT l.id, l.user_id, l.integration_id, r.wake_word, r.allowed_phones
+  SELECT l.id, l.user_id, l.integration_id, r.wake_word, r.allowed_phones, r.active
   FROM public.tenant_claude_links l
-  JOIN public.tenant_claude_routes r ON r.tenant_id = l.tenant_id AND r.link_id = l.id
+  -- The route a save of this link writes to.
+  CROSS JOIN LATERAL (
+    SELECT c.* FROM public.tenant_claude_routes c
+    WHERE c.tenant_id = l.tenant_id AND c.link_id = l.id AND c.delivery = 'routine_fire'
+    ORDER BY c.active DESC, c.updated_at DESC, c.id
+    LIMIT 1
+  ) r
   JOIN public.tenant_users tu ON tu.tenant_id = l.tenant_id AND tu.user_id = l.user_id
   WHERE l.tenant_id = p_tenant_id
     AND (l.user_id = auth.uid() OR public.is_super_admin(auth.uid()))
     AND public.tenant_claude_user_is_admin(p_tenant_id, l.user_id)
     AND l.status <> 'disabled'
-    AND r.active
-    AND r.delivery = 'routine_fire'
   ORDER BY l.created_at;
 $fn$;
 
@@ -163,15 +176,14 @@ BEGIN
   -- The lock every save of a route takes, so the phones read here are the last saved.
   PERFORM pg_advisory_xact_lock(hashtextextended('tenant_claude_route_save:' || p_tenant_id::text, 0));
   SELECT * INTO v_connection FROM public.tenant_claude_connections(p_tenant_id) c
-  WHERE c.link_id = p_link_id;
+  WHERE c.link_id = p_link_id AND c.active;
   IF v_connection.link_id IS NULL THEN
     RAISE EXCEPTION 'tenant_claude_phone_set: you cannot change who reaches this Claude';
   END IF;
 
-  -- The last 9 digits, so 050… and 97250… are the same phone.
   SELECT COALESCE(array_agg(a ORDER BY n), '{}') INTO v_phones
   FROM unnest(v_connection.allowed_phones) WITH ORDINALITY AS t(a, n)
-  WHERE right(a, 9) <> right(v_phone, 9);
+  WHERE public.carmen_normalize_staff_phone(a) <> v_phone;
 
   IF p_allowed THEN
     IF NOT EXISTS (
@@ -189,7 +201,10 @@ BEGIN
         AND r.link_id <> p_link_id
         AND lower(r.wake_word) = lower(v_connection.wake_word)
         AND k.integration_id IS NOT DISTINCT FROM v_connection.integration_id
-        AND EXISTS (SELECT 1 FROM unnest(r.allowed_phones) AS a WHERE right(a, 9) = right(v_phone, 9))
+        AND EXISTS (
+          SELECT 1 FROM unnest(r.allowed_phones) AS a
+          WHERE public.carmen_normalize_staff_phone(a) = v_phone
+        )
     ) THEN
       RAISE EXCEPTION 'tenant_claude_phone_set: this phone and wake word already wake another Claude on this line';
     END IF;
@@ -214,13 +229,19 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
 BEGIN
+  -- The lock of every change to a route: an access change under way finishes first, and one that
+  -- starts later no longer finds the phone.
+  PERFORM pg_advisory_xact_lock(hashtextextended('tenant_claude_route_save:' || OLD.tenant_id::text, 0));
   UPDATE public.tenant_claude_routes r
   SET allowed_phones = ARRAY(
     SELECT a FROM unnest(r.allowed_phones) WITH ORDINALITY AS t(a, n)
-    WHERE right(a, 9) <> right(OLD.phone, 9) ORDER BY n
+    WHERE public.carmen_normalize_staff_phone(a) <> OLD.phone ORDER BY n
   )
   WHERE r.tenant_id = OLD.tenant_id
-    AND EXISTS (SELECT 1 FROM unnest(r.allowed_phones) AS a WHERE right(a, 9) = right(OLD.phone, 9))
+    AND EXISTS (
+      SELECT 1 FROM unnest(r.allowed_phones) AS a
+      WHERE public.carmen_normalize_staff_phone(a) = OLD.phone
+    )
     AND NOT EXISTS (
       SELECT 1
       FROM public.tenant_claude_links l
@@ -242,3 +263,9 @@ CREATE TRIGGER trg_tenant_member_phones_change_close
   AFTER UPDATE OF phone ON public.tenant_member_phones
   FOR EACH ROW WHEN (OLD.phone IS DISTINCT FROM NEW.phone)
   EXECUTE FUNCTION public.tenant_member_phone_close();
+
+DROP TRIGGER IF EXISTS trg_tenant_claude_routes_updated_at ON public.tenant_claude_routes;
+CREATE TRIGGER trg_tenant_claude_routes_updated_at
+  BEFORE UPDATE ON public.tenant_claude_routes
+  FOR EACH ROW WHEN (OLD.allowed_phones IS NOT DISTINCT FROM NEW.allowed_phones)
+  EXECUTE FUNCTION public.update_updated_at_column();

@@ -19,6 +19,7 @@ import {
   type RoutineFields,
 } from "./OrgClaudeRoutineFields";
 import { OrgClaudeSavedNotice } from "./OrgClaudeSavedNotice";
+import { type ClaudeOwner, useClaudeOwners } from "./useClaudeOwners";
 import { allowedRows, useDraftAccess } from "./useDraftAccess";
 import {
   type OrgClaudeDraft,
@@ -59,7 +60,11 @@ export function OrgClaudeCard({
   const enabled = useOrgClaudeEnabled(tenantId);
   const save = useSaveOrgClaude(tenantId);
   const [draft, setDraft] = useState<OrgClaudeDraft>(EMPTY);
-  const { owner } = draft;
+  const { owners } = useClaudeOwners(tenantId, canChooseOwner);
+  // The member's phone may have changed since they were chosen, also by the save itself.
+  const current = (chosen: ClaudeOwner | null) =>
+    owners.find((o) => o.userId === chosen?.userId) ?? chosen;
+  const owner = current(draft.owner);
   // The phone an admin set for a member, which the route takes whatever is typed here.
   const fixedPhone = memberPhone ?? owner?.memberPhone ?? null;
 
@@ -79,7 +84,11 @@ export function OrgClaudeCard({
 
   function submit() {
     save.mutate(
-      { draft, phones, approve: access ? allowedRows(access) : [] },
+      {
+        draft,
+        phones: access?.keepsSaved ? null : phones,
+        approve: access ? allowedRows(access) : [],
+      },
       {
         onSuccess: () => {
           toast.success(
@@ -92,10 +101,12 @@ export function OrgClaudeCard({
     );
   }
 
+  const saved = save.variables;
+  const savedPhone = saved && current(saved.draft.owner)?.memberPhone;
   const justSaved = save.isSuccess && !draft.fireUrl && !draft.fireToken;
   const phones = fixedPhone ? [fixedPhone] : (access?.allowed ?? []);
   // Without a phone the connection is saved and no message ever wakes it.
-  const hasPhone = phones.length > 0;
+  const hasPhone = phones.length > 0 || Boolean(access?.keepsSaved);
   const routineFilled = draft.fireUrl.trim() && draft.fireToken.trim();
   const ready = routineFilled && draft.wakeWord.trim() && hasPhone;
 
@@ -141,10 +152,10 @@ export function OrgClaudeCard({
             setDraft((d) => ({ ...d, access: { ...d.access, [userId]: on } }))
           }
         />
-        {justSaved ? (
+        {justSaved && saved ? (
           <OrgClaudeSavedNotice
-            saved={save.variables.draft}
-            phones={save.variables.phones}
+            saved={saved.draft}
+            phones={savedPhone ? [savedPhone] : saved.phones}
           />
         ) : (
           !memberPhone && (

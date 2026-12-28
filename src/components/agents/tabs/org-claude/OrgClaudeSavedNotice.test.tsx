@@ -38,6 +38,7 @@ vi.mock("@/integrations/supabase/client", () => {
     integration_id: null,
     wake_word: "קלוד",
     allowed_phones: ["972501234567"],
+    active: true,
   };
   return {
     supabase: {

@@ -10,7 +10,10 @@
 -- tenant_claude_save_user(...):       whose connection a save is for, or refuses. Internal.
 -- tenant_claude_link_save(...), tenant_claude_route_save(...), tenant_claude_connection_save(...):
 --   as in 20261224182000_claude_byo_members, with an optional p_for_user_id. The earlier signatures
---   are dropped, so a call without it stays unambiguous.
+--   are dropped, so a call without it stays unambiguous. A save without phones keeps the saved ones.
+--
+-- A saved connection also answers its member's in-app chat (20261225000000_claude_byo_app_chat),
+-- also when a super admin saved it for them.
 --
 -- Triggers fired: none by the migration.
 -- Rollback: DROP the three functions with p_for_user_id, tenant_claude_save_user and the column;
@@ -153,11 +156,13 @@ REVOKE ALL ON FUNCTION public.tenant_claude_link_save(uuid, text, text, uuid, uu
 GRANT EXECUTE ON FUNCTION public.tenant_claude_link_save(uuid, text, text, uuid, uuid) TO authenticated;
 
 -- Sets the wake word of that user's link on this line (NULL = any line) and returns the route id.
--- An admin's route takes the phones named; a member's always takes the phone the admin set.
+-- An admin's route takes the phones named, or keeps the saved ones when none are given (NULL);
+-- saved for another admin, a phone it did not have must be one set in tenant_member_phones. A
+-- member's route always takes the phone the admin set.
 CREATE OR REPLACE FUNCTION public.tenant_claude_route_save(
   p_tenant_id uuid,
   p_wake_word text,
-  p_allowed_phones text[],
+  p_allowed_phones text[] DEFAULT NULL,
   p_integration_id uuid DEFAULT NULL,
   p_for_user_id uuid DEFAULT NULL
 )
@@ -173,6 +178,7 @@ DECLARE
   v_link uuid;
   v_phones text[];
   v_route uuid;
+  v_saved text[];
 BEGIN
   -- One save at a time per org, so two people cannot both pass the clash check below, and the
   -- phone read here is the one the admin set last.
@@ -188,6 +194,11 @@ BEGIN
   IF v_link IS NULL THEN
     RAISE EXCEPTION 'tenant_claude_route_save: save your Claude routine first';
   END IF;
+  -- One live route per link: the word saved now replaces the link's earlier one.
+  SELECT id, allowed_phones INTO v_route, v_saved FROM public.tenant_claude_routes
+  WHERE tenant_id = p_tenant_id AND link_id = v_link
+  ORDER BY active DESC, updated_at DESC, id
+  LIMIT 1;
   p_wake_word := btrim(coalesce(p_wake_word, ''));
   SELECT coalesce(array_agg(DISTINCT d) FILTER (WHERE d ~ '^[0-9]{9,15}$'), '{}')
   INTO v_phones
@@ -196,6 +207,21 @@ BEGIN
   -- A member writes only from the phone the admin set, whatever the call asked for.
   IF NOT v_admin THEN
     v_phones := ARRAY[v_member_phone];
+  ELSIF p_allowed_phones IS NULL THEN
+    -- Read under the lock, so a phone closed since the screen loaded stays closed.
+    v_phones := coalesce(v_saved, '{}');
+  ELSIF v_user <> auth.uid() AND EXISTS (
+    SELECT 1 FROM unnest(v_phones) AS mine
+    WHERE mine <> ALL (coalesce(v_saved, '{}')) AND NOT EXISTS (
+      SELECT 1 FROM public.tenant_member_phones m
+      WHERE m.tenant_id = p_tenant_id AND m.phone = public.carmen_normalize_staff_phone(mine)
+    )
+  ) THEN
+    RAISE EXCEPTION 'tenant_claude_route_save: an admin must set this phone for a member first';
+  END IF;
+  -- A saved connection may have every phone closed; a new one without any would never wake.
+  IF v_route IS NULL AND cardinality(v_phones) = 0 THEN
+    RAISE EXCEPTION 'tenant_claude_route_save: a new connection needs at least one phone';
   END IF;
 
   IF EXISTS (
@@ -230,11 +256,6 @@ BEGIN
       AND lower(r.wake_word) = lower(p_wake_word);
   END IF;
 
-  -- One live route per link: the word saved now replaces the link's earlier one.
-  SELECT id INTO v_route FROM public.tenant_claude_routes
-  WHERE tenant_id = p_tenant_id AND link_id = v_link
-  ORDER BY active DESC, updated_at DESC, id
-  LIMIT 1;
   IF v_route IS NULL THEN
     INSERT INTO public.tenant_claude_routes (tenant_id, link_id, wake_word, label, delivery, allowed_phones, active)
     VALUES (p_tenant_id, v_link, p_wake_word, left(p_wake_word, 32), 'routine_fire', v_phones, true)
@@ -244,7 +265,8 @@ BEGIN
     SET wake_word = p_wake_word,
         label = left(p_wake_word, 32),
         allowed_phones = v_phones,
-        active = true
+        active = true,
+        updated_at = now()
     WHERE id = v_route AND tenant_id = p_tenant_id;
     UPDATE public.tenant_claude_routes
     SET active = false
@@ -264,7 +286,7 @@ CREATE OR REPLACE FUNCTION public.tenant_claude_connection_save(
   p_fire_url text,
   p_fire_token text,
   p_wake_word text,
-  p_allowed_phones text[],
+  p_allowed_phones text[] DEFAULT NULL,
   p_integration_id uuid DEFAULT NULL,
   p_for_user_id uuid DEFAULT NULL
 )

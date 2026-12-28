@@ -25,14 +25,16 @@ export function OrgClaudeAccess({ tenantId }: { tenantId: string }) {
       </p>
     );
   }
-  return connections.data?.map((connection) => (
-    <ConnectionAccess
-      key={connection.link_id}
-      tenantId={tenantId}
-      connection={connection}
-      members={members.data ?? []}
-    />
-  ));
+  return connections.data
+    ?.filter((connection) => connection.active)
+    .map((connection) => (
+      <ConnectionAccess
+        key={connection.link_id}
+        tenantId={tenantId}
+        connection={connection}
+        members={members.data ?? []}
+      />
+    ));
 }
 
 function ConnectionAccess({

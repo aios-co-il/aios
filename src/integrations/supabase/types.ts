@@ -22953,7 +22953,7 @@ export type Database = {
       }
       tenant_claude_connection_save: {
         Args: {
-          p_allowed_phones: string[]
+          p_allowed_phones?: string[]
           p_fire_token: string
           p_fire_url: string
           p_for_user_id?: string
@@ -22966,6 +22966,7 @@ export type Database = {
       tenant_claude_connections: {
         Args: { p_tenant_id: string }
         Returns: {
+          active: boolean
           allowed_phones: string[]
           integration_id: string
           link_id: string
@@ -23040,7 +23041,7 @@ export type Database = {
       }
       tenant_claude_route_save: {
         Args: {
-          p_allowed_phones: string[]
+          p_allowed_phones?: string[]
           p_for_user_id?: string
           p_integration_id?: string
           p_tenant_id: string
@@ -23111,6 +23112,7 @@ export type Database = {
         Returns: {
           email: string
           full_name: string
+          is_admin: boolean
           is_owner: boolean
           known_phone: string
           known_source: string

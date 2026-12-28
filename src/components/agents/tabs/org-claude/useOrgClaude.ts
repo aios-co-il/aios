@@ -116,7 +116,8 @@ export function useSaveOrgClaude(tenantId: string) {
       approve,
     }: {
       draft: OrgClaudeDraft;
-      phones: Array<string>;
+      /** Null keeps the phones the connection already has. */
+      phones: Array<string> | null;
       /** The members being allowed, whose phones the admin approves by saving. */
       approve: ReadonlyArray<AccessRow>;
     }) => {
@@ -128,7 +129,7 @@ export function useSaveOrgClaude(tenantId: string) {
           p_fire_url: draft.fireUrl.trim(),
           p_fire_token: draft.fireToken.trim(),
           p_wake_word: draft.wakeWord.trim(),
-          p_allowed_phones: phones,
+          p_allowed_phones: phones ?? undefined,
           p_integration_id: draft.lineId ?? undefined,
           p_for_user_id: draft.owner?.userId ?? undefined,
         },

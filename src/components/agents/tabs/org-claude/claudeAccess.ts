@@ -14,13 +14,14 @@ export type AccessRow = {
   note: string | null;
 };
 
-/** The same phone, whichever way it is written: 050… and 97250… end the same. */
+/** The same phone, whichever way it is written: 050… and 97250… */
 export function samePhone(a: string, b: string): boolean {
-  return lastDigits(a) === lastDigits(b);
+  return fullPhone(a) === fullPhone(b);
 }
 
-function lastDigits(phone: string): string {
-  return phone.replace(/\D/g, "").slice(-9);
+/** With the country code, as carmen_normalize_staff_phone writes it. */
+function fullPhone(phone: string): string {
+  return phone.replace(/\D/g, "").replace(/^0?([5-9]\d{8})$/, "972$1");
 }
 
 /** Every member with their phone, then the allowed phones that are no member's. */

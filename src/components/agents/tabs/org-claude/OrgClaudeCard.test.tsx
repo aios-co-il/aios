@@ -20,10 +20,13 @@ const state = vi.hoisted(() => ({
     email: null,
     known_source: m.known_phone && "staff",
     is_owner: m.user_id === "owner",
+    is_admin: ["me", "owner"].includes(m.user_id),
   })),
   notAdmins: [
     { user_id: "listed", phone: "972501111111" },
     { user_id: "guest", phone: null },
+    // On the list from before they became an admin.
+    { user_id: "owner", phone: "972504444444" },
   ],
 }));
 
@@ -177,27 +180,29 @@ describe("OrgClaudeCard", () => {
     ]);
   });
 
-  it("keeps the phones of a connection that is saved again", async () => {
-    state.connections = [
-      {
-        link_id: "link-1",
-        user_id: "me",
-        integration_id: null,
-        wake_word: "כרמן",
-        allowed_phones: ["972501234567", "972509999999"],
-      },
-    ];
-    const user = userEvent.setup();
-    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
-    await screen.findByText(/כבר יש חיבור שמור על שמך/);
-    await fillAndSave(user);
+  it.each([[["972501234567", "972509999999"]], [[]]])(
+    "keeps who is allowed when a connection is saved again: %j",
+    async (allowed) => {
+      state.connections = [
+        {
+          link_id: "link-1",
+          user_id: "me",
+          integration_id: null,
+          wake_word: "כרמן",
+          allowed_phones: allowed,
+          active: true,
+        },
+      ];
+      const user = userEvent.setup();
+      render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
+      await screen.findByText(/כבר יש חיבור שמור על שמך/);
+      await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(1));
-    expect(state.calls[0][1].p_allowed_phones).toEqual([
-      "972501234567",
-      "972509999999",
-    ]);
-  });
+      await waitFor(() => expect(state.calls).toHaveLength(1));
+      // The database keeps what is saved, also a phone closed since the screen loaded.
+      expect(state.calls[0][1].p_allowed_phones).toBeUndefined();
+    },
+  );
 
   it("offers no other owner unless a super admin may choose one", async () => {
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));

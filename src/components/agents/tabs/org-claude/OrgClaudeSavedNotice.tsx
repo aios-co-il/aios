@@ -9,7 +9,8 @@ export function OrgClaudeSavedNotice({
   phones,
 }: {
   saved: OrgClaudeDraft;
-  phones: ReadonlyArray<string>;
+  /** Null when the connection was saved before and kept the phones it had. */
+  phones: ReadonlyArray<string> | null;
 }) {
   const whose = saved.owner ? ` על שם ${saved.owner.name}` : "";
   return (
@@ -18,7 +19,13 @@ export function OrgClaudeSavedNotice({
         ✓ החיבור נשמר{whose}, עם מילת ההפעלה "{saved.wakeWord.trim()}".
       </p>
       <p>
-        טלפונים מורשים: <bdi>{phones.join(", ")}</bdi>
+        {phones ? (
+          <>
+            טלפונים מורשים: <bdi>{phones.join(", ")}</bdi>
+          </>
+        ) : (
+          "מי שהיה מורשה בחיבור הזה נשאר מורשה, כמו ברשימה למעלה."
+        )}
       </p>
       <p className="text-xs text-muted-foreground">
         שדות הכתובת והטוקן מתרוקנים אחרי השמירה, והטוקן לא מוצג שוב. אין צורך

@@ -65,6 +65,7 @@ beforeEach(() => {
       integration_id: null,
       wake_word: "קלוד",
       allowed_phones: [],
+      active: true,
     },
   ];
 });
@@ -90,6 +91,14 @@ describe("OrgClaudeReplaceWarning", () => {
   it("says nothing for a member who has no connection", async () => {
     show({ owner: null });
     await expectNoWarning();
+  });
+
+  it("warns for a connection that was switched off and is still saved", async () => {
+    state.connections[0].active = false;
+    show({});
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "כבר יש חיבור שמור",
+    );
   });
 
   it("warns for a connected member who is not an admin", async () => {
