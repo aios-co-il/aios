@@ -14,6 +14,13 @@ import { filterPulseRowsByClientIds } from "../../_shared/campaign-pulse.ts";
 import { resolvePulseCampaignerScope } from "./pulse-campaigner-scope.ts";
 import { buildPulseDetailReport } from "../pulse-detail/report.ts";
 
+const DIGEST_INSTRUCTIONS =
+  "בוואטסאפ החזירי את whatsapp_digest כלשונו בלבד, מהשורה הראשונה ועד הקישור לדשבורד, בלי לקצר, לסכם או להשמיט לקוח או קמפיין. אסור טבלת Markdown ואסור להוסיף שורות שלא בפלט. אל תריצי כלי חי נוסף אלא אם המשתמש ביקש במפורש נתונים חיים/רענון או ניתוח עמוק ללקוח ספציפי.";
+
+/** A scheduled task has nobody reading its answer, so the digest must go out by a send tool. */
+const TASK_DIGEST_INSTRUCTIONS =
+  "זו משימה מתוזמנת: אף אחד לא קורא את התשובה שלך. אם המשימה מבקשת לשלוח את הדופק למישהו, קראי ל-send_whatsapp_to_staff עם whatsapp_digest כלשונו, בלי לקצר, לסכם או להשמיט לקוח או קמפיין, ורק אחר כך המשיכי לנמען הבא. סיימי רק אחרי שכל הנמענים קיבלו. אם המשימה לא מבקשת לשלוח, החזירי את whatsapp_digest כלשונו. אסור טבלת Markdown ואסור להמציא נתונים.";
+
 /** Preserves the existing get_latest_campaign_pulse executor and side-effect order. */
 export async function executeGetLatestCampaignPulse(
   args: GetLatestCampaignPulseArgs,
@@ -105,7 +112,7 @@ export async function executeGetLatestCampaignPulse(
       whatsapp_digest: whatsappDigest,
       formatted_markdown: null,
       instructions_to_agent:
-        "בוואטסאפ החזירי את whatsapp_digest כלשונו בלבד, מהשורה הראשונה ועד הקישור לדשבורד, בלי לקצר, לסכם או להשמיט לקוח או קמפיין. אסור טבלת Markdown ואסור להוסיף שורות שלא בפלט. אל תריצי כלי חי נוסף אלא אם המשתמש ביקש במפורש נתונים חיים/רענון או ניתוח עמוק ללקוח ספציפי.",
+        surface === "task" ? TASK_DIGEST_INSTRUCTIONS : DIGEST_INSTRUCTIONS,
     };
   }
   return {

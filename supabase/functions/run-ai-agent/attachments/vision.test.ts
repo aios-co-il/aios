@@ -43,9 +43,8 @@ Deno.test("targetCanSee", async (t) => {
     );
   });
 
-  // Without the OpenAI link, every model of the failover chain sees. The fast lane sends text only.
-  await t.step("the failover chain holds only models that see", () => {
-    assert(LLM_FALLBACK_ORDER.every((label) => targetCanSee({ label })));
+  // A turn that reaches the OpenAI link says its pictures were not read (picture-turn.ts).
+  await t.step("the first failover model sees", () => {
     assert(targetCanSee({ label: LLM_FALLBACK_ORDER[0] }));
   });
 });

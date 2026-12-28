@@ -34,6 +34,27 @@ Deno.test(
 );
 
 Deno.test(
+  "an org with no Gemini credit reaches its OpenAI key before Anthropic",
+  async () => {
+    const settings = {
+      google_api_key: "google",
+      openai_api_key: "openai",
+      anthropic_api_key: "anthropic",
+    };
+    const fixture = executorClient(Array(4).fill({ settings }));
+    const chain = await buildLLMChain(
+      fixture.context.supabase,
+      "t1",
+      "gemini-3.5-flash",
+    );
+    assertEquals(
+      chain.map((target) => target.provider),
+      ["google", "google", "openai", "anthropic"],
+    );
+  },
+);
+
+Deno.test(
   "OpenAI capping reserves pulse and approval tools before ordinary tools",
   () => {
     const target: LLMTarget = {
@@ -71,7 +92,7 @@ Deno.test(
 );
 
 Deno.test(
-  "failover deduplication precedes the log and notification in order",
+  "failover deduplication precedes the log, and no message goes out",
   async () => {
     const recent = executorClient([[{ id: "recent" }]]);
     await recordProviderFailover(
@@ -82,7 +103,7 @@ Deno.test(
       "quota",
     );
     assertEquals(recent.calls.length, 1);
-    const fresh = executorClient([[], null, null]);
+    const fresh = executorClient([[], null]);
     await recordProviderFailover(
       fresh.context.supabase,
       "t1",
@@ -95,7 +116,6 @@ Deno.test(
       [
         ["GET", "/rest/v1/integration_alerts_log"],
         ["POST", "/rest/v1/integration_alerts_log"],
-        ["POST", "/rest/v1/rpc/claude_notify_david"],
       ],
     );
     assertEquals(

@@ -124,10 +124,9 @@ Deno.test(
             new URL(call.url).pathname.endsWith("/claude_notify_david"),
           );
           assert(alert);
-          assert(notification);
+          assertEquals(notification, undefined);
           assert(JSON.stringify(alert.body).includes("לא תקינה"));
           assert(!JSON.stringify(alert.body).includes("קרדיט"));
-          assert(!JSON.stringify(notification.body).includes("קרדיט"));
         }
 
         if (test.answer !== null) {

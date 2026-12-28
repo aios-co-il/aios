@@ -114,6 +114,27 @@ describe("executeGetLatestCampaignPulse for one campaigner", () => {
     );
   });
 
+  it("tells a scheduled task to send the digest, and a chat to answer with it", async () => {
+    const { context } = pulseClient([{ id: "leon", full_name: "לאון" }]);
+    async function instructionsOn(surface: string) {
+      const result = await executeGetLatestCampaignPulse(
+        { campaigner_name: "לאון" },
+        { ...context, surface },
+      );
+      return String(
+        (result as { instructions_to_agent?: string }).instructions_to_agent,
+      );
+    }
+
+    assertStringIncludes(
+      await instructionsOn("task"),
+      "send_whatsapp_to_staff",
+    );
+    assert(
+      !(await instructionsOn("whatsapp")).includes("send_whatsapp_to_staff"),
+    );
+  });
+
   it("asks which campaigner when the name matches several", async () => {
     const { context } = pulseClient([
       { id: "l1", full_name: "לאון כהן" },
