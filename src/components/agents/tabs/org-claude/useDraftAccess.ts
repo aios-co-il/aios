@@ -9,6 +9,8 @@ export type DraftAccess = {
   allowed: Array<string>;
   /** The connection is already saved; whoever reaches it now stays as it is. */
   keepsSaved: boolean;
+  /** That saved connection is off; the save turns it on again with the phones it has. */
+  turnsOn?: boolean;
   error: Error | null;
 };
 
@@ -38,12 +40,12 @@ export function useDraftAccess(
   }
   const ownerId = draft.owner?.userId ?? userId;
   const saved = connections.data.find(
-    (c) =>
-      c.active && c.user_id === ownerId && c.integration_id === draft.lineId,
+    (c) => c.user_id === ownerId && c.integration_id === draft.lineId,
   );
   if (saved) {
     const allowed = saved.allowed_phones;
-    return { rows: [], allowed, keepsSaved: true, error: null };
+    const turnsOn = !saved.active;
+    return { rows: [], allowed, keepsSaved: true, turnsOn, error: null };
   }
   const rows = accessRows(members.data, []);
   const allowed = rows

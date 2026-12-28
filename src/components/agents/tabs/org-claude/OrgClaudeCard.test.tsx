@@ -180,9 +180,13 @@ describe("OrgClaudeCard", () => {
     ]);
   });
 
-  it.each([[["972501234567", "972509999999"]], [[]]])(
-    "keeps who is allowed when a connection is saved again: %j",
-    async (allowed) => {
+  it.each([
+    [["972501234567", "972509999999"], true],
+    [[], true],
+    [["972501234567", "972509999999"], false],
+  ])(
+    "keeps who is allowed when a connection is saved again: %j, active %s",
+    async (allowed, active) => {
       state.connections = [
         {
           link_id: "link-1",
@@ -190,12 +194,15 @@ describe("OrgClaudeCard", () => {
           integration_id: null,
           wake_word: "כרמן",
           allowed_phones: allowed,
-          active: true,
+          active,
         },
       ];
       const user = userEvent.setup();
       render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
       await screen.findByText(/כבר יש חיבור שמור על שמך/);
+      if (!active) {
+        await screen.findByText(allowed.join(", "));
+      }
       await fillAndSave(user);
 
       await waitFor(() => expect(state.calls).toHaveLength(1));

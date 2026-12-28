@@ -197,7 +197,7 @@ BEGIN
   IF p_allowed THEN
     IF NOT EXISTS (
       SELECT 1 FROM public.tenant_member_phones m
-      WHERE m.tenant_id = p_tenant_id AND m.phone = v_phone
+      WHERE m.tenant_id = p_tenant_id AND public.tenant_claude_phone(m.phone) = v_phone
     ) THEN
       RAISE EXCEPTION 'tenant_claude_phone_set: an admin must set this phone for a member first';
     END IF;
@@ -220,9 +220,11 @@ BEGIN
     v_phones := v_phones || v_phone;
   END IF;
 
+  -- Nothing to change writes nothing: updated_at decides which connection the in-app chat uses.
   UPDATE public.tenant_claude_routes
   SET allowed_phones = v_phones
-  WHERE tenant_id = p_tenant_id AND link_id = p_link_id AND active;
+  WHERE tenant_id = p_tenant_id AND link_id = p_link_id AND active
+    AND allowed_phones IS DISTINCT FROM v_phones;
 END;
 $fn$;
 
@@ -230,13 +232,16 @@ REVOKE ALL ON FUNCTION public.tenant_claude_phone_set(uuid, uuid, text, boolean)
 GRANT EXECUTE ON FUNCTION public.tenant_claude_phone_set(uuid, uuid, text, boolean) TO authenticated;
 
 -- A phone that is no longer a member's stops reaching the org's connections. The one phone of a
--- member's own connection (tenant_claude_members) stays: that list has its own remove.
+-- member's own connection (tenant_claude_members) stays: that list has its own remove. It decides
+-- nothing for someone who became an admin, so their connection closes like any admin's.
 CREATE OR REPLACE FUNCTION public.tenant_member_phone_close()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
+DECLARE
+  v_phone text := public.tenant_claude_phone(OLD.phone);
 BEGIN
   -- The lock of every change to a route: an access change under way finishes first, and one that
   -- starts later no longer finds the phone.
@@ -244,18 +249,19 @@ BEGIN
   UPDATE public.tenant_claude_routes r
   SET allowed_phones = ARRAY(
     SELECT a FROM unnest(r.allowed_phones) WITH ORDINALITY AS t(a, n)
-    WHERE public.tenant_claude_phone(a) <> OLD.phone ORDER BY n
+    WHERE public.tenant_claude_phone(a) <> v_phone ORDER BY n
   )
   WHERE r.tenant_id = OLD.tenant_id
     AND EXISTS (
       SELECT 1 FROM unnest(r.allowed_phones) AS a
-      WHERE public.tenant_claude_phone(a) = OLD.phone
+      WHERE public.tenant_claude_phone(a) = v_phone
     )
     AND NOT EXISTS (
       SELECT 1
       FROM public.tenant_claude_links l
       JOIN public.tenant_claude_members c ON c.tenant_id = l.tenant_id AND c.user_id = l.user_id
-      WHERE l.id = r.link_id AND l.tenant_id = r.tenant_id AND c.phone = OLD.phone
+      WHERE l.id = r.link_id AND l.tenant_id = r.tenant_id AND public.tenant_claude_phone(c.phone) = v_phone
+        AND NOT COALESCE(public.tenant_claude_user_is_admin(l.tenant_id, l.user_id), false)
     );
   RETURN NULL;
 END;

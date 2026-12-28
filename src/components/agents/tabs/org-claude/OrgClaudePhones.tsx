@@ -41,6 +41,14 @@ export function OrgClaudePhones({
       </p>
     );
   }
+  if (access.turnsOn) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        החיבור השמור לקו הזה כבוי. השמירה תפעיל אותו שוב, ומורשים בו:{" "}
+        <bdi>{access.allowed.join(", ") || "אף אחד"}</bdi>
+      </p>
+    );
+  }
   if (access.keepsSaved) {
     return (
       <p className="text-sm text-muted-foreground">

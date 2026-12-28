@@ -192,6 +192,27 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'any phone closes, and only the phones change: %', v_error;
   END IF;
+  v_error := COALESCE(
+    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '447502222222', false)),
+    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', true)));
+  IF v_error IS NOT NULL OR (SELECT updated_at FROM public.tenant_claude_routes WHERE link_id = v_link) <> '2020-01-01' THEN
+    RAISE EXCEPTION 'a switch that changes nothing must leave the connection as it was: %', v_error;
+  END IF;
+
+  -- On the member list the phone of the member's own connection stays when it is cleared here; once
+  -- they are an admin that list decides nothing, and it closes.
+  INSERT INTO public.tenant_claude_members (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972502222222');
+  FOREACH v_known IN ARRAY ARRAY['member', 'admin'] LOOP
+    UPDATE public.tenant_users SET role = v_known WHERE tenant_id = v_org AND user_id = v_owner;
+    DELETE FROM public.tenant_member_phones WHERE tenant_id = v_org AND user_id = v_staff;
+    IF (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link)
+        <> (CASE v_known WHEN 'member' THEN 1 ELSE 0 END) THEN
+      RAISE EXCEPTION 'clearing a phone on the connection of a listed % went wrong', v_known;
+    END IF;
+    INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_staff, '972502222222');
+  END LOOP;
+  DELETE FROM public.tenant_claude_members WHERE tenant_id = v_org AND user_id = v_owner;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972502222222'] WHERE link_id = v_link;
 
   -- A connection that was switched off is listed as such, and its phones do not change.
   UPDATE public.tenant_claude_routes SET active = false WHERE link_id = v_link;

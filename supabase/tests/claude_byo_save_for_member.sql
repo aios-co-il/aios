@@ -112,6 +112,15 @@ BEGIN
   INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES
     (v_org, v_owner, '972502222222'), (v_org, v_admin, '972504444444');
 
+  -- A phone an admin wrote as +972 (0)50… is the same phone, however it is named later.
+  v_refused := COALESCE(
+    pg_temp.qa_error_as(v_owner,
+      format('SELECT public.tenant_member_phone_save(%L, %L, ''+972 (0)50-444-4444'')', v_org, v_admin)),
+    pg_temp.qa_error_as(v_admin, format(v_both, v_org, v_url, 'QAzero', '+972 50-444-4444', NULL, NULL)));
+  IF v_refused IS NOT NULL THEN
+    RAISE EXCEPTION 'a phone set with a zero after 972 must count: %', v_refused;
+  END IF;
+
   -- A super admin saves for an org admin: the link is the admin's, with the phones named.
   v_refused := pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0502222222', v_line, v_owner));
   IF v_refused IS NOT NULL THEN

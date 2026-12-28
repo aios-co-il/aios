@@ -237,7 +237,7 @@ BEGIN
       WHERE public.tenant_claude_phone(kept) = public.tenant_claude_phone(mine)
     ) AND NOT EXISTS (
       SELECT 1 FROM public.tenant_member_phones m
-      WHERE m.tenant_id = p_tenant_id AND m.phone = public.tenant_claude_phone(mine)
+      WHERE m.tenant_id = p_tenant_id AND public.tenant_claude_phone(m.phone) = public.tenant_claude_phone(mine)
     )
   ) THEN
     RAISE EXCEPTION 'tenant_claude_route_save: an admin must set this phone for a member first';
