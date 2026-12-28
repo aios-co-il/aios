@@ -35,8 +35,14 @@ class ConversationTools(
     private val whatsApp = WhatsAppSend(account)
     private val phone = PhoneTools(context)
 
+    /** The user's own Claude once it got a question of this call: its answer is the assistant's own. */
+    @Volatile private var ownClaude: String? = null
+
     /** The project this call's questions go to now, or null when Carmen answers herself. */
     fun activeProject(): String? = projectWord?.takeIf { it != CARMEN }
+
+    /** Whose answers, coming later, the voice says as its own: the call's project, else the own Claude. */
+    fun answersAs(): String? = activeProject() ?: ownClaude
 
     fun handles(name: String): Boolean =
         name == ASK_CARMEN || name == Pronunciations.TOOL || name == WhatsAppSend.TOOL || phone.handles(name)
@@ -71,7 +77,10 @@ class ConversationTools(
                     if (passedOn) ProjectCall.passedOnNote(other.label) else ProjectCall.handedOffNote(other.label, answer),
                 )
                 project != null -> projectResult(project, answer)
-                else -> PhoneTools.Result(answer)
+                else -> {
+                    ChatHandOff.ownClaudeOf(answer)?.let { ownClaude = it }
+                    ownClaudeResult(answer) ?: PhoneTools.Result(answer)
+                }
             }
         }
         Pronunciations.TOOL -> {
@@ -132,6 +141,9 @@ class ConversationTools(
             val others = routes.filterNot { it.answersTo(project) }
             return ProjectHandOver.opening(question, others) ?: ProjectHandOver.asked(question, others)
         }
+
+        /** The result of a question the server handed to the user's own Claude, or null for a real [answer]. */
+        fun ownClaudeResult(answer: String): PhoneTools.Result? = ChatHandOff.ownClaudeOf(answer)?.let { projectResult(it, answer) }
 
         /** The result of a question sent to [project]: on its way, or the brain's own [answer] (an error). */
         fun projectResult(project: String, answer: String): PhoneTools.Result =

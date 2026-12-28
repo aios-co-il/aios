@@ -1,0 +1,38 @@
+/**
+ * What a call knows of the caller's own Claude (AIOS × Claude): ask_carmen hands the request to it
+ * (route-run-to-org-claude.ts), so mail, calendar and contacts the caller connected there are in
+ * reach, and its answer comes back into the call.
+ */
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import {
+  mayUseOwnClaude,
+  ownRoutes,
+} from "../_shared/claude-byo/own-routes.ts";
+
+/** Whether the caller has their own Claude in this org; false when it can't be read, so the call still opens. */
+export async function hasOwnClaude(
+  db: DbClient,
+  tenantId: string,
+  userId: string,
+): Promise<boolean> {
+  try {
+    return (
+      (await mayUseOwnClaude(db, tenantId, userId)) &&
+      (await ownRoutes(db, tenantId, userId)).length > 0
+    );
+  } catch (error) {
+    console.error("[carmen-realtime-session] own Claude:", error);
+    return false;
+  }
+}
+
+/** Sends the voice model to ask_carmen for what only the caller's own Claude can reach. */
+export function ownClaudeInstructions(): string {
+  return [
+    "=== Claude האישי של המשתמש ===",
+    "- ask_carmen מגיע ל-Claude האישי של המשתמש ולכל מה שהמשתמש חיבר שם: מייל, יומן, אנשי קשר וקבצים, למשל Outlook ו-Gmail.",
+    "- בקשה על מייל, יומן, פגישות, קבצים, או אנשי קשר ב-Outlook או ב-Gmail: קראי מיד ל-ask_carmen עם הבקשה המלאה. אל תגידי שאין לך גישה או חיבור לפני שחזרה משם תשובה לבקשה הזו.",
+    "- איש קשר לשיחה או להודעה: קודם find_contact. כשלא נמצא בטלפון, חפשי גם דרך ask_carmen לפני שאת מבקשת מספר.",
+    "- התשובה מגיעה אחרי כמה שניות, בהודעה נפרדת: אמרי פעם אחת שאת בודקת, המשיכי בשיחה כרגיל, ואל תמציאי תשובה.",
+  ].join("\n");
+}

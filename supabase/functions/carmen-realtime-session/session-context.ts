@@ -32,6 +32,7 @@ import {
   projectRoutesInstructions,
   type VoiceProjectRoute,
 } from "./project-routes-brief.ts";
+import { hasOwnClaude, ownClaudeInstructions } from "./own-claude-brief.ts";
 import { personaPromptSection } from "../_shared/carmen/persona-prompt.ts";
 import {
   type PersonaSpeaker,
@@ -66,6 +67,8 @@ export type SessionContext = {
   speaker: PersonaSpeaker | null;
   /** The caller's own Claude projects, which the call can send requests to (aios#1624). */
   projectRoutes: Array<VoiceProjectRoute>;
+  /** The caller connected their own Claude in this org, so ask_carmen reaches what it is connected to. */
+  ownClaude: boolean;
   /** What the caller's projects shared with Carmen; only for a caller who has projects (aios#1710). */
   sharedMemory: Array<SharedMemoryItem>;
 };
@@ -87,6 +90,7 @@ export async function loadSessionContext(
       pulseBrief: null,
       speaker: null,
       projectRoutes: [],
+      ownClaude: false,
       sharedMemory: [],
     };
   }
@@ -100,6 +104,7 @@ export async function loadSessionContext(
     pulseBrief,
     speaker,
     projectRoutes,
+    ownClaude,
     sharedMemory,
   ] = await Promise.all([
     loadPronunciations(db, agent.tenantId),
@@ -109,6 +114,7 @@ export async function loadSessionContext(
     loadPulseBrief(db, agent.tenantId, scope),
     loadPersonaSpeaker(db, agent.tenantId, { kind: "effective", userId }),
     loadVoiceProjectRoutes(db, agent.tenantId, userId),
+    hasOwnClaude(db, agent.tenantId, userId),
     loadSharedMemory(db, agent.tenantId, userId),
   ]);
   return {
@@ -123,6 +129,7 @@ export async function loadSessionContext(
     pulseBrief,
     speaker,
     projectRoutes,
+    ownClaude,
     // Read in parallel to keep the call fast, kept only when the caller owns a project.
     sharedMemory: projectRoutes.length > 0 ? sharedMemory : [],
   };
@@ -139,6 +146,7 @@ export function sessionInstructions(
     context.orgBrief ? orgBriefInstructions(context.orgBrief) : "",
     context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
     projectRoutesInstructions(context.projectRoutes),
+    context.ownClaude ? ownClaudeInstructions() : "",
     sharedMemoryPromptSection(context.sharedMemory),
     context.whatsAppChat ? whatsAppChatInstructions(context.whatsAppChat) : "",
     context.lastConversation

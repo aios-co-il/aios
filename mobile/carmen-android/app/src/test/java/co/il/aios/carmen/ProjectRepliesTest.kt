@@ -31,6 +31,15 @@ class ProjectRepliesTest {
     }
 
     @Test
+    fun `a question handed to the user's own Claude waits for its answer`() {
+        val result = ConversationTools.ownClaudeResult("העברתי לזומי ⏳ התשובה תופיע כאן.")
+
+        assertTrue(result!!.handedOff)
+        assertTrue(!result.output.contains("העברתי"))
+        assertNull(ConversationTools.ownClaudeResult("יש לך שתי פגישות היום."))
+    }
+
+    @Test
     fun `a project call opens every question with the project word`() {
         assertEquals("לילו מה יש לי מחר", ConversationTools.projectQuestion("לילו", " מה יש לי מחר "))
         assertEquals("לילו, מה יש לי מחר", ConversationTools.projectQuestion("לילו", "לילו, מה יש לי מחר"))

@@ -23,6 +23,7 @@ DECLARE
   v_app uuid;
   v_other uuid;
   v_conversation uuid;
+  v_own uuid;
   v_answer text := '🧭 *PA*' || chr(10) || 'הפגישה נקבעה למחר ב-10.';
   v_transcript jsonb := '[{"role":"user","content":"לילו תקבע פגישה"},{"role":"assistant","content":"העברתי ל-PA"}]';
   v_messages jsonb;
@@ -45,6 +46,8 @@ BEGIN
   -- carmen-project-reply writes it: a message row and the same entry appended to the jsonb.
   INSERT INTO public.ai_conversations (user_id, tenant_id, title, messages)
   VALUES (v_member, v_app, 'QA voice', v_transcript) RETURNING id INTO v_conversation;
+  INSERT INTO public.ai_conversations (user_id, tenant_id, title, messages)
+  VALUES (v_member, v_app, 'QA own Claude', '[]') RETURNING id INTO v_own;
   INSERT INTO public.ai_conversation_messages
     (tenant_id, conversation_id, role, speaker, channel, content, metadata)
   VALUES (v_app, v_conversation, 'assistant', 'claude', 'claude', v_answer,
@@ -68,6 +71,24 @@ BEGIN
   FROM public.carmen_project_replies(v_app, v_conversation, now() + interval '1 minute');
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'member: answers before p_after must not read again';
+  END IF;
+
+  -- The answer of the member's own Claude (20261228140000), as tenant_claude_app_reply writes it,
+  -- reads too, and a message on another channel does not.
+  RESET ROLE;
+  INSERT INTO public.ai_conversation_messages
+    (tenant_id, conversation_id, role, speaker, channel, content, metadata)
+  VALUES
+    (v_app, v_own, 'assistant', 'claude', 'claude', 'יש פגישה ב-10.',
+      jsonb_build_object('project_label', 'זומי', 'claude_request_id', gen_random_uuid())),
+    (v_app, v_own, 'assistant', 'carmen', 'app', 'לא של Claude',
+      jsonb_build_object('claude_request_id', gen_random_uuid()));
+  PERFORM pg_temp.qa_sign_in(v_member);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*), max(r.project_label) INTO v_rows, v_label
+  FROM public.carmen_project_replies(v_app, v_own, now() - interval '1 minute') r;
+  IF v_rows <> 1 OR v_label IS DISTINCT FROM 'זומי' THEN
+    RAISE EXCEPTION 'member: only the own Claude answer must read, got % rows, %', v_rows, v_label;
   END IF;
 
   -- The end-of-call save with the phone's transcript, which lacks the answer, keeps it
@@ -103,6 +124,11 @@ BEGIN
   FROM public.carmen_project_replies(v_app, v_conversation, now() - interval '1 minute');
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'peer: another user''s answers must not read';
+  END IF;
+  SELECT count(*) INTO v_rows
+  FROM public.carmen_project_replies(v_app, v_own, now() - interval '1 minute');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'peer: the answers of another user''s own Claude must not read';
   END IF;
   RESET ROLE;
 

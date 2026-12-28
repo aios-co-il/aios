@@ -25,6 +25,7 @@ Deno.test("sessionInstructions", async (t) => {
           whatsAppChat: null,
           pulseBrief: null,
           projectRoutes: [],
+          ownClaude: false,
           sharedMemory: [],
           speaker: null,
         },
@@ -45,6 +46,7 @@ Deno.test("sessionInstructions", async (t) => {
         whatsAppChat: null,
         pulseBrief: null,
         projectRoutes: [],
+        ownClaude: false,
         sharedMemory: [],
         speaker: null,
       },
@@ -69,6 +71,7 @@ Deno.test("sessionInstructions", async (t) => {
         whatsAppChat: null,
         pulseBrief: null,
         projectRoutes: [],
+        ownClaude: false,
         sharedMemory: [],
         speaker: null,
       },
@@ -88,6 +91,7 @@ Deno.test("sessionInstructions", async (t) => {
         whatsAppChat: null,
         pulseBrief: null,
         projectRoutes: [],
+        ownClaude: false,
         sharedMemory: [],
         speaker: {
           key: "minime",
@@ -113,6 +117,24 @@ Deno.test("sessionInstructions", async (t) => {
     assertStringIncludes(text, "=== פרויקטים של Claude ===");
     assertStringIncludes(text, 'נשלח כ-"CTO לבדוק למה האתר איטי"');
   });
+
+  await t.step(
+    "a caller with their own Claude is sent to it for mail, calendar and Outlook contacts",
+    () => {
+      // Seen in Production: asked for Outlook contacts, the voice said it only has the phone's.
+      const connected = sessionInstructions(
+        { ...withMiniMe(null), ownClaude: true },
+        "",
+      );
+      assertStringIncludes(connected, "=== Claude האישי של המשתמש ===");
+      assertStringIncludes(connected, "Outlook");
+      assertStringIncludes(connected, "קראי מיד ל-ask_carmen");
+      assertNotMatch(
+        sessionInstructions(withMiniMe(null), ""),
+        /Claude האישי של המשתמש/,
+      );
+    },
+  );
 });
 
 /** A session with nothing loaded but the Mini Me in `gender`, or Carmen for null. */
@@ -125,6 +147,7 @@ function withMiniMe(gender: "male" | "female" | null): SessionContext {
     whatsAppChat: null,
     pulseBrief: null,
     projectRoutes: [],
+    ownClaude: false,
     sharedMemory: [],
     speaker: gender
       ? {
