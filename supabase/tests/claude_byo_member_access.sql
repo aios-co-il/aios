@@ -1,0 +1,165 @@
+-- AIOS × Claude (20261229100000_claude_byo_member_access): the phone the org already holds for a
+-- member is only suggested; a connection's owner or a super admin opens and closes phones on it,
+-- nobody else; only a phone an admin set opens; a cleared phone or a member who left closes.
+-- Synthetic users and orgs, rolled back.
+BEGIN;
+
+-- Runs the statement as the user and returns its error, or null when it passed.
+CREATE FUNCTION pg_temp.qa_error_as(p_user uuid, p_sql text)
+RETURNS text
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+  v_error text;
+BEGIN
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN OTHERS THEN
+    v_error := SQLERRM;
+  END;
+  RESET ROLE;
+  RETURN v_error;
+END;
+$fn$;
+
+DO $test$
+DECLARE
+  v_tag text := replace(gen_random_uuid()::text, '-', '');
+  v_super uuid := gen_random_uuid();
+  v_owner uuid := gen_random_uuid();
+  v_admin uuid := gen_random_uuid();
+  v_staff uuid := gen_random_uuid();
+  v_twin uuid := gen_random_uuid();
+  v_stranger uuid := gen_random_uuid();
+  v_users uuid[];
+  v_org uuid;
+  v_other uuid;
+  v_camp uuid;
+  v_far_camp uuid;
+  v_link uuid;
+  v_known text;
+  v_error text;
+  v_case record;
+  v_url constant text := 'https://api.anthropic.com/v1/claude_code/routines/trig_QA' || 'test/fire';
+  v_set constant text := 'SELECT public.tenant_claude_phone_set(%L, %L, %L, %L)';
+  v_name constant text := 'SELECT public.tenant_member_phone_save(%L, %L, %L)';
+BEGIN
+  v_users := ARRAY[v_super, v_owner, v_admin, v_staff, v_twin, v_stranger];
+  INSERT INTO auth.users (id, email)
+  SELECT u, 'qa-byo-acc-' || u || '@example.invalid' FROM unnest(v_users) AS u;
+  INSERT INTO public.profiles (id, email)
+  SELECT u, 'qa-byo-acc-' || u || '@example.invalid' FROM unnest(v_users) AS u
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.user_roles (user_id, role) VALUES (v_super, 'super_admin');
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK org', 'qa-byo-a-org-' || v_tag) RETURNING id INTO v_org;
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK other', 'qa-byo-a-other-' || v_tag) RETURNING id INTO v_other;
+  INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
+    (v_org, v_owner, 'admin'), (v_org, v_admin, 'admin'),
+    (v_org, v_staff, 'member'), (v_org, v_twin, 'member'), (v_other, v_stranger, 'admin');
+  INSERT INTO public.tenant_claude_settings (tenant_id, claude_byo_enabled) VALUES (v_org, true);
+
+  -- The staff record of this org is suggested before the profile; one of another org never is.
+  INSERT INTO public.campaigners (tenant_id, full_name, phone)
+  VALUES (v_org, 'QA Staff', '050-222-2222') RETURNING id INTO v_camp;
+  INSERT INTO public.campaigners (tenant_id, full_name, phone)
+  VALUES (v_other, 'QA Far', '0503333333') RETURNING id INTO v_far_camp;
+  UPDATE public.profiles SET campaigner_id = v_camp, phone = '0509999999' WHERE id = v_staff;
+  UPDATE public.profiles SET campaigner_id = v_far_camp WHERE id = v_admin;
+  UPDATE public.profiles SET phone = '0501111111' WHERE id = v_owner;
+  SELECT string_agg(k.phone || ':' || k.source, ',' ORDER BY k.phone) INTO v_known
+  FROM public.tenant_member_known_phones(v_org) k;
+  IF v_known IS DISTINCT FROM '972501111111:profile,972502222222:staff' THEN
+    RAISE EXCEPTION 'the wrong phones are suggested: %', v_known;
+  END IF;
+  -- A staff record with the member's email counts, also when they are linked to another org's.
+  UPDATE public.campaigners SET email = ' QA-byo-acc-' || v_admin || '@example.invalid' WHERE id IN (v_camp, v_far_camp);
+  UPDATE public.profiles SET campaigner_id = NULL WHERE id = v_staff;
+  SELECT string_agg(k.phone, ',') INTO v_known
+  FROM public.tenant_member_known_phones(v_org) k WHERE k.user_id = v_admin;
+  IF v_known IS DISTINCT FROM '972502222222' THEN
+    RAISE EXCEPTION 'the staff record with the member''s email must be suggested: %', v_known;
+  END IF;
+  UPDATE public.campaigners SET email = NULL WHERE id IN (v_camp, v_far_camp);
+  UPDATE public.profiles SET campaigner_id = v_camp WHERE id = v_staff;
+  -- A phone two members hold is nobody's.
+  UPDATE public.profiles SET phone = '972502222222' WHERE id = v_twin;
+  IF EXISTS (SELECT 1 FROM public.tenant_member_known_phones(v_org) k WHERE k.phone = '972502222222') THEN
+    RAISE EXCEPTION 'a phone of two members must not be suggested';
+  END IF;
+  UPDATE public.profiles SET phone = NULL WHERE id = v_twin;
+  FOR v_case IN SELECT * FROM (VALUES (v_staff), (v_stranger)) AS c(caller) LOOP
+    IF pg_temp.qa_error_as(v_case.caller, format('SELECT public.tenant_member_phone_list(%L)', v_org)) IS NULL THEN
+      RAISE EXCEPTION 'only an admin of the org reads its phones';
+    END IF;
+  END LOOP;
+  IF pg_temp.qa_error_as(v_owner, format('SELECT public.tenant_member_known_phones(%L)', v_org)) IS NULL THEN
+    RAISE EXCEPTION 'the suggestions are read only through the list';
+  END IF;
+
+  v_error := pg_temp.qa_error_as(v_owner, format(
+    'SELECT public.tenant_claude_connection_save(%L, %L, repeat(''t'', 40), %L, ARRAY[%L])',
+    v_org, v_url, 'QAword', '972501111111'));
+  IF v_error IS NOT NULL THEN
+    RAISE EXCEPTION 'the owner must save: %', v_error;
+  END IF;
+  SELECT id INTO v_link FROM public.tenant_claude_links WHERE tenant_id = v_org AND user_id = v_owner;
+
+  -- A suggested phone opens nothing until an admin sets it.
+  IF pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', true)) IS NULL THEN
+    RAISE EXCEPTION 'a phone no admin set must not open';
+  END IF;
+  v_error := pg_temp.qa_error_as(v_owner, format(v_name, v_org, v_staff, '0502222222'));
+  IF v_error IS NOT NULL THEN
+    RAISE EXCEPTION 'the owner must set the phone: %', v_error;
+  END IF;
+
+  -- Everyone who may not open or close it: another admin, the member, another org's admin, and
+  -- anyone naming the wrong org.
+  FOR v_case IN SELECT * FROM (VALUES
+      (v_admin, v_org), (v_staff, v_org), (v_stranger, v_org), (v_stranger, v_other), (v_super, v_other)
+    ) AS c(caller, org), (VALUES (true), (false)) AS a(allowed)
+  LOOP
+    IF pg_temp.qa_error_as(v_case.caller,
+      format(v_set, v_case.org, v_link, '972502222222', v_case.allowed)) IS NULL THEN
+      RAISE EXCEPTION 'only the owner or a super admin changes who reaches a connection';
+    END IF;
+  END LOOP;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  IF EXISTS (SELECT 1 FROM public.tenant_claude_connections(v_org)) THEN
+    RAISE EXCEPTION 'another admin must not see the connection';
+  END IF;
+
+  -- The owner opens it, twice without a double; a super admin closes the owner's own phone.
+  v_error := COALESCE(
+    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '0502222222', true)),
+    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', true)),
+    pg_temp.qa_error_as(v_super, format(v_set, v_org, v_link, '0501111111', false)));
+  IF v_error IS NOT NULL OR (SELECT allowed_phones FROM public.tenant_claude_routes WHERE link_id = v_link)
+      <> ARRAY['972502222222'] THEN
+    RAISE EXCEPTION 'opening and closing must change only that phone: %', v_error;
+  END IF;
+
+  -- The member changes their own profile phone: nothing opens. An admin changes the set phone, or
+  -- the member leaves: the old one closes.
+  UPDATE public.profiles SET phone = '0507777777' WHERE id = v_staff;
+  IF (SELECT allowed_phones FROM public.tenant_claude_routes WHERE link_id = v_link) <> ARRAY['972502222222'] THEN
+    RAISE EXCEPTION 'a profile phone must not change access';
+  END IF;
+  v_error := pg_temp.qa_error_as(v_owner, format(v_name, v_org, v_staff, '0504444444'));
+  IF v_error IS NOT NULL OR (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link) <> 0 THEN
+    RAISE EXCEPTION 'the earlier phone must close, and the new one must not open by itself: %', v_error;
+  END IF;
+  v_error := pg_temp.qa_error_as(v_super, format(v_set, v_org, v_link, '0504444444', true));
+  DELETE FROM public.tenant_users WHERE tenant_id = v_org AND user_id = v_staff;
+  IF v_error IS NOT NULL OR (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link) <> 0 THEN
+    RAISE EXCEPTION 'a member who left must not reach the connection: %', v_error;
+  END IF;
+END;
+$test$;
+
+ROLLBACK;

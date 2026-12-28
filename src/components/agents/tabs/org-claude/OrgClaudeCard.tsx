@@ -11,12 +11,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MyClaudeConnections } from "./MyClaudeConnections";
+import { OrgClaudeAccess } from "./OrgClaudeAccess";
 import { OrgClaudeLineSelect } from "./OrgClaudeLineSelect";
 import { OrgClaudeOwnerSelect } from "./OrgClaudeOwnerSelect";
 import { OrgClaudePhones } from "./OrgClaudePhones";
+import { allowedRows, useDraftAccess } from "./useDraftAccess";
 import {
   type OrgClaudeDraft,
-  parsePhones,
   useOrgClaudeEnabled,
   useSaveOrgClaude,
 } from "./useOrgClaude";
@@ -26,14 +27,14 @@ const EMPTY: OrgClaudeDraft = {
   fireUrl: "",
   fireToken: "",
   wakeWord: "קלוד",
-  phones: "",
+  access: {},
   owner: null,
 };
 
 /**
  * Carmen settings → מוחות וחיבורים → "Claude של הארגון" (AIOS × Claude stage 1): an org admin
  * pastes their own Claude routine's API trigger (URL and token) for one WhatsApp line or all of
- * them, and sets the wake word and the phones that may wake it. Each line keeps its own routine, so
+ * them, and sets the wake word and who may wake it, there and later (OrgClaudeAccess). Each line keeps its own routine, so
  * saving one leaves the others. Shown only when the org has the switch on. The token is
  * written to Vault and never shown again.
  *
@@ -58,17 +59,23 @@ export function OrgClaudeCard({
   // The phone an admin set for a member, which the route takes whatever is typed here.
   const fixedPhone = memberPhone ?? owner?.memberPhone ?? null;
 
+  const access = useDraftAccess(
+    tenantId,
+    draft,
+    Boolean(enabled.data) && !fixedPhone,
+  );
+
   if (!enabled.data) {
     return null;
   }
 
-  function set(key: Exclude<keyof OrgClaudeDraft, "lineId" | "owner">) {
+  function set(key: "fireUrl" | "fireToken" | "wakeWord") {
     return (value: string) => setDraft((d) => ({ ...d, [key]: value }));
   }
 
   function submit() {
     save.mutate(
-      { ...draft, phones },
+      { draft, phones, approve: access ? allowedRows(access) : [] },
       {
         onSuccess: () => {
           toast.success(
@@ -77,14 +84,13 @@ export function OrgClaudeCard({
           // The next line needs its own routine, so its fields start empty.
           setDraft((d) => ({ ...d, fireUrl: "", fireToken: "" }));
         },
-        onError: (e) => toast.error(`השמירה נכשלה: ${e.message}`),
       },
     );
   }
 
-  const phones = fixedPhone ?? draft.phones;
+  const phones = fixedPhone ? [fixedPhone] : (access?.allowed ?? []);
   // Without a phone the connection is saved and no message ever wakes it.
-  const hasPhone = parsePhones(phones).length > 0;
+  const hasPhone = phones.length > 0;
   const routineFilled = draft.fireUrl.trim() && draft.fireToken.trim();
   const ready = routineFilled && draft.wakeWord.trim() && hasPhone;
 
@@ -95,7 +101,7 @@ export function OrgClaudeCard({
           {memberPhone ? "ה-Claude שלי בוואטסאפ" : "Claude של הארגון בוואטסאפ"}
         </CardTitle>
         <CardDescription>
-          הודעה בקו של הארגון, {memberPhone ? "מהטלפון שלך" : "מטלפון שברשימה"},
+          הודעה בקו של הארגון, {memberPhone ? "מהטלפון שלך" : "ממי שמורשה"},
           שמתחילה במילת ההפעלה, מעירה את המשימה (Routine) שלכם ב-Claude. בקו
           שבחרתם במפורש אין צורך במילה. התשובה חוזרת לאותה שיחה בלבד. אפשר לחבר
           לכל קו משימה אחרת: בוחרים קו, ממלאים ושומרים, וחוזרים על זה לקו הבא.
@@ -104,17 +110,20 @@ export function OrgClaudeCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <MyClaudeConnections tenantId={tenantId} />
+        {!memberPhone && <OrgClaudeAccess tenantId={tenantId} />}
         {canChooseOwner && (
           <OrgClaudeOwnerSelect
             tenantId={tenantId}
             value={owner}
-            onChange={(next) => setDraft((d) => ({ ...d, owner: next }))}
+            onChange={(next) =>
+              setDraft((d) => ({ ...d, owner: next, access: {} }))
+            }
           />
         )}
         <OrgClaudeLineSelect
           tenantId={tenantId}
           value={draft.lineId}
-          onChange={(lineId) => setDraft((d) => ({ ...d, lineId }))}
+          onChange={(lineId) => setDraft((d) => ({ ...d, lineId, access: {} }))}
         />
         <div className="space-y-1">
           <Label htmlFor="org-claude-url">כתובת ה-API של המשימה</Label>
@@ -146,11 +155,14 @@ export function OrgClaudeCard({
           />
         </div>
         <OrgClaudePhones
+          tenantId={tenantId}
           fixedPhone={fixedPhone}
           isMine={!owner}
-          value={draft.phones}
+          access={access}
           missing={Boolean(routineFilled) && !hasPhone}
-          onChange={set("phones")}
+          onChange={(userId, on) =>
+            setDraft((d) => ({ ...d, access: { ...d.access, [userId]: on } }))
+          }
         />
         <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
           שמירה

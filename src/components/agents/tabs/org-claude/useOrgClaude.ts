@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { AccessRow } from "./claudeAccess";
+import { approvePhones } from "./useClaudeAccess";
 import type { ClaudeOwner } from "./useClaudeOwners";
 
 /** What an org admin saves to connect their own Claude routine to WhatsApp. */
@@ -15,7 +17,8 @@ export type OrgClaudeDraft = {
   fireUrl: string;
   fireToken: string;
   wakeWord: string;
-  phones: string;
+  /** The members the admin switched on or off, by user id; the rest keep the default. */
+  access: Record<string, boolean>;
   /** The member it is saved for, by a super admin; null for the signed-in user. */
   owner: ClaudeOwner | null;
 };
@@ -107,7 +110,17 @@ export function useSetOrgClaudeEnabled(tenantId: string) {
 export function useSaveOrgClaude(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (draft: OrgClaudeDraft) => {
+    mutationFn: async ({
+      draft,
+      phones,
+      approve,
+    }: {
+      draft: OrgClaudeDraft;
+      phones: Array<string>;
+      /** The members being allowed, whose phones the admin approves by saving. */
+      approve: ReadonlyArray<AccessRow>;
+    }) => {
+      await approvePhones(tenantId, approve);
       const { data, error } = await supabase.rpc(
         "tenant_claude_connection_save",
         {
@@ -115,7 +128,7 @@ export function useSaveOrgClaude(tenantId: string) {
           p_fire_url: draft.fireUrl.trim(),
           p_fire_token: draft.fireToken.trim(),
           p_wake_word: draft.wakeWord.trim(),
-          p_allowed_phones: parsePhones(draft.phones),
+          p_allowed_phones: phones,
           p_integration_id: draft.lineId ?? undefined,
           p_for_user_id: draft.owner?.userId ?? undefined,
         },
@@ -125,9 +138,12 @@ export function useSaveOrgClaude(tenantId: string) {
       }
       return data;
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: ["tenant-claude-settings", tenantId],
-      }),
+    onError: (e: Error) => toast.error(`השמירה נכשלה: ${e.message}`),
+    onSettled: () =>
+      Promise.all(
+        ["tenant-member-phones", "tenant-claude-settings"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key, tenantId] }),
+        ),
+      ),
   });
 }

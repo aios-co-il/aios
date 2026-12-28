@@ -8,11 +8,18 @@ import { OrgClaudeCard } from "./OrgClaudeCard";
 const state = vi.hoisted(() => ({
   calls: [] as Array<[string, Record<string, unknown>]>,
   lineFilters: [] as Array<[string, unknown]>,
-  everyone: ["owner", "listed", "guest"].map((id) => ({
-    user_id: id,
-    full_name: `שם ${id}`,
+  connections: [] as Array<Record<string, unknown>>,
+  everyone: [
+    { user_id: "me", phone: "972501234567", known_phone: null },
+    { user_id: "owner", phone: null, known_phone: "972502222222" },
+    { user_id: "listed", phone: null, known_phone: null },
+    { user_id: "guest", phone: "972503333333", known_phone: null },
+  ].map((m) => ({
+    ...m,
+    full_name: `שם ${m.user_id}`,
     email: null,
-    phone: null,
+    known_source: m.known_phone && "staff",
+    is_owner: m.user_id === "owner",
   })),
   notAdmins: [
     { user_id: "listed", phone: "972501111111" },
@@ -22,6 +29,9 @@ const state = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
+}));
+vi.mock("@/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => ({ userId: "me" }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -52,6 +62,9 @@ vi.mock("@/integrations/supabase/client", () => ({
       if (name === "tenant_claude_my_connections") {
         return { data: [], error: null };
       }
+      if (name === "tenant_claude_connections") {
+        return { data: state.connections, error: null };
+      }
       if (name === "tenant_member_phone_list") {
         return { data: state.everyone, error: null };
       }
@@ -68,10 +81,7 @@ const FIRE_URL =
   "https://api.anthropic.com/v1/claude_code/routines/trig_1/fire";
 
 /** Fills the routine and wake word, and saves. */
-async function fillAndSave(
-  user: ReturnType<typeof userEvent.setup>,
-  phone = "0501234567",
-) {
+async function fillAndSave(user: ReturnType<typeof userEvent.setup>) {
   await user.type(
     await screen.findByLabelText("כתובת ה-API של המשימה"),
     FIRE_URL,
@@ -79,9 +89,6 @@ async function fillAndSave(
   await user.type(screen.getByLabelText("טוקן"), "token-1");
   await user.clear(screen.getByLabelText("מילת הפעלה"));
   await user.type(screen.getByLabelText("מילת הפעלה"), "כרמן");
-  if (phone) {
-    await user.type(screen.getByLabelText("טלפונים מורשים (אחד בשורה)"), phone);
-  }
   await user.click(screen.getByRole("button", { name: "שמירה" }));
 }
 
@@ -97,6 +104,7 @@ async function chooseOwner(
 beforeEach(() => {
   state.calls = [];
   state.lineFilters = [];
+  state.connections = [];
 });
 
 describe("OrgClaudeCard", () => {
@@ -116,7 +124,7 @@ describe("OrgClaudeCard", () => {
           p_fire_url: FIRE_URL,
           p_fire_token: "token-1",
           p_wake_word: "כרמן",
-          p_allowed_phones: ["0501234567"],
+          p_allowed_phones: ["972501234567"],
           p_integration_id: "line-076",
         },
       ],
@@ -133,20 +141,62 @@ describe("OrgClaudeCard", () => {
     expect(state.calls[0][1].p_integration_id).toBeUndefined();
   });
 
-  it("does not save, and says why, when no phone may wake it", async () => {
+  it("does not save, and says why, when nobody is allowed", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
-    await fillAndSave(user, "12");
+    await user.click(await screen.findByLabelText("גישה של שם me"));
+    await fillAndSave(user);
 
     expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent("מספר טלפון אחד");
+    expect(screen.getByRole("alert")).toHaveTextContent("אדם אחד מורשה");
     expect(state.calls).toEqual([]);
+  });
 
-    const phones = screen.getByLabelText("טלפונים מורשים (אחד בשורה)");
-    await user.clear(phones);
-    await user.type(phones, "0501234567");
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("button", { name: "שמירה" })).toBeEnabled();
+  it("allows only the connection's owner until the admin switches others on", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
+    expect(await screen.findByLabelText("גישה של שם me")).toBeChecked();
+    expect(screen.getByLabelText("גישה של שם owner")).not.toBeChecked();
+    expect(screen.getByLabelText("גישה של שם guest")).not.toBeChecked();
+    await user.click(screen.getByLabelText("גישה של שם owner"));
+    await fillAndSave(user);
+
+    await waitFor(() => expect(state.calls).toHaveLength(2));
+    // A phone nobody approved yet is approved first, then the connection is saved with both.
+    expect(state.calls[0]).toEqual([
+      "tenant_member_phone_save",
+      {
+        p_tenant_id: "tenant-a",
+        p_user_id: "owner",
+        p_phone: "972502222222",
+      },
+    ]);
+    expect(state.calls[1][1].p_allowed_phones).toEqual([
+      "972501234567",
+      "972502222222",
+    ]);
+  });
+
+  it("keeps the phones of a connection that is saved again", async () => {
+    state.connections = [
+      {
+        link_id: "link-1",
+        user_id: "me",
+        integration_id: null,
+        wake_word: "כרמן",
+        allowed_phones: ["972501234567", "972509999999"],
+      },
+    ];
+    const user = userEvent.setup();
+    render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
+    await screen.findByText(/יש כבר חיבור שמור לקו הזה/);
+    await fillAndSave(user);
+
+    await waitFor(() => expect(state.calls).toHaveLength(1));
+    expect(state.calls[0][1].p_allowed_phones).toEqual([
+      "972501234567",
+      "972509999999",
+    ]);
   });
 
   it("offers no other owner unless a super admin may choose one", async () => {
@@ -156,16 +206,16 @@ describe("OrgClaudeCard", () => {
     expect(screen.queryByLabelText("על שם מי החיבור")).toBeNull();
   });
 
-  it("saves for the org admin a super admin chose, with the phones typed", async () => {
+  it("saves for the org admin a super admin chose, with that admin's phone", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
     await chooseOwner(user, "שם owner");
     await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(1));
-    expect(state.calls[0][1]).toMatchObject({
+    await waitFor(() => expect(state.calls).toHaveLength(2));
+    expect(state.calls[1][1]).toMatchObject({
       p_for_user_id: "owner",
-      p_allowed_phones: ["0501234567"],
+      p_allowed_phones: ["972502222222"],
     });
     expect(toast.success).toHaveBeenCalledWith(
       expect.stringContaining("על שם שם owner"),
@@ -177,7 +227,7 @@ describe("OrgClaudeCard", () => {
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
     await chooseOwner(user, "שם listed");
     expect(screen.getByText("972501111111")).toBeInTheDocument();
-    await fillAndSave(user, "");
+    await fillAndSave(user);
 
     await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls[0][1]).toMatchObject({

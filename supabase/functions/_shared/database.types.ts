@@ -22962,6 +22962,16 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_claude_connections: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          allowed_phones: string[]
+          integration_id: string
+          link_id: string
+          user_id: string
+          wake_word: string
+        }[]
+      }
       tenant_claude_link_move: {
         Args: {
           p_integration_id?: string
@@ -23005,6 +23015,15 @@ export type Database = {
           link_id: string
           wake_word: string
         }[]
+      }
+      tenant_claude_phone_set: {
+        Args: {
+          p_allowed: boolean
+          p_link_id: string
+          p_phone: string
+          p_tenant_id: string
+        }
+        Returns: undefined
       }
       tenant_claude_request_reply: {
         Args: {
@@ -23071,6 +23090,14 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: boolean
       }
+      tenant_member_known_phones: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          phone: string
+          source: string
+          user_id: string
+        }[]
+      }
       tenant_member_names: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -23083,6 +23110,9 @@ export type Database = {
         Returns: {
           email: string
           full_name: string
+          is_owner: boolean
+          known_phone: string
+          known_source: string
           phone: string
           user_id: string
         }[]
