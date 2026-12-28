@@ -39,7 +39,7 @@ object UnreadBadge {
         private val sidePadding = sp(context, 5f)
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.carmen_primary) }
         private val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = context.getColor(R.color.carmen_background)
+            color = context.getColor(R.color.carmen_on_primary)
             textSize = sp(context, 12f)
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

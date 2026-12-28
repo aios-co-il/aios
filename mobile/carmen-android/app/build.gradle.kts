@@ -122,8 +122,8 @@ android {
         applicationId = "co.il.aios.carmen"
         minSdk = 30
         targetSdk = 35
-        versionCode = 61
-        versionName = "0.9.46"
+        versionCode = 62
+        versionName = "0.9.47"
         resValue("string", "carmen_name", assistantDefaultName)
         // The one character this app is (CarmenLook); empty: the user's or organization's pick.
         buildConfigField("String", "ASSISTANT_LOOK", "\"\"")
