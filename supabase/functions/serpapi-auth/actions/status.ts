@@ -27,12 +27,13 @@ export async function statusAction(
   tenantId: string,
 ): Promise<Response> {
   const integration = await searchIntegration(db, tenantId);
-  const settings = integration?.settings as Record<string, any> | null;
+  const settings: { email?: unknown; password?: unknown } | null =
+    integration?.settings;
   return json({
     connected: !!integration?.is_active,
     has_credentials:
       !!(settings?.email && settings?.password) ||
-      !!(integration as any)?.api_key,
+      !!(integration && "api_key" in integration && integration.api_key),
     created_at: integration?.created_at,
     updated_at: integration?.updated_at,
   });
