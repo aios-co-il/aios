@@ -10,8 +10,9 @@ import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
 import type { GroupSenderRole } from "./group-sender.ts";
-import { parkRequest } from "./refused.ts";
+import { clearSessionFailure, parkRequest } from "./refused.ts";
 import { deliverToLiveSession } from "./deliver.ts";
+import { closeRequest, recordRequest } from "./request-row.ts";
 import { loadSharedMemory } from "../carmen/shared-memory.ts";
 
 /**
@@ -22,6 +23,8 @@ export type ProjectSendResult = {
   status: ProjectSendStatus;
   requestId: string | null;
   error?: string;
+  /** A parked message of a failure its chat was already told about. */
+  alreadyTold?: boolean;
 };
 
 export type ProjectSendStatus = "sent" | "failed" | "unconfirmed" | "parked";
@@ -65,6 +68,7 @@ export async function sendToProject(
     };
   }
 
+  const startedAt = new Date();
   const requestId = await recordRequest(sb, send);
   const prompt = buildProjectPrompt({
     label: send.route.label,
@@ -88,6 +92,9 @@ export async function sendToProject(
     result.status === "failed" && result.error === SESSION_REFUSED;
   if (refused && send.park !== false) {
     return await park(sb, send, requestId, prompt);
+  }
+  if (result.status === "sent") {
+    await clearSessionFailure(sb, send.route, startedAt);
   }
   await closeRequest(sb, send.tenantId, requestId, result);
   return { ...result, requestId };
@@ -124,71 +131,16 @@ async function park(
   requestId: string,
   prompt: string,
 ): Promise<ProjectSendResult> {
-  if (await parkRequest(sb, send, requestId, prompt)) {
-    return { status: "parked", requestId, error: SESSION_REFUSED };
+  const parked = await parkRequest(sb, send, requestId, prompt);
+  if (parked.kept) {
+    return {
+      status: "parked",
+      requestId,
+      error: SESSION_REFUSED,
+      alreadyTold: !parked.firstFailure,
+    };
   }
   const failed = { status: "failed", error: SESSION_REFUSED } as const;
   await closeRequest(sb, send.tenantId, requestId, failed);
   return { ...failed, requestId };
-}
-
-/** Records the request before it is sent, so an answer can never arrive for an unknown one. */
-async function recordRequest(sb: DbClient, send: ProjectSend): Promise<string> {
-  const { data, error } = await sb
-    .from("carmen_project_requests")
-    .insert({
-      tenant_id: send.tenantId,
-      route_id: send.route.id,
-      user_id: send.userId,
-      conversation_id: send.conversationId,
-      channel: send.replyWhatsapp ? "whatsapp" : "app",
-      reply_whatsapp: send.replyWhatsapp
-        ? whatsAppTargetRow(send.replyWhatsapp, send.voiceNote === true)
-        : null,
-      watch: send.watch
-        ? { text: send.content, integration_id: send.watch.integrationId }
-        : null,
-    })
-    .select("id")
-    .single();
-  if (error) {
-    throw new Error(`record project request: ${error.message}`);
-  }
-  return data.id;
-}
-
-/** The WhatsApp origin as the request row stores it; voice_note marks a spoken request. */
-function whatsAppTargetRow(target: CarmenWaNotify, voiceNote: boolean) {
-  return {
-    surface: target.surface,
-    tenant_id: target.tenant_id,
-    automation_id: target.automation_id,
-    connection_user_id: target.connection_user_id,
-    chat_id: target.chat_id,
-    phone_number: target.phone_number,
-    is_group: target.is_group,
-    ...(voiceNote ? { voice_note: true } : {}),
-  };
-}
-
-/** Writes the hand-off's verdict on the request; an unconfirmed one counts as sent. */
-async function closeRequest(
-  sb: DbClient,
-  tenantId: string,
-  requestId: string,
-  result: Omit<ProjectSendResult, "requestId">,
-): Promise<void> {
-  const { error } = await sb
-    .from("carmen_project_requests")
-    .update({
-      status: result.status === "failed" ? "failed" : "sent",
-      error: result.error ?? null,
-    })
-    .eq("tenant_id", tenantId)
-    .eq("id", requestId);
-  if (error) {
-    console.error(
-      `[project-routes] request ${requestId} verdict not saved: ${error.message}`,
-    );
-  }
 }

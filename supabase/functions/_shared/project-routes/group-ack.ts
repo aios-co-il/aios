@@ -15,7 +15,7 @@ import {
   markSeen,
   settleReaction,
 } from "./inbound.ts";
-import type { HandOffOutcome } from "./hand-off.ts";
+import { type HandOffOutcome, needsWords } from "./hand-off.ts";
 import { zonedClock } from "../time/zoned-clock.ts";
 
 const ACK_PROVIDER = "carmen_project_group_ack";
@@ -85,7 +85,8 @@ export function markGroupSeen(
 /**
  * Replaces the message's 👀 with the hand-off's verdict, as a private chat does (private.ts).
  * When the project has the message but the line put no reaction on, sends the text receipt
- * instead; when the message did not reach the project, tells the group the hand-off's own line.
+ * instead; when the message did not reach the project, tells the group the hand-off's own line,
+ * once per failure.
  */
 export async function settleGroupMessage(
   sb: DbClient,
@@ -100,7 +101,9 @@ export async function settleGroupMessage(
   if (outcome.status === "sent" && !reacted) {
     await ack(sb, route, target);
   }
-  if (outcome.status === "failed" || outcome.status === "parked") {
+  const undelivered =
+    outcome.status === "failed" || outcome.status === "parked";
+  if (undelivered && needsWords(outcome, reacted)) {
     await send(sb, target, outcome.reply);
   }
 }
