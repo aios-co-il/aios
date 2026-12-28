@@ -6,7 +6,7 @@ import {
 import { standardIntentLeads } from "../intentLeads.ts";
 import { DETAILS_AND_MESSAGES_OBJECTIVES } from "../lead-action-types.ts";
 import { isCallOptimizationGoal } from "../resultLeadTypes.ts";
-import type { CampaignStatus } from "../types.ts";
+import type { GraphInsight, CampaignStatus } from "../types.ts";
 import type { InsightActions } from "./action-counts.ts";
 
 /** What a row's campaign is set up for and each lead signal that fired. */
@@ -27,7 +27,7 @@ export type LeadSignals = {
 
 /** Read the campaign's objective and goal and every lead signal of the row. */
 export function leadSignals(
-  insight: any,
+  insight: GraphInsight,
   { allActions, sumByTypes }: InsightActions,
   campaignStatuses: Record<string, CampaignStatus>,
   optimizationGoalsByCampaign: Record<string, string>,
