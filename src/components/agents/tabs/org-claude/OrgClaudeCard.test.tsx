@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import { OrgClaudeCard } from "./OrgClaudeCard";
@@ -11,7 +10,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -70,7 +69,6 @@ async function fillAndSave(
 beforeEach(() => {
   state.calls = [];
   state.lineFilters = [];
-  vi.clearAllMocks();
 });
 
 describe("OrgClaudeCard", () => {
@@ -107,12 +105,19 @@ describe("OrgClaudeCard", () => {
     expect(state.calls[0][1].p_integration_id).toBeUndefined();
   });
 
-  it("warns when no phone may wake it", async () => {
+  it("does not save, and says why, when no phone may wake it", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
     await fillAndSave(user, "12");
 
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
-    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("מספר טלפון אחד");
+    expect(state.calls).toEqual([]);
+
+    const phones = screen.getByLabelText("טלפונים מורשים (אחד בשורה)");
+    await user.clear(phones);
+    await user.type(phones, "0501234567");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "שמירה" })).toBeEnabled();
   });
 });

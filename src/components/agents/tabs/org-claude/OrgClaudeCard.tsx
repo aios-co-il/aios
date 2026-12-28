@@ -58,20 +58,13 @@ export function OrgClaudeCard({
   }
 
   function submit() {
-    const phones = memberPhone ?? draft.phones;
     save.mutate(
       { ...draft, phones },
       {
         onSuccess: () => {
-          if (parsePhones(phones).length > 0) {
-            toast.success(
-              "החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude",
-            );
-          } else {
-            toast.warning(
-              "החיבור נשמר בלי טלפונים מורשים, ולכן אף הודעה לא תעיר את Claude",
-            );
-          }
+          toast.success(
+            "החיבור נשמר. הודעה שמתחילה במילת ההפעלה תעיר את Claude",
+          );
           // The next line needs its own routine, so its fields start empty.
           setDraft((d) => ({ ...d, fireUrl: "", fireToken: "" }));
         },
@@ -80,8 +73,11 @@ export function OrgClaudeCard({
     );
   }
 
-  const ready =
-    draft.fireUrl.trim() && draft.fireToken.trim() && draft.wakeWord.trim();
+  const phones = memberPhone ?? draft.phones;
+  // Without a phone the connection is saved and no message ever wakes it.
+  const hasPhone = parsePhones(phones).length > 0;
+  const routineFilled = draft.fireUrl.trim() && draft.fireToken.trim();
+  const ready = routineFilled && draft.wakeWord.trim() && hasPhone;
 
   return (
     <Card dir="rtl">
@@ -150,6 +146,12 @@ export function OrgClaudeCard({
               value={draft.phones}
               onChange={(e) => set("phones")(e.target.value)}
             />
+            {routineFilled && !hasPhone && (
+              <p role="alert" className="text-xs text-destructive">
+                כדי לשמור, כתבו לפחות מספר טלפון אחד. בלי טלפון מורשה אף הודעה
+                לא תגיע ל-Claude.
+              </p>
+            )}
           </div>
         )}
         <Button size="sm" disabled={!ready || save.isPending} onClick={submit}>
