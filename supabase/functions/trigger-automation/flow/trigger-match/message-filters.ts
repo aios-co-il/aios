@@ -55,14 +55,18 @@ export function checkKeyword(
  */
 export function checkAddressed(
   config: { keyword?: string; mention_phones?: string },
-  data: { message_text?: string; sender_phone?: string | null },
+  data: {
+    message_text?: string;
+    sender_phone?: string | null;
+    phone?: string | null;
+  },
 ): TriggerMatch | null {
   const phones = commaList(config.mention_phones);
   const names = commaList(config.keyword);
   if (!data.message_text) {
     return noMatch("keyword_no_message");
   }
-  const sender = normalizePhone(data.sender_phone ?? "");
+  const sender = normalizePhone(data.sender_phone || data.phone || "");
   if (sender && phones.some((phone) => normalizePhone(phone) === sender)) {
     return noMatch("addressed_own_message");
   }
