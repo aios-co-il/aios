@@ -16,6 +16,7 @@ import {
   buildDestinationTypeMaps,
   fetchAdsets,
 } from "../_shared/fb-insights/adsets.ts";
+import { fetchAccountStatus } from "../_shared/fb-insights/account-status.ts";
 import { toDateString } from "../_shared/report-sync-window.ts";
 import { resolveManualSyncWindow } from "../_shared/ads-sync/requested-window.ts";
 import { isWriteSuccess } from "../_shared/ads-sync/outcome.ts";
@@ -329,28 +330,7 @@ Deno.serve(async (req) => {
     const resultMetrics = buildResultMetricMaps(adsets);
     const destinationTypes = buildDestinationTypeMaps(adsets);
 
-    // Also fetch ad account status
-    const accountUrl = `https://graph.facebook.com/v21.0/${adAccountId}?fields=account_status,disable_reason,name&access_token=${accessToken}`;
-    const accountResponse = await fetch(accountUrl);
-    const accountData = await accountResponse.json();
-
-    let accountStatus = "active";
-    let accountDisableReason = null;
-    if (accountData.account_status) {
-      // account_status: 1=Active, 2=Disabled, 3=Unsettled, 7=Pending Risk Review, 9=Pending Settlement, 101=Closed
-      const statusMap: Record<number, string> = {
-        1: "active",
-        2: "disabled",
-        3: "unsettled",
-        7: "pending_risk_review",
-        9: "pending_settlement",
-        101: "closed",
-      };
-      accountStatus =
-        statusMap[accountData.account_status] ||
-        `unknown_${accountData.account_status}`;
-      accountDisableReason = accountData.disable_reason || null;
-    }
+    const account = await fetchAccountStatus(adAccountId, accessToken);
 
     console.log(
       `[sync-facebook-insights] Fetching campaign/adset/ad insights from FB`,
@@ -442,14 +422,14 @@ Deno.serve(async (req) => {
           : {}),
         last_campaign_updated_at: lastCampaignUpdatedAt,
         last_meta_activity: lastMetaActivity,
-        account_status: accountStatus,
-        account_disable_reason: accountDisableReason,
+        account_status: account.status,
+        account_disable_reason: account.disableReason,
       },
     });
 
     const { body, status } = syncRunBody(outcome, lastSyncAt, {
       by_level: levelCounts,
-      account_status: accountStatus,
+      account_status: account.status,
     });
     return new Response(JSON.stringify(body), {
       status,

@@ -5,7 +5,8 @@ export interface PhoneWhitelistCheck {
   allowedNorm: Array<string>;
 }
 
-function normalizePhone(p: string): string {
+/** The last nine digits: 0501234567 and 972501234567 are one phone. */
+export function normalizePhone(p: string): string {
   return String(p || "")
     .replace(/\D/g, "")
     .slice(-9);

@@ -8,8 +8,11 @@ data class PhoneContact(val name: String, val numbers: List<ContactNumber>)
 /** A saved number and its label as the phone shows it ("נייד", "עבודה"). */
 data class ContactNumber(val number: String, val label: String)
 
-/** What a contact search found: the best matches, and how many matched in total. */
-data class ContactMatches(val contacts: List<PhoneContact>, val total: Int)
+/**
+ * What a contact search found: the best matches, and how many matched in total. [similar]: nobody
+ * matched the whole name, and these are the closest names, so the user has to say who they meant.
+ */
+data class ContactMatches(val contacts: List<PhoneContact>, val total: Int, val similar: Boolean = false)
 
 /**
  * Finds contacts the way people say them: a name in Hebrew or English, with or without vowel
@@ -21,21 +24,34 @@ object ContactSearch {
     // Israeli numbers are saved as 052…, +972 52… or 972-52…; the last 9 digits identify them.
     private const val NUMBER_TAIL = 9
 
+    // Two short names one consonant apart (דני, דנה) are different people, not a misheard one.
+    private const val MIN_NEAR_SOUND = 4
+
     /** True when the query is a phone number rather than a name. */
     fun isNumber(query: String): Boolean =
         query.count { it.isDigit() } >= MIN_NUMBER_DIGITS && query.none { it.isLetter() }
 
-    /** The best [limit] matches for a name or number, strongest first. */
+    /**
+     * The best [limit] matches for a name or number, strongest first. When nobody matches the
+     * whole name, the closest names instead: speech recognition often gets a surname wrong.
+     */
     fun find(contacts: List<PhoneContact>, query: String, limit: Int): ContactMatches {
-        val scored = if (isNumber(query)) {
+        val exact = if (isNumber(query)) {
             val wanted = numberKey(query)
             contacts.filter { contact -> contact.numbers.any { numberKey(it.number) == wanted } }.map { it to 1 }
         } else {
             val words = words(query)
             if (words.isEmpty()) emptyList() else contacts.mapNotNull { c -> nameScore(words, c.name).takeIf { it > 0 }?.let { c to it } }
         }
+        if (exact.isNotEmpty() || isNumber(query)) return ranked(exact, limit, similar = false)
+        val words = words(query)
+        val close = contacts.mapNotNull { c -> similarity(words, c.name).takeIf { it > 0 }?.let { c to it } }
+        return ranked(close, limit, similar = close.isNotEmpty())
+    }
+
+    private fun ranked(scored: List<Pair<PhoneContact, Int>>, limit: Int, similar: Boolean): ContactMatches {
         val ranked = scored.sortedWith(compareByDescending<Pair<PhoneContact, Int>> { it.second }.thenBy { it.first.name })
-        return ContactMatches(ranked.take(limit).map { it.first }, ranked.size)
+        return ContactMatches(ranked.take(limit).map { it.first }, ranked.size, similar)
     }
 
     /** Merges duplicate rows (one per number and per synced account) into one entry per person. */
@@ -63,6 +79,27 @@ object ContactSearch {
             total += best
         }
         return total
+    }
+
+    /** How close a saved name is when some spoken words match it, or nearly do. 0 = not at all. */
+    private fun similarity(query: List<String>, name: String): Int {
+        val nameWords = words(name)
+        return query.sumOf { word ->
+            nameWords.maxOfOrNull { saved -> wordScore(word, saved).takeIf { it > 0 } ?: if (soundsNear(word, saved)) 1 else 0 } ?: 0
+        }
+    }
+
+    /** True for two words one consonant apart: "גולנברג", as heard, and the saved "גולדנברג". */
+    private fun soundsNear(spoken: String, saved: String): Boolean =
+        sounds(spoken).any { a -> sounds(saved).any { b -> minOf(a.length, b.length) >= MIN_NEAR_SOUND && oneEditApart(a, b) } }
+
+    /** True when one added, dropped or changed letter turns [a] into [b]. */
+    private fun oneEditApart(a: String, b: String): Boolean {
+        val (short, long) = if (a.length <= b.length) a to b else b to a
+        if (long.length - short.length > 1) return false
+        val same = short.commonPrefixWith(long).length
+        val rest = if (short.length == long.length) short.drop(same + 1) else short.drop(same)
+        return long.drop(same + 1) == rest
     }
 
     private fun wordScore(spoken: String, saved: String): Int = when {

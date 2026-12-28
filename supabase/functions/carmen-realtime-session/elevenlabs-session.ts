@@ -42,17 +42,13 @@ export function elevenLabsConfig(
 }
 
 /**
- * Mints a signed conversation URL for Carmen's agent and returns it with the persona the
- * app sends as overrides. Tools are not part of it: ElevenLabs keeps client tools on the
- * agent itself, so the agent must declare the tools the app handles.
+ * This environment's agent and key when ElevenLabs can take a call now, else why not. Asked
+ * before the call is counted, so one that goes to OpenAI is counted there alone.
  */
-export async function mintElevenLabsSession(
+export async function readyElevenLabs(
   config: ElevenLabsConfig | null,
-  instructions: string,
-  voice: ElevenLabsVoice,
   fetcher: typeof fetch = fetch,
-  greeting: string = pickGreeting(),
-): Promise<{ ok: true; session: ElevenLabsSession } | ElevenLabsRefusal> {
+): Promise<{ ok: true; config: ElevenLabsConfig } | ElevenLabsRefusal> {
   if (!config) {
     return { ok: false, status: 503, error: "elevenlabs_not_configured" };
   }
@@ -62,6 +58,21 @@ export async function mintElevenLabsSession(
     );
     return { ok: false, status: 503, error: "elevenlabs_no_credit" };
   }
+  return { ok: true, config };
+}
+
+/**
+ * Mints a signed conversation URL for Carmen's agent and returns it with the persona the
+ * app sends as overrides. Tools are not part of it: ElevenLabs keeps client tools on the
+ * agent itself, so the agent must declare the tools the app handles.
+ */
+export async function mintElevenLabsSession(
+  config: ElevenLabsConfig,
+  instructions: string,
+  voice: ElevenLabsVoice,
+  fetcher: typeof fetch = fetch,
+  greeting: string = pickGreeting(),
+): Promise<{ ok: true; session: ElevenLabsSession } | ElevenLabsRefusal> {
   const signedUrl = await fetchSignedUrl(config, fetcher);
   if (!signedUrl) {
     return { ok: false, status: 502, error: "elevenlabs_session_failed" };

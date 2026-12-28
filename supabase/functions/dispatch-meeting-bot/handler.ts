@@ -17,7 +17,8 @@ import {
 import { resolveCaller } from "./caller.ts";
 import { corsHeaders, json } from "./http.ts";
 import { loadMeetingBotPicture } from "./load-bot-picture.ts";
-import { insertSession, sendBot } from "./session.ts";
+import { claimSession } from "./claim-session.ts";
+import { sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
 import * as request from "./voice-request.ts";
 import { refuseOutsideTenant } from "./tenant-gate.ts";
@@ -109,7 +110,7 @@ export async function handleDispatchMeetingBot(
     if (voice instanceof Response) {
       return voice;
     }
-    const sessionId = await insertSession(admin, {
+    const sessionId = await claimSession(admin, {
       ...(await request.rowWithPicture(voice, pictureLoading)),
       tenant_id: tenantId,
       client_id: body.client_id || null,

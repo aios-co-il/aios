@@ -3,7 +3,7 @@ import type {
   InsightRecord,
 } from "../../_shared/fbInsights.ts";
 import type { InsightsDb, InsightsTable } from "../context.ts";
-import type { AccountStatus } from "../meta/account.ts";
+import type { AccountStatus } from "../../_shared/fb-insights/account-status.ts";
 import { alertAccountProblem } from "./account-alert.ts";
 import { alertCampaignStatuses } from "./campaign-status.ts";
 import { checkReportAlerts } from "./report-alerts.ts";
