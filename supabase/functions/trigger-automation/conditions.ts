@@ -2,11 +2,15 @@ import {
   readStatusFilters,
   statusFiltersMatch,
 } from "../_shared/automation-status/filters.ts";
+import type {
+  TriggerConfig,
+  TriggerEvent,
+} from "./flow/trigger-match/types.ts";
 
-// Helper function to check conditions
+/** Match legacy conditions, including arbitrary payload fields. */
 export function checkConditions(
-  conditions: any,
-  data: any,
+  conditions: TriggerConfig & Record<string, unknown>,
+  data: TriggerEvent & Record<string, unknown>,
   triggerType?: string,
 ): boolean {
   try {
