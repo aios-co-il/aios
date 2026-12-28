@@ -21327,6 +21327,7 @@ export type Database = {
         Returns: Json
       }
       claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
+      claude_session_worker_busy: { Args: never; Returns: boolean }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_agency_in_tenant: {
