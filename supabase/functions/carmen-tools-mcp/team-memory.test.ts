@@ -190,6 +190,18 @@ Deno.test(
   },
 );
 
+Deno.test("team_brief shows the last release apart, own org only", async () => {
+  const { db } = createFakeMemoryDb([], NOW);
+  const release = { scope: "medium", key: "release.latest", content: "17" };
+  await writeTeamMemory(db, TENANT_A_CTX, release);
+
+  const mine = await buildTeamBrief(db, TENANT_A_CTX, NOW);
+  assertEquals(mine.latest_release[0].content, "17");
+  assertEquals(mine.medium.length, 0);
+  const other = await buildTeamBrief(db, TENANT_B_CTX, NOW);
+  assertEquals(other.latest_release.length, 0);
+});
+
 Deno.test(
   "team_memory_finish closes the caller's open item and keeps its outcome",
   async () => {

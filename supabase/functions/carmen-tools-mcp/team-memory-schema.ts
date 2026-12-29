@@ -49,6 +49,8 @@ export type TeamMemoryFinishResult = {
 };
 
 export type TeamBriefResult = {
+  /** What is new in the last Production release (release.latest). */
+  latest_release: Array<TeamMemoryItem>;
   open: Array<TeamMemoryItem>;
   recently_done: Array<TeamMemoryItem>;
   standing_rules: Array<TeamMemoryItem>;
