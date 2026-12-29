@@ -107,5 +107,10 @@ Deno.test("withoutSentLines keeps every real turn", () => {
     role: "assistant",
     content: handOffReply({ label: "לילו", emoji: null }, "sent"),
   };
-  assertEquals(withoutSentLines([user, sent, answer]), [user, answer]);
+  const quoted = { role: "user", content: `מה זה אומר?\n\n${sent.content}` };
+  assertEquals(withoutSentLines([user, sent, answer, quoted]), [
+    user,
+    answer,
+    quoted,
+  ]);
 });
