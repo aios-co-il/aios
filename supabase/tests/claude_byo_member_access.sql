@@ -1,6 +1,7 @@
 -- AIOS × Claude (20261229100000_claude_byo_member_access): the phone the org already holds for a
 -- member is only suggested; a connection's owner or a super admin opens and closes phones on it,
--- nobody else; only a phone an admin set opens; a cleared phone or a member who left closes.
+-- nobody else; only the phone an admin set for the connection's owner opens; a cleared phone or a
+-- member who left closes.
 -- Synthetic users and orgs, rolled back.
 BEGIN;
 
@@ -111,14 +112,24 @@ BEGIN
   END IF;
   SELECT id INTO v_link FROM public.tenant_claude_links WHERE tenant_id = v_org AND user_id = v_owner;
 
-  -- A suggested phone opens nothing until an admin sets it.
-  IF pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', true)) IS NULL THEN
+  -- The owner's own suggested phone opens nothing until an admin sets it.
+  DELETE FROM public.tenant_member_phones WHERE tenant_id = v_org AND user_id = v_owner;
+  IF pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972501111111', true)) IS NULL THEN
     RAISE EXCEPTION 'a phone no admin set must not open';
   END IF;
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972501111111');
   v_error := pg_temp.qa_error_as(v_owner, format(v_name, v_org, v_staff, '0502222222'));
   IF v_error IS NOT NULL THEN
     RAISE EXCEPTION 'the owner must set the phone: %', v_error;
   END IF;
+
+  -- Another member's phone opens for nobody, also once an admin set it: they would be answered with
+  -- the owner's permissions.
+  FOR v_case IN SELECT * FROM (VALUES (v_owner), (v_super)) AS c(caller) LOOP
+    IF pg_temp.qa_error_as(v_case.caller, format(v_set, v_org, v_link, '972502222222', true)) IS NULL THEN
+      RAISE EXCEPTION 'only the phone of the member whose Claude it is may open';
+    END IF;
+  END LOOP;
 
   -- Everyone who may not open or close it: another admin, the member, another org's admin, and
   -- anyone naming the wrong org.
@@ -164,12 +175,13 @@ BEGIN
     RAISE EXCEPTION 'a super admin must be able to close a former admin''s connection: %', v_error;
   END IF;
   UPDATE public.tenant_users SET role = 'admin' WHERE tenant_id = v_org AND user_id = v_owner;
-  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972501111111'] WHERE link_id = v_link;
+  -- A phone from before, of another member.
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972502222222'] WHERE link_id = v_link;
 
-  -- The owner opens it, twice without a double; a super admin closes the owner's own phone.
+  -- The owner opens their own, twice without a double, next to it; a super admin closes that one.
   v_error := COALESCE(
-    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '0502222222', true)),
-    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972502222222', true)),
+    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '0501111111', true)),
+    pg_temp.qa_error_as(v_owner, format(v_set, v_org, v_link, '972501111111', true)),
     pg_temp.qa_error_as(v_super, format(v_set, v_org, v_link, '0501111111', false)));
   IF v_error IS NOT NULL OR (SELECT allowed_phones FROM public.tenant_claude_routes WHERE link_id = v_link)
       <> ARRAY['972502222222'] THEN
@@ -243,10 +255,10 @@ BEGIN
   IF v_error IS NOT NULL OR (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link) <> 0 THEN
     RAISE EXCEPTION 'the earlier phone must close, and the new one must not open by itself: %', v_error;
   END IF;
-  v_error := pg_temp.qa_error_as(v_super, format(v_set, v_org, v_link, '0504444444', true));
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972504444444'] WHERE link_id = v_link;
   DELETE FROM public.tenant_users WHERE tenant_id = v_org AND user_id = v_staff;
-  IF v_error IS NOT NULL OR (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link) <> 0 THEN
-    RAISE EXCEPTION 'a member who left must not reach the connection: %', v_error;
+  IF (SELECT cardinality(allowed_phones) FROM public.tenant_claude_routes WHERE link_id = v_link) <> 0 THEN
+    RAISE EXCEPTION 'a member who left must not reach the connection';
   END IF;
 END;
 $test$;

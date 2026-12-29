@@ -186,10 +186,10 @@ BEGIN
     RAISE EXCEPTION 'a refused phone must leave the member as they were';
   END IF;
 
-  -- A refused route leaves the earlier routine: the admin's word on Raya's phone is taken.
+  -- A refused route leaves the earlier routine: Raya's phone does not open on the admin's Claude.
   IF pg_temp.qa_error_as(v_admin,
     format(v_both, v_own, replace(v_url, 'trig_QA', 'trig_NEW'), 'זומי', '0507654321', v_line)) IS NULL THEN
-    RAISE EXCEPTION 'a phone and word must wake one Claude on a line';
+    RAISE EXCEPTION 'an admin must not open another member''s phone';
   END IF;
   SELECT s.decrypted_secret INTO v_secret_url
   FROM public.tenant_claude_links l JOIN vault.decrypted_secrets s ON s.name = l.fire_url_secret

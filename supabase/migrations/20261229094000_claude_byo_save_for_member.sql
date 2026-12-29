@@ -223,7 +223,8 @@ GRANT EXECUTE ON FUNCTION public.tenant_claude_link_save(uuid, text, text, uuid,
 
 -- Sets the wake word of that user's link on this line (NULL = any line) and returns the route id.
 -- An admin's route takes the phones named, or keeps the saved ones when none are given (NULL);
--- a phone it did not have must be one an admin set (tenant_member_phones). A member's route always takes the phone the admin set.
+-- a phone it did not have must be the one an admin set for that same user (tenant_member_phones),
+-- since the routine answers with that user's permissions. A member's route always takes the phone the admin set.
 CREATE OR REPLACE FUNCTION public.tenant_claude_route_save(
   p_tenant_id uuid,
   p_wake_word text,
@@ -283,10 +284,11 @@ BEGIN
       WHERE public.tenant_claude_phone(kept) = public.tenant_claude_phone(mine)
     ) AND NOT EXISTS (
       SELECT 1 FROM public.tenant_member_phones m
-      WHERE m.tenant_id = p_tenant_id AND public.tenant_claude_phone(m.phone) = public.tenant_claude_phone(mine)
+      WHERE m.tenant_id = p_tenant_id AND m.user_id = v_user
+        AND public.tenant_claude_phone(m.phone) = public.tenant_claude_phone(mine)
     )
   ) THEN
-    RAISE EXCEPTION 'tenant_claude_route_save: an admin must set this phone for a member first';
+    RAISE EXCEPTION 'tenant_claude_route_save: only the phone an admin set for the member whose Claude it is can be opened';
   END IF;
   -- A saved connection may have every phone closed; a new one without any would never wake.
   IF v_route IS NULL AND cardinality(v_phones) = 0 THEN

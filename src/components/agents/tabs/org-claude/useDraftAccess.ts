@@ -5,6 +5,8 @@ import { useMemberPhones } from "./useMemberPhones";
 import type { OrgClaudeDraft } from "./useOrgClaude";
 
 export type DraftAccess = {
+  /** The member whose Claude is being connected. */
+  ownerId: string | null;
   rows: Array<AccessRow>;
   allowed: Array<string>;
   /** The connection is already saved; whoever reaches it now stays as it is. */
@@ -15,8 +17,8 @@ export type DraftAccess = {
 };
 
 /**
- * Who will reach the connection being saved: only the member whose Claude it is, until the admin
- * switches others on. Saving again on the same line keeps the phones it has. Null while loading,
+ * Who will reach the connection being saved: only the member whose Claude it is, unless the
+ * admin switches them off. Saving again on the same line keeps the phones it has. Null while loading,
  * or when the phone is not the admin's to choose here (choosing is false).
  */
 export function useDraftAccess(
@@ -28,12 +30,14 @@ export function useDraftAccess(
   const members = useMemberPhones(tenantId, choosing);
   const connections = useClaudeConnections(tenantId, choosing);
   const error = members.error ?? connections.error;
+  const ownerId = draft.owner?.userId ?? userId ?? null;
 
   if (!choosing) {
     return null;
   }
   if (error) {
     return {
+      ownerId,
       rows: [],
       allowed: [],
       keepsSaved: false,
@@ -44,20 +48,35 @@ export function useDraftAccess(
   if (!members.data || !connections.data) {
     return null;
   }
-  const ownerId = draft.owner?.userId ?? userId;
   const saved = connections.data.find(
     (c) => c.user_id === ownerId && c.integration_id === draft.lineId,
   );
   if (saved) {
     const allowed = saved.allowed_phones;
     const savedIsOff = !saved.active;
-    return { rows: [], allowed, keepsSaved: true, savedIsOff, error: null };
+    return {
+      ownerId,
+      rows: [],
+      allowed,
+      keepsSaved: true,
+      savedIsOff,
+      error: null,
+    };
   }
   const rows = accessRows(members.data, []);
   const allowed = rows
-    .filter((row) => draft.access[row.userId ?? ""] ?? row.userId === ownerId)
+    .filter(
+      (row) => row.userId === ownerId && (draft.access[ownerId ?? ""] ?? true),
+    )
     .flatMap((row) => row.phone ?? []);
-  return { rows, allowed, keepsSaved: false, savedIsOff: false, error: null };
+  return {
+    ownerId,
+    rows,
+    allowed,
+    keepsSaved: false,
+    savedIsOff: false,
+    error: null,
+  };
 }
 
 /** The rows whose phone is allowed: what the save approves first. */

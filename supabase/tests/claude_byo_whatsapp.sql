@@ -238,12 +238,13 @@ BEGIN
 
   -- A second admin may use the same word on the same line for their own phone, but not for a
   -- phone that already wakes the first admin's routine; the first admin's route is untouched.
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972509999999'] WHERE id = v_second_route;
   PERFORM pg_temp.qa_sign_in(v_second_admin);
   SET LOCAL ROLE authenticated;
   PERFORM public.tenant_claude_link_save(v_own, v_url, repeat('u', 40), v_second_line);
   v_failed := false;
   BEGIN
-    PERFORM public.tenant_claude_route_save(v_own, 'כרמן', ARRAY['0501234567'], v_second_line);
+    PERFORM public.tenant_claude_route_save(v_own, 'כרמן', ARRAY['0509999999'], v_second_line);
   EXCEPTION WHEN raise_exception THEN
     v_failed := SQLERRM LIKE '%already wake another Claude%';
   END;
@@ -251,6 +252,9 @@ BEGIN
     RESET ROLE;
     RAISE EXCEPTION 'one phone and word must not wake two routines on a line';
   END IF;
+  RESET ROLE;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972501234567'] WHERE id = v_second_route;
+  SET LOCAL ROLE authenticated;
   PERFORM public.tenant_claude_route_save(v_own, 'כרמן', ARRAY['972509999999'], v_second_line);
   RESET ROLE;
   IF NOT EXISTS (

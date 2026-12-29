@@ -133,6 +133,13 @@ describe("OrgClaudeAccess", () => {
     );
   });
 
+  it("keeps the switch of a blocked member off, unless the Claude is theirs", async () => {
+    render(withTestQuery(<OrgClaudeAccess tenantId="tenant-a" />));
+
+    expect(await screen.findByLabelText("גישה של דני")).toBeDisabled();
+    expect(screen.getByLabelText("גישה של פליקס")).toBeEnabled();
+  });
+
   it("shows an allowed phone that is no member's, so it can be blocked", async () => {
     state.allowed = ["972509999999"];
     await press("972509999999");

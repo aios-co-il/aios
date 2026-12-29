@@ -155,29 +155,20 @@ describe("OrgClaudeCard", () => {
     expect(state.calls).toEqual([]);
   });
 
-  it("allows only the connection's owner until the admin switches others on", async () => {
+  it("allows only the member whose Claude it is, and nobody else can be switched on", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
     expect(await screen.findByLabelText("גישה של שם me")).toBeChecked();
-    expect(screen.getByLabelText("גישה של שם owner")).not.toBeChecked();
-    expect(screen.getByLabelText("גישה של שם guest")).not.toBeChecked();
-    await user.click(screen.getByLabelText("גישה של שם owner"));
+    for (const name of ["owner", "guest"]) {
+      const other = screen.getByLabelText(`גישה של שם ${name}`);
+      expect(other).not.toBeChecked();
+      expect(other).toBeDisabled();
+    }
+    expect(screen.getByText(/אפשר לפתוח רק את בעל החיבור/)).toBeVisible();
     await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(2));
-    // A phone nobody approved yet is approved first, then the connection is saved with both.
-    expect(state.calls[0]).toEqual([
-      "tenant_member_phone_save",
-      {
-        p_tenant_id: "tenant-a",
-        p_user_id: "owner",
-        p_phone: "972502222222",
-      },
-    ]);
-    expect(state.calls[1][1].p_allowed_phones).toEqual([
-      "972501234567",
-      "972502222222",
-    ]);
+    await waitFor(() => expect(state.calls).toHaveLength(1));
+    expect(state.calls[0][1].p_allowed_phones).toEqual(["972501234567"]);
   });
 
   it.each([
@@ -225,6 +216,15 @@ describe("OrgClaudeCard", () => {
     await fillAndSave(user);
 
     await waitFor(() => expect(state.calls).toHaveLength(2));
+    // A phone nobody approved yet is approved first, then the connection is saved with it.
+    expect(state.calls[0]).toEqual([
+      "tenant_member_phone_save",
+      {
+        p_tenant_id: "tenant-a",
+        p_user_id: "owner",
+        p_phone: "972502222222",
+      },
+    ]);
     expect(state.calls[1][1]).toMatchObject({
       p_for_user_id: "owner",
       p_allowed_phones: ["972502222222"],

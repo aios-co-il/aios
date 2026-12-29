@@ -121,6 +121,13 @@ BEGIN
     RAISE EXCEPTION 'a phone set with a zero after 972 must count: %', v_refused;
   END IF;
 
+  -- Another member's phone does not open, also one an admin set: neither on one's own connection
+  -- nor on one a super admin saves for somebody.
+  IF pg_temp.qa_error_as(v_owner, format(v_both, v_org, v_url, 'קלוד', '0504444444', v_line, NULL)) IS NULL
+    OR pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0504444444', v_line, v_owner)) IS NULL THEN
+    RAISE EXCEPTION 'only the phone of the member whose Claude it is may open';
+  END IF;
+
   -- A super admin saves for an org admin: the link is the admin's, with the phones named.
   v_refused := pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0502222222', v_line, v_owner));
   IF v_refused IS NOT NULL THEN
@@ -184,9 +191,12 @@ BEGIN
   END IF;
 
   -- The clash check holds for a save on behalf, and the caller's own save still works without it.
-  IF pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0502222222', v_line, v_admin)) IS NULL THEN
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972504444444'] WHERE id = v_route;
+  IF COALESCE(pg_temp.qa_error_as(v_super, format(v_both, v_org, v_url, 'קלוד', '0504444444', v_line, v_admin)), '')
+      NOT LIKE '%already wake another Claude%' THEN
     RAISE EXCEPTION 'a phone and word must wake one Claude on a line';
   END IF;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['0502222222'] WHERE id = v_route;
   v_refused := pg_temp.qa_error_as(v_admin,
     format('SELECT public.tenant_claude_connection_save(%L, %L, repeat(''t'', 40), ''קלוד'', ARRAY[''0504444444''], %L)', v_org, v_url, v_line));
   IF v_refused IS NOT NULL OR NOT EXISTS (

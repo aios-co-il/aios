@@ -1,10 +1,12 @@
 -- AIOS × Claude: the screen shows the phone AIOS already holds for each member of the org, and a
--- switch per member decides who reaches a saved Claude connection. Until now an admin typed the
+-- switch decides who reaches a saved Claude connection. Until now an admin typed the
 -- phones, a connection could be saved with none, and changing them meant pasting the token again.
 --
 -- Who may do it: a connection's switches belong to its owner, while an admin of the org, or to a
 -- super admin. Another admin does not open someone else's Claude, which works with its owner's
--- permissions. A phone opens only after an admin set it for a current member
+-- permissions. For the same reason only the phone of the member whose Claude it is opens: anyone
+-- else would be answered with that member's permissions instead of their own. Phones that already
+-- reach a connection stay, and close. A phone opens only after an admin set it for that member
 -- (tenant_member_phones); the phone shown from elsewhere in the org is a suggestion and opens
 -- nothing, so a member who changes their own profile phone changes nobody's access.
 --
@@ -161,8 +163,8 @@ $fn$;
 REVOKE ALL ON FUNCTION public.tenant_claude_connections(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tenant_claude_connections(uuid) TO authenticated;
 
--- Opens or closes one phone on one of the caller's tenant_claude_connections. Only a phone an
--- admin set for a current member opens; any phone closes. The other phones stay as they are.
+-- Opens or closes one phone on one of the caller's tenant_claude_connections. Only the phone an
+-- admin set for the member whose Claude it is opens; any phone closes. The other phones stay as they are.
 CREATE OR REPLACE FUNCTION public.tenant_claude_phone_set(
   p_tenant_id uuid,
   p_link_id uuid,
@@ -195,11 +197,13 @@ BEGIN
   WHERE public.tenant_claude_phone(a) <> v_phone;
 
   IF p_allowed THEN
-    IF NOT EXISTS (
+    -- A phone that is already open stays open.
+    IF cardinality(v_phones) = COALESCE(cardinality(v_connection.allowed_phones), 0) AND NOT EXISTS (
       SELECT 1 FROM public.tenant_member_phones m
-      WHERE m.tenant_id = p_tenant_id AND public.tenant_claude_phone(m.phone) = v_phone
+      WHERE m.tenant_id = p_tenant_id AND m.user_id = v_connection.user_id
+        AND public.tenant_claude_phone(m.phone) = v_phone
     ) THEN
-      RAISE EXCEPTION 'tenant_claude_phone_set: an admin must set this phone for a member first';
+      RAISE EXCEPTION 'tenant_claude_phone_set: only the phone an admin set for the member whose Claude it is can be opened';
     END IF;
     IF EXISTS (
       SELECT 1

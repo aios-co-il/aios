@@ -56,15 +56,10 @@ function ConnectionAccess({
 
   return (
     <div className="space-y-3 rounded-md border p-3">
-      <div>
-        <p className="text-sm font-medium">
-          מי מגיע ל-Claude של {owner?.full_name || owner?.email || "המשתמש"} (
-          {line}, "{connection.wake_word}")
-        </p>
-        <p className="text-xs text-muted-foreground">
-          מי שמורשה מקבל תשובות בהרשאות ובחיבורים האישיים של בעל החיבור.
-        </p>
-      </div>
+      <p className="text-sm font-medium">
+        מי מגיע ל-Claude של {owner?.full_name || owner?.email || "המשתמש"} (
+        {line}, "{connection.wake_word}")
+      </p>
       {allowed.length === 0 && (
         <p role="alert" className="text-xs text-destructive">
           אף אחד לא מורשה, ולכן אף הודעה לא מגיעה ל-Claude הזה.
@@ -72,6 +67,7 @@ function ConnectionAccess({
       )}
       <OrgClaudePeople
         tenantId={tenantId}
+        ownerId={connection.user_id}
         rows={accessRows(members, allowed)}
         allowed={allowed}
         disabled={set.isPending}

@@ -7,15 +7,22 @@ import { type AccessRow, samePhone } from "./claudeAccess";
 import { useSetMemberPhone } from "./useMemberPhones";
 import { parsePhones } from "./useOrgClaude";
 
-/** The members of the org, each with a switch: allowed to reach the Claude, or blocked. */
+/**
+ * The members of the org, each with a switch: allowed to reach the Claude, or blocked. Whoever is
+ * allowed is answered with the permissions of the member whose Claude it is, so only that member
+ * can be switched on; anyone else who is already allowed can only be blocked.
+ */
 export function OrgClaudePeople({
   tenantId,
+  ownerId,
   rows,
   allowed,
   disabled = false,
   onChange,
 }: {
   tenantId: string;
+  /** The member whose Claude it is. */
+  ownerId: string | null;
   rows: ReadonlyArray<AccessRow>;
   allowed: ReadonlyArray<string>;
   disabled?: boolean;
@@ -23,6 +30,11 @@ export function OrgClaudePeople({
 }) {
   return (
     <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">
+        מי שמורשה מקבל תשובות בהרשאות ובחיבורים האישיים של בעל החיבור. לכן כרגע
+        אפשר לפתוח רק את בעל החיבור עצמו. הוספת אנשים אחרים תיפתח כשכל אחד יקבל
+        מידע לפי ההרשאות שלו בארגון.
+      </p>
       {rows.map((row) => {
         const { phone } = row;
         const open =
@@ -54,7 +66,7 @@ export function OrgClaudePeople({
                 <Switch
                   aria-label={`גישה של ${row.userId ? row.name : phone}`}
                   checked={open}
-                  disabled={disabled}
+                  disabled={disabled || (!open && row.userId !== ownerId)}
                   onCheckedChange={(on) => onChange({ ...row, phone }, on)}
                 />
               </label>
