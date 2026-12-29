@@ -61,8 +61,12 @@ class PhoneReminders(context: Context) {
 
     /** Writes to the disk now and throws when that fails, so no reminder is promised that a restart loses. */
     private fun store(reminders: List<PhoneReminder>, nextId: Int = prefs.getInt(KEY_NEXT_ID, Notifications.FIRST_REMINDER_ID)) {
+        val before = prefs.getString(KEY_LIST, null)
         val editor = prefs.edit().putString(KEY_LIST, PhoneReminder.write(reminders)).putInt(KEY_NEXT_ID, nextId)
-        if (!editor.commit()) throw IOException("השמירה בטלפון נכשלה")
+        if (editor.commit()) return
+        // A failed commit still changes the list in memory: put it back, so it matches the disk and the alarms.
+        prefs.edit().putString(KEY_LIST, before).apply()
+        throw IOException("השמירה בטלפון נכשלה")
     }
 
     companion object {
