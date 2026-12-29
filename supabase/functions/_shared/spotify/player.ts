@@ -1,4 +1,5 @@
 /** Spotify's player for a signed-in user: their devices, play and pause. Needs Premium. */
+import { TIMEOUT_MS } from "./token.ts";
 
 type Json = Record<string, unknown>;
 
@@ -34,6 +35,7 @@ async function call(
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const text = await response.text();
   const parsed = (text ? JSON.parse(text) : {}) as Json;

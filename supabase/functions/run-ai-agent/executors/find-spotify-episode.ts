@@ -78,7 +78,10 @@ async function searchEpisodes(get: Get, query: string, limit: number) {
   return readItems((body.episodes as Record<string, unknown>)?.items, null);
 }
 
-/** The show's latest episodes; with a query, those whose name or description has it. */
+/**
+ * The show's latest episodes; with a query, those whose name or full description has it. Only
+ * that show's episodes are returned, so a show Spotify cannot find gives none.
+ */
 async function showEpisodes(
   get: Get,
   show: string,
@@ -98,27 +101,24 @@ async function showEpisodes(
     unknown
   > | null;
   if (!first || typeof first.id !== "string") {
-    return query ? searchEpisodes(get, query, limit) : [];
+    return [];
   }
 
   const page = await get(
     `/shows/${encodeURIComponent(first.id)}/episodes?market=${MARKET}&limit=${MAX_RESULTS}`,
   );
-  const latest = readItems(
-    page.items,
-    typeof first.name === "string" ? first.name : null,
-  );
-  if (!query) {
-    return latest.slice(0, limit);
-  }
-
   const needle = query.toLowerCase();
-  const matching = latest.filter((episode) =>
-    `${episode.name} ${episode.description}`.toLowerCase().includes(needle),
-  );
-  return matching.length > 0
-    ? matching.slice(0, limit)
-    : searchEpisodes(get, `${show} ${query}`, limit);
+  const raw = Array.isArray(page.items) ? page.items : [];
+  const matching = raw.filter((item) => {
+    const episode = (item ?? {}) as Record<string, unknown>;
+    return `${String(episode.name ?? "")} ${String(episode.description ?? "")}`
+      .toLowerCase()
+      .includes(needle);
+  });
+  return readItems(
+    matching,
+    typeof first.name === "string" ? first.name : null,
+  ).slice(0, limit);
 }
 
 function readItems(items: unknown, show: string | null): Array<SpotifyEpisode> {

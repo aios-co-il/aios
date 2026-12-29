@@ -4,6 +4,8 @@ import type { SpotifyKeys } from "./catalog.ts";
 type Json = Record<string, unknown>;
 
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
+/** A stalled Spotify call fails after this long instead of holding the agent's turn. */
+export const TIMEOUT_MS = 10_000;
 
 /** Posts to Spotify's token endpoint with the app's keys; throws with Spotify's error. */
 export async function tokenRequest(
@@ -18,6 +20,7 @@ export async function tokenRequest(
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: new URLSearchParams(form).toString(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const body = (await response.json().catch(() => ({}))) as Json;
   if (!response.ok || typeof body.access_token !== "string") {

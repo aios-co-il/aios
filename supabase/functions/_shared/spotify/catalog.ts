@@ -4,7 +4,7 @@
  * SPOTIFY_CLIENT_SECRET secrets of the AIOS app at developer.spotify.com.
  */
 
-import { tokenRequest } from "./token.ts";
+import { TIMEOUT_MS, tokenRequest } from "./token.ts";
 
 export type SpotifyKeys = { clientId: string; clientSecret: string };
 
@@ -54,13 +54,17 @@ export async function spotifyGet(
 ): Promise<Json> {
   const response = await fetcher(`${API_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  const body = (await response.json().catch(() => ({}))) as Json;
+  const body = (await response.json().catch(() => null)) as Json | null;
   if (!response.ok) {
-    const error = (body.error ?? {}) as Json;
+    const error = (body?.error ?? {}) as Json;
     throw new Error(
       `Spotify ${response.status}: ${String(error.message ?? "")}`,
     );
+  }
+  if (!body) {
+    throw new Error(`Spotify ${response.status}: unreadable answer`);
   }
   return body;
 }
