@@ -41,6 +41,26 @@ class PhoneReminderTest {
     }
 
     @Test
+    fun `an hour that comes twice when the clock goes back is the one still ahead`() {
+        val betweenTheTwo = ZonedDateTime.parse("2027-10-31T01:30+02:00[Asia/Jerusalem]")
+
+        val answer = ReminderTime.resolve(betweenTheTwo, 0, "today", "01:45")
+
+        assertEquals(ReminderTime.Answer.At(betweenTheTwo.plusMinutes(15)), answer)
+    }
+
+    @Test
+    fun `reminders with the same text are told apart by their time`() {
+        val morning = PhoneReminder(1_000, "לקחת תרופה", now.plusHours(1).toInstant().toEpochMilli())
+        val evening = PhoneReminder(1_001, "לקחת תרופה", now.plusHours(6).toInstant().toEpochMilli())
+        val both = listOf(morning, evening)
+
+        assertEquals(both, PhoneReminder.matching(both, "תרופה", now.zone))
+        assertEquals(listOf(evening), PhoneReminder.matching(both, "29/12/2026 20:00: לקחת תרופה", now.zone))
+        assertEquals(listOf(morning), PhoneReminder.matching(listOf(morning, morning.copy(id = 1_002)), "תרופה", now.zone))
+    }
+
+    @Test
     fun `stored reminders are read back, and a broken list counts as none`() {
         val reminders = listOf(PhoneReminder(1_000, "פגישה \"חשובה\"", 5L), PhoneReminder(1_001, "להתקשר", 9L))
 

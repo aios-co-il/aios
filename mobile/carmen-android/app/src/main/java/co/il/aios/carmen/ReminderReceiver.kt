@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import android.widget.Toast
 
 /** Rings a reminder when its alarm comes, and sets it again when the user taps "עוד 10 דקות". */
 class ReminderReceiver : BroadcastReceiver() {
@@ -13,20 +15,27 @@ class ReminderReceiver : BroadcastReceiver() {
         val reminders = PhoneReminders(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         when (intent.action) {
-            ACTION_RING -> {
-                val reminder = reminders.take(id) ?: return
-                Notifications.createChannels(context)
-                manager.notify(id, Notifications.reminder(context, reminder))
-            }
+            ACTION_RING -> runCatching {
+                reminders.ring(id) { reminder ->
+                    Notifications.createChannels(context)
+                    manager.notify(id, Notifications.reminder(context, reminder))
+                }
+            }.onFailure { Log.w(TAG, "Ringing a reminder failed", it) }
             ACTION_SNOOZE -> {
                 val text = intent.getStringExtra(EXTRA_TEXT) ?: return
-                reminders.add(text, System.currentTimeMillis() + SNOOZE_MS)
-                manager.cancel(id)
+                // A refused alarm leaves the notification, so the user can try again.
+                runCatching { reminders.add(text, System.currentTimeMillis() + SNOOZE_MS) }
+                    .onSuccess { manager.cancel(id) }
+                    .onFailure {
+                        Log.w(TAG, "Snoozing a reminder failed", it)
+                        Toast.makeText(context, R.string.reminder_snooze_failed, Toast.LENGTH_LONG).show()
+                    }
             }
         }
     }
 
     companion object {
+        private const val TAG = "ReminderReceiver"
         private const val ACTION_RING = "co.il.aios.carmen.REMINDER_RING"
         private const val ACTION_SNOOZE = "co.il.aios.carmen.REMINDER_SNOOZE"
         private const val EXTRA_ID = "id"

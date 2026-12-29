@@ -4,9 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.edit
-import java.time.Instant
-import java.time.ZoneId
+import java.io.IOException
 
 /**
  * The reminders kept on this phone. Each is an exact alarm that opens [ReminderReceiver], so it
@@ -26,17 +24,28 @@ class PhoneReminders(context: Context) {
         val reminder = PhoneReminder(id, text, atMillis)
         // Set before it is stored, so a refused alarm leaves no reminder that never rings.
         schedule(reminder)
-        prefs.edit { putInt(KEY_NEXT_ID, id + 1) }
-        store(all() + reminder)
+        runCatching { store(all() + reminder, nextId = id + 1) }.onFailure { alarms.cancel(alarmIntent(id)) }.getOrThrow()
         reminder
     }
 
     /** Takes the reminder off the list and returns it, or null when it is gone. */
     fun take(id: Int): PhoneReminder? = synchronized(LOCK) {
         val reminder = all().firstOrNull { it.id == id } ?: return null
-        alarms.cancel(alarmIntent(id))
         store(all() - reminder)
+        alarms.cancel(alarmIntent(id))
         reminder
+    }
+
+    /**
+     * Hands the reminder to [show] and then takes it off the list, so one that could not be shown
+     * is kept. The lock covers both: a cancelled reminder is never shown after its cancellation.
+     */
+    fun ring(id: Int, show: (PhoneReminder) -> Unit) {
+        synchronized(LOCK) {
+            val reminder = all().firstOrNull { it.id == id } ?: return
+            show(reminder)
+            take(id)
+        }
     }
 
     fun rescheduleAll() = synchronized(LOCK) { all().forEach(::schedule) }
@@ -50,16 +59,16 @@ class PhoneReminders(context: Context) {
     private fun alarmIntent(id: Int): PendingIntent =
         PendingIntent.getBroadcast(app, id, ReminderReceiver.ring(app, id), Notifications.IMMUTABLE)
 
-    private fun store(reminders: List<PhoneReminder>) =
-        prefs.edit(commit = true) { putString(KEY_LIST, PhoneReminder.write(reminders)) }
+    /** Writes to the disk now and throws when that fails, so no reminder is promised that a restart loses. */
+    private fun store(reminders: List<PhoneReminder>, nextId: Int = prefs.getInt(KEY_NEXT_ID, Notifications.FIRST_REMINDER_ID)) {
+        val editor = prefs.edit().putString(KEY_LIST, PhoneReminder.write(reminders)).putInt(KEY_NEXT_ID, nextId)
+        if (!editor.commit()) throw IOException("השמירה בטלפון נכשלה")
+    }
 
     companion object {
         private const val PREFS = "carmen_reminders"
         private const val KEY_LIST = "list"
         private const val KEY_NEXT_ID = "next_id"
         private val LOCK = Any()
-
-        fun spokenTime(reminder: PhoneReminder): String =
-            ReminderTime.spoken(Instant.ofEpochMilli(reminder.atMillis).atZone(ZoneId.systemDefault()))
     }
 }

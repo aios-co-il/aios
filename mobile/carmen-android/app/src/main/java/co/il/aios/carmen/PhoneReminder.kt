@@ -3,12 +3,17 @@ package co.il.aios.carmen
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DateTimeException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** A reminder this phone rings for: [text] at [atMillis]. [id] is also its alarm and notification id. */
 data class PhoneReminder(val id: Int, val text: String, val atMillis: Long) {
+
+    /** "29/12/2026 14:05: לקחת תרופה", as the model hears it and may pass it back to cancel. */
+    fun line(zone: ZoneId): String = "${ReminderTime.spoken(Instant.ofEpochMilli(atMillis).atZone(zone))}: $text"
 
     companion object {
         /** Stored reminders; an unreadable value counts as none. */
@@ -19,6 +24,10 @@ data class PhoneReminder(val id: Int, val text: String, val atMillis: Long) {
                 PhoneReminder(row.getInt("id"), row.getString("text"), row.getLong("at"))
             }
         }.getOrDefault(emptyList())
+
+        /** The reminders whose [line] holds [words]; two that read the same count as one. */
+        fun matching(reminders: List<PhoneReminder>, words: String, zone: ZoneId): List<PhoneReminder> =
+            reminders.filter { it.line(zone).contains(words, ignoreCase = true) }.distinctBy { it.line(zone) }
 
         fun write(reminders: List<PhoneReminder>): String = JSONArray(
             reminders.map { JSONObject().put("id", it.id).put("text", it.text).put("at", it.atMillis) },
@@ -52,7 +61,9 @@ object ReminderTime {
             else -> parse { LocalDate.parse(named) }
                 ?: return Answer.Unclear("התאריך \"$day\" לא ברור. היום ${now.toLocalDate()}.")
         }
-        val at = date.atTime(hour).atZone(now.zone)
+        // When the clock goes back an hour comes twice; the second one may still be ahead.
+        val first = date.atTime(hour).atZone(now.zone)
+        val at = if (first.isAfter(now)) first else first.withLaterOffsetAtOverlap()
         if (!at.isAfter(now)) {
             return Answer.Unclear("השעה ${spoken(at)} כבר עברה. עכשיו ${spoken(now)}.")
         }

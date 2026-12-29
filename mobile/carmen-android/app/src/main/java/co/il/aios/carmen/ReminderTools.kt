@@ -3,6 +3,7 @@ package co.il.aios.carmen
 import android.app.NotificationManager
 import android.content.Context
 import org.json.JSONObject
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** The live conversation's tools for reminders that ring on this phone ([PhoneReminders]). */
@@ -28,7 +29,7 @@ class ReminderTools(private val context: Context) {
         PhoneTools.tool(
             CANCEL,
             "ביטול תזכורת שנקבעה בטלפון. בלי text מחזיר את רשימת התזכורות ולא מבטל כלום.",
-            JSONObject().put("text", prop("string", "מילים מתוך התזכורת לביטול")),
+            JSONObject().put("text", prop("string", "מילים מתוך התזכורת לביטול. כשכמה מתאימות: השורה המלאה שלה מהרשימה, עם התאריך והשעה")),
             emptyList(),
         ),
     )
@@ -59,13 +60,14 @@ class ReminderTools(private val context: Context) {
     private fun cancel(words: String): String {
         val all = reminders.all()
         if (all.isEmpty()) return "אין תזכורות בטלפון."
-        val found = if (words.isEmpty()) emptyList() else all.filter { it.text.contains(words, ignoreCase = true) }
+        val zone = ZoneId.systemDefault()
+        val found = if (words.isEmpty()) emptyList() else PhoneReminder.matching(all, words, zone)
         val single = found.singleOrNull()
         if (single != null) {
-            reminders.take(single.id)
+            reminders.take(single.id) ?: return "התזכורת \"${single.text}\" כבר צלצלה."
             return "התזכורת \"${single.text}\" בוטלה."
         }
-        val listed = found.ifEmpty { all }.joinToString("\n") { "${PhoneReminders.spokenTime(it)}: ${it.text}" }
+        val listed = found.ifEmpty { all }.joinToString("\n") { it.line(zone) }
         return "לא בוטל כלום. התזכורות:\n$listed"
     }
 
