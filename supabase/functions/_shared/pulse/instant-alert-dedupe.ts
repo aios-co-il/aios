@@ -160,7 +160,9 @@ export async function recentAlertDeliveries(
     query = query.eq("campaign_key", candidate.campaign_key);
   }
   const { data, error } = await query;
-  return { data: data && withoutStaleUnnamed(candidate, data, now), error };
+  return error
+    ? { data: null, error }
+    : { data: withoutStaleUnnamed(candidate, data, now), error: null };
 }
 
 /** How long a row that names no issue holds a client's connection_lost. */
