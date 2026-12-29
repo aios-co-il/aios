@@ -9,6 +9,8 @@ import {
   buildResultMetricMaps,
   type CampaignStatus,
 } from "../fbInsights.ts";
+import type { GraphAdset } from "../fb-insights/adsets.ts";
+import type { GraphInsight } from "../fb-insights/types.ts";
 import { fetchAccountCustomConversions } from "../fb-insights/customConversionLeads.ts";
 import { rollUpMixedCampaignLeads } from "../fb-insights/mixedCampaignLeads.ts";
 import {
@@ -17,13 +19,6 @@ import {
 } from "../fb-insights/resultLeadTypes.ts";
 import { graphUrl, metaGetPaged, type MetaRequestOptions } from "./meta-api.ts";
 import type { CampaignDayRow } from "./types.ts";
-
-type MetaAdset = {
-  id?: string;
-  campaign_id?: string;
-  optimization_goal?: string;
-  promoted_object?: unknown;
-};
 
 const META_INSIGHT_FIELDS =
   "campaign_id,campaign_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend";
@@ -60,7 +55,7 @@ export async function readCampaignDays(
     };
     objectives[c.id] = c.objective || null;
   }
-  const adsets = await metaGetPaged<MetaAdset>(
+  const adsets = await metaGetPaged<GraphAdset>(
     graphUrl(
       `${act}/adsets`,
       {
@@ -76,7 +71,7 @@ export async function readCampaignDays(
   const metrics = buildResultMetricMaps(adsets);
   const conversions = await fetchAccountCustomConversions(act, token);
   function readLevel(level: "campaign" | "adset") {
-    return metaGetPaged<Record<string, unknown>>(
+    return metaGetPaged<GraphInsight>(
       graphUrl(
         `${act}/insights`,
         {
@@ -104,7 +99,7 @@ export async function readCampaignDays(
     readLevel("campaign"),
     hasMixedCampaign(adsets, leadTypes) ? readLevel("adset") : [],
   ]);
-  function build(insight: Record<string, unknown>) {
+  function build(insight: GraphInsight) {
     return buildInsightRecord(
       insight,
       statuses,
@@ -131,7 +126,7 @@ export async function readCampaignDays(
 
 /** Whether an ad set has a Result while its campaign has none (mixed ad sets). */
 function hasMixedCampaign(
-  adsets: Array<MetaAdset>,
+  adsets: Array<GraphAdset>,
   leadTypes: ResultLeadTypeMaps,
 ): boolean {
   return adsets.some(

@@ -1,3 +1,4 @@
+import type { GraphInsight } from "../types.ts";
 import {
   type AccountCustomConversions,
   isConfirmedResult,
@@ -15,7 +16,7 @@ export type ConfiguredResultTypes = {
 
 /** The row's leads as Ads Manager's "Results" counts them; logs a paid zero. */
 export function countInsightLeads(
-  insight: any,
+  insight: GraphInsight,
   actions: InsightActions,
   signals: LeadSignals,
   configured: ConfiguredResultTypes,
@@ -73,7 +74,7 @@ export function countInsightLeads(
  * sites fire on every page view.
  */
 function configuredResultLeads(
-  insight: any,
+  insight: GraphInsight,
   { actionTypeSet, sumByTypes }: InsightActions,
   configured: ConfiguredResultTypes,
   customConversions: AccountCustomConversions | null,
@@ -128,12 +129,12 @@ function heuristicLeads(
 
 /** Log a row that spent money and counted no lead, for later diagnosis. */
 function logZeroLeads(
-  insight: any,
+  insight: GraphInsight,
   leads: number,
   signals: LeadSignals,
   { actionTypeSet }: InsightActions,
 ): void {
-  const _spendForLog = parseFloat(insight.spend) || 0;
+  const _spendForLog = parseFloat(insight.spend ?? "") || 0;
   if (leads === 0 && _spendForLog > 0) {
     console.log("[fbInsights] ZERO leads despite spend", {
       campaign: insight.campaign_name,

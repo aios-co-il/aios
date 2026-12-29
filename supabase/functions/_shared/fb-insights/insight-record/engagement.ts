@@ -1,3 +1,4 @@
+import type { GraphInsight } from "../types.ts";
 import type { InsightActions } from "./action-counts.ts";
 
 /** Messaging, video, engagement and link-click counts of one row. */
@@ -18,7 +19,7 @@ const MESSAGING_ACTION_TYPES = [
 
 /** Each count is the largest of the action types Meta reports it under. */
 export function engagementCounts(
-  insight: any,
+  insight: GraphInsight,
   { actionTypeSet, sumByTypes }: InsightActions,
 ): EngagementCounts {
   return {
@@ -39,7 +40,7 @@ export function engagementCounts(
     ),
     linkClicks: Math.max(
       sumByTypes(["link_click"]),
-      parseInt(insight.inline_link_clicks) || 0,
+      parseInt(insight.inline_link_clicks ?? "") || 0,
     ),
   };
 }

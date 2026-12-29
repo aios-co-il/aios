@@ -31,7 +31,7 @@ export function buildResultLeadTypeMaps(
  * `campaignObjectives` supplies the objective as a signal for the resolver.
  */
 export function buildResultLeadTypeMap(
-  adsets: Array<any>,
+  adsets: Array<GraphAdset>,
   campaignObjectives: Record<string, string | null | undefined> = {},
 ): Record<string, Array<string>> {
   const map: Record<string, Array<string>> = {};
@@ -93,7 +93,7 @@ export function buildAdsetResultLeadTypeMap(
  * null when it can't be determined (caller falls back to the heuristic).
  */
 export function resolveResultLeadTypes(
-  promotedObject: any,
+  promotedObject: GraphAdset["promoted_object"],
   optimizationGoal?: string | null,
   objective?: string | null,
 ): Array<string> | null {
