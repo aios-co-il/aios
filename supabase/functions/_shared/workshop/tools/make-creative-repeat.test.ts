@@ -35,7 +35,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ error: z.never().optional() }).parse);
     assertStrictEquals("error" in result, false);
     assertMatch(prompts[0], /plated pasta dish/);
   },
@@ -100,7 +100,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ already_running: z.boolean() }).parse);
     assertStrictEquals(result.already_running, true);
     assertStrictEquals(generated, 0);
   },
@@ -136,7 +136,7 @@ Deno.test(
       async () => {},
       null,
       { generateImage: async () => ({ image_url: "https://x/a.png" }) },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(z.string().parse(result.error), /workshop_make_stills/);
+    ).then(z.object({ error: z.string() }).parse);
+    assertMatch(result.error, /workshop_make_stills/);
   },
 );

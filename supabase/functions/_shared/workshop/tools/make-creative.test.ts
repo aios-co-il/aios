@@ -20,7 +20,13 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(
+      z.object({
+        needs_budget: z.boolean(),
+        formats: z.array(z.string()),
+        estimated_usd: z.number(),
+      }).parse,
+    );
     assertStrictEquals(result.needs_budget, true);
     assertEquals(result.formats, ["9:16", "4:5"]);
     assertStrictEquals(result.estimated_usd, 0.5);
@@ -49,7 +55,15 @@ Deno.test(
             ? { image_url: "https://x/story.png" }
             : { error: "billing hard limit" },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(
+      z.object({
+        success: z.boolean(),
+        created: z.number(),
+        failed: z.array(
+          z.object({ format: z.string(), error: z.string() }).strict(),
+        ),
+      }).parse,
+    );
     assertStrictEquals(result.success, true);
     assertStrictEquals(result.created, 1);
     assertEquals(result.failed, [
@@ -62,7 +76,9 @@ Deno.test(
         !Array.isArray(c.value),
     );
     assertStrictEquals(written.length, 1);
-    const row = z.record(z.unknown()).parse(written[0].value);
+    const row = z
+      .object({ kind: z.string(), folder: z.string(), url: z.string() })
+      .parse(written[0].value);
     assertStrictEquals(row.kind, "image");
     assertStrictEquals(row.folder, "images");
     assertStrictEquals(row.url, "https://x/story.png");
@@ -93,7 +109,7 @@ Deno.test(
             ? { image_url: "https://x/story.png" }
             : { error: "billing hard limit" },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ created: z.number() }).parse);
     const opened = db.calls.find(
       (c) =>
         c.table === "workshop_artifacts" &&
@@ -101,20 +117,31 @@ Deno.test(
         Array.isArray(c.value),
     );
     const rows = z
-      .array(z.object({ status: z.string(), meta: z.record(z.unknown()) }))
+      .array(
+        z.object({
+          status: z.string(),
+          meta: z.object({ placeholder: z.boolean() }),
+        }),
+      )
       .parse(opened?.value);
     assertStrictEquals(rows.length, 2);
     assert(rows.every((row) => row.status === "pending"));
     assert(rows.every((row) => row.meta.placeholder === true));
     const updates = db.calls
       .filter((c) => c.table === "workshop_artifacts" && c.op === "update")
-      .map((c) => z.record(z.unknown()).parse(c.value));
+      .map((c) =>
+        z
+          .object({
+            status: z.string(),
+            url: z.string().nullish(),
+            meta: z.object({ text: z.string().optional() }).optional(),
+          })
+          .parse(c.value),
+      );
     assert(updates.some((u) => u.status === "ready" && u.url));
     assert(
       updates.some(
-        (u) =>
-          u.status === "failed" &&
-          z.record(z.unknown()).parse(u.meta).text === "billing hard limit",
+        (u) => u.status === "failed" && u.meta?.text === "billing hard limit",
       ),
     );
     assertStrictEquals(result.created, 1);
@@ -151,7 +178,7 @@ Deno.test(
       { generateImage: async () => ({ image_url: "https://x/a.png" }) },
     );
     const rows = z
-      .array(z.record(z.unknown()))
+      .array(z.object({ url: z.string(), use_as_reference: z.boolean() }))
       .parse(
         db.calls.find((c) => c.table === "workshop_assets" && c.op === "insert")
           ?.value,
@@ -168,6 +195,7 @@ Deno.test(
   "with a background runner the picture request returns at once and the pages settle later",
   async () => {
     const db = fakeDb(project);
+    const statusUpdate = z.object({ status: z.string() });
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const background: Array<Promise<unknown>> = [];
@@ -185,7 +213,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ started: z.boolean(), pages: z.number() }).parse);
     assertStrictEquals(result.started, true);
     assertStrictEquals(result.pages, 2);
     assertStrictEquals(
@@ -193,7 +221,7 @@ Deno.test(
         (c) =>
           c.table === "workshop_artifacts" &&
           c.op === "update" &&
-          z.record(z.unknown()).parse(c.value).status === "ready",
+          statusUpdate.parse(c.value).status === "ready",
       ),
       false,
       "nothing is settled before the pictures exist",
@@ -204,7 +232,7 @@ Deno.test(
       (c) =>
         c.table === "workshop_artifacts" &&
         c.op === "update" &&
-        z.record(z.unknown()).parse(c.value).status === "ready",
+        statusUpdate.parse(c.value).status === "ready",
     );
     assertStrictEquals(ready.length, 2);
   },

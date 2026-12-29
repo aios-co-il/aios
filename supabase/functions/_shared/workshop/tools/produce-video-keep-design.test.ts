@@ -1,3 +1,8 @@
+import {
+  writtenPayloads,
+  runProduction,
+} from "./produce-video.test-fixture.ts";
+import { z } from "npm:zod@3.25.76";
 import { assert, assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   executeApprovedWorkshopTool,
@@ -5,6 +10,10 @@ import {
   videoProject,
   scene,
 } from "./test-fakes.ts";
+
+const productionOptions = z.object({
+  p_options: z.object({ provider: z.string() }),
+});
 
 Deno.test(
   "a finished design is produced as a camera move over the original picture",
@@ -14,28 +23,20 @@ Deno.test(
       "marketing_video_scenes:select": [scene("s-1", { still_asset_id: "a" })],
       "rpc:produce_video": { status: "running", clips: 1 },
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", confirmed: true, keep_design: true },
-      async () => {},
-      null,
+
       { defaultEngine: async () => "openrouter" as const },
-    )) as { kept_design_note?: string };
-    const rpc = db.calls.find((c) => c.table === "rpc:produce_video")
-      ?.value as { p_options: { provider: string } };
+    );
+    const rpc = productionOptions.parse(
+      db.calls.find((c) => c.table === "rpc:produce_video")?.value,
+    );
     // Not a video model, which redraws the picture and garbles its text.
     assertStrictEquals(rpc.p_options.provider, "mock");
     // Asked for in this call: nothing to point out.
     assertStrictEquals(result.kept_design_note, undefined);
-    const saved = db.calls
-      .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map(
-        (c) =>
-          (c.value as { payload?: { video?: Record<string, unknown> } })
-            .payload,
-      )
+    const saved = writtenPayloads(db)
       .filter((payload) => payload?.video)
       .pop();
     // The render reads it to fit the whole picture in the frame.
@@ -59,17 +60,15 @@ Deno.test(
       "marketing_video_scenes:select": [scene("s-1", { still_asset_id: "a" })],
       "rpc:produce_video": { status: "running", clips: 1 },
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
+
       { defaultEngine: async () => "openrouter" as const },
-    )) as { kept_design_note?: string };
-    const rpc = db.calls.find((c) => c.table === "rpc:produce_video")
-      ?.value as { p_options: { provider: string } };
+    );
+    const rpc = productionOptions.parse(
+      db.calls.find((c) => c.table === "rpc:produce_video")?.value,
+    );
     assertStrictEquals(rpc.p_options.provider, "mock");
     // Staging, 2 Nov: Carmen did not know the film still kept its design when the user asked for
     // real animation, so she is told how to undo it.
@@ -78,7 +77,9 @@ Deno.test(
 );
 
 /** Produces a film that keeps its design, whose one scene already has the clip `clip`. */
-async function produceKeptDesign(clip: Record<string, unknown>) {
+async function produceKeptDesign(
+  clip: { provider: string; source_still_asset_id: string } | { path: string },
+) {
   const db = fakeDb({
     ...videoProject(),
     "marketing_video_scenes:select": [
@@ -100,7 +101,7 @@ async function produceKeptDesign(clip: Record<string, unknown>) {
     (c) =>
       c.table === "marketing_video_scenes" &&
       c.op === "update" &&
-      (c.value as { clip_stale?: boolean }).clip_stale === true,
+      z.object({ clip_stale: z.literal(true) }).safeParse(c.value).success,
   );
   const produced = db.calls.findIndex((c) => c.table === "rpc:produce_video");
   return { marked, produced };

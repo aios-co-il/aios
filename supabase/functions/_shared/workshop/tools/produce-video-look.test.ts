@@ -1,3 +1,4 @@
+import { writtenPayloads } from "./produce-video.test-fixture.ts";
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import {
   executeApprovedWorkshopTool,
@@ -29,13 +30,8 @@ Deno.test(
       null,
       { defaultEngine: async () => "mock" as const },
     );
-    const video = db.calls
-      .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map(
-        (c) =>
-          (c.value as { payload?: { video?: Record<string, unknown> } }).payload
-            ?.video,
-      )
+    const video = writtenPayloads(db)
+      .map((payload) => payload?.video)
       .filter(Boolean)
       .pop();
     assertStrictEquals(video?.title_style, "typewriter");
@@ -45,7 +41,13 @@ Deno.test(
 );
 
 /** The film's payload.video as the last work-item update of `workshop_produce_video` wrote it. */
-async function producedVideo(args: Record<string, unknown>) {
+async function producedVideo(args: {
+  end_card_background?: string;
+  end_card_glass?: boolean | string;
+  scene_overlay?: string;
+  title_emphasis?: string;
+  end_card_style?: string;
+}) {
   const db = fakeDb({
     ...videoProject(),
     "marketing_video_scenes:select": [scene("s-1", { still_asset_id: "a" })],
@@ -60,13 +62,8 @@ async function producedVideo(args: Record<string, unknown>) {
     null,
     { defaultEngine: async () => "mock" as const },
   );
-  return db.calls
-    .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-    .map(
-      (c) =>
-        (c.value as { payload?: { video?: Record<string, unknown> } }).payload
-          ?.video,
-    )
+  return writtenPayloads(db)
+    .map((payload) => payload?.video)
     .filter(Boolean)
     .pop();
 }
@@ -82,35 +79,12 @@ Deno.test("the film's end-card design is saved for the render", async () => {
 Deno.test(
   "the film's scene overlay is saved for the render, an unknown one is not",
   async () => {
-    const savedOverlay = async (sceneOverlay: string) => {
-      const db = fakeDb({
-        ...videoProject(),
-        "marketing_video_scenes:select": [
-          scene("s-1", { still_asset_id: "a" }),
-        ],
-        "rpc:produce_video": { status: "running", clips: 1 },
-      });
-      await executeApprovedWorkshopTool(
-        db,
-        "tenant-1",
-        "workshop_produce_video",
-        { item_id: "item-1", confirmed: true, scene_overlay: sceneOverlay },
-        async () => {},
-        null,
-        { defaultEngine: async () => "mock" as const },
-      );
-      const video = db.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .map(
-          (c) =>
-            (c.value as { payload?: { video?: Record<string, unknown> } })
-              .payload?.video,
-        )
-        .filter(Boolean)
-        .pop();
+    async function savedOverlay(sceneOverlay: string) {
+      const video = await producedVideo({ scene_overlay: sceneOverlay });
       assertStrictEquals(typeof video, "object");
       return video?.scene_overlay;
-    };
+    }
+
     assertStrictEquals(await savedOverlay("confetti"), "confetti");
     assertStrictEquals(await savedOverlay("sparkles"), undefined);
   },
@@ -119,34 +93,11 @@ Deno.test(
 Deno.test(
   "the film's key-word emphasis is saved for the render, an unknown one is not",
   async () => {
-    const savedEmphasis = async (titleEmphasis: string) => {
-      const db = fakeDb({
-        ...videoProject(),
-        "marketing_video_scenes:select": [
-          scene("s-1", { still_asset_id: "a" }),
-        ],
-        "rpc:produce_video": { status: "running", clips: 1 },
-      });
-      await executeApprovedWorkshopTool(
-        db,
-        "tenant-1",
-        "workshop_produce_video",
-        { item_id: "item-1", confirmed: true, title_emphasis: titleEmphasis },
-        async () => {},
-        null,
-        { defaultEngine: async () => "mock" as const },
-      );
-      const video = db.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .map(
-          (c) =>
-            (c.value as { payload?: { video?: Record<string, unknown> } })
-              .payload?.video,
-        )
-        .filter(Boolean)
-        .pop();
+    async function savedEmphasis(titleEmphasis: string) {
+      const video = await producedVideo({ title_emphasis: titleEmphasis });
       return video ? video.title_emphasis : "no video saved";
-    };
+    }
+
     assertStrictEquals(await savedEmphasis("count"), "count");
     assertStrictEquals(await savedEmphasis("sparkle"), undefined);
   },
