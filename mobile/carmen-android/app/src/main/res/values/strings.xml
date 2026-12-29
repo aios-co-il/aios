@@ -109,7 +109,7 @@
     <string name="zumi_name">זומי</string>
     <string name="chat_hint">כתבו ל{name}…</string>
     <string name="chat_send">שליחה</string>
-    <string name="chat_typing">{name} {כותבת|כותב}…</string>
+    <string name="chat_checking">אני {בודקת|בודק} את זה</string>
     <string name="chat_greeting">היי, כאן {name}. במה אפשר לעזור?</string>
     <string name="chat_project_greeting">זו שיחה ישירה עם {name}. אפשר לכתוב, להכתיב או לדבר.</string>
     <string name="chat_project_busy">רגע, התשובה עוד נכתבת</string>

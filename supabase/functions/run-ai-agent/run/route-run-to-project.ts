@@ -14,6 +14,7 @@ import {
   carmenTakesOver,
   handOffOutcome,
 } from "../../_shared/project-routes/hand-off.ts";
+import type { HandOffEvent } from "../../_shared/project-routes/hand-off-line.ts";
 import {
   appConversation,
   ownConversationId,
@@ -109,6 +110,14 @@ export async function routeRunToProject(
       message: String(run.command_text),
       answer: ack,
     });
+  }
+  if (outcome.status === "sent") {
+    const handOff: HandOffEvent = {
+      type: "handoff",
+      label: trigger.route.label,
+      own: false,
+    };
+    run.input.emit?.(handOff);
   }
   run.input.emit?.({ type: "token", content: ack });
 

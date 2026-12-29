@@ -56,8 +56,7 @@ function criticalIssueLabel(issue: CriticalIssueLike): string {
  * the platform's own stops (billing, disabled account, disapproved ad,
  * stopped campaign); a stale sync or a missing or switched-off table stays on
  * the dashboard. Otherwise those flags and a no_data status without a table
- * join it. One fingerprint per client in both modes, so switching modes
- * resends nothing.
+ * join it, as one "source" issue whatever their text.
  */
 export function clientConnectionCandidate(
   snapshot: PulseSnapshotAlertInput,
@@ -89,6 +88,12 @@ export function clientConnectionCandidate(
   if (!hasIssue) {
     return null;
   }
+  const issueKeys = critical.map(
+    (issue) => `${issue.alertType ?? ""}=${issue.campaignName ?? ""}`,
+  );
+  if (connectionFlags.length > 0 || isNoDataWithoutTable(statusNoData, flags)) {
+    issueKeys.push("source");
+  }
   const detail = [
     ...connectionFlags.slice(0, 2),
     ...criticalLabels.slice(0, 2),
@@ -97,7 +102,7 @@ export function clientConnectionCandidate(
     client_id: snapshot.client_id,
     client_name: clientName,
     rule_type: "connection_lost",
-    fingerprint: connectionLostFingerprint(snapshot.client_id),
+    fingerprint: connectionLostFingerprint(snapshot.client_id, issueKeys),
     shabbat_critical: isRealConnectionLoss(
       connectionFlags,
       statusNoData,

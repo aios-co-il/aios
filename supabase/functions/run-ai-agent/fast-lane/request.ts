@@ -19,6 +19,8 @@ export type FastLaneRequest = {
   caller: FastLaneCaller;
   /** The owner whose projects' shared memory the turn may read; null on any other turn. */
   sharedMemoryUserId: string | null;
+  /** A Claude gets the message on a hand-over, and its own line is the only one then. */
+  beforeClaude?: boolean;
   /** The org's OpenRouter brain, tried before Gemini (run.input.internalTail). */
   openRouter?: () => Promise<Array<FastTarget & { label: string }>>;
 };

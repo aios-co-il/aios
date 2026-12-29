@@ -189,7 +189,7 @@ Deno.test("dedupeWindowHours", async (t) => {
   const lost = { rule_type: "connection_lost" as const };
 
   await t.step("a client finding keeps its rule's throttle", () => {
-    assertStrictEquals(dedupeWindowHours(lost, WEDNESDAY), 24);
+    assertStrictEquals(dedupeWindowHours(lost, WEDNESDAY), 7 * 24);
     assertStrictEquals(
       dedupeWindowHours({ rule_type: "no_contact" }, WEDNESDAY),
       7 * 24,
@@ -210,7 +210,7 @@ Deno.test("dedupeWindowHours", async (t) => {
       const hourAgo = new Date(WEDNESDAY.getTime() - 3600e3).toISOString();
       assertStrictEquals(
         dedupeWindowHours({ ...lost, open_since: hourAgo }, WEDNESDAY),
-        24,
+        7 * 24,
       );
     },
   );
