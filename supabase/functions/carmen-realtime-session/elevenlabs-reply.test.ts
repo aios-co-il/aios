@@ -19,44 +19,32 @@ function account(used: number) {
   };
 }
 
-/** A trial that answers `granted` and counts how often a call was taken from it. */
-function trial(granted: boolean) {
-  const state = { taken: 0 };
-  return {
-    state,
-    claim: () => {
-      state.taken += 1;
-      return Promise.resolve(granted);
-    },
-  };
-}
+Deno.test("a call ElevenLabs cannot take answers why", async () => {
+  assertEquals(
+    await elevenLabsReply(
+      "user",
+      { allowed: true, config: CONFIG },
+      {},
+      account(100).fetcher,
+    ),
+    { status: 503, body: { error: "elevenlabs_no_credit" } },
+  );
+  assertEquals(
+    await elevenLabsReply(
+      "user",
+      { allowed: true, config: null },
+      {},
+      account(0).fetcher,
+    ),
+    { status: 503, body: { error: "elevenlabs_not_configured" } },
+  );
+});
 
-Deno.test(
-  "a call ElevenLabs cannot take is not counted, since OpenAI counts it",
-  async () => {
-    const { claim, state } = trial(true);
-    assertEquals(
-      await elevenLabsReply("user", claim, {}, CONFIG, account(100).fetcher),
-      { status: 503, body: { error: "elevenlabs_no_credit" } },
-    );
-    assertEquals(
-      await elevenLabsReply("user", claim, {}, null, account(0).fetcher),
-      { status: 503, body: { error: "elevenlabs_not_configured" } },
-    );
-    assertEquals(state.taken, 0);
-  },
-);
-
-Deno.test("a caller without access gets no signed url", async () => {
-  const { claim, state } = trial(false);
+Deno.test("a caller without access asks ElevenLabs for nothing", async () => {
   const { fetcher, asked } = account(0);
-  assertEquals(await elevenLabsReply("user", claim, {}, CONFIG, fetcher), {
+  assertEquals(await elevenLabsReply("user", { allowed: false }, {}, fetcher), {
     status: 403,
     body: { error: "elevenlabs_not_allowed" },
   });
-  assertEquals(state.taken, 1);
-  assertEquals(
-    asked.some((url) => url.includes("get-signed-url")),
-    false,
-  );
+  assertEquals(asked, []);
 });

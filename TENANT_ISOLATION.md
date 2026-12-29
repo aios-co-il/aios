@@ -74,6 +74,7 @@ USING (
 - ✅ tenant_inactive_members
 - ✅ carmen_user_choices
 - ✅ carmen_device_actions
+- ✅ org_ai_keys: חברי הארגון קוראים, רק סופר אדמין כותב
 - ✅ tenant_transcription_settings: חברי הארגון קוראים, רק בעלים כותבים
 - ✅ recording_transcripts: קורא מי שרואה את ההקלטה עצמה, רק ה-service role כותב
 

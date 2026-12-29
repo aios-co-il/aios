@@ -7,6 +7,7 @@
 
 import { tenantOpenRouterKey } from "../creative/openrouterImage.ts";
 import { findVoice, sampleText, type Voice } from "./voices.ts";
+import { orgKeySettings, savedKey } from "../org-keys/key-settings.ts";
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -16,17 +17,12 @@ const TTS_MODEL = "eleven_v3";
 const OPENROUTER_TTS_MODEL = "elevenlabs/eleven-v3";
 
 async function elevenLabsKey(supabase: Db, tenantId: string) {
-  const { data } = await supabase
-    .from("tenant_integrations")
-    .select("settings")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "llm")
-    .eq("is_active", true)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const stored = String(data?.settings?.elevenlabs_api_key ?? "").trim();
-  return stored || Deno.env.get("ELEVENLABS_API_KEY") || null;
+  const { source, settings } = await orgKeySettings(supabase, tenantId);
+  return (
+    savedKey(settings, "elevenlabs_api_key") ||
+    (source !== "org" && Deno.env.get("ELEVENLABS_API_KEY")) ||
+    null
+  );
 }
 
 /** The sample's mp3 from ElevenLabs, else from ElevenLabs through OpenRouter. */
