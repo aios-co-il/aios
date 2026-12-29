@@ -66,8 +66,11 @@ object SpokenGoodbye {
         "תודה", "רבה", "לך", "טוב", "אוקיי", "אוקי", "יאללה", "זהו", "סבבה", "בסדר", "מעולה", "אז", "אמרתי",
         "להיום", "בינתיים", "לעכשיו", "עכשיו", "כרגע", "לילה", "יום", "נדבר", "אחר", "כך", "מחר",
         "תפסיקי", "תסגרי", "תפסיק", "תסגור", "את", "אתה", "יכולה", "יכול", "אפשר", "בבקשה", "לא",
-        "אה", "אהה", "אממ", "אמ", "לילו", "כרמן", "מיני", "מי", "קאמון", "ok",
+        "אה", "אהה", "אממ", "אמ", "לילו", "כרמן", "זומי", "מיני", "מי", "קאמון", "ok",
     )
+
+    /** Whether [word] only surrounds a goodbye and asks for nothing itself. */
+    fun surrounds(word: String): Boolean = word in AROUND
 
     fun matches(spoken: String): Boolean {
         if (NOT_YET.containsMatchIn(spoken)) return false
@@ -75,5 +78,39 @@ object SpokenGoodbye {
         val text = words.joinToString(" ")
         return PHRASES.any { text == it } ||
             (words.any { it in END } && words.all { it in END || it in AROUND })
+    }
+}
+
+/**
+ * Whether the user ended the call and the wake word with it ("סיים האזנה", "לילו, תפסיקי להקשיב"):
+ * the app then waits to be turned on again by hand. Like [SpokenGoodbye], only a sentence of
+ * nothing else counts, so "סיים את ההאזנה להקלטה של פסגות" goes on as a request.
+ */
+object SpokenListeningOff {
+    private val STOP = setOf(
+        "סיים", "סיימי", "תסיים", "תסיימי", "לסיים", "סיום", "סיימנו", "הפסק", "הפסיקי", "תפסיק", "תפסיקי", "להפסיק",
+        "עצור", "עצרי", "תעצור", "תעצרי", "לעצור", "כבה", "כבי", "תכבה", "תכבי", "לכבות",
+    )
+    private val LISTENING = setOf("האזנה", "ההאזנה", "להאזין", "להקשיב", "הקשבה", "ההקשבה")
+    private val NOT = Regex("(?:^|[^\\p{L}])(?:לא|אל)\\s+(?:${STOP.joinToString("|")})(?!\\p{L})")
+
+    fun matches(spoken: String): Boolean {
+        if (NOT.containsMatchIn(spoken)) return false
+        val words = spoken.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 1 }
+        return words.any { it in STOP } && words.any { it in LISTENING } &&
+            words.all { it in STOP || it in LISTENING || SpokenGoodbye.surrounds(it) }
+    }
+}
+
+/** Why a call ends when the user's own words end it. */
+object SpokenEnd {
+    const val GOODBYE = "goodbye"
+    const val LISTENING_OFF = "listening off"
+
+    /** The reason [spoken] ends the call for, null when it goes on. */
+    fun reason(spoken: String): String? = when {
+        SpokenListeningOff.matches(spoken) -> LISTENING_OFF
+        SpokenGoodbye.matches(spoken) -> GOODBYE
+        else -> null
     }
 }

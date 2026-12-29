@@ -156,6 +156,7 @@
     <string name="title">הגדרות</string>
     <string name="start_listening">הפעל האזנה</string>
     <string name="stop_listening">עצור האזנה</string>
+    <string name="listening_off_by_voice">ההאזנה כבויה. אפשר להדליק אותה שוב בהגדרות.</string>
     <string name="status_stopped">ההאזנה כבויה</string>
     <string name="status_starting">טוענת מודל דיבור…</string>
     <string name="status_armed">מאזינה למילת ההפעלה</string>
