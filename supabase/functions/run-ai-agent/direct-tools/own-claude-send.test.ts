@@ -127,6 +127,22 @@ describe("the own-Claude approval switch", () => {
     });
   }
 
+  it("off: says that a send past the hourly limit was not sent, and until when it waits", async () => {
+    const past = await run(call(SENDS[0]), { ...OFF, sentThisHour: 30 });
+    const { result } = past.body;
+
+    assertEquals(result.queued_because, "hourly_limit");
+    assertEquals(result.message.startsWith("NOT sent:"), true);
+    assertEquals(result.expires_at, past.logged[0].expires_at);
+  });
+
+  it("gives no such reason for a send that waits because of the switch", async () => {
+    const { body } = await run(call(SENDS[0]), { setting: null });
+
+    assertEquals(body.result.pending_approval, true);
+    assertEquals("queued_because" in body.result, false);
+  });
+
   for (const name of ["send_message", "delete_task", "update_agent"]) {
     it(`off: ${name} still waits for approval`, async () => {
       const { body, executions } = await run(call(name), OFF);
