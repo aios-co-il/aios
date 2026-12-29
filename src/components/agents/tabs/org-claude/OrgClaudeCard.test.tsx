@@ -219,7 +219,7 @@ describe("OrgClaudeCard", () => {
     expect(screen.queryByLabelText("על שם מי החיבור")).toBeNull();
   });
 
-  it("saves for the org admin a super admin chose, with that admin's phone", async () => {
+  it("saves for the org's owner a super admin chose", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
     await chooseOwner(user, "שם owner");

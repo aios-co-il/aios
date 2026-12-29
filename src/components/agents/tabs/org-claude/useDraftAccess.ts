@@ -45,9 +45,9 @@ export function useDraftAccess(
   if (!members.data || !connections.data) {
     return null;
   }
-  const ownerId = draft.owner?.userId ?? userId;
+  const connectionOwnerId = draft.owner?.userId ?? userId;
   const saved = connections.data.find(
-    (c) => c.user_id === ownerId && c.integration_id === draft.lineId,
+    (c) => c.user_id === connectionOwnerId && c.integration_id === draft.lineId,
   );
   if (saved) {
     const allowed = saved.allowed_phones;

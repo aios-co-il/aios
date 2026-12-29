@@ -34,7 +34,8 @@ export async function ownClaudeChat(
     return null;
   }
   const chat =
-    (await lastChat(sb, tenantId, routes, phone)) ?? onlyChat(routes, phone);
+    (await lastChat(sb, tenantId, routes, phone)) ??
+    (await onlyChat(sb, tenantId, userId, routes, phone));
   // Checked after the chat is read, so a message that lands in between is seen here.
   if (!phone && (await writingFromTwoChats(sb, tenantId, routes))) {
     return null;
@@ -109,18 +110,33 @@ async function lastChat(
     : null;
 }
 
-/** Before a first message: the one phone of a connection tied to a line; several phones are a guess. */
-function onlyChat(
+/**
+ * Before a first message: the one phone of a connection tied to a line, unless an admin set it for
+ * someone else (an org owner may be the only one allowed). Several phones are a guess.
+ */
+async function onlyChat(
+  sb: DbClient,
+  tenantId: string,
+  userId: string,
   routes: ReadonlyArray<OwnRoute>,
   phone?: string,
-): OwnChat | null {
+): Promise<OwnChat | null> {
+  const { data, error } = await sb
+    .from("tenant_member_phones")
+    .select("phone")
+    .eq("tenant_id", tenantId)
+    .neq("user_id", userId);
+  if (error) {
+    throw new Error(`own Claude member phones: ${error.message}`);
+  }
+  const others = new Set(data?.map((m) => normalizeNotifyPhone(m.phone)));
   for (const route of routes) {
     const line = route.link.integration_id;
     const only =
       route.allowed_phones.length === 1
         ? normalizeNotifyPhone(route.allowed_phones[0])
         : null;
-    if (line && only && (!phone || only === phone)) {
+    if (line && only && !others.has(only) && (!phone || only === phone)) {
       return { integrationId: line, phone: only, spoken: false };
     }
   }
