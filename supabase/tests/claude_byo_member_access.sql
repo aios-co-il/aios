@@ -1,4 +1,4 @@
--- AIOS × Claude (20261229100000_claude_byo_member_access): the phone the org already holds for a
+-- AIOS × Claude (20261229112000_claude_byo_member_access): the phone the org already holds for a
 -- member is only suggested; a connection's owner or a super admin opens and closes phones on it,
 -- nobody else; only the phone an admin set for the connection's owner opens; a cleared phone or a
 -- member who left closes.
