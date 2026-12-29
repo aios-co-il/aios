@@ -1031,10 +1031,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/run-ai-agent/executors/list-google-campaigns.ts": {
-    "unscoped": 0,
-    "tenantList": 1
-  },
   "supabase/functions/run-ai-agent/executors/list-integrations.ts": {
     "unscoped": 0,
     "tenantList": 1
