@@ -59,6 +59,20 @@ class BrainStreamTest {
     }
 
     @Test
+    fun `a hand-off is read from its event, whatever the server writes with it`() {
+        val project = parse(
+            """data: {"type":"token","content":"רגע, אני על זה.\n\n"}""",
+            """data: {"type":"handoff","label":"לילו","own":false}""",
+            """data: {"type":"token","content":"נוסח חדש לגמרי"}""",
+        )
+        assertEquals("לילו", ChatHandOff.projectOf(project.answer()))
+        assertEquals("", project.partial())
+
+        val own = parse("""data: {"type":"handoff","label":"קלוד שלי","own":true}""")
+        assertEquals("קלוד שלי", ChatHandOff.ownClaudeOf(own.answer()))
+    }
+
+    @Test
     fun `a conversation is continued only in its own organization`() {
         val conversation = OrgConversation(tenantId = "org-p", id = "conv-1")
 
