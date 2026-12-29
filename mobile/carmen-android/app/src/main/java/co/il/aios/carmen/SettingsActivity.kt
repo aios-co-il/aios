@@ -84,7 +84,6 @@ class SettingsActivity : AppCompatActivity() {
         voiceButton.setOnClickListener { pickVoice() }
         bindColorMode()
         bindTypingSound()
-        reminderSounds.bind()
         findViewById<Button>(R.id.clear_button).setOnClickListener {
             log.clear()
             render()
@@ -93,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        reminderSounds.bind()
         WakeWordService.resumeIfEnabled(this)
         accountSection.render()
         organizationPicker.render()

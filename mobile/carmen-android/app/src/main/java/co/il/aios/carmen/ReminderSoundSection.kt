@@ -13,6 +13,7 @@ class ReminderSoundSection(private val activity: AppCompatActivity) {
 
     private var playing: Ringtone? = null
 
+    /** Called whenever the settings show: a sound may have been changed by voice since the last time. */
     fun bind() {
         bind(R.id.reminder_sound_general, ReminderKind.GENERAL)
         bind(R.id.reminder_sound_meeting, ReminderKind.MEETING)
