@@ -78,7 +78,7 @@ import { chatComposerPlaceholder } from "./chatComposerPlaceholder";
 import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
 import { ProjectFocusBanner } from "./ProjectVoice";
-import { projectInFocus, projectOf } from "@/lib/projectChat";
+import { projectInFocus, projectOf, spokenAnswer } from "@/lib/projectChat";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
 import { WaitingRow } from "./WaitingRow";
@@ -1217,7 +1217,7 @@ export const CarmenChatBar = forwardRef<
             ? `${answer.trim()}\n(שים לב: הפעולה נקטעה בשגיאה: ${streamError.slice(0, 200)})`
             : `נתקלתי בשגיאה במערכת: ${streamError.slice(0, 200)}`;
         }
-        const brainAnswer = answer.trim() || "לא נמצאה תשובה.";
+        const brainAnswer = spokenAnswer(answer);
         // Realtime may verbally summarize a tool result instead of rendering
         // it. Pulse reports are operational tables, so put the brain's exact
         // answer in the transcript as soon as it returns.

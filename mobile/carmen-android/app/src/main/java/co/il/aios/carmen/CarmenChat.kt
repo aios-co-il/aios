@@ -175,7 +175,7 @@ object CarmenChat {
         answers.forEach { (watch, replies) ->
             val chat = chats.values.firstOrNull { watch in it.watches } ?: return@forEach
             watch.readAt = now
-            val line = watch.waitingLine.takeIf { replies.isEmpty() && watch.gaveUp(now) }
+            val line = ChatHandOff.SLOW.takeIf { replies.isEmpty() && watch.gaveUp(now) }
             val news = replies.map { it.content } + listOfNotNull(line)
             if (news.isEmpty()) return@forEach
 
@@ -246,7 +246,8 @@ object CarmenChat {
 
     private fun restore(stored: StoredChat, account: AiosAccount): ChatThread {
         val chat = ChatThread(routes.firstOrNull { it.id == stored.key }, stored.conversation)
-        chat.messages += stored.messages
+        // Earlier versions kept the hand-off line as her answer.
+        chat.messages += stored.messages.filterNot { it.role == Role.CARMEN && ChatHandOff.isServerLine(it.text) }
         chat.watches += stored.watches.map {
             ReplyWatch(it.conversation, ProjectReplies(account, it.after), it.askedAt, it.waitingLine)
         }
