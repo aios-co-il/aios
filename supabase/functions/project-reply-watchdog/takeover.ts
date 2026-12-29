@@ -117,17 +117,18 @@ export function excerptOf(text: string): string {
     : trimmed;
 }
 
-/** The request's route, read in its org. */
+/** The request's route, read in its org; a switched-off one only when asked, to name it. */
 export async function loadRoute(
   sb: DbClient,
   request: Pick<UnansweredRequest, "tenant_id" | "route_id">,
+  { evenInactive = false } = {},
 ): Promise<ProjectRoute | null> {
   const { data, error } = await sb
     .from("carmen_project_routes")
     .select(PROJECT_ROUTE_COLUMNS)
     .eq("tenant_id", request.tenant_id)
     .eq("id", request.route_id)
-    .eq("active", true)
+    .in("active", evenInactive ? [true, false] : [true])
     .maybeSingle();
   if (error) {
     throw new Error(`watchdog route lookup: ${error.message}`);

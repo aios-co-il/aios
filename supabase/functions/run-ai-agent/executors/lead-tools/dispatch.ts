@@ -1,5 +1,6 @@
 import { executeCreateLead } from "./create-lead.ts";
 import { executeListLeads } from "./list-leads.ts";
+import { executeListLeadStatuses } from "./list-lead-statuses.ts";
 import { executeUpdateLeadStatus } from "./update-lead-status.ts";
 import { executeAddLeadUpdate } from "./add-lead-update.ts";
 import { executeUpdateLead } from "./update-lead.ts";
@@ -9,6 +10,10 @@ import type { ToolExecutionContext } from "../../tool-context.ts";
 type LeadRequest =
   | { name: "create_lead"; args: Parameters<typeof executeCreateLead>[0] }
   | { name: "list_leads"; args: Parameters<typeof executeListLeads>[0] }
+  | {
+      name: "list_lead_statuses";
+      args: Parameters<typeof executeListLeadStatuses>[0];
+    }
   | {
       name: "update_lead_status";
       args: Parameters<typeof executeUpdateLeadStatus>[0];
@@ -33,6 +38,8 @@ export async function executeLeadTool(
       return executeCreateLead(request.args, context);
     case "list_leads":
       return executeListLeads(request.args, context);
+    case "list_lead_statuses":
+      return executeListLeadStatuses(request.args, context);
     case "update_lead_status":
       return executeUpdateLeadStatus(request.args, context);
     case "add_lead_update":

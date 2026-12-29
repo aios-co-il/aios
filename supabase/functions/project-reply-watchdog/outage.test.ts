@@ -70,6 +70,7 @@ function outage(requests: Array<Row>, grokTakes = true) {
         tell,
       }),
     reportSilence: (client, now) => reportGrokSilence(client, now, tell),
+    resendParked: () => Promise.resolve({ resent: 0, dropped: 0 }),
   });
 
   /** One cron run at START + minutes, on a clock that moves with every reading. */

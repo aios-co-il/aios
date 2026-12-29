@@ -33,7 +33,7 @@ Deno.test("handOffReply for a parked message", () => {
   const reply = handOffReply(PA, "parked", SESSION_REFUSED);
 
   assert(reply.startsWith("הסוכן PA עדיין לא קיבל"));
-  assert(reply.includes("תישלח ברגע שהחיבור לפרויקט יחזור"));
+  assert(reply.includes("ואנסה שוב בשעה הקרובה"));
   // A signed-out worker refuses too: the reply blames no session.
   assert(!reply.includes("התחלף"));
 
