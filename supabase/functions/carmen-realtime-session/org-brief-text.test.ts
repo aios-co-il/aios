@@ -60,3 +60,12 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "a hidden call is dialed with the #31# prefix, only on request",
+  () => {
+    const text = orgBriefInstructions(brief);
+    assertStringIncludes(text, "קראי ל-call_phone עם #31# לפני המספר");
+    assertStringIncludes(text, "בלי בקשה כזו אל תוסיפי את הקידומת");
+  },
+);
