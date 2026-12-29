@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -43,6 +44,13 @@ export function ChangePasswordForm() {
     resolver: zodResolver(passwordSchema),
   });
 
+  /** Clear pending credentials when the challenge ends. */
+  function closeMfaChallenge() {
+    setShowMFAChallenge(false);
+    setMfaCode("");
+    setPendingPassword("");
+  }
+
   const handleMFAVerify = async () => {
     setIsLoading(true);
     try {
@@ -86,12 +94,10 @@ export function ChangePasswordForm() {
 
       toast.success("הסיסמה עודכנה בהצלחה");
       reset();
-      setShowMFAChallenge(false);
-      setMfaCode("");
-      setPendingPassword("");
-    } catch (error: any) {
-      console.error("Error in MFA verification or password update:", error);
-      toast.error(error.message || "שגיאה באימות או בעדכון הסיסמה");
+      closeMfaChallenge();
+    } catch (err) {
+      console.error("Error in MFA verification or password update:", err);
+      toast.error(getErrorMessage(err, "") || "שגיאה באימות או בעדכון הסיסמה");
     } finally {
       setIsLoading(false);
     }
@@ -119,9 +125,9 @@ export function ChangePasswordForm() {
 
       toast.success("הסיסמה עודכנה בהצלחה");
       reset();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error updating password:", error);
-      toast.error(error.message || "שגיאה בעדכון הסיסמה");
+      toast.error(getErrorMessage(error, "") || "שגיאה בעדכון הסיסמה");
     } finally {
       setIsLoading(false);
     }
@@ -163,11 +169,7 @@ export function ChangePasswordForm() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => {
-                  setShowMFAChallenge(false);
-                  setMfaCode("");
-                  setPendingPassword("");
-                }}
+                onClick={closeMfaChallenge}
                 disabled={isLoading}
               >
                 ביטול

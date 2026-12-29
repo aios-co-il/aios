@@ -120,7 +120,7 @@ export function useUserIntegrations(
         (p) => p.integration_id,
       );
 
-      let sharedIntegrations: Array<any> = [];
+      let sharedIntegrations: typeof ownIntegrations = [];
       if (sharedIntegrationIds.length > 0) {
         const { data: shared, error: sharedError } = await selectIntegrations()
           .in("tenant_id", tenantIds)
