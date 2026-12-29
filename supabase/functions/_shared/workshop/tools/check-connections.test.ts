@@ -5,8 +5,16 @@ import { executeApprovedWorkshopTool, fakeDb } from "./test-fakes.ts";
 const connections = z
   .object({
     success: z.boolean(),
-    connected: z.record(z.unknown()),
-    can: z.record(z.unknown()),
+    connected: z
+      .object({ openai: z.boolean(), elevenlabs: z.boolean() })
+      .passthrough(),
+    can: z
+      .object({
+        images: z.boolean(),
+        image_providers: z.array(z.string()),
+        video: z.boolean(),
+      })
+      .passthrough(),
   })
   .passthrough();
 

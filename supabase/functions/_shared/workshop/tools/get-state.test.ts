@@ -88,7 +88,12 @@ Deno.test(
       ],
     });
     const state = z
-      .object({ client: z.unknown(), assets: z.array(z.record(z.unknown())) })
+      .object({
+        client: z
+          .object({ id: z.string(), name: z.string(), website: z.string() })
+          .strict(),
+        assets: z.array(z.object({ title: z.string() }).passthrough()),
+      })
       .parse(
         await executeApprovedWorkshopTool(
           db,
@@ -120,11 +125,17 @@ Deno.test("project state tells Carmen why a page failed", async () => {
       { id: "b", kind: "image", status: "ready", meta: { prompt: "x" } },
     ],
   });
-  const state = z.object({ artifacts: z.array(z.record(z.unknown())) }).parse(
-    await executeApprovedWorkshopTool(db, "tenant-1", "workshop_get_state", {
-      item_id: "item-1",
-    }),
-  );
+  const state = z
+    .object({
+      artifacts: z.array(
+        z.object({ error: z.string().optional() }).passthrough(),
+      ),
+    })
+    .parse(
+      await executeApprovedWorkshopTool(db, "tenant-1", "workshop_get_state", {
+        item_id: "item-1",
+      }),
+    );
   assertStrictEquals(state.artifacts[0].error, "ElevenLabs לא ענה בזמן");
   assertStrictEquals("meta" in state.artifacts[0], false);
   assertStrictEquals("error" in state.artifacts[1], false);
