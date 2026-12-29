@@ -23,9 +23,6 @@ object VaultEntries {
     private const val SITE = "s"
     private const val NOTES = "t"
 
-    /** Between the name and the user in the name of an entry saved before [VaultEntry.user] existed. */
-    private const val OLD_NAME_SEPARATOR = " · "
-
     /**
      * The entries whose name, user and site contain every word of [query], in any order; names that
      * start with it come first. All of them for an empty query. Notes can hold a secret, so like
@@ -48,21 +45,20 @@ object VaultEntries {
 
     /**
      * [saved] with [imported] added. Only an exact repeat is dropped: a name with another password
-     * stays beside the saved one, so an import never loses a password. An entry saved from the same
-     * row before users and sites were kept gives its place to the fuller one.
+     * stays beside the saved one, so an import never loses a password. The entries of
+     * [savedBefore] ([VaultImported.savedBefore]) give their place to the fuller ones.
      */
-    fun add(saved: List<VaultEntry>, imported: List<VaultEntry>): List<VaultEntry> {
-        val asSavedBefore = imported.map { VaultEntry(oldName(it), it.password) }.toSet()
-        val kept = saved.filterNot { it in asSavedBefore && it !in imported }
-        return (kept + imported).distinct()
+    fun add(saved: List<VaultEntry>, imported: List<VaultEntry>, savedBefore: Set<VaultEntry> = emptySet()): List<VaultEntry> {
+        val replaced = savedBefore - imported.toSet()
+        return (saved.filterNot { it in replaced } + imported).distinct()
     }
 
-    private fun oldName(entry: VaultEntry): String =
-        listOf(entry.name, entry.user).distinct().filter(String::isNotEmpty).joinToString(OLD_NAME_SEPARATOR)
-
-    /** [saved] with [old] replaced by [edited], or with [edited] added when there is no [old]. */
+    /**
+     * [saved] with [old] replaced by [edited]. Without an [old], or when an import took it out
+     * meanwhile, [edited] is added, so what was typed is never lost.
+     */
     fun put(saved: List<VaultEntry>, old: VaultEntry?, edited: VaultEntry): List<VaultEntry> =
-        (if (old == null) saved + edited else saved.map { if (it == old) edited else it }).distinct()
+        (if (old in saved) saved.map { if (it == old) edited else it } else saved + edited).distinct()
 
     fun toBytes(entries: List<VaultEntry>): ByteArray {
         val rows = JSONArray()

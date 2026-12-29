@@ -14,14 +14,15 @@ import androidx.core.widget.doAfterTextChanged
 
 /**
  * Adds a password to the open vault, or edits or deletes [entry]. Like the vault's screen it is
- * kept out of screenshots, autofill and the keyboard's learning. [onSave] and [onDelete] say
- * whether it was stored; until then the dialog stays with what was typed.
+ * kept out of screenshots, autofill and the keyboard's learning. [onSave] says whether it was
+ * stored, and [onDelete] calls back once it was deleted; until then the dialog stays with what was
+ * typed.
  */
 class VaultEntryDialog(
     private val activity: Activity,
     private val entry: VaultEntry?,
     private val onSave: (VaultEntry) -> Boolean,
-    private val onDelete: (VaultEntry) -> Unit,
+    private val onDelete: (VaultEntry, onDeleted: () -> Unit) -> Unit,
 ) {
 
     fun show(): AlertDialog {
@@ -36,7 +37,7 @@ class VaultEntryDialog(
             .setView(content(listOf(name, user, password, site, notes)))
             .setPositiveButton(R.string.vault_save, null)
             .setNegativeButton(R.string.recordings_cancel, null)
-            .apply { if (entry != null) setNeutralButton(R.string.vault_delete) { _, _ -> onDelete(entry) } }
+            .apply { if (entry != null) setNeutralButton(R.string.vault_delete, null) }
             .create()
         // A dialog is a window of its own, so the screen's flag does not cover it.
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -52,6 +53,9 @@ class VaultEntryDialog(
         save.setOnClickListener {
             val edited = VaultEntry(name.trimmed(), password.text.toString(), user.trimmed(), site.trimmed(), notes.trimmed())
             if (onSave(edited)) dialog.dismiss()
+        }
+        if (entry != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { onDelete(entry, dialog::dismiss) }
         }
         render()
         return dialog

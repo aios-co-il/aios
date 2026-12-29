@@ -13,9 +13,15 @@ class VaultImportRefused(val problem: VaultImportProblem) : IOException(problem.
 
 /**
  * What a file held: its passwords, how many rows were left out, and whether it has more sheets that
- * were not read.
+ * were not read. [savedBefore] is how app versions that kept only a name and a password (before
+ * 0.9.55) saved the same rows.
  */
-class VaultImported(val entries: List<VaultEntry>, val skipped: Int, val hasMoreSheets: Boolean) {
+class VaultImported(
+    val entries: List<VaultEntry>,
+    val skipped: Int,
+    val hasMoreSheets: Boolean,
+    val savedBefore: Set<VaultEntry> = emptySet(),
+) {
     /** Every row was saved, so the file is not the only place that holds a password. */
     val complete get() = skipped == 0 && !hasMoreSheets
 }
@@ -64,6 +70,7 @@ object VaultImport {
         val columns = if (titled >= 0) Columns.of(titles, password) else Columns(name = 0)
 
         val body = if (titled >= 0) rows.drop(1) else rows
+        val savedBefore = mutableSetOf<VaultEntry>()
         val entries = body.mapNotNull { row ->
             fun cell(column: Int) = row.getOrNull(column).orEmpty().trim()
 
@@ -72,6 +79,8 @@ object VaultImport {
             if (name == null || secret.isBlank()) {
                 null
             } else {
+                val oldName = columns.oldName.map(::cell).filter(String::isNotEmpty).joinToString(" · ")
+                savedBefore.add(VaultEntry(oldName, secret))
                 VaultEntry(name, secret, cell(columns.user), cell(columns.site), cell(columns.notes))
             }
         }
@@ -81,11 +90,20 @@ object VaultImport {
         // row still serves as titles, but counts as left out.
         val unclearTitles = titled >= 0 && titles.none { it in NAME_TITLES || it in SITE_TITLES || it in USER_TITLES }
         val skipped = body.size - entries.size + if (unclearTitles) 1 else 0
-        return VaultImported(entries.distinct(), skipped, table.hasMore)
+        return VaultImported(entries.distinct(), skipped, table.hasMore, savedBefore)
     }
 
-    /** Where each part of a row is; -1 for one the file does not have. */
-    private class Columns(val name: Int, val user: Int = -1, val site: Int = -1, val notes: Int = -1) {
+    /**
+     * Where each part of a row is; -1 for one the file does not have. A site or a user that also
+     * serves as the name keeps its own place. [oldName]: see [VaultImported.savedBefore].
+     */
+    private class Columns(
+        val name: Int,
+        val user: Int = -1,
+        val site: Int = -1,
+        val notes: Int = -1,
+        val oldName: List<Int> = listOf(name),
+    ) {
         companion object {
             fun of(titles: List<String>, password: Int): Columns {
                 fun titled(names: Set<String>) = titles.indexOfFirst { it in names }
@@ -93,17 +111,15 @@ object VaultImport {
                 val user = titled(USER_TITLES)
                 val site = titled(SITE_TITLES)
                 val notes = titled(NOTES_TITLES)
-                val name = listOf(
-                    // A site names the entry only in a file with no better name.
-                    titled(NAME_TITLES - SITE_TITLES),
-                    site,
-                    titles.indices.firstOrNull { it !in setOf(password, user, notes) } ?: -1,
-                    user,
-                    notes,
-                ).firstOrNull { it >= 0 } ?: -1
 
-                fun besideName(column: Int) = if (column == name) -1 else column
-                return Columns(name, besideName(user), besideName(site), besideName(notes))
+                fun firstBeside(vararg taken: Int) = titles.indices.firstOrNull { it !in taken } ?: -1
+
+                // A site names the entry only in a file with no better name, and notes never do:
+                // names are shown and searched.
+                val name = listOf(titled(NAME_TITLES - SITE_TITLES), site, firstBeside(password, user, notes), user)
+                    .firstOrNull { it >= 0 } ?: -1
+                val oldName = listOf(titled(NAME_TITLES), firstBeside(password, user), user).firstOrNull { it >= 0 } ?: -1
+                return Columns(name, user, site, notes, listOf(oldName, user).distinct())
             }
         }
     }

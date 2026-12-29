@@ -47,7 +47,8 @@ class VaultEntriesTest {
         val old = listOf(VaultEntry("site · dana", "test-1"), VaultEntry("site · dana", "test-0"), VaultEntry("בנק", "test-3"))
         val full = listOf(VaultEntry("site", "test-1", "dana", "https://site.test"), VaultEntry("בנק", "test-3"))
 
-        assertEquals(setOf(old[1], old[2], full[0]), VaultEntries.add(old, full).toSet())
+        val before = setOf(old[0], old[2])
+        assertEquals(setOf(old[1], old[2], full[0]), VaultEntries.add(old, full, before).toSet())
     }
 
     @Test
@@ -58,6 +59,14 @@ class VaultEntriesTest {
 
         assertEquals(listOf(edited, second), VaultEntries.put(listOf(first, second), first, edited))
         assertEquals(listOf(first, second), VaultEntries.put(listOf(first), null, second))
+    }
+
+    @Test
+    fun `an edit is kept when an import took its entry out meanwhile`() {
+        val imported = VaultEntry("b", "test-2")
+        val edited = VaultEntry("a", "test-3")
+
+        assertEquals(listOf(imported, edited), VaultEntries.put(listOf(imported), VaultEntry("a", "test-1"), edited))
     }
 
     @Test
