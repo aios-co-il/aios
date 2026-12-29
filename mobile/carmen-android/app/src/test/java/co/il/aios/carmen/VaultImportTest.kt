@@ -80,6 +80,7 @@ class VaultImportTest {
     @Test
     fun `notes never name an entry`() {
         assertEquals(VaultImportProblem.NO_PASSWORDS, problem("notes,password\nקוד 4321,test-1".toByteArray()))
+        assertEquals(VaultImportProblem.NO_PASSWORDS, problem("notes,comments,password\nישן,קוד 4321,test-1".toByteArray()))
         assertEquals(listOf(VaultEntry("dana", "test-1", "dana", notes = "קוד 4321")), csv("notes,user,password\nקוד 4321,dana,test-1").entries)
     }
 

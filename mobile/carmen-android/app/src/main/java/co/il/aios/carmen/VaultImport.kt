@@ -112,13 +112,14 @@ object VaultImport {
                 val site = titled(SITE_TITLES)
                 val notes = titled(NOTES_TITLES)
 
-                fun firstBeside(vararg taken: Int) = titles.indices.firstOrNull { it !in taken } ?: -1
+                fun other(without: Set<String> = emptySet()) =
+                    titles.indices.firstOrNull { it != password && it != user && titles[it] !in without } ?: -1
 
                 // A site names the entry only in a file with no better name, and notes never do:
                 // names are shown and searched.
-                val name = listOf(titled(NAME_TITLES - SITE_TITLES), site, firstBeside(password, user, notes), user)
+                val name = listOf(titled(NAME_TITLES - SITE_TITLES), site, other(without = NOTES_TITLES), user)
                     .firstOrNull { it >= 0 } ?: -1
-                val oldName = listOf(titled(NAME_TITLES), firstBeside(password, user), user).firstOrNull { it >= 0 } ?: -1
+                val oldName = listOf(titled(NAME_TITLES), other(), user).firstOrNull { it >= 0 } ?: -1
                 return Columns(name, user, site, notes, listOf(oldName, user).distinct())
             }
         }
