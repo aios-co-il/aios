@@ -31,7 +31,7 @@ export function characterPrompt(description: string): string {
     "A friendly AI assistant character for a business app.",
     "Full body, centered, front facing, the whole head and hair visible with a margin above.",
     "Polished stylised 3D illustration, soft studio light, crisp silhouette.",
-    "Plain light background, no text, no logo, no frame.",
+    "Transparent background, nothing behind the character, no text, no logo, no frame.",
     `Character description: ${description}`,
   ].join(" ");
 }
@@ -42,6 +42,6 @@ export function skinPrompt(slug: string): string {
     "The same character as in the reference picture: same face, hair, colours,",
     "proportions and art style. Keep it recognisably the same character.",
     `Show the character as ${ROLE_JOBS[slug]}, with props and clothing that fit the job.`,
-    "Full body, centered, plain light background, no text, no logo, no frame.",
+    "Full body, centered, transparent background, nothing behind the character, no text, no logo, no frame.",
   ].join(" ");
 }

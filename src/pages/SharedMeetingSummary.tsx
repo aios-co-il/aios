@@ -1,7 +1,13 @@
 import { useParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import {
+  FileText,
+  ListChecks,
+  Loader2,
+  MessageSquareText,
+  Sparkles,
+} from "lucide-react";
 import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ReportSection } from "@/components/report-ui/ReportSection";
 import { SUMMARY_PROSE_CLASS } from "@/components/recordings/SummaryViewerDialog";
 import { AddTaskForm } from "@/components/SharedMeetingSummary/AddTaskForm";
 import { SharedTaskList } from "@/components/SharedMeetingSummary/SharedTaskList";
@@ -9,9 +15,13 @@ import {
   useSharedMeetingSummary,
   useSharedTaskAction,
 } from "@/components/SharedMeetingSummary/useSharedMeetingSummary";
+import { whatsAppTextToMarkdown } from "@/components/SharedMeetingSummary/whatsAppTextToMarkdown";
 import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
 
-/** Public meeting summary: short, full, tasks and (when shared) transcript tabs, opened by a share link. */
+/**
+ * Public meeting summary, opened by a share link: the short summary, tasks, full summary and (when
+ * shared) transcript, all open in one scroll like a shared dashboard.
+ */
 export default function SharedMeetingSummary() {
   const { shareToken } = useParams<{ shareToken: string }>();
   const { data, isLoading, error } = useSharedMeetingSummary(shareToken);
@@ -45,7 +55,7 @@ export default function SharedMeetingSummary() {
   return (
     <div
       dir="rtl"
-      className="mx-auto min-h-screen max-w-3xl space-y-4 p-4 md:p-8"
+      className="mx-auto min-h-screen max-w-4xl space-y-4 p-3 sm:p-8"
     >
       <header className="space-y-1 text-right">
         <h1 className="text-2xl font-bold">
@@ -56,35 +66,20 @@ export default function SharedMeetingSummary() {
         </p>
       </header>
 
-      <Tabs defaultValue={data.summary_short ? "short" : "full"} dir="rtl">
-        <TabsList
-          className={`grid w-full ${data.transcript ? "grid-cols-4" : "grid-cols-3"}`}
-        >
-          <TabsTrigger value="short">סיכום קצר</TabsTrigger>
-          <TabsTrigger value="full">סיכום מלא</TabsTrigger>
-          <TabsTrigger value="tasks">משימות ({openCount})</TabsTrigger>
-          {data.transcript && (
-            <TabsTrigger value="transcript">תמלול</TabsTrigger>
-          )}
-        </TabsList>
+      {data.summary_short && (
+        <ReportSection icon={Sparkles} title="סיכום קצר">
+          <div className={SUMMARY_PROSE_CLASS}>
+            <ReplyMarkdown>
+              {whatsAppTextToMarkdown(
+                stripPlaybackFromSummary(data.summary_short),
+              )}
+            </ReplyMarkdown>
+          </div>
+        </ReportSection>
+      )}
 
-        <TabsContent value="short" className={SUMMARY_PROSE_CLASS}>
-          <ReplyMarkdown>
-            {data.summary_short
-              ? stripPlaybackFromSummary(data.summary_short)
-              : "אין סיכום קצר לפגישה הזו."}
-          </ReplyMarkdown>
-        </TabsContent>
-
-        <TabsContent value="full" className={SUMMARY_PROSE_CLASS}>
-          <ReplyMarkdown>
-            {data.summary_md
-              ? stripPlaybackFromSummary(data.summary_md)
-              : "אין סיכום לפגישה הזו."}
-          </ReplyMarkdown>
-        </TabsContent>
-
-        <TabsContent value="tasks" className="space-y-3">
+      <ReportSection icon={ListChecks} title={`משימות (${openCount})`}>
+        <div className="space-y-3">
           <SharedTaskList
             tasks={data.tasks}
             pending={taskAction.isPending}
@@ -96,16 +91,28 @@ export default function SharedMeetingSummary() {
             pending={taskAction.isPending}
             onAdd={(task) => taskAction.mutate({ action: "add_task", ...task })}
           />
-        </TabsContent>
-        {data.transcript && (
-          <TabsContent
-            value="transcript"
-            className="whitespace-pre-wrap text-right text-sm leading-7"
-          >
+        </div>
+      </ReportSection>
+
+      <ReportSection icon={FileText} title="סיכום מלא">
+        <div className={SUMMARY_PROSE_CLASS}>
+          <ReplyMarkdown>
+            {data.summary_md
+              ? whatsAppTextToMarkdown(
+                  stripPlaybackFromSummary(data.summary_md),
+                )
+              : "אין סיכום לפגישה הזו."}
+          </ReplyMarkdown>
+        </div>
+      </ReportSection>
+
+      {data.transcript && (
+        <ReportSection icon={MessageSquareText} title="תמלול">
+          <p className="whitespace-pre-wrap text-sm leading-7">
             {data.transcript}
-          </TabsContent>
-        )}
-      </Tabs>
+          </p>
+        </ReportSection>
+      )}
     </div>
   );
 }

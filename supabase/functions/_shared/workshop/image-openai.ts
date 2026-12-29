@@ -10,6 +10,9 @@ import { type ImageReference, type MadeImage } from "./image-providers.ts";
 /** gpt-image-1 was shut down on 2026-10-23; Sunburst is the replacement OpenAI names for edits and generation. */
 export const OPENAI_IMAGE_MODEL = "gpt-image-2.5-sunburst";
 
+/** `transparent` cuts the subject out of its background, for a character shown on the app's own surfaces. */
+export type OpenAiBackground = "auto" | "transparent";
+
 /** One still from OpenAI: an edit of the references when there are any, else a generation. */
 export async function viaOpenAi(
   key: string,
@@ -17,6 +20,7 @@ export async function viaOpenAi(
   aspect: GeminiAspectRatio,
   fetchImpl: typeof fetch,
   references: Array<ImageReference>,
+  background: OpenAiBackground = "auto",
 ): Promise<MadeImage> {
   let response: Response;
   if (references.length > 0) {
@@ -24,6 +28,8 @@ export async function viaOpenAi(
     form.append("model", OPENAI_IMAGE_MODEL);
     form.append("prompt", prompt);
     form.append("size", openAiSize(aspect));
+    form.append("background", background);
+    form.append("output_format", "png");
     references.forEach((reference, index) =>
       form.append(
         "image[]",
@@ -48,6 +54,7 @@ export async function viaOpenAi(
         prompt,
         n: 1,
         size: openAiSize(aspect),
+        background,
         output_format: "png",
       }),
     });
