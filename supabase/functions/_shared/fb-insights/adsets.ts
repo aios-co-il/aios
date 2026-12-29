@@ -11,7 +11,12 @@ export type GraphAdset = {
   id?: string;
   campaign_id?: string;
   optimization_goal?: string;
-  promoted_object?: unknown;
+  promoted_object?: {
+    custom_event_type?: string;
+    custom_event_str?: string;
+    custom_conversion_id?: string;
+    pixel_rule?: unknown;
+  } | null;
   destination_type?: string;
 };
 
