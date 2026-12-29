@@ -1,3 +1,4 @@
+import type { GraphInsight } from "./types.ts";
 import type { AdsEntityLevel } from "../ads-sync/levels.ts";
 import { fetchInsightsInChunks } from "./insightsChunks.ts";
 
@@ -14,13 +15,13 @@ export async function fetchFacebookInsightsAtLevel(
   sinceStr: string,
   untilStr: string,
   accessToken: string,
-): Promise<Array<any>> {
+): Promise<Array<GraphInsight>> {
   const levelFields: Record<AdsEntityLevel, string> = {
     campaign: `campaign_id,campaign_name,${FB_INSIGHTS_BASE_FIELDS}`,
     adset: `campaign_id,campaign_name,adset_id,adset_name,${FB_INSIGHTS_BASE_FIELDS}`,
     ad: `campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,${FB_INSIGHTS_BASE_FIELDS}`,
   };
-  return await fetchInsightsInChunks(
+  return await fetchInsightsInChunks<GraphInsight>(
     { since: sinceStr, until: untilStr },
     (chunk) =>
       `https://graph.facebook.com/v21.0/${adAccountId}/insights?level=${level}` +
