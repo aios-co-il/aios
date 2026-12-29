@@ -1,7 +1,6 @@
 // The recording fake network for handler.characterization.test.ts: every
 // outbound call (Supabase auth/REST/functions, anything else) is answered from
 // the scenario and logged, so a run's responses + calls can be hashed.
-// deno-lint-ignore-file no-explicit-any
 export type Scenario = {
   name: string;
   task: Record<string, unknown> | null;
@@ -26,15 +25,16 @@ export function recordingFetch(
   sc: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
+  return async (input, init = {}) => {
+    const request = input instanceof Request ? input : undefined;
     const url =
       typeof input === "string"
         ? input
         : input instanceof URL
           ? input.href
           : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     let body = init.body ?? null;
     if (body && typeof body !== "string") {
       body = String(body);
@@ -71,7 +71,7 @@ export function recordingFetch(
     if (s.fail?.includes(key)) {
       return j({ message: `boom ${key}` }, 400);
     }
-    let d: any = s.data?.[key];
+    let d = s.data?.[key];
     if (typeof d === "function") {
       d = d(u);
     }
@@ -83,5 +83,5 @@ export function recordingFetch(
       return v === null ? j(null, 406) : j(v);
     }
     return j(d);
-  }) as typeof fetch;
+  };
 }
