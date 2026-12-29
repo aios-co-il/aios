@@ -17,27 +17,24 @@ export function googleAdsRefreshToken(settings: unknown): string | undefined {
 
 const googleAdsIntegrationSchema = z
   .object({
-    additional_config: googleAdsConfigSchema.optional().default({}),
     settings: googleAdsConfigSchema.optional().default({}),
     api_key: z.unknown().optional(),
   })
-  .catch({ additional_config: {}, settings: {} });
+  .catch({ settings: {} });
 
-/** Google Ads credentials from a tenant integration; `settings` wins over `additional_config`. */
+/** Google Ads credentials from a tenant integration; the refresh token in `settings` wins over `api_key`. */
 export function googleAdsCredentials(integration: unknown): {
   refreshToken: string | undefined;
   loginCustomerId: string | number | undefined;
 } {
-  const { additional_config, settings, api_key } =
-    googleAdsIntegrationSchema.parse(integration);
-  const cfg = { ...additional_config, ...settings };
-  const refreshToken = [cfg.refresh_token, api_key].find(
+  const { settings, api_key } = googleAdsIntegrationSchema.parse(integration);
+  const refreshToken = [settings.refresh_token, api_key].find(
     (value): value is string => typeof value === "string" && value.length > 0,
   );
   const loginCustomerId = [
-    cfg.login_customer_id,
-    cfg.mcc_id,
-    cfg.manager_id,
+    settings.login_customer_id,
+    settings.mcc_id,
+    settings.manager_id,
   ].find(
     (value): value is string | number =>
       (typeof value === "string" || typeof value === "number") &&

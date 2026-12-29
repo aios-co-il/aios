@@ -1,32 +1,39 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
+import { describe, it } from "jsr:@std/testing@1/bdd";
 import {
   googleAdsCredentials,
   googleAdsRefreshToken,
 } from "./google-ads-config.ts";
 
-Deno.test(
-  "Google Ads credentials prefer settings over additional_config",
-  () => {
+describe("googleAdsCredentials", () => {
+  it("prefers the refresh token in settings over api_key", () => {
     assertEquals<unknown>(
       googleAdsCredentials({
-        additional_config: { refresh_token: "old", mcc_id: "1-2" },
-        settings: { refresh_token: "new" },
+        settings: { refresh_token: "new", mcc_id: "1-2" },
         api_key: "key",
       }),
       { refreshToken: "new", loginCustomerId: "1-2" },
     );
+  });
+
+  it("falls back to api_key when settings are malformed", () => {
     assertEquals<unknown>(
       googleAdsCredentials({ api_key: "key", settings: "x" }),
-      {
-        refreshToken: "key",
-        loginCustomerId: undefined,
-      },
+      { refreshToken: "key", loginCustomerId: undefined },
     );
+  });
+
+  it("finds nothing without a connection", () => {
     assertEquals<unknown>(googleAdsCredentials(null), {
       refreshToken: undefined,
       loginCustomerId: undefined,
     });
+  });
+});
+
+describe("googleAdsRefreshToken", () => {
+  it("reads the token, or nothing from missing settings", () => {
     assertStrictEquals(googleAdsRefreshToken({ refresh_token: "t" }), "t");
     assertStrictEquals(googleAdsRefreshToken(null), undefined);
-  },
-);
+  });
+});

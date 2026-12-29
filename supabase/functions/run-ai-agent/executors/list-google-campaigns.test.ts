@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { AccessDeniedError } from "../../_shared/auth-helpers.ts";
+import { withRuntime } from "../../_shared/testing/served-handler.ts";
 import { executeListGoogleCampaigns } from "./list-google-campaigns.ts";
 import {
   CAMPAIGNER_SCOPE,
@@ -130,5 +131,60 @@ describe("executeListGoogleCampaigns", () => {
     assertEquals(tokenReads.length, 1);
     assertEquals(tokenReads[0].method, "POST");
     assertEquals(tokenReads[0].body, { p_integration_ids: ["gads-1"] });
+  });
+
+  it("lists campaigns with a connection that has only the table's real columns", async () => {
+    const row = {
+      id: "gads-1",
+      settings: { refresh_token: "stored-refresh" },
+      api_key: null,
+    };
+    const fixture = executorClient(
+      (request) => {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/rpc/google_integration_tokens")) {
+          return [];
+        }
+        // PostgREST refuses a select that names a column the table lacks.
+        const unknown = (url.searchParams.get("select") ?? "")
+          .split(",")
+          .filter((column) => !(column in row));
+        return unknown.length === 0
+          ? [row]
+          : Response.json(
+              { code: "42703", message: `column ${unknown} does not exist` },
+              { status: 400 },
+            );
+      },
+      200,
+      MANAGER_SCOPE,
+    );
+
+    const result = await withRuntime(
+      {
+        env: {
+          GOOGLE_CLIENT_ID: "test-client",
+          GOOGLE_CLIENT_SECRET: "test-secret",
+          GOOGLE_ADS_DEVELOPER_TOKEN: "test-developer",
+        },
+        fetch: (input) =>
+          Promise.resolve(
+            Response.json(
+              String(input).startsWith("https://oauth2.googleapis.com/")
+                ? { access_token: "fresh-access" }
+                : { results: [{ campaign: { id: "55", name: "Brand" } }] },
+            ),
+          ),
+      },
+      () =>
+        executeListGoogleCampaigns(
+          { customer_id: "1234567890" },
+          fixture.context,
+        ),
+    );
+
+    assertEquals(result.error, undefined);
+    assertEquals(result.count, 1);
+    assertEquals(result.campaigns?.[0].campaign_id, "55");
   });
 });
