@@ -11,14 +11,11 @@ import {
   sharedMemoryPromptSection,
 } from "../../_shared/carmen/shared-memory.ts";
 import { callerAddressLine } from "../../_shared/carmen/user-address.ts";
-import { askInOrder } from "./ask.ts";
+import { askInOrder, handOverWords } from "./ask.ts";
 import { fastLaneInstructions } from "./instructions.ts";
 import { saveConversationTurn } from "../run/save-conversation-turn.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
 import { corsHeaders } from "../runtime.ts";
-
-/** What the chat shows while the full brain takes a turn the fast model handed over. */
-export const ON_IT = "רגע, אני על זה.\n\n";
 
 /**
  * Lets a quick model answer the turn (fast-lane/). Returns the run's response when it answered,
@@ -70,12 +67,9 @@ export async function tryFastLane(
       `[AGENT] fast lane handed over (${answer.reason}) after ${durationMs}ms`,
     );
 
-    // Words it already showed stay; the full answer starts on its own paragraph. A hand-over
-    // with nothing shown yet says she is on it, so the chat flows on as one conversation.
-    if (answer.shown) {
-      emit?.({ type: "token", content: "\n\n" });
-    } else if (answer.reason === "handed_over") {
-      emit?.({ type: "token", content: ON_IT });
+    const words = handOverWords(answer, turn.beforeClaude);
+    if (words) {
+      emit?.({ type: "token", content: words });
     }
 
     return null;
