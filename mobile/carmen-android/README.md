@@ -85,7 +85,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Call screen frame (glow around the screen while a call runs)       | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
-| Typing heard while a call checks something                         | `WaitingSound.kt`                              |
+| Typing heard while a call checks something, and its switch         | `WaitingSound.kt`, `TypingSound.kt`            |
 | "תזכרי …" saved to the shared memory by the app itself             | `SpokenRemember.kt`, `SharedMemory.kt`         |
 | "תעבירי לפיתוח" in a project call goes to that project             | `ProjectHandOver.kt`                           |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
