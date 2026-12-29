@@ -11,6 +11,7 @@ import type { LLMTarget } from "../llm/contracts.ts";
 import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
+import { NO_ACTIVE_CONNECTION } from "../llm/no-active-connection.ts";
 import { withKeyTrial } from "../llm/key-trial-link.ts";
 
 /** Initializes the same internal/connected chain before round execution. */
@@ -67,7 +68,7 @@ export async function loadProviderChain(
   }
 
   if (llmChain.length === 0) {
-    throw new Error("לא מוגדר אף מפתח מודל AI פעיל באינטגרציית מודלי AI");
+    throw new Error(NO_ACTIVE_CONNECTION);
   }
   run.turnPictures = await loadTurnPictures(
     bucketPictureStore(run.supabase, pictureBucketOf(pictureCallerOf(run))),

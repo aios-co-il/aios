@@ -85,11 +85,11 @@ Deno.test(
 Deno.test(
   "without a trial, or outside the app chat, the missing key is still an error",
   async () => {
-    await assertRejects(() => loadWith(null), Error, "לא מוגדר אף מפתח");
+    await assertRejects(() => loadWith(null), Error, "אין שום חיבור פעיל");
     await assertRejects(
       () => loadWith("org", false),
       Error,
-      "לא מוגדר אף מפתח",
+      "אין שום חיבור פעיל",
     );
   },
 );

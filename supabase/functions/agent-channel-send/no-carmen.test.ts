@@ -1,7 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing@1/bdd";
 
-import { channelHealthBanner } from "../../../src/lib/agentChannelRouting.ts";
 import { noCarmenReply } from "./no-carmen.ts";
 
 describe("noCarmenReply", () => {
@@ -12,11 +11,11 @@ describe("noCarmenReply", () => {
     });
   });
 
-  it("answers channel_health with a reply the chat bar shows no banner for", () => {
-    const reply = noCarmenReply("channel_health");
-
-    assertEquals(reply.status, 200);
-    assertEquals(channelHealthBanner(reply.body), null);
+  it("answers channel_health with not ok, instead of a 400", () => {
+    assertEquals(noCarmenReply("channel_health"), {
+      status: 200,
+      body: { ok: false, no_carmen: true },
+    });
   });
 
   it("keeps a 400 for actions that need Carmen", () => {
