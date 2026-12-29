@@ -18,7 +18,7 @@ interface WaitingRowProps {
   browserStep: boolean;
 }
 
-/** What the chat shows until the answer starts: who will answer ("לילו עונה…"), or that Carmen thinks. */
+/** What the chat shows until the answer starts: her checking when a project will answer, or that she thinks. */
 export function WaitingRow({
   tenantId,
   messages,

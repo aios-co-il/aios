@@ -21,12 +21,30 @@ export function cplSpikeFingerprint(clientId: string): string {
   return `cpl_spike:${clientId}:spike`;
 }
 
+const OPEN_ISSUES = ":open:";
+
 /**
- * connection_lost: one open finding per client. The issue mix (stale sync,
- * stopped campaign, missing table) flaps between runs and must not resend.
+ * connection_lost: the client's open issues, one key each. A finding repeats
+ * inside its window only when it holds an issue that was not sent yet
+ * (decideInstantAlertDelivery), so an issue mix that flaps between runs does
+ * not resend.
  */
-export function connectionLostFingerprint(clientId: string): string {
-  return `connection_lost:${clientId}:open`;
+export function connectionLostFingerprint(
+  clientId: string,
+  issueKeys: Array<string>,
+): string {
+  const keys = issueKeys.map((key) => key.replaceAll(",", " "));
+  return `connection_lost:${clientId}${OPEN_ISSUES}${[...new Set(keys)].sort().join(",")}`;
+}
+
+/** The issue keys a client's connection_lost fingerprint holds, or null for any other one. */
+export function lostIssueKeys(
+  fingerprint: string | null | undefined,
+): Array<string> | null {
+  const start = fingerprint?.indexOf(OPEN_ISSUES) ?? -1;
+  return fingerprint?.startsWith("connection_lost:") && start > 0
+    ? fingerprint.slice(start + OPEN_ISSUES.length).split(",")
+    : null;
 }
 
 /**

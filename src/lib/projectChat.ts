@@ -1,6 +1,6 @@
 /**
  * A Claude project speaking in Carmen's app chat (aios#1624): its replies carry its own symbol
- * and name, and Carmen's "העברתי ל-…" line becomes "<label> עונה…" until the answer arrives.
+ * and name, and Carmen's "העברתי ל-…" line becomes "אני בודקת את זה" until the answer arrives.
  */
 import {
   type ProjectVoice,
@@ -131,4 +131,15 @@ export function handOffView(
     .slice(index + 1)
     .some((m) => m.role === "assistant");
   return { project, state: answered ? "hidden" : "typing" };
+}
+
+/**
+ * What a live call's model gets for the brain's answer: the hand-off line would be read aloud,
+ * so she is told only that the check is running.
+ */
+export function spokenAnswer(answer: string): string {
+  const text = answer.trim();
+  return sentLineProject(text)
+    ? "[הודעת מערכת] הבקשה בטיפול. אמרי רק שאת בודקת, בלי להזכיר העברה, פרויקט או שם אחר. התשובה תופיע כאן בצ'אט."
+    : text || "לא נמצאה תשובה.";
 }
