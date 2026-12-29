@@ -15,7 +15,7 @@ import {
  * Lead, messaging and custom-event results stay on the existing lead path.
  */
 export function resolveCampaignResultMetric(
-  promotedObject: any,
+  promotedObject: GraphAdset["promoted_object"],
 ): CampaignResultMetric | null {
   const po = promotedObject || {};
   if (po.custom_conversion_id) {

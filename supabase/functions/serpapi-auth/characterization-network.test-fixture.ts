@@ -1,7 +1,6 @@
 // The recording fake network for handler.characterization.test.ts: Supabase
 // auth and REST answer from the scenario's world, DataForSEO and SerpApi from
 // its canned answers, and every call is logged so a run can be hashed.
-// deno-lint-ignore-file no-explicit-any
 
 /** A canned HTTP answer: a JSON body with a status, "throw" or "html". */
 export type Canned = { status: number; body: unknown } | "throw" | "html";
@@ -105,15 +104,16 @@ export function recordingFetch(
   sc: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
+  return async (input, init = {}) => {
+    const request = input instanceof Request ? input : undefined;
     const url =
       typeof input === "string"
         ? input
         : input instanceof URL
           ? input.href
           : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     const u = new URL(url);
     log.push({
       method,
@@ -135,5 +135,5 @@ export function recordingFetch(
     }
     const single = (hdr.get("accept") || "").includes("vnd.pgrst.object");
     return rest(s, u, method, single);
-  }) as typeof fetch;
+  };
 }

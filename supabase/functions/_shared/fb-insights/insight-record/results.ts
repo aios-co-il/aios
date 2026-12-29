@@ -1,3 +1,4 @@
+import type { GraphInsight } from "../types.ts";
 import {
   RESULT_KIND_LABELS,
   type CampaignResultMetric,
@@ -31,7 +32,7 @@ export type InsightResult = {
  * otherwise a guess from the optimization goal and objective.
  */
 export function insightResult(
-  insight: any,
+  insight: GraphInsight,
   { sumByTypes }: InsightActions,
   input: ResultInputs,
   resultMetrics: ResultMetricMaps,

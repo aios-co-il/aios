@@ -1,3 +1,4 @@
+import type { GraphInsight } from "../types.ts";
 import type { FacebookCampaignType } from "../../meta-ads/campaign-objectives.ts";
 import {
   ADD_TO_CART_ACTION_TYPE_PRIORITY,
@@ -36,7 +37,7 @@ const NON_ECOMMERCE_KINDS = [
 
 /** Which report table the row belongs to: ecommerce, traffic, lead or other. */
 export function insightCampaignType(
-  insight: any,
+  insight: GraphInsight,
   { actionTypeSet }: InsightActions,
   input: CampaignTypeInputs,
 ): FacebookCampaignType {
@@ -89,7 +90,7 @@ export function insightCampaignType(
 
 /** A campaign that collects leads through WhatsApp or Messenger. */
 function messagingLeadCampaign(
-  insight: any,
+  insight: GraphInsight,
   { flags, engagement, optimizationUpper }: CampaignTypeInputs,
 ): boolean {
   return (

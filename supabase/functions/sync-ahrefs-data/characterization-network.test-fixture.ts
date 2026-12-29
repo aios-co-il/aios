@@ -1,7 +1,6 @@
 // The recording fake network for handler.characterization.test.ts: Supabase
 // auth and REST and the Ahrefs API are answered from the scenario, and every
 // call is logged so a run's responses and calls can be hashed.
-// deno-lint-ignore-file no-explicit-any
 
 /** One request to the served handler and the world it meets. */
 export type Scenario = {
@@ -33,10 +32,16 @@ export function recordingFetch(
   sc: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
-    const url = typeof input === "string" ? input : (input.url ?? input.href);
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+  return async (input, init = {}) => {
+    const request = input instanceof Request ? input : undefined;
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     const body = init.body == null ? null : String(init.body);
     const u = new URL(url);
     log.push({
@@ -76,7 +81,7 @@ export function recordingFetch(
         : j(v);
     }
     return j(d);
-  }) as typeof fetch;
+  };
 }
 
 /**
@@ -85,18 +90,26 @@ export function recordingFetch(
  * reaches fetch first depends on the supabase-js version.
  */
 export function inStableOrder(log: Array<unknown>): Array<unknown> {
-  const isAccess = (e: any) =>
-    e?.path === "/rest/v1/tenant_users" ||
-    e?.path === "/rest/v1/rpc/is_super_admin";
   const out = [...log];
   for (let i = 0; i + 1 < out.length; i++) {
-    if (isAccess(out[i]) && isAccess(out[i + 1])) {
-      const pair = [out[i], out[i + 1]].sort((a: any, b: any) =>
-        a.path < b.path ? -1 : 1,
-      );
+    const first = out[i];
+    const second = out[i + 1];
+    if (isAccess(first) && isAccess(second)) {
+      const pair = [first, second].sort((a, b) => (a.path < b.path ? -1 : 1));
       out.splice(i, 2, ...pair);
       i++;
     }
   }
   return out;
+}
+
+/** Identify the two parallel permission checks in the captured log. */
+function isAccess(entry: unknown): entry is { path: string } {
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    "path" in entry &&
+    (entry.path === "/rest/v1/tenant_users" ||
+      entry.path === "/rest/v1/rpc/is_super_admin")
+  );
 }

@@ -1,7 +1,6 @@
 // The recording fake network for handler.characterization.test.ts: Supabase
 // auth, REST and rpc answer from the scenario's world, and every call is
 // logged so a run's responses and calls can be hashed.
-// deno-lint-ignore-file no-explicit-any
 
 /** One request to the handler and the world it meets. */
 export type Scenario = {
@@ -44,7 +43,14 @@ function inTenants(u: URL, d: unknown): unknown {
     return d;
   }
   const ids = f.slice(4, -1).split(",");
-  return d.filter((row: any) => ids.includes(row.tenant_id));
+  return d.filter(
+    (row: unknown) =>
+      typeof row === "object" &&
+      row !== null &&
+      "tenant_id" in row &&
+      typeof row.tenant_id === "string" &&
+      ids.includes(row.tenant_id),
+  );
 }
 
 /** The answer to a REST call. */
@@ -86,15 +92,16 @@ export function recordingFetch(
   sc: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
+  return async (input, init = {}) => {
+    const request = input instanceof Request ? input : undefined;
     const url =
       typeof input === "string"
         ? input
         : input instanceof URL
           ? input.href
           : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     const u = new URL(url);
     log.push({
       method,
@@ -108,5 +115,5 @@ export function recordingFetch(
     }
     const single = (hdr.get("accept") || "").includes("vnd.pgrst.object");
     return rest(s, u, method, single);
-  }) as typeof fetch;
+  };
 }

@@ -1,5 +1,4 @@
-/** One action of an insights row, deduplicated across actions and conversions. */
-export type InsightAction = { action_type: string; value: string };
+import type { GraphInsight, InsightAction } from "../types.ts";
 
 /** A row's actions with the sums the lead and result counting read. */
 export type InsightActions = {
@@ -17,7 +16,7 @@ export type InsightActions = {
  * AND insight.conversions. Summing both arrays doubles the count, so each
  * action_type keeps the MAX across both arrays, matching Ads Manager "Results".
  */
-export function insightActions(insight: any): InsightActions {
+export function insightActions(insight: GraphInsight): InsightActions {
   const _actionCountMap = new Map<string, number>();
   for (const a of [
     ...(insight.actions ?? []),
@@ -32,21 +31,21 @@ export function insightActions(insight: any): InsightActions {
   );
   const actionValues = insight.action_values ?? [];
   const actionTypeSet = new Set(
-    allActions.map((a: any) => String(a.action_type || "")),
+    allActions.map((a) => String(a.action_type || "")),
   );
 
   const getActionValue = (actionTypes: Array<string>) =>
     actionValues
-      .filter((a: any) => actionTypes.includes(String(a.action_type || "")))
-      .reduce((sum: number, a: any) => sum + (parseFloat(a.value) || 0), 0);
+      .filter((a) => actionTypes.includes(String(a.action_type || "")))
+      .reduce((sum, a) => sum + (parseFloat(a.value) || 0), 0);
 
   // Lead counting — objective-aware, matches Facebook Ads Manager "Results".
   // CRITICAL: never sum aggregate `lead` with specific lead types — FB's `lead`
   // is itself an aggregate of leadgen + pixel + messaging, so that double counts.
   const sumByTypes = (types: Array<string>) =>
     allActions
-      .filter((a: any) => types.includes(String(a.action_type || "")))
-      .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
+      .filter((a) => types.includes(String(a.action_type || "")))
+      .reduce((sum, a) => sum + (parseInt(a.value) || 0), 0);
 
   return { allActions, actionTypeSet, sumByTypes, getActionValue };
 }

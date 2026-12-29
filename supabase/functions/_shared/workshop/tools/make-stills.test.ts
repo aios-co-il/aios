@@ -4,13 +4,20 @@ import {
   assertMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-  type SavedBrief,
-} from "./test-fakes.ts";
+import { fakeDb, videoProject, scene } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
+import { runStills, savedLook } from "./make-stills.test-fixture.ts";
+
+const attachment = z.object({ p_scene_id: z.string(), p_kind: z.string() });
+const page = z.object({ kind: z.string(), ref_id: z.string() });
+const pendingPage = z.object({
+  kind: z.string(),
+  meta: z.object({ scene_id: z.string() }),
+});
+const failedPage = z.object({
+  status: z.literal("failed"),
+  meta: z.object({ text: z.literal("quota") }),
+});
 
 Deno.test(
   "stills ask first, then each scene gets its picture attached",
@@ -30,15 +37,7 @@ Deno.test(
         return { image_url: `https://x/${generated}.png` };
       },
     };
-    const asked = (await executeApprovedWorkshopTool(
-      fakeDb(script),
-      "tenant-1",
-      "workshop_make_stills",
-      { item_id: "item-1" },
-      async () => {},
-      null,
-      deps,
-    )) as Record<string, any>;
+    const asked = await runStills(fakeDb(script), { item_id: "item-1" }, deps);
     assertStrictEquals(asked.needs_budget, true);
     assertStrictEquals(asked.scenes, 2);
     assertStrictEquals(generated, 0);
@@ -47,29 +46,25 @@ Deno.test(
       ...script,
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       deps,
-    )) as Record<string, any>;
+    );
     assertStrictEquals(done.created, 2);
     assertStrictEquals(done.remaining, 0);
     const attached = db.calls.filter(
       (c) => c.table === "rpc:attach_video_scene_asset",
     );
     assertEquals(
-      attached.map((c) => (c.value as any).p_scene_id),
+      attached.map((c) => attachment.parse(c.value).p_scene_id),
       ["s-1", "s-3"],
     );
-    assertStrictEquals((attached[0].value as any).p_kind, "still");
-    assertMatch(done.message, /מופיעות בלוח/);
+    assertStrictEquals(attachment.parse(attached[0].value).p_kind, "still");
+    assertMatch(z.string().parse(done.message), /מופיעות בלוח/);
     // Semi-automatic: the last picture asks the user to approve the pictures (stills-approval.ts).
-    assertMatch(done.message, /אישור התמונות/);
-    assertMatch(done.say_to_user, /התמונות מאושרות/);
+    assertMatch(z.string().parse(done.message), /אישור התמונות/);
+    assertMatch(z.string().parse(done.say_to_user), /התמונות מאושרות/);
     const pages = db.calls.filter(
       (c) =>
         c.table === "workshop_artifacts" &&
@@ -77,8 +72,8 @@ Deno.test(
         !Array.isArray(c.value),
     );
     assertStrictEquals(pages.length, 2);
-    assertStrictEquals((pages[0].value as any).kind, "scene_still");
-    assertStrictEquals((pages[0].value as any).ref_id, "asset-1");
+    assertStrictEquals(page.parse(pages[0].value).kind, "scene_still");
+    assertStrictEquals(page.parse(pages[0].value).ref_id, "asset-1");
   },
 );
 
@@ -91,13 +86,9 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
       "workshop_artifacts:select": { id: "page-1" },
     });
-    await executeApprovedWorkshopTool(
+    await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       { generateImage: async () => ({ image_url: "https://x/1.png" }) },
     );
     assertStrictEquals(
@@ -116,24 +107,20 @@ Deno.test(
   "a second stills request while pictures are being made does not pay twice",
   async () => {
     let made = 0;
-    const result = (await executeApprovedWorkshopTool(
+    const result = await runStills(
       fakeDb({
         ...videoProject(),
         "marketing_video_scenes:select": [scene("s-1")],
         "workshop_artifacts:select": [{ id: "pending-1" }],
       }),
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       {
         generateImage: async () => {
           made += 1;
           return { image_url: "https://x/1.png" };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(result.already_running, true);
     assertStrictEquals(made, 0);
   },
@@ -146,13 +133,9 @@ Deno.test(
       ...videoProject(),
       "marketing_video_scenes:select": [scene("s-1")],
     });
-    await executeApprovedWorkshopTool(
+    await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       { generateImage: async () => ({ error: "quota" }) },
     );
     const pending = db.calls.find(
@@ -161,15 +144,14 @@ Deno.test(
         c.op === "insert" &&
         Array.isArray(c.value),
     );
-    const row = (pending?.value as Array<Record<string, any>>)[0];
+    const row = z.array(pendingPage).parse(pending?.value)[0];
     assertStrictEquals(row.kind, "scene_still");
     assertStrictEquals(row.meta.scene_id, "s-1");
     const failedUpdate = db.calls.find(
       (c) =>
         c.table === "workshop_artifacts" &&
         c.op === "update" &&
-        (c.value as any).status === "failed" &&
-        (c.value as any).meta.text === "quota",
+        failedPage.safeParse(c.value).success,
     );
     assert(failedUpdate);
   },
@@ -187,13 +169,9 @@ Deno.test(
       ],
       "rpc:attach_video_scene_asset": { id: "asset-new" },
     });
-    await executeApprovedWorkshopTool(
+    await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true, redo: true },
-      async () => {},
-      null,
       {
         generateImage: async (prompt: string) => {
           generatedFor.push(prompt);
@@ -206,7 +184,7 @@ Deno.test(
       (c) => c.table === "rpc:attach_video_scene_asset",
     );
     assertEquals(
-      attached.map((c) => (c.value as Record<string, unknown>).p_scene_id),
+      attached.map((c) => attachment.parse(c.value).p_scene_id),
       ["made"],
     );
   },
@@ -226,24 +204,22 @@ Deno.test(
       }),
       "marketing_video_scenes:select": [scene("s-1")],
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1" },
-      async () => {},
-      null,
       {
         turnId: "turn-1",
         userText:
           "תמשיכי לפי זה\n\n📎 קבצים מצורפים (1):\n- תמונה: ad.png → https://files.example.com/ad.png",
         generateImage: async () => ({ image_url: "https://x/1.png" }),
       },
-    )) as Record<string, unknown>;
+    );
     assertStrictEquals(result.needs_input, undefined);
-    const saved = db.calls.find(
-      (c) => c.table === "marketing_work_items" && c.op === "update",
-    )?.value as SavedBrief;
+    const saved = savedLook.parse(
+      db.calls.find(
+        (c) => c.table === "marketing_work_items" && c.op === "update",
+      )?.value,
+    );
     assertEquals(saved.payload.workshop_look?.references, [
       "https://files.example.com/ad.png",
     ]);
