@@ -146,6 +146,10 @@
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
+    <string name="reminders_channel">תזכורות</string>
+    <string name="reminder_title">תזכורת</string>
+    <string name="reminder_snooze">עוד 10 דקות</string>
+    <string name="reminder_snooze_failed">התזכורת לא נדחתה. אפשר לנסות שוב</string>
     <string name="settings_appearance">מראה</string>
     <string name="mode_dark">מצב כהה</string>
     <string name="mode_light">מצב בהיר</string>
