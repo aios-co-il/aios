@@ -4,8 +4,8 @@
 // with the tenant in the body, or a user JWT scoped to the user's own tenant.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { isNumericId } from "../_shared/ad-tools/ids.ts";
-import { withGoogleToken } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { type GadsAuth, readGadsAuth } from "./gads-auth.ts";
 import { authorizeGoogleCall } from "./gate.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
@@ -18,42 +18,9 @@ const corsHeaders = {
 
 const GADS_API = "https://googleads.googleapis.com/v23";
 
-async function getGadsAuth(
-  supabase: any,
-  tenant_id: string,
-): Promise<{
-  access_token?: string;
-  developer_token?: string;
-  login_customer_id?: string;
-  refresh_token?: string;
-  client_id?: string;
-  client_secret?: string;
-} | null> {
-  const { data: stored } = await supabase
-    .from("tenant_integrations")
-    .select("id, api_key, additional_config")
-    .eq("tenant_id", tenant_id)
-    .eq("integration_type", "google_ads")
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
-  const data = await withGoogleToken(serviceClient(), stored);
-  if (!data) {
-    return null;
-  }
-  const cfg = data.additional_config || {};
-  return {
-    refresh_token: cfg.refresh_token || data.api_key,
-    developer_token:
-      Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN") || cfg.developer_token,
-    login_customer_id: cfg.login_customer_id || cfg.mcc_id,
-    client_id: Deno.env.get("GOOGLE_CLIENT_ID") || cfg.client_id,
-    client_secret: Deno.env.get("GOOGLE_CLIENT_SECRET") || cfg.client_secret,
-  };
-}
-
-async function exchangeAccessToken(auth: any): Promise<string | null> {
-  if (!auth?.refresh_token || !auth?.client_id || !auth?.client_secret) {
+/** A fresh access token for the connection, or null when it has none to refresh. */
+async function exchangeAccessToken(auth: GadsAuth): Promise<string | null> {
+  if (!auth.refresh_token || !auth.client_id || !auth.client_secret) {
     return null;
   }
   const { data } = await refreshGoogleAccessToken(
@@ -127,7 +94,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    const auth = await getGadsAuth(supabase, tenant_id);
+    const lookup = await readGadsAuth(serviceClient(), tenant_id);
+    if (!lookup.ok) {
+      return err("gads_lookup_failed", 500);
+    }
+    const { auth } = lookup;
     if (!auth?.developer_token) {
       return err("gads_not_connected");
     }
