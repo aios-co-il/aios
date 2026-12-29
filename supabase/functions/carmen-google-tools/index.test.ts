@@ -122,7 +122,7 @@ describe("carmen-google-tools connection", () => {
     });
     const [lookup] = run.callsTo("/rest/v1/tenant_integrations");
     assertEquals(lookup.url.searchParams.get("select"), "id,settings");
-    assertEquals(lookup.url.searchParams.get("tenant_id"), `in.(${TENANT})`);
+    assertEquals(lookup.url.searchParams.get("tenant_id"), `eq.${TENANT}`);
     const [refresh] = run.callsTo("oauth2.googleapis.com/token");
     assertEquals(
       new URLSearchParams(String(refresh.body)).get("refresh_token"),

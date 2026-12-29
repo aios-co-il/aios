@@ -21,7 +21,7 @@ export async function executeListGoogleCampaigns(
   args: ListGoogleCampaignsArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, accessibleTenantIds, callerScope, callerRole } = context;
+  const { supabase, tenantId, callerScope, callerRole } = context;
 
   clientAccess.assertCampaignerIdentity(callerScope, callerRole);
 
@@ -55,7 +55,7 @@ export async function executeListGoogleCampaigns(
   try {
     credentials = await googleAdsCustomerCredentials(
       supabase,
-      accessibleTenantIds,
+      tenantId,
       customerId,
     );
   } catch (error) {

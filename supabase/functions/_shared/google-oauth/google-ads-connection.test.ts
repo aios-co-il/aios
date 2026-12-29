@@ -45,7 +45,7 @@ async function read(
   });
   const credentials = await googleAdsCustomerCredentials(
     db,
-    ["t1"],
+    "t1",
     "1234567890",
   );
   return { credentials, calls: http.calls };
@@ -81,7 +81,7 @@ describe("googleAdsCustomerCredentials", () => {
     assertEquals(credentials?.refreshToken, "refresh-b");
   });
 
-  it("ignores a pinned connection outside the caller's tenants", async () => {
+  it("ignores a pinned connection of another tenant", async () => {
     const { credentials } = await read(
       [
         connection("a"),
@@ -93,13 +93,10 @@ describe("googleAdsCustomerCredentials", () => {
     assertEquals(credentials?.refreshToken, "refresh-a");
   });
 
-  it("skips a table that Make fills", async () => {
+  it("prefers a table that names a manager", async () => {
     const { credentials } = await read(
       [connection("a")],
-      [
-        reportTable({ data_source: "make_api" }),
-        reportTable({ manager_id: "2223334444" }),
-      ],
+      [reportTable({}), reportTable({ manager_id: "2223334444" })],
     );
 
     assertEquals(credentials?.loginCustomerId, "2223334444");

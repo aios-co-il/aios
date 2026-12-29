@@ -38,7 +38,7 @@ async function loadGadsAuth(
 ): Promise<GadsAuth | null> {
   const credentials = await googleAdsCustomerCredentials(
     db,
-    [tenantId],
+    tenantId,
     customerId,
   );
   if (!credentials) {
