@@ -235,15 +235,23 @@ class ChatActivity : AppCompatActivity() {
         waitingRow = null
         chat.messages.drop(shown).forEach(::addBubble)
         shown = chat.messages.size
-        if (chat.waitingLine != null) waitingRow = addTypingRow(voice.line(getString(R.string.chat_checking)))
+        if (chat.waitingLine != null) waitingRow = addCheckingRow()
         showProjects()
     }
+
+    private fun addCheckingRow(): TypingRow = addTypingRow(voice.line(getString(R.string.chat_checking)))
 
     /** The conversation's name and hint, with Carmen's avatar in the organization's style as last read. */
     private fun showLook() {
         val project = CarmenChat.current.project
         CarmenLook.showAvatar(findViewById(R.id.chat_avatar), project)
+        val before = waitingRow?.let { voice }
         voice = CarmenLook.voice(this)
+        // A row that already waits speaks in the new voice too.
+        if (before != null && before != voice) {
+            waitingRow?.let(::removeRow)
+            waitingRow = addCheckingRow()
+        }
         input.hint = voice.copy(name = project?.label ?: voice.name).line(getString(R.string.chat_hint))
         showProjects()
     }
