@@ -112,7 +112,7 @@ async function lastChat(
 
 /**
  * Before a first message: the one phone of a connection tied to a line, unless an admin set it for
- * someone else (an org owner may be the only one allowed). Several phones are a guess.
+ * someone else (the switches may leave only another member). Several phones are a guess.
  */
 async function onlyChat(
   sb: DbClient,

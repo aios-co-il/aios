@@ -83,12 +83,6 @@ vi.mock("@/integrations/supabase/client", () => ({
 const FIRE_URL =
   "https://api.anthropic.com/v1/claude_code/routines/trig_1/fire";
 
-/** The owner's phone is a suggestion, so a save that allows it approves it first. */
-const APPROVES_OWNER = [
-  "tenant_member_phone_save",
-  { p_tenant_id: "tenant-a", p_user_id: "owner", p_phone: "972502222222" },
-];
-
 /** Fills the routine and wake word, and saves. */
 async function fillAndSave(user: ReturnType<typeof userEvent.setup>) {
   await user.type(
@@ -124,9 +118,8 @@ describe("OrgClaudeCard", () => {
     await user.click(await screen.findByRole("option", { name: "סליקה" }));
     await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(2));
+    await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls).toEqual([
-      APPROVES_OWNER,
       [
         "tenant_claude_connection_save",
         {
@@ -134,7 +127,7 @@ describe("OrgClaudeCard", () => {
           p_fire_url: FIRE_URL,
           p_fire_token: "token-1",
           p_wake_word: "כרמן",
-          p_allowed_phones: ["972502222222"],
+          p_allowed_phones: ["972501234567"],
           p_integration_id: "line-076",
         },
       ],
@@ -147,15 +140,14 @@ describe("OrgClaudeCard", () => {
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
     await fillAndSave(user);
 
-    await waitFor(() => expect(state.calls).toHaveLength(2));
-    expect(state.calls[1][0]).toBe("tenant_claude_connection_save");
-    expect(state.calls[1][1].p_integration_id).toBeUndefined();
+    await waitFor(() => expect(state.calls).toHaveLength(1));
+    expect(state.calls[0][1].p_integration_id).toBeUndefined();
   });
 
   it("does not save, and says why, when nobody is allowed", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
-    await user.click(await screen.findByLabelText("גישה של שם owner"));
+    await user.click(await screen.findByLabelText("גישה של שם me"));
     await fillAndSave(user);
 
     expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
@@ -163,18 +155,25 @@ describe("OrgClaudeCard", () => {
     expect(state.calls).toEqual([]);
   });
 
-  it("allows only the org's owner until others are switched on, also whoever's Claude it is", async () => {
+  it("allows only the connection's owner until the admin switches others on", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" />));
-    expect(await screen.findByLabelText("גישה של שם owner")).toBeChecked();
-    expect(screen.getByLabelText("גישה של שם me")).not.toBeChecked();
+    expect(await screen.findByLabelText("גישה של שם me")).toBeChecked();
+    expect(screen.getByLabelText("גישה של שם owner")).not.toBeChecked();
     expect(screen.getByLabelText("גישה של שם guest")).not.toBeChecked();
-    await user.click(screen.getByLabelText("גישה של שם me"));
+    await user.click(screen.getByLabelText("גישה של שם owner"));
     await fillAndSave(user);
 
     await waitFor(() => expect(state.calls).toHaveLength(2));
     // A phone nobody approved yet is approved first, then the connection is saved with both.
-    expect(state.calls[0]).toEqual(APPROVES_OWNER);
+    expect(state.calls[0]).toEqual([
+      "tenant_member_phone_save",
+      {
+        p_tenant_id: "tenant-a",
+        p_user_id: "owner",
+        p_phone: "972502222222",
+      },
+    ]);
     expect(state.calls[1][1].p_allowed_phones).toEqual([
       "972501234567",
       "972502222222",
@@ -219,7 +218,7 @@ describe("OrgClaudeCard", () => {
     expect(screen.queryByLabelText("על שם מי החיבור")).toBeNull();
   });
 
-  it("saves for the org's owner a super admin chose", async () => {
+  it("saves for the org admin a super admin chose, with that admin's phone", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<OrgClaudeCard tenantId="tenant-a" canChooseOwner />));
     await chooseOwner(user, "שם owner");

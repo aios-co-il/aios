@@ -60,9 +60,8 @@ export function OrgClaudePhones({
     <div className="space-y-2">
       <p className="text-sm font-medium">מי מגיע ל-Claude הזה</p>
       <p className="text-xs text-muted-foreground">
-        כברירת מחדל רק בעלי הארגון. כל השאר חסומים עד שמאשרים אותם כאן, גם מי
-        שהחיבור שלו. מי שמורשה מקבל תשובות בהרשאות ובחיבורים האישיים של בעל
-        החיבור.
+        כברירת מחדל רק מי שהחיבור שלו. מי שמורשה מקבל תשובות בהרשאות ובחיבורים
+        האישיים של בעל החיבור.
       </p>
       <OrgClaudePeople
         tenantId={tenantId}
