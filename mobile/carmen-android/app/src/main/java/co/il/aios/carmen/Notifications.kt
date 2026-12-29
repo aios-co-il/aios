@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 
 /** Notification channels and builders for listening, activation, resume prompts and reminders. */
@@ -33,35 +32,41 @@ object Notifications {
                 NotificationChannel(CHANNEL_WAKE, "Carmen activation", NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CHANNEL_ACTIVE, "Carmen conversation", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_RESUME, "Resume listening", NotificationManager.IMPORTANCE_DEFAULT),
-                reminderChannel(context),
             ),
         )
+        // The single reminders channel of version 0.9.52 to 0.9.55; now each sound has its own.
+        manager.deleteNotificationChannel(CHANNEL_REMINDERS)
     }
 
-    /** Pops up with the phone's alarm sound, which also plays while the phone is on silent. */
-    private fun reminderChannel(context: Context) = NotificationChannel(
-        CHANNEL_REMINDERS, context.getString(R.string.reminders_channel), NotificationManager.IMPORTANCE_HIGH,
-    ).apply {
-        enableVibration(true)
-        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-        setSound(
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build(),
-        )
+    /**
+     * The channel reminders with [sound] ring on, made when first needed. Android fixes a channel's
+     * sound once it is made, so each sound has a channel of its own. They ring as alarms, which
+     * also play while the phone is on silent.
+     */
+    private fun reminderChannel(context: Context, sound: ReminderSound): String {
+        val id = "$CHANNEL_REMINDERS-${sound.key}"
+        val channel = NotificationChannel(
+            id, context.getString(R.string.reminders_channel, sound.label), NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            enableVibration(true)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            setSound(sound.uri(context), REMINDER_AUDIO)
+        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        return id
     }
 
-    /** Whether a reminder would be shown: the app's notifications and the reminders channel are on. */
-    fun remindersAllowed(manager: NotificationManager): Boolean =
-        manager.areNotificationsEnabled() &&
-            manager.getNotificationChannel(CHANNEL_REMINDERS)?.importance != NotificationManager.IMPORTANCE_NONE
+    /** Whether a reminder with [sound] would be shown: the app's notifications and the sound's channel are on. */
+    fun remindersAllowed(context: Context, sound: ReminderSound): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel(reminderChannel(context, sound))?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     /** A reminder at its time: it stays until the user closes it or asks for ten more minutes. */
     fun reminder(context: Context, reminder: PhoneReminder): Notification {
         val snooze = PendingIntent.getBroadcast(context, reminder.id, ReminderReceiver.snooze(context, reminder), IMMUTABLE)
-        return NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        return NotificationCompat.Builder(context, reminderChannel(context, ReminderSounds.of(context, reminder)))
             .setSmallIcon(R.drawable.ic_carmen)
             .setContentTitle(context.getString(R.string.reminder_title))
             .setContentText(reminder.text)
@@ -164,6 +169,11 @@ object Notifications {
         val intent = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(context, requestCode, intent, IMMUTABLE)
     }
+
+    val REMINDER_AUDIO: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
 
     const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 }

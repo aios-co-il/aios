@@ -62,10 +62,17 @@ class PhoneReminderTest {
 
     @Test
     fun `stored reminders are read back, and a broken list counts as none`() {
-        val reminders = listOf(PhoneReminder(1_000, "פגישה \"חשובה\"", 5L), PhoneReminder(1_001, "להתקשר", 9L))
+        val reminders = listOf(PhoneReminder(1_000, "פגישה \"חשובה\"", 5L), PhoneReminder(1_001, "להתקשר", 9L, ReminderKind.MEETING, ReminderSound.HARP))
 
         assertEquals(reminders, PhoneReminder.parse(PhoneReminder.write(reminders)))
         assertEquals(emptyList<PhoneReminder>(), PhoneReminder.parse("{"))
         assertEquals(emptyList<PhoneReminder>(), PhoneReminder.parse(null))
+    }
+
+    @Test
+    fun `a stored kind or sound this version does not know rings as a plain reminder`() {
+        val stored = """[{"id":1000,"text":"להתקשר","at":9,"kind":"birthday","sound":"drums"}]"""
+
+        assertEquals(listOf(PhoneReminder(1_000, "להתקשר", 9L)), PhoneReminder.parse(stored))
     }
 }

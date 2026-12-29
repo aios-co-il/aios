@@ -21,6 +21,7 @@ const PHONE_ONLY_TOOLS = [
   "send_whatsapp",
   "set_reminder",
   "cancel_reminder",
+  "set_reminder_sound",
   "share_call_recording",
   "open_app",
 ];

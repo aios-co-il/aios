@@ -9,8 +9,17 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** A reminder this phone rings for: [text] at [atMillis]. [id] is also its alarm and notification id. */
-data class PhoneReminder(val id: Int, val text: String, val atMillis: Long) {
+/**
+ * A reminder this phone rings for: [text] at [atMillis]. [id] is also its alarm and notification id.
+ * [sound] is the one asked for with this reminder; null rings with its [kind]'s sound.
+ */
+data class PhoneReminder(
+    val id: Int,
+    val text: String,
+    val atMillis: Long,
+    val kind: ReminderKind = ReminderKind.GENERAL,
+    val sound: ReminderSound? = null,
+) {
 
     /** "29/12/2026 14:05: לקחת תרופה", as the model hears it and may pass it back to cancel. */
     fun line(zone: ZoneId): String = "${ReminderTime.spoken(Instant.ofEpochMilli(atMillis).atZone(zone))}: $text"
@@ -21,7 +30,10 @@ data class PhoneReminder(val id: Int, val text: String, val atMillis: Long) {
             val rows = JSONArray(stored ?: "[]")
             List(rows.length()) { index ->
                 val row = rows.getJSONObject(index)
-                PhoneReminder(row.getInt("id"), row.getString("text"), row.getLong("at"))
+                PhoneReminder(
+                    row.getInt("id"), row.getString("text"), row.getLong("at"),
+                    ReminderKind.of(row.optString("kind")), ReminderSound.of(row.optString("sound")),
+                )
             }
         }.getOrDefault(emptyList())
 
@@ -30,7 +42,11 @@ data class PhoneReminder(val id: Int, val text: String, val atMillis: Long) {
             reminders.filter { it.line(zone).contains(words, ignoreCase = true) }.distinctBy { it.line(zone) }
 
         fun write(reminders: List<PhoneReminder>): String = JSONArray(
-            reminders.map { JSONObject().put("id", it.id).put("text", it.text).put("at", it.atMillis) },
+            reminders.map {
+                // org.json leaves a null value out.
+                JSONObject().put("id", it.id).put("text", it.text).put("at", it.atMillis)
+                    .put("kind", it.kind.key).put("sound", it.sound?.key)
+            },
         ).toString()
     }
 }

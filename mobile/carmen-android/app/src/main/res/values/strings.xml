@@ -147,7 +147,7 @@
     <string name="settings">הגדרות {name}</string>
     <string name="call_recording_subject">הקלטת שיחה</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
-    <string name="reminders_channel">תזכורות</string>
+    <string name="reminders_channel">תזכורות: %1$s</string>
     <string name="reminder_title">תזכורת</string>
     <string name="reminder_snooze">עוד 10 דקות</string>
     <string name="reminder_snooze_failed">התזכורת לא נדחתה. אפשר לנסות שוב</string>
@@ -155,6 +155,9 @@
     <string name="mode_dark">מצב כהה</string>
     <string name="mode_light">מצב בהיר</string>
     <string name="settings_typing_sound">צליל הקלדה בזמן בדיקה</string>
+    <string name="settings_reminder_sounds">צלילי תזכורות</string>
+    <string name="reminder_sound_current">%1$s: %2$s</string>
+    <string name="reminder_sounds_note">אפשר גם לבקש בשיחה, למשל: \"תזכירי לי בחמש בצליל מספר 3\".</string>
     <string name="typing_sound_on">עם צליל</string>
     <string name="typing_sound_off">בלי צליל</string>
     <string name="wake_words">מילות ההפעלה: \"היי לילו שומעת\", \"היי כרמן\", \"היי זומי\" או \"היי מיני מי\"</string>
