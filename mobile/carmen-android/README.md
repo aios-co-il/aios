@@ -9,7 +9,7 @@ approved character, set on the web under Settings → Branding → סגנון כ
 dictates (mic) or starts a live conversation (the wave button, shown while nothing is typed), and
 which shows a live conversation's transcript when it ends; **משימות**, the user's AIOS tasks in the
 app's organization; **הקלטות**, which uploads a recording from the phone (or one shared from another
-app, such as a WhatsApp voice note) and shows its transcript; and **הגדרות**, with the dark or light mode (`AppColorMode.kt`, light in the web system's colours), the wake word listening switch and a link to the system's
+app, such as a WhatsApp voice note) and shows its transcript; and **הגדרות**, with the dark or light mode (`AppColorMode.kt`, light in the web system's colours; Zumi's app starts light), the wake word listening switch and a link to the system's
 Command Center in a web view. Sign-in (email or Google) and settings use the AIOS
 look of the web app's `/auth`. Test report and Go/No-Go:
 [`docs/wake-word-test-report.md`](docs/wake-word-test-report.md).
