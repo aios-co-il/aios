@@ -1,5 +1,5 @@
 -- The gap between two sends of an unofficial WhatsApp line
--- (20261229160000_unofficial_line_pacing), on a synthetic line inside one
+-- (20261229120000_unofficial_line_pacing), on a synthetic line inside one
 -- transaction that is rolled back.
 BEGIN;
 DO $test$
