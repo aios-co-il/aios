@@ -25,6 +25,8 @@ const API_URL = "https://api.spotify.com/v1";
 /** Spotify caps search pages at 10 for apps on the Personal tier (February 2026). */
 export const MAX_RESULTS = 10;
 const DESCRIPTION_CHARS = 200;
+/** A stalled Spotify call fails after this long instead of holding the agent's turn. */
+export const TIMEOUT_MS = 10_000;
 
 /** The app's keys from the function's secrets, or null while they are not set. */
 export function spotifyKeysFromEnv(
@@ -44,6 +46,7 @@ export async function appToken(keys: SpotifyKeys, fetcher: Fetch) {
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const body = (await response.json().catch(() => ({}))) as Json;
   if (!response.ok || typeof body.access_token !== "string") {
@@ -62,13 +65,17 @@ export async function spotifyGet(
 ): Promise<Json> {
   const response = await fetcher(`${API_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  const body = (await response.json().catch(() => ({}))) as Json;
+  const body = (await response.json().catch(() => null)) as Json | null;
   if (!response.ok) {
-    const error = (body.error ?? {}) as Json;
+    const error = (body?.error ?? {}) as Json;
     throw new Error(
       `Spotify ${response.status}: ${String(error.message ?? "")}`,
     );
+  }
+  if (!body) {
+    throw new Error(`Spotify ${response.status}: unreadable answer`);
   }
   return body;
 }

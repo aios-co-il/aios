@@ -119,6 +119,39 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "a topic deep in the description matches, and no match stays within the show",
+  async () => {
+    const { ports, asked } = spotify({
+      "/search#show": { shows: { items: [{ id: "s1", name: "הסכת" }] } },
+      "/shows/s1/episodes": {
+        items: [episode("deep", `${"x".repeat(250)} שיווק`)],
+      },
+    });
+    const deep = await executeFindSpotifyEpisode(
+      { show: "הסכת", query: "שיווק" },
+      {},
+      ports,
+    );
+    assertEquals(
+      (deep as { episodes: Array<{ name: string }> }).episodes.map(
+        (e) => e.name,
+      ),
+      ["deep"],
+    );
+    const none = await executeFindSpotifyEpisode(
+      { show: "הסכת", query: "בישול" },
+      {},
+      ports,
+    );
+    assertEquals((none as { episodes: Array<unknown> }).episodes, []);
+    assertEquals(
+      asked.some((a) => a.includes("type=episode")),
+      false,
+    );
+  },
+);
+
 Deno.test("a Spotify error is reported, not thrown", async () => {
   const { ports } = spotify({});
   const result = await executeFindSpotifyEpisode({ query: "x" }, {}, ports);
