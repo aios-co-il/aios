@@ -2,15 +2,17 @@ import { assert } from "jsr:@std/assert@1";
 
 const ROOT = new URL("../../../../", import.meta.url);
 const PACKS = new URL("public/brand/minime-packs/", ROOT);
-const ANDROID_ZUMI = new URL(
-  "mobile/carmen-android/app/src/main/res/drawable-nodpi/carmen_zumi.webp",
-  ROOT,
-);
+const ANDROID = new URL("mobile/carmen-android/app/src/", ROOT);
+/** Zumi in the Android app: his picture, and the one on the sign-in screen of his own app. */
+const ANDROID_ZUMI = [
+  new URL("main/res/drawable-nodpi/carmen_zumi.webp", ANDROID),
+  new URL("zumi/res/drawable-nodpi/sign_in_character.webp", ANDROID),
+];
 
 Deno.test(
   "every character picture is cut out, with no background",
   async () => {
-    const pictures = [ANDROID_ZUMI];
+    const pictures = [...ANDROID_ZUMI];
     for await (const pack of Deno.readDir(PACKS)) {
       for await (const file of Deno.readDir(new URL(`${pack.name}/`, PACKS))) {
         if (file.name.endsWith(".webp")) {
