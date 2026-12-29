@@ -1,8 +1,13 @@
 /** A download passed on chunk by chunk, so a file on its way to Storage never sits in memory. */
 import type { PictureFetchRefusal } from "../carmen/whatsapp-picture/fetch.ts";
 
-/** What a stream has passed on so far, and why it stopped early if its source did. */
-export type StreamState = { size: number; refusal: PictureFetchRefusal | null };
+/** A file on its way: `state` holds the bytes passed on so far, and why its source stopped early. */
+export type CappedFile = {
+  stream: ReadableStream<Uint8Array>;
+  state: { size: number; refusal: PictureFetchRefusal | null };
+  /** Ends the download, for an upload that stopped before reading it all. */
+  close(): Promise<void>;
+};
 
 /**
  * `body` as a stream that reads a chunk only when the next one is asked for. It fails, and
@@ -11,9 +16,9 @@ export type StreamState = { size: number; refusal: PictureFetchRefusal | null };
 export function cappedStream(
   body: ReadableStream<Uint8Array>,
   max: number,
-): { stream: ReadableStream<Uint8Array>; state: StreamState } {
+): CappedFile {
   const reader = body.getReader();
-  const state: StreamState = { size: 0, refusal: null };
+  const state: CappedFile["state"] = { size: 0, refusal: null };
   const stream = new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
@@ -43,5 +48,10 @@ export function cappedStream(
     { highWaterMark: 0 },
   );
 
-  return { stream, state };
+  return {
+    stream,
+    state,
+    // A download that already failed rejects its cancel; its refusal is in the state.
+    close: () => reader.cancel().catch(() => undefined),
+  };
 }

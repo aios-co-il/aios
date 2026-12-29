@@ -2,6 +2,7 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   archiveMessageMedia,
+  type KeptMedia,
   WA_MEDIA_BUCKET,
 } from "../_shared/wa-media/archive.ts";
 import { servedType } from "../_shared/wa-media/media-type.ts";
@@ -48,11 +49,10 @@ export async function messageFile(
           status: 502,
         };
   }
-  const bytes = await keptBytes(deps.sb, archived.media.path);
 
   return {
     ...details,
-    blob: new Blob([bytes], { type: archived.media.mime }),
+    blob: await keptFile(deps.sb, archived.media),
     mime: archived.media.mime,
   };
 }
@@ -114,14 +114,15 @@ function declaredMimeOf(raw: unknown): string | undefined {
     : undefined;
 }
 
-/** The bytes of a file already kept in wa-media. */
-async function keptBytes(sb: DbClient, path: string): Promise<Uint8Array> {
-  const { data, error } = await sb.storage.from(WA_MEDIA_BUCKET).download(path);
+/** A file kept in wa-media, with its kept type; not copied, since it can be 50 MB. */
+async function keptFile(sb: DbClient, media: KeptMedia): Promise<Blob> {
+  const bucket = sb.storage.from(WA_MEDIA_BUCKET);
+  const { data, error } = await bucket.download(media.path);
   if (error || !data) {
     throw new Error(`wa-media download failed: ${error?.message ?? "empty"}`);
   }
 
-  return new Uint8Array(await data.arrayBuffer());
+  return data.slice(0, data.size, media.mime);
 }
 
 /** The file at a direct address the trusted caller gave, with the named message's details. */

@@ -7,11 +7,11 @@ import { MAX_WA_MEDIA_BYTES } from "./media-type.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const MESSAGE = "33333333-3333-4333-8333-333333333333";
-const URL =
+const FILE_URL =
   "https://do-media-7107.fra1.digitaloceanspaces.com/7107123456/a.pdf";
 const MB = 1024 * 1024;
 
-/** The tenant's message carrying the document at `URL`. */
+/** The tenant's message carrying the document at `FILE_URL`. */
 const message = {
   id: MESSAGE,
   tenant_id: TENANT,
@@ -19,7 +19,7 @@ const message = {
   integration_id: null,
   raw_provider_data: {
     instanceData: { idInstance: 7107123456 },
-    messageData: { fileMessageData: { downloadUrl: URL } },
+    messageData: { fileMessageData: { downloadUrl: FILE_URL } },
   },
 };
 
@@ -134,5 +134,21 @@ Deno.test("archiveMessageMedia and large files", async (t) => {
       files: 0,
       rows: 0,
     });
+  });
+
+  await t.step("an upload Storage refuses ends the download", async () => {
+    const source = download(50);
+    const db = fakeDb({ chat_messages: [message] });
+    db.sb.storage.from = () =>
+      ({
+        upload: () =>
+          Promise.resolve({ data: null, error: { message: "refused" } }),
+      }) as unknown as ReturnType<typeof db.sb.storage.from>;
+
+    assertEquals(
+      await archiveMessageMedia(db.sb, TENANT, MESSAGE, source.fetcher),
+      { ok: false, refusal: "store_failed" },
+    );
+    assertEquals(source.seen, { read: 0, cancelled: true });
   });
 });

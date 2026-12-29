@@ -10,7 +10,7 @@ import {
 } from "../carmen/whatsapp-picture/fetch.ts";
 import { tenantCanUseIntegration } from "../auth/tenant-access.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import { cappedStream } from "./capped-stream.ts";
+import { type CappedFile, cappedStream } from "./capped-stream.ts";
 import { MAX_WA_MEDIA_BYTES, servedType } from "./media-type.ts";
 import { messageMediaSource } from "./source.ts";
 import { keepMessageMedia } from "./keep.ts";
@@ -18,8 +18,8 @@ import { pairedGreenMedia } from "./green-pair.ts";
 
 export { WA_MEDIA_BUCKET } from "./keep.ts";
 
-/** How long one file may take from its provider into the bucket, in milliseconds. */
-const TRANSFER_TIMEOUT_MS = 60_000;
+/** How long a file may take into the bucket: as long as the insert trigger waits for an answer. */
+const TRANSFER_TIMEOUT_MS = 30_000;
 
 /** A kept file. */
 export type KeptMedia = { path: string; mime: string; size: number };
@@ -144,7 +144,7 @@ async function openDownload(
   headers: Record<string, string>,
   fetcher?: Fetcher,
 ): Promise<
-  | { ok: true; file: ReturnType<typeof cappedStream>; mime: string }
+  | { ok: true; file: CappedFile; mime: string }
   | { ok: false; refusal: PictureFetchRefusal }
 > {
   const answer = await fetchAllowed(url, line, {
@@ -155,15 +155,15 @@ async function openDownload(
   if ("refusal" in answer) {
     return { ok: false, refusal: answer.refusal };
   }
-  const { body, headers: sent } = answer.response;
-  const length = Number(sent.get("content-length") ?? "0");
+  const { body, headers: responseHeaders } = answer.response;
+  const length = Number(responseHeaders.get("content-length") ?? "0");
   if (length > MAX_WA_MEDIA_BYTES || !body) {
     await body?.cancel();
     const refusal = body ? "too_large" : "download_failed";
     console.warn(`[wa-media] not downloaded: ${refusal}, ${length} bytes`);
     return { ok: false, refusal };
   }
-  const declared = (sent.get("content-type") ?? "")
+  const declared = (responseHeaders.get("content-type") ?? "")
     .split(";")[0]
     .trim()
     .toLowerCase();
