@@ -15,9 +15,10 @@ export type DraftAccess = {
 };
 
 /**
- * Who will reach the connection being saved: only the member whose Claude it is, until the admin
- * switches others on. Saving again on the same line keeps the phones it has. Null while loading,
- * or when the phone is not the admin's to choose here (choosing is false).
+ * Who will reach the connection being saved: only the org's owners, until the admin switches others
+ * on. That includes the member whose Claude it is, when they are not an owner. Saving again on the
+ * same line keeps the phones it has. Null while loading, or when the phone is not the admin's to
+ * choose here (choosing is false).
  */
 export function useDraftAccess(
   tenantId: string,
@@ -55,7 +56,7 @@ export function useDraftAccess(
   }
   const rows = accessRows(members.data, []);
   const allowed = rows
-    .filter((row) => draft.access[row.userId ?? ""] ?? row.userId === ownerId)
+    .filter((row) => draft.access[row.userId ?? ""] ?? row.isOwner)
     .flatMap((row) => row.phone ?? []);
   return { rows, allowed, keepsSaved: false, savedIsOff: false, error: null };
 }
