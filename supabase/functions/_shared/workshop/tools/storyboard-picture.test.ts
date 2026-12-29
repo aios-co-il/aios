@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   executeApprovedWorkshopTool,
@@ -13,7 +14,7 @@ Deno.test(
         payload: { format: "1:1", project_type: "static" },
       }),
     );
-    const asked = (await executeApprovedWorkshopTool(
+    const asked = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -22,7 +23,7 @@ Deno.test(
         from_artifact_id: "art-1",
         scenes: [{ visual_prompt: "the character starts to dance" }],
       },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(asked.needs_input, true);
     assertStrictEquals(
       db.calls.some((c) => c.table === "rpc:save_video_storyboard"),
@@ -54,7 +55,7 @@ Deno.test(
         thumb_url: null,
       },
     });
-    const saved = (await executeApprovedWorkshopTool(
+    const saved = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -69,10 +70,16 @@ Deno.test(
           },
         ],
       },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(saved.success, true);
-    const rpc = db.calls.find((c) => c.table === "rpc:save_video_storyboard")
-      ?.value as { p_scenes: Array<{ reference_url?: string }> };
+    const rpc = z
+      .object({
+        p_item_id: z.string(),
+        p_scenes: z.array(z.object({ id: z.string() }).passthrough()),
+      })
+      .parse(
+        db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
+      );
     assertStrictEquals(rpc.p_scenes[0].reference_url, picture);
     assertStrictEquals(
       rpc.p_scenes[1].reference_url,
@@ -89,7 +96,7 @@ Deno.test(
   "a source picture that is not in the project is refused before any scene is saved",
   async () => {
     const db = fakeDb(videoProject());
-    const refused = (await executeApprovedWorkshopTool(
+    const refused = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -98,7 +105,7 @@ Deno.test(
         from_artifact_id: "art-elsewhere",
         scenes: [{ visual_prompt: "a" }],
       },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertMatch(String(refused.error), /from_artifact_id/);
     assertStrictEquals(
       db.calls.some((c) => c.table === "rpc:save_video_storyboard"),
@@ -121,7 +128,7 @@ Deno.test(
         thumb_url: null,
       },
     });
-    const refused = (await executeApprovedWorkshopTool(
+    const refused = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -130,7 +137,7 @@ Deno.test(
         from_artifact_id: "art-1",
         scenes: [{ visual_prompt: "a" }],
       },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertMatch(String(refused.error), /from_artifact_id/);
   },
 );
@@ -139,7 +146,7 @@ Deno.test(
   "the storyboard keeps each scene's own picture and refuses one it cannot fetch",
   async () => {
     const db = fakeDb(videoProject());
-    const saved = (await executeApprovedWorkshopTool(
+    const saved = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_storyboard",
@@ -153,11 +160,17 @@ Deno.test(
           { visual_prompt: "Carmen at the desk" },
         ],
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(saved.success, true);
     assertStrictEquals(saved.scenes_with_own_reference, 1);
-    const rpc = db.calls.find((c) => c.table === "rpc:save_video_storyboard")
-      ?.value as Record<string, any>;
+    const rpc = z
+      .object({
+        p_item_id: z.string(),
+        p_scenes: z.array(z.object({ id: z.string() }).passthrough()),
+      })
+      .parse(
+        db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
+      );
     assertStrictEquals(
       rpc.p_scenes[0].reference_url,
       "https://cdn.example.com/skin-calendar.png",
@@ -170,7 +183,7 @@ Deno.test(
     );
 
     const bad = fakeDb(videoProject());
-    const refused = (await executeApprovedWorkshopTool(
+    const refused = await executeApprovedWorkshopTool(
       bad,
       "tenant-1",
       "workshop_storyboard",
@@ -181,7 +194,7 @@ Deno.test(
           { visual_prompt: "b", reference_url: "http://localhost/skin.png" },
         ],
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertMatch(String(refused.error), /סצנה 2: reference_url/);
     assertStrictEquals(
       bad.calls.some((c) => c.table === "rpc:save_video_storyboard"),

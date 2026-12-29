@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeApprovedWorkshopTool, fakeDb, project } from "./test-fakes.ts";
 
@@ -21,7 +22,7 @@ Deno.test(
       },
     });
     const prompts: Array<string> = [];
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -34,7 +35,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals("error" in result, false);
     assertMatch(prompts[0], /plated pasta dish/);
   },
@@ -86,7 +87,7 @@ Deno.test(
       ...project,
       "workshop_artifacts:select": [{ id: "pending-1" }],
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -99,7 +100,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.already_running, true);
     assertStrictEquals(generated, 0);
   },
@@ -127,7 +128,7 @@ Deno.test(
         { id: "s1", position: 1, still_asset_id: null },
       ],
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -135,7 +136,7 @@ Deno.test(
       async () => {},
       null,
       { generateImage: async () => ({ image_url: "https://x/a.png" }) },
-    )) as Record<string, any>;
-    assertMatch(result.error, /workshop_make_stills/);
+    ).then(z.record(z.unknown()).parse);
+    assertMatch(z.string().parse(result.error), /workshop_make_stills/);
   },
 );
