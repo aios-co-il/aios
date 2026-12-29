@@ -48,8 +48,7 @@ export async function messageFile(
           status: 502,
         };
   }
-  const bytes =
-    archived.bytes ?? (await keptBytes(deps.sb, archived.media.path));
+  const bytes = await keptBytes(deps.sb, archived.media.path);
 
   return {
     ...details,
