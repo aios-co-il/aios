@@ -19,9 +19,9 @@ class PhoneReminders(context: Context) {
 
     fun all(): List<PhoneReminder> = PhoneReminder.parse(prefs.getString(KEY_LIST, null)).sortedBy { it.atMillis }
 
-    fun add(text: String, atMillis: Long): PhoneReminder = synchronized(LOCK) {
+    fun add(text: String, atMillis: Long, kind: ReminderKind, sound: ReminderSound?): PhoneReminder = synchronized(LOCK) {
         val id = prefs.getInt(KEY_NEXT_ID, Notifications.FIRST_REMINDER_ID)
-        val reminder = PhoneReminder(id, text, atMillis)
+        val reminder = PhoneReminder(id, text, atMillis, kind, sound)
         // Set before it is stored, so a refused alarm leaves no reminder that never rings.
         schedule(reminder)
         runCatching { store(all() + reminder, nextId = id + 1) }.onFailure { alarms.cancel(alarmIntent(id)) }.getOrThrow()

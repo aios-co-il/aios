@@ -88,6 +88,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Last phone call's recording, attached in WhatsApp or mail          | `ShareCallRecording.kt`, `CallRecordings.kt`   |
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Reminder sounds, picked by number or name, in settings or by voice | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
 | Typing heard while a call checks something, and its switch         | `WaitingSound.kt`, `TypingSound.kt`            |
 | "תזכרי …" saved to the shared memory by the app itself             | `SpokenRemember.kt`, `SharedMemory.kt`         |
 | "תעבירי לפיתוח" in a project call goes to that project             | `ProjectHandOver.kt`                           |
