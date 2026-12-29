@@ -9,6 +9,7 @@ import {
 import {
   loadSpotifyRefreshToken,
   saveSpotifyConnection,
+  saveSpotifyStateNonce,
 } from "../../_shared/spotify/connection.ts";
 import {
   listDevices,
@@ -40,7 +41,7 @@ const defaultPorts: SpotifyPorts = {
   fetch: (input, init) => fetch(input, init),
 };
 
-/** A sign-in link for the caller's own Spotify, valid for 15 minutes. Sends nothing. */
+/** A one-time sign-in link for the caller's own Spotify, valid for 15 minutes. Sends nothing. */
 export async function executeConnectSpotify(
   _args: unknown,
   context: Context,
@@ -53,14 +54,14 @@ export async function executeConnectSpotify(
   if (!context.actorUserId) {
     return { error: NO_USER };
   }
-  const state = await signState(keys.clientSecret, {
-    userId: context.actorUserId,
-    tenantId: context.tenantId,
-  });
+  const owner = { userId: context.actorUserId, tenantId: context.tenantId };
+  const nonce = crypto.randomUUID();
+  await saveSpotifyStateNonce(context.supabase, owner, nonce);
+  const state = await signState(keys.clientSecret, { ...owner, nonce });
   return {
     link: authorizeUrl(keys, spotifyRedirectUri(ports.env), state),
     message:
-      "קישור אישי להתחברות לספוטיפיי, בתוקף 15 דקות. אחרי ההתחברות אפשר לנגן במכשירים של המשתמש (צריך Premium).",
+      "קישור אישי וחד-פעמי להתחברות לספוטיפיי, בתוקף 15 דקות. רק הקישור האחרון עובד. אחרי ההתחברות אפשר לנגן במכשירים של המשתמש (צריך Premium).",
   };
 }
 

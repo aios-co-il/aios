@@ -2,10 +2,10 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { readState, signState } from "./user-auth.ts";
 import { pickDevice, toSpotifyUri } from "./player.ts";
 
-const owner = { userId: "u1", tenantId: "t1" };
+const owner = { userId: "u1", tenantId: "t1", nonce: "n1" };
 
 Deno.test(
-  "a signed state names its user and org until it expires",
+  "a signed state names its user, org and nonce until it expires",
   async () => {
     const state = await signState("secret", owner, 1_000);
     assertEquals(await readState("secret", state, 2_000), owner);
@@ -19,11 +19,16 @@ Deno.test(
     const state = await signState("secret", owner, 1_000);
     assertEquals(await readState("other", state, 2_000), null);
     const [, mac] = state.split(".");
-    const forged = `${btoa(JSON.stringify({ u: "u2", t: "t1", e: 9e15 }))}.${mac}`;
+    const forged = `${btoa(JSON.stringify({ u: "u2", t: "t1", n: "n1", e: 9e15 }))}.${mac}`;
     assertEquals(await readState("secret", forged, 2_000), null);
     assertEquals(await readState("secret", "junk", 2_000), null);
   },
 );
+
+Deno.test("a state without a nonce is refused", async () => {
+  const state = await signState("secret", { ...owner, nonce: "" }, 1_000);
+  assertEquals(await readState("secret", state, 2_000), null);
+});
 
 Deno.test("Spotify links become URIs and other links do not", () => {
   const id = "4rOoJ6Egrf8K2IrywzwOMk";

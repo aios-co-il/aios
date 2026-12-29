@@ -50,9 +50,9 @@ function db(refresh: string | null) {
 }
 
 Deno.test(
-  "the sign-in link is signed for the caller's own user and org",
+  "the sign-in link is signed for the caller's own user and org, with the nonce it saved",
   async () => {
-    const { context } = db(null);
+    const { context, calls } = db(null);
     const result = (await executeConnectSpotify(
       {},
       context,
@@ -63,13 +63,22 @@ Deno.test(
       link.searchParams.get("redirect_uri"),
       "https://x.supabase.co/functions/v1/spotify-auth",
     );
-    assertEquals(
-      await readState("secret", link.searchParams.get("state") ?? ""),
-      {
-        userId: "u1",
-        tenantId: "t1",
-      },
+    const state = await readState(
+      "secret",
+      link.searchParams.get("state") ?? "",
     );
+    assertEquals([state?.userId, state?.tenantId], ["u1", "t1"]);
+    const insert = calls.find((c) => c.method === "POST")?.body as {
+      tenant_id: string;
+      user_id: string;
+      is_active: boolean;
+      settings: { state_nonce: string };
+    };
+    assertEquals(
+      [insert.tenant_id, insert.user_id, insert.is_active],
+      ["t1", "u1", false],
+    );
+    assertEquals(insert.settings.state_nonce, state?.nonce);
   },
 );
 

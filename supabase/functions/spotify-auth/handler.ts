@@ -1,10 +1,14 @@
 // spotify-auth: Spotify's OAuth callback (no caller). The signed state names the AIOS user and
 // org that asked for the link in connect_spotify; only that user's own connection is written.
+// Each link works once: its nonce must match the one saved for the latest link, and is spent.
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { spotifyKeysFromEnv } from "../_shared/spotify/catalog.ts";
 import { tokenRequest } from "../_shared/spotify/token.ts";
 import { readState, spotifyRedirectUri } from "../_shared/spotify/user-auth.ts";
-import { saveSpotifyConnection } from "../_shared/spotify/connection.ts";
+import {
+  saveSpotifyConnection,
+  spendSpotifyStateNonce,
+} from "../_shared/spotify/connection.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
 /** What the callback needs from outside; tests pass fakes. */
@@ -55,6 +59,11 @@ export async function handleSpotifyAuth(
     return page("ההתחברות לספוטיפיי בוטלה.", 400);
   }
   try {
+    const db = ports.db();
+    if (!(await spendSpotifyStateNonce(db, owner, owner.nonce))) {
+      console.error("[spotify-auth] refused: link already used or replaced");
+      return page("הקישור כבר נוצל או הוחלף בקישור חדש. בקשו קישור חדש.", 400);
+    }
     const token = await tokenRequest(
       keys,
       {
@@ -68,8 +77,8 @@ export async function handleSpotifyAuth(
       throw new Error("Spotify sent no refresh token");
     }
     await saveSpotifyConnection(
-      ports.db(),
-      owner,
+      db,
+      { tenantId: owner.tenantId, userId: owner.userId },
       token.refreshToken,
       token.scope,
     );

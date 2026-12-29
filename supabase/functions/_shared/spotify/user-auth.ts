@@ -15,6 +15,8 @@ const AUTHORIZE_URL = "https://accounts.spotify.com/authorize";
 const STATE_TTL_MS = 15 * 60_000;
 
 export type StateOwner = { userId: string; tenantId: string };
+/** The owner of a state and the one-time nonce saved on their connection when the link was made. */
+export type SignedState = StateOwner & { nonce: string };
 
 /** The callback address registered in the Spotify app; SPOTIFY_REDIRECT_URI overrides it. */
 export function spotifyRedirectUri(read: (name: string) => string | undefined) {
@@ -44,25 +46,26 @@ async function sign(secret: string, message: string) {
 /** A state for the sign-in link, signed with the app's secret and valid for 15 minutes. */
 export async function signState(
   secret: string,
-  owner: StateOwner,
+  owner: SignedState,
   now = Date.now(),
 ) {
   const payload = btoa(
     JSON.stringify({
       u: owner.userId,
       t: owner.tenantId,
+      n: owner.nonce,
       e: now + STATE_TTL_MS,
     }),
   );
   return `${payload}.${await sign(secret, payload)}`;
 }
 
-/** The user and org a state was signed for, or null when it is forged, broken or expired. */
+/** The user, org and nonce a state was signed for, or null when it is forged, broken or expired. */
 export async function readState(
   secret: string,
   state: string,
   now = Date.now(),
-): Promise<StateOwner | null> {
+): Promise<SignedState | null> {
   const [payload, mac] = state.split(".");
   if (
     !payload ||
@@ -73,10 +76,17 @@ export async function readState(
   }
   try {
     const body = JSON.parse(atob(payload)) as Json;
-    if (typeof body.u !== "string" || typeof body.t !== "string") {
+    if (
+      typeof body.u !== "string" ||
+      typeof body.t !== "string" ||
+      typeof body.n !== "string" ||
+      !body.n
+    ) {
       return null;
     }
-    return Number(body.e) > now ? { userId: body.u, tenantId: body.t } : null;
+    return Number(body.e) > now
+      ? { userId: body.u, tenantId: body.t, nonce: body.n }
+      : null;
   } catch {
     return null;
   }
