@@ -8,6 +8,7 @@ import {
   LEAD_QUALIFIERS,
   LEAD_WORDS,
   NAMES_THIRD_PERSON,
+  POLITE_ENDINGS,
   SHIN_GREETINGS,
   SPEAKS_ABOUT,
   SPEAKS_TO,
@@ -69,10 +70,20 @@ function isAskedIfCan(words: Array<Word>, index: number): boolean {
   if (!ASKS_IF_CAN.has(words[index + 1]?.text)) {
     return false;
   }
-  const end = words
-    .slice(index + 1)
-    .find((word) => /[^\s,]|\n/.test(word.breakAfter));
-  return end?.breakAfter.includes("?") ?? false;
+  // "מישהו יודע אם דוד יכול לשלוח?" asks others about him.
+  const before = words.slice(index - wordsBeforeInClause(words, index), index);
+  if (before.some((word) => word.text === "אם")) {
+    return false;
+  }
+  const end = words.findIndex(
+    (word, i) =>
+      i > index &&
+      word.breakAfter !== "" &&
+      !(
+        word.breakAfter.trim() === "," && POLITE_ENDINGS.has(words[i + 1]?.text)
+      ),
+  );
+  return end !== -1 && words[end].breakAfter.includes("?");
 }
 
 function isCalledAt(words: Array<Word>, index: number): boolean {
