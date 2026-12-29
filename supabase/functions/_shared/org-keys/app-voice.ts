@@ -11,7 +11,8 @@ import { resolveTenantId } from "../../carmen-realtime-session/agent-profile.ts"
 import { orgKeySource } from "./key-source.ts";
 
 export type AppVoiceKeys =
-  | { payer: "aios" }
+  /** `tenantId`: the org whose daily limits count, or null for a caller without one. */
+  | { payer: "aios"; tenantId: string | null }
   | ({ payer: "org" } & OrgSpeechKeys)
   /** Not on any shared key: the member needs a personal one. */
   | { payer: "none" };
@@ -30,6 +31,6 @@ export async function appVoiceKeys(
     return own ? { payer: "org", ...own } : { payer: "none" };
   }
   return source === "aios" || orgVoiceKeyAllowed(caller.email, appEnv)
-    ? { payer: "aios" }
+    ? { payer: "aios", tenantId }
     : { payer: "none" };
 }

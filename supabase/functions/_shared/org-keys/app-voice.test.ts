@@ -40,8 +40,8 @@ function voiceOf(source: "aios" | "org" | null, asked?: string) {
 }
 
 Deno.test("a member's voice runs on the keys their org runs on", async () => {
-  assertEquals(await voiceOf("aios", ORG), { payer: "aios" });
-  assertEquals(await voiceOf("aios"), { payer: "aios" });
+  assertEquals(await voiceOf("aios", ORG), { payer: "aios", tenantId: ORG });
+  assertEquals(await voiceOf("aios"), { payer: "aios", tenantId: ORG });
   assertEquals(await voiceOf("org", ORG), {
     payer: "org",
     openai: "org-openai",

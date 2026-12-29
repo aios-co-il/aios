@@ -15,7 +15,7 @@ function callOn(personal: string | null, shared: AppVoiceKeys) {
 }
 
 Deno.test("a personal key comes before the org's choice", async () => {
-  assertEquals(await callOn("mine", { payer: "aios" }), {
+  assertEquals(await callOn("mine", { payer: "aios", tenantId: "t1" }), {
     ok: true,
     key: "mine",
     payer: "personal",
@@ -23,7 +23,7 @@ Deno.test("a personal key comes before the org's choice", async () => {
 });
 
 Deno.test("a call runs on the keys the org runs on", async () => {
-  assertEquals(await callOn(null, { payer: "aios" }), {
+  assertEquals(await callOn(null, { payer: "aios", tenantId: "t1" }), {
     ok: true,
     key: "aios-openai",
     payer: "aios",
@@ -72,7 +72,7 @@ Deno.test("only an org on AIOS's keys calls on AIOS's ElevenLabs", () =>
           Promise.resolve(shared),
         );
       }
-      assertEquals(await access({ payer: "aios" }), {
+      assertEquals(await access({ payer: "aios", tenantId: "t1" }), {
         allowed: true,
         config: { apiKey: "xi", agentId: "agent" },
       });

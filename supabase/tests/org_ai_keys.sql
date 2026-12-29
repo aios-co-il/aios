@@ -1,4 +1,4 @@
--- Whose AI keys an org runs on (20261229120000_org_ai_keys): a member reads their own org's
+-- Whose AI keys an org runs on (20261229130000_org_ai_keys): a member reads their own org's
 -- choice only; an owner cannot write it, since AIOS pays for 'aios'; a super admin can. The
 -- test's own users and tenants, and a full rollback.
 BEGIN;
@@ -52,8 +52,21 @@ BEGIN
     RAISE EXCEPTION 'A super admin cannot choose an org''s keys';
   END IF;
 
-  -- Without a session.
+  -- The daily limits.
+  IF has_function_privilege('authenticated', 'public.claim_org_ai_key_use(uuid, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'A client can spend an org''s daily uses';
+  END IF;
   RESET ROLE;
+  UPDATE public.org_ai_keys SET chats_per_day = 2 WHERE tenant_id = t_a;
+  IF NOT (public.claim_org_ai_key_use(t_a, 'chat') AND public.claim_org_ai_key_use(t_a, 'chat')) THEN
+    RAISE EXCEPTION 'A use within the limit is refused';
+  END IF;
+  IF public.claim_org_ai_key_use(t_a, 'chat') THEN RAISE EXCEPTION 'The daily limit does not stop'; END IF;
+  IF NOT (public.claim_org_ai_key_use(t_a, 'speech') AND public.claim_org_ai_key_use(t_b, 'chat')) THEN
+    RAISE EXCEPTION 'A use without a limit, or of another org, is refused';
+  END IF;
+
+  -- Without a session.
   SET LOCAL ROLE anon;
   BEGIN
     PERFORM 1 FROM public.org_ai_keys;
