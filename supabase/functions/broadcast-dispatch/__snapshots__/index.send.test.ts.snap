@@ -4,7 +4,6 @@ snapshot[`broadcast-dispatch email 1`] = `
 [
   {
     body: {
-      attempts: 1,
       error: "missing_email",
       status: "failed",
     },
@@ -49,7 +48,6 @@ snapshot[`broadcast-dispatch email 2`] = `
   },
   {
     body: {
-      attempts: 1,
       provider_message_id: "em-1",
       sent_at: "<time>",
       status: "sent",
@@ -65,7 +63,6 @@ snapshot[`broadcast-dispatch groups 1`] = `
 [
   {
     body: {
-      attempts: 1,
       error: "missing_created_by",
       status: "failed",
     },
@@ -80,7 +77,6 @@ snapshot[`broadcast-dispatch groups 2`] = `
 [
   {
     body: {
-      attempts: 1,
       error: "missing_group_entity_id",
       status: "failed",
     },
@@ -110,7 +106,6 @@ snapshot[`broadcast-dispatch groups 3`] = `
     },
     {
       body: {
-        attempts: 1,
         provider_message_id: "m-1",
         sent_at: "<time>",
         status: "sent",
@@ -138,7 +133,6 @@ snapshot[`broadcast-dispatch groups 3`] = `
     },
     {
       body: {
-        attempts: 1,
         error: '{"error":"no"}',
         status: "failed",
       },
@@ -167,7 +161,6 @@ snapshot[`broadcast-dispatch groups 4`] = `
   },
   {
     body: {
-      attempts: 1,
       provider_message_id: "m-1",
       sent_at: "<time>",
       status: "sent",
@@ -220,7 +213,6 @@ snapshot[`broadcast-dispatch groups 5`] = `
   },
   {
     body: {
-      attempts: 1,
       provider_message_id: "g-1",
       sent_at: "<time>",
       status: "sent",
@@ -237,7 +229,6 @@ snapshot[`broadcast-dispatch groups 6`] = `
   [
     {
       body: {
-        attempts: 1,
         error: "missing_group_chat_id",
         status: "failed",
       },
@@ -255,7 +246,6 @@ snapshot[`broadcast-dispatch groups 6`] = `
     },
     {
       body: {
-        attempts: 1,
         error: "green_api_not_configured",
         status: "failed",
       },
@@ -284,7 +274,6 @@ snapshot[`broadcast-dispatch groups 7`] = `
   },
   {
     body: {
-      attempts: 1,
       provider_message_id: null,
       sent_at: "<time>",
       status: "sent",
@@ -307,7 +296,6 @@ snapshot[`broadcast-dispatch contacts 1`] = `
     },
     {
       body: {
-        attempts: 1,
         error: "missing_created_by",
         status: "failed",
       },
@@ -319,7 +307,6 @@ snapshot[`broadcast-dispatch contacts 1`] = `
   [
     {
       body: {
-        attempts: 1,
         error: "missing_phone",
         status: "failed",
       },
@@ -359,7 +346,6 @@ snapshot[`broadcast-dispatch contacts 2`] = `
     },
     {
       body: {
-        attempts: 1,
         provider_message_id: "m-1",
         sent_at: "<time>",
         status: "sent",
@@ -396,7 +382,6 @@ snapshot[`broadcast-dispatch contacts 2`] = `
     },
     {
       body: {
-        attempts: 1,
         provider_message_id: "m-2",
         sent_at: "<time>",
         status: "sent",
@@ -444,7 +429,6 @@ snapshot[`broadcast-dispatch contacts 3`] = `
   },
   {
     body: {
-      attempts: 1,
       provider_message_id: "m-1",
       sent_at: "<time>",
       status: "sent",
@@ -509,7 +493,6 @@ snapshot[`broadcast-dispatch contacts 4`] = `
     },
     {
       body: {
-        attempts: 1,
         provider_message_id: "g-1",
         sent_at: "<time>",
         status: "sent",
@@ -547,7 +530,6 @@ snapshot[`broadcast-dispatch contacts 4`] = `
     },
     {
       body: {
-        attempts: 1,
         error: '{"message":"bad"}',
         status: "failed",
       },
@@ -571,7 +553,6 @@ snapshot[`broadcast-dispatch contacts 4`] = `
     },
     {
       body: {
-        attempts: 1,
         error: '{"error":"green_api_not_configured"}',
         status: "failed",
       },

@@ -30,6 +30,8 @@ const ADDRESSED = [
   "זורמים איתך דוד",
   "יפה מאוד, אבל דוד אפשר לשנות את הפונט?",
   "מה שלומך דוד?",
+  "דודדדד לא הגיעו לידים",
+  "טוב… 😌 דוד הסברת לי את זה בפעם הקודמת",
   "דוד יש קמפיין ללידים?",
   "חברים, צריך להתקדם. דוד, תבדוק בבקשה",
 ];
@@ -96,4 +98,24 @@ Deno.test("a name of two words is called as one name", () => {
   assertEquals(match("היי דוד כהן, מה שלומך?"), true);
   assertEquals(match("היי דוד, מה שלומך?"), false);
   assertEquals(match("אפשר לדבר עם דוד כהן."), false);
+  assertEquals(match("דנה ודוד כהן ברוכים הבאים"), true);
+});
+
+Deno.test("overlapping names match in any order", () => {
+  for (const keyword of ["דוד כהן, דוד כהן לוי", "דוד כהן לוי, דוד כהן"]) {
+    const match = validateFlowTriggerConfig(
+      { ...CONFIG, keyword },
+      { group_id: "g1", message_text: "מה שלומך דוד כהן לוי?" },
+    );
+    assertEquals(match, { matches: true });
+  }
+});
+
+Deno.test("an own message that carries only `phone` is not a call", () => {
+  const match = validateFlowTriggerConfig(CONFIG, {
+    group_id: "g1",
+    message_text: "היי דוד",
+    phone: CONFIG.mention_phones,
+  });
+  assertEquals(match, { matches: false, reason: "addressed_own_message" });
 });

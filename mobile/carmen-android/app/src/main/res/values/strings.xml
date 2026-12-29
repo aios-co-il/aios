@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="brand_name">AiOs</string>
     <string name="brand_tagline">מנהלת השיווק של העסק שלך</string>
     <string name="email_label">אימייל</string>
     <string name="password_label">סיסמה</string>
@@ -147,6 +146,9 @@
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
+    <string name="settings_appearance">מראה</string>
+    <string name="mode_dark">מצב כהה</string>
+    <string name="mode_light">מצב בהיר</string>
     <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\", \"היי זומי\" או \"היי מיני מי\"</string>
     <string name="title">הגדרות</string>
     <string name="start_listening">הפעל האזנה</string>

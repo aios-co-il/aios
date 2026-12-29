@@ -1,7 +1,6 @@
 // The recording fake network for handler.characterization.test.ts: Supabase
 // REST is answered from the scenario, and every call is logged so a run's
 // responses and calls can be hashed.
-// deno-lint-ignore-file no-explicit-any
 
 /** One request to the served handler and the world it meets. */
 export type Scenario = {
@@ -62,15 +61,16 @@ export function recordingFetch(
   sc: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
+  return async (input, init = {}) => {
+    const request = input instanceof Request ? input : undefined;
     const url =
       typeof input === "string"
         ? input
         : input instanceof URL
           ? input.href
           : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     const body = init.body == null ? null : String(init.body);
     const u = new URL(url);
     log.push({
@@ -89,5 +89,5 @@ export function recordingFetch(
     }
     const single = (hdr.get("accept") || "").includes("vnd.pgrst.object");
     return answer(s, keyOf(u, method), method, single);
-  }) as typeof fetch;
+  };
 }

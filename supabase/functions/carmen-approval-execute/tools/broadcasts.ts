@@ -11,7 +11,7 @@ import {
   BroadcastEnqueueError,
   invokeBroadcastEnqueue,
   sendApprovedBroadcast,
-} from "../send-broadcast.ts";
+} from "../../_shared/broadcast/start-broadcast.ts";
 
 /** Enqueues the approved broadcast now; a refused enqueue fails the row with 400. */
 export async function sendBroadcastNow(run: ApprovalRun): Promise<Response> {

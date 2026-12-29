@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light mode: the web system's own light theme (`lightTokens` in src/theme/modeTokens.ts with
+     AIOS_BRAND): ink on warm neutral surfaces, the logo's green for actions. -->
+<resources>
+    <color name="carmen_primary">#40CE80</color>
+    <!-- On a primary fill: a button, the user's own bubble. -->
+    <color name="carmen_on_primary">#0A1526</color>
+    <!-- The primary as text or a thin mark, readable on the ground. -->
+    <color name="carmen_link">#257253</color>
+    <color name="carmen_accent">#257253</color>
+    <color name="carmen_alert">#8A5300</color>
+    <color name="carmen_background">#F6F5F2</color>
+    <color name="carmen_card">#FDFCFA</color>
+    <color name="carmen_text">#0A1526</color>
+    <color name="carmen_muted">#626974</color>
+    <color name="carmen_line">#E4E3DE</color>
+    <color name="carmen_field">#FFFFFF</color>
+    <color name="carmen_field_line">#E4E3DE</color>
+    <!-- The chat header's card: thick glass on Android 11, frosted from 12 (avatar_window). -->
+    <color name="carmen_glass_top">#F2FFFFFF</color>
+    <color name="carmen_glass_bottom">#F2FDFCFA</color>
+    <color name="carmen_glass_edge">#1F0A1526</color>
+    <color name="carmen_frosted_top">#99FFFFFF</color>
+    <color name="carmen_frosted_bottom">#99FDFCFA</color>
+    <color name="carmen_frosted_edge">#1F0A1526</color>
+    <bool name="carmen_dark_bar_icons">true</bool>
+
+    <!-- The same in both modes: the full call screen and the launcher icon's ground. -->
+    <color name="call_background">#161D26</color>
+    <color name="call_alert">#E3C38A</color>
+    <color name="icon_background">#161D26</color>
+</resources>

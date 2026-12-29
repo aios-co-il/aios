@@ -42,17 +42,15 @@ if (audioOnly) {
   modeEl.classList.remove("hidden");
 }
 let cameraStream: MediaStream | null = null;
-// deno-style loose typing: documentPictureInPicture is Chrome 116+
 let pipWindow: Window | null = null;
 
 // Compositing (insertable streams) burns the camera bubble INTO the recorded
 // frames — a perfect borderless circle, nothing floating on screen. Falls back
 // to the always-on-top PiP bubble on browsers without the API.
-// deno-lint-ignore no-explicit-any
+const { MediaStreamTrackProcessor, MediaStreamTrackGenerator } = window;
 const supportsCompositing =
-  typeof (window as any).MediaStreamTrackProcessor !== "undefined" &&
-  // deno-lint-ignore no-explicit-any
-  typeof (window as any).MediaStreamTrackGenerator !== "undefined";
+  typeof MediaStreamTrackProcessor !== "undefined" &&
+  typeof MediaStreamTrackGenerator !== "undefined";
 
 const cameraSetup = el<HTMLDivElement>("camera-setup");
 const camPreview = el<HTMLVideoElement>("cam-preview");
@@ -106,15 +104,11 @@ function buildCompositedTrack(
     return displayTrack;
   }
   try {
-    // deno-lint-ignore no-explicit-any
-    const ScreenProcessor = (window as any).MediaStreamTrackProcessor;
-    // deno-lint-ignore no-explicit-any
-    const Generator = (window as any).MediaStreamTrackGenerator;
-    const screenProc = new ScreenProcessor({ track: displayTrack });
-    const camProc = new ScreenProcessor({
+    const screenProc = new MediaStreamTrackProcessor({ track: displayTrack });
+    const camProc = new MediaStreamTrackProcessor({
       track: cameraStream.getVideoTracks()[0],
     });
-    const generator = new Generator({ kind: "video" });
+    const generator = new MediaStreamTrackGenerator({ kind: "video" });
     compositeWorker = new Worker(
       new URL("./compositeWorker.ts", import.meta.url),
       { type: "module" },
@@ -128,7 +122,7 @@ function buildCompositedTrack(
       },
       [screenProc.readable, camProc.readable, generator.writable],
     );
-    return generator as MediaStreamTrack;
+    return generator;
   } catch (err) {
     console.error("compositing failed, recording raw screen:", err);
     return displayTrack;
@@ -153,13 +147,12 @@ async function startCameraBubble() {
     return;
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const dpp = (window as any).documentPictureInPicture;
+    const dpp = window.documentPictureInPicture;
     if (!dpp) {
       throw new Error("Document PiP unsupported");
     }
     pipWindow = await dpp.requestWindow({ width: 200, height: 200 });
-    const doc = pipWindow!.document;
+    const doc = pipWindow.document;
     // The OS window itself is always rectangular — keep the corners pure black
     // and let a clean thin-bordered circle fill the entire window.
     doc.body.style.cssText =
@@ -172,7 +165,7 @@ async function startCameraBubble() {
       "width:min(100vw,100vh);height:min(100vw,100vh);object-fit:cover;border-radius:50%;" +
       "border:2px solid rgba(255,255,255,0.9);box-sizing:border-box;";
     doc.body.appendChild(video);
-    pipWindow!.addEventListener("pagehide", () => {
+    pipWindow.addEventListener("pagehide", () => {
       cameraStream?.getTracks().forEach((t) => t.stop());
       cameraStream = null;
       pipWindow = null;

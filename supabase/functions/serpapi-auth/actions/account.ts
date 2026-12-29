@@ -6,7 +6,7 @@ import { json } from "../responses.ts";
 async function dataforSeoAccount(
   db: Db,
   integrationId: string,
-  settings: Record<string, any>,
+  settings: { email: string; password: string },
 ): Promise<Response> {
   const accountResponse = await fetchUserData(
     settings.email,
@@ -67,10 +67,8 @@ export async function accountAction(
     .eq("integration_type", "dataforseo")
     .eq("is_active", true)
     .single();
-  const settings = dataforSeoIntegration?.settings as Record<
-    string,
-    any
-  > | null;
+  const settings: { email: string; password: string } | null =
+    dataforSeoIntegration?.settings;
   if (dataforSeoIntegration && settings?.email && settings?.password) {
     return await dataforSeoAccount(db, dataforSeoIntegration.id, settings);
   }

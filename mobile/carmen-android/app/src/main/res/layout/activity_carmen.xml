@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/carmen_background"
+    android:background="@color/call_background"
     android:layoutDirection="rtl">
 
     <!-- Carmen's "video" tile, as the other side of a video call shows on a phone. -->
@@ -124,7 +124,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:textColor="@color/carmen_alert"
+            android:textColor="@color/call_alert"
             android:visibility="gone" />
 
         <!-- Captions: Carmen's latest line only. -->

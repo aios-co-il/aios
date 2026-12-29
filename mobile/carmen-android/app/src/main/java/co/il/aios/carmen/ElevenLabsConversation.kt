@@ -185,7 +185,7 @@ class ElevenLabsConversation(
                         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
                         transcript.carmen(reply.content)
                         listener.onTranscript(reply.content)
-                        deliver(ProjectReplies.spokenNote(reply, toolbox.activeProject(), toolbox.passedTo))
+                        deliver(ProjectReplies.spokenNote(reply, toolbox.answersAs(reply), toolbox.passedTo))
                     }
             }
             pollProjectReplies()

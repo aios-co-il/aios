@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { jsonObject } from "@functions/_shared/pulse/json";
 import { useEffect, useState } from "react";
 import {
@@ -105,9 +106,7 @@ export function GoogleSearchConsoleTableDialog({
       const { data, error } = await supabase.functions.invoke(
         "google-search-console-auth?action=get_sites",
         {
-          body: {
-            integrationId: integration.id,
-          },
+          body: { integrationId: integration.id },
           headers: { Authorization: `Bearer ${session.access_token}` },
         },
       );
@@ -189,10 +188,10 @@ export function GoogleSearchConsoleTableDialog({
       });
       onOpenChange(false);
       resetForm();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "שגיאה ביצירת הטבלה",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {

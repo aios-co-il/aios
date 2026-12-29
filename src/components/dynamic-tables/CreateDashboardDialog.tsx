@@ -1,3 +1,4 @@
+import type { Tables } from "@/integrations/supabase/types";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -152,18 +153,15 @@ export function CreateDashboardDialog({
         throw new Error("Not authenticated");
       }
 
-      const response = await supabase.functions.invoke(
-        `crm-tables?tenant_id=${tenantId}`,
-        {
-          method: "GET",
-        },
-      );
+      const response = await supabase.functions.invoke<
+        Array<Tables<"crm_tables">>
+      >(`crm-tables?tenant_id=${tenantId}`, { method: "GET" });
 
       if (response.error) {
         throw response.error;
       }
       const tables = Array.isArray(response.data) ? response.data : [];
-      return tables.filter((t: any) => t.client_id === clientId);
+      return tables.filter((table) => table.client_id === clientId);
     },
     enabled: !!clientId && !!tenantId && dashboardType === "client",
   });
@@ -233,7 +231,7 @@ export function CreateDashboardDialog({
       // Navigate to the new dashboard
       navigate(buildPath(`/dashboard/${data.id}`));
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast.error("שגיאה ביצירת הדשבורד: " + error.message);
     },
   });
@@ -455,7 +453,7 @@ export function CreateDashboardDialog({
                   טבלאות שיכללו בדשבורד:
                 </Label>
                 <div className="flex flex-wrap gap-2">
-                  {clientTables.map((table: any) => (
+                  {clientTables.map((table) => (
                     <Badge
                       key={table.id}
                       variant="secondary"

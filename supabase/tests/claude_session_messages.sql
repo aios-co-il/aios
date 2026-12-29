@@ -12,6 +12,7 @@ DECLARE
   v_second uuid;
   v_claimed uuid;
   v_fn text := 'public.claim_claude_session_message(text, integer)';
+  v_busy text := 'public.claude_session_worker_busy()';
 BEGIN
   -- The table and the claim belong to the service role only.
   IF has_table_privilege('anon', 'public.claude_session_messages', 'SELECT')
@@ -110,6 +111,42 @@ BEGIN
     WHERE id = v_second AND status = 'failed' AND prompt IS NULL AND finished_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'claim: a row claimed long ago with no verdict must be failed';
+  END IF;
+
+  -- worker_busy: no while nothing is sent, whatever is queued; yes during a send and just after
+  -- its verdict; no again once a claim is too old to be a live worker's.
+  IF has_function_privilege('anon', v_busy, 'EXECUTE') OR has_function_privilege('authenticated', v_busy, 'EXECUTE')
+     OR NOT has_function_privilege('service_role', v_busy, 'EXECUTE') THEN
+    RAISE EXCEPTION 'claude_session_worker_busy must be service role only';
+  END IF;
+  UPDATE public.claude_session_messages SET finished_at = now() - interval '1 hour' WHERE finished_at IS NOT NULL;
+  UPDATE public.claude_session_messages SET finished_at = now() - interval '1 hour', status = 'failed' WHERE status = 'sending';
+  INSERT INTO public.claude_session_messages
+    (tenant_id, conversation_id, cloud_session_id, via, status, prompt, created_at)
+  VALUES (v_tenant, v_conversation, 'session_QAbusy', 'project', 'queued', 'burst', now() - interval '100 seconds')
+  RETURNING id INTO v_fresh;
+  IF public.claude_session_worker_busy() THEN
+    RAISE EXCEPTION 'worker_busy: a queued message alone does not mean a worker is up';
+  END IF;
+
+  -- The worker claims with the default age: a message whose sender may still wait is not dropped.
+  v_claimed := NULL;
+  SELECT id INTO v_claimed FROM public.claim_claude_session_message('qa-worker');
+  IF v_claimed IS DISTINCT FROM v_fresh THEN
+    RAISE EXCEPTION 'claim: a message queued 100 seconds ago must still be sent';
+  END IF;
+  IF NOT public.claude_session_worker_busy() THEN
+    RAISE EXCEPTION 'worker_busy: must be true during a send';
+  END IF;
+  UPDATE public.claude_session_messages SET status = 'sent', finished_at = now() WHERE id = v_fresh;
+  IF NOT public.claude_session_worker_busy() THEN
+    RAISE EXCEPTION 'worker_busy: must be true just after a verdict';
+  END IF;
+  UPDATE public.claude_session_messages
+     SET status = 'sending', finished_at = NULL, claimed_at = now() - interval '30 seconds'
+   WHERE id = v_fresh;
+  IF public.claude_session_worker_busy() THEN
+    RAISE EXCEPTION 'worker_busy: a claim 30 seconds old belongs to a dead worker';
   END IF;
 
   -- A signed-in member cannot claim.

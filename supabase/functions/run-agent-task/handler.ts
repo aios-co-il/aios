@@ -21,10 +21,11 @@ import { callRunAiAgent, commandTextFor } from "./steps/call-agent.ts";
 import { runCampaignShutdown } from "./steps/campaign-shutdown.ts";
 import { requireTaskAgent } from "./steps/find-agent.ts";
 import { deliverOwnClaudeReminder } from "./steps/own-claude-reminder.ts";
+import { deliverPulseReport } from "./steps/pulse-report.ts";
 import { deliverReminder } from "./steps/reminder.ts";
 import { respond, type TaskRun } from "./task-run.ts";
 
-/** Runs one agent_tasks row for an authorised caller: a reminder, a shutdown job, or an AI run. */
+/** Runs one agent_tasks row for an authorised caller: a reminder, a pulse report, a shutdown job, or an AI run. */
 export async function handleTask(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -111,7 +112,7 @@ async function startRun(
   return { supabase, task, taskId, checkpoint, runCount, startTime };
 }
 
-/** The run's job: deliver a WhatsApp reminder, run a campaign shutdown, or run the AI agent. */
+/** The run's job: deliver a WhatsApp reminder, send a pulse report, run a campaign shutdown, or run the AI agent. */
 async function runTask(run: TaskRun): Promise<Response> {
   const reminderDelivery = run.checkpoint?.reminder_delivery;
   const reminderNotify = run.checkpoint?.notify;
@@ -126,6 +127,11 @@ async function runTask(run: TaskRun): Promise<Response> {
       String(reminderDelivery?.message ?? ""),
       reminderNotify,
     );
+  }
+
+  const pulseReport = run.checkpoint?.pulse_report;
+  if (pulseReport) {
+    return await deliverPulseReport(run, pulseReport);
   }
 
   const shutdownJob = extractCampaignShutdownJob(run.task);

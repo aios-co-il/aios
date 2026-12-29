@@ -10,6 +10,7 @@ import { executeUpdateAgent } from "../../executors/update-agent.ts";
 import { executeCreateWhatsappInstance } from "../../executors/create-whatsapp-instance.ts";
 import { executeGetWhatsappQrLink } from "../../executors/get-whatsapp-qr-link.ts";
 import { executeGetWhatsappStatus } from "../../executors/get-whatsapp-status.ts";
+import { executeSendWhatsappList } from "../../executors/send-whatsapp-list.ts";
 import { executeSendWhatsappViaGateway } from "../../executors/send-whatsapp-via-gateway.ts";
 
 export const adminToolRoutes: Record<string, ToolRoute> = {
@@ -27,4 +28,5 @@ export const adminToolRoutes: Record<string, ToolRoute> = {
   get_whatsapp_qr_link: bindToolRoute(executeGetWhatsappQrLink),
   get_whatsapp_status: bindToolRoute(executeGetWhatsappStatus),
   send_whatsapp_via_gateway: bindToolRoute(executeSendWhatsappViaGateway),
+  send_whatsapp_list: bindToolRoute(executeSendWhatsappList),
 };

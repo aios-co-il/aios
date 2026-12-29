@@ -37,6 +37,7 @@ function fakeStore(script: Array<string | null>) {
       calls.push("cancel");
       return Promise.resolve(status === "queued");
     },
+    workerBusy: () => Promise.resolve(false),
   };
   return { store, calls };
 }

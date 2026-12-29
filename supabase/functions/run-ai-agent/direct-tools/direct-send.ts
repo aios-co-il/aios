@@ -141,6 +141,9 @@ function toRecord(result: unknown): Record<string, unknown> {
 
 /** The target as the call names it, for the log row before the send. */
 function requestedTarget(args: Record<string, unknown>): string {
+  if (Array.isArray(args.phones)) {
+    return `list:${args.phones.length}`;
+  }
   const id =
     args.contact_id ?? args.phone ?? args.staff_id ?? args.campaigner_id;
   return `${String(args.contact_type ?? "?")}:${String(id ?? args.name ?? "?")}`;
