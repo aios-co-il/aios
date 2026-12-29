@@ -79,23 +79,32 @@ Deno.test("a disapproved ad that stays open for days", async () => {
   assertEquals(sentOnDay, [1, 0, 1, 0]);
 });
 
-Deno.test("the first run after the issue keys", async () => {
-  const sentBefore = new Date(WEDNESDAY.getTime() - 3 * 3600e3);
-  const supabase = fakeSupabase([
-    {
-      tenant_id: "t1",
-      client_id: "c1",
-      rule_type: "connection_lost",
-      fingerprint: "connection_lost:c1:open",
-      recipient_phone: OWNER_RECIPIENT.phone,
-      sent_at: sentBefore.toISOString(),
-    },
-  ]);
-  const { sends } = await run(supabase, WEDNESDAY, [healthy()], {
-    criticalIssues: [
-      { clientId: "c1", alertType: "ad_disapproved", campaignName: "A" },
-    ],
-    rules: { ...NO_CONTACT_OFF, instant_wa_critical_only: true },
+Deno.test("a row from before the issue keys holds one day", async (t) => {
+  /** Alerts sent for an account disabled `hours` after such a row went out. */
+  async function sendsAfter(hours: number) {
+    const sentAt = new Date(WEDNESDAY.getTime() - hours * 3600e3);
+    const supabase = fakeSupabase([
+      {
+        tenant_id: "t1",
+        client_id: "c1",
+        rule_type: "connection_lost",
+        fingerprint: "connection_lost:c1:open",
+        recipient_phone: OWNER_RECIPIENT.phone,
+        sent_at: sentAt.toISOString(),
+      },
+    ]);
+    const { sends } = await run(supabase, WEDNESDAY, [healthy()], {
+      criticalIssues: [{ clientId: "c1", alertType: "account_disabled" }],
+      rules: { ...NO_CONTACT_OFF, instant_wa_critical_only: true },
+    });
+    return sends.length;
+  }
+
+  await t.step("the first run repeats nothing", async () => {
+    assertStrictEquals(await sendsAfter(3), 0);
   });
-  assertEquals(sends.length, 0);
+
+  await t.step("a new issue two days after it is sent", async () => {
+    assertStrictEquals(await sendsAfter(48), 1);
+  });
 });

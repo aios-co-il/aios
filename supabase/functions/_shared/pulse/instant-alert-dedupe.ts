@@ -144,7 +144,7 @@ export async function recentAlertDeliveries(
   ).toISOString();
   const rows = supabase
     .from("pulse_instant_alert_log")
-    .select("recipient_phone, fingerprint, severity_score")
+    .select("recipient_phone, fingerprint, severity_score, sent_at")
     .in("tenant_id", tenantIds);
   // A lost connection is the org's, not a client's (client_id null).
   let query = (
@@ -159,5 +159,30 @@ export async function recentAlertDeliveries(
   if (candidate.campaign_key) {
     query = query.eq("campaign_key", candidate.campaign_key);
   }
-  return await query;
+  const { data, error } = await query;
+  return { data: data && withoutStaleUnnamed(candidate, data, now), error };
+}
+
+/** How long a row that names no issue holds a client's connection_lost. */
+const UNNAMED_ROW_MS = 24 * 3_600_000;
+
+/**
+ * Rows from before the issue keys name no issue, so one holds the client's
+ * alert for the day it was sent for, and never a new issue all week.
+ */
+function withoutStaleUnnamed<
+  Row extends { fingerprint: string | null; sent_at: string },
+>(
+  candidate: Pick<PulseInstantAlertCandidate, "fingerprint">,
+  rows: Array<Row>,
+  now: Date,
+): Array<Row> {
+  if (!lostIssueKeys(candidate.fingerprint)) {
+    return rows;
+  }
+  return rows.filter(
+    (row) =>
+      lostIssueKeys(row.fingerprint) ||
+      now.getTime() - Date.parse(row.sent_at) < UNNAMED_ROW_MS,
+  );
 }
