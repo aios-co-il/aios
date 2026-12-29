@@ -86,8 +86,9 @@ export function decideInstantAlertDelivery(
     const sent = new Set(
       recentRows.flatMap((row) => lostIssueKeys(row.fingerprint) ?? []),
     );
-    // A row without a fingerprint is the same finding (isSameInstantAlertFinding).
-    const unnamed = recentRows.some((row) => !row.fingerprint);
+    // A row that names no issue (no fingerprint, or one from before the issue
+    // keys) covers whatever was open then.
+    const unnamed = recentRows.some((row) => !lostIssueKeys(row.fingerprint));
     return unnamed || issues.every((issue) => sent.has(issue))
       ? { send: false, reason: "duplicate" }
       : { send: true, reason: "new" };
