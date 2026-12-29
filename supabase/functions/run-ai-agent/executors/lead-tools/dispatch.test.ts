@@ -185,7 +185,7 @@ Deno.test(
               fixture.context,
             ),
           Error,
-          "status is required",
+          "status or response_status is required",
         );
 
         assertEquals(fixture.calls.length, 0);
