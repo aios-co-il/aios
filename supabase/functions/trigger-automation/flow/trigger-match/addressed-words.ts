@@ -41,6 +41,9 @@ export const SPEAKS_TO = new Set([
   "יש",
 ]);
 
+/** Words that, right after a name, ask the person when the clause is a question. */
+export const ASKS_IF_CAN = new Set(["יכול", "יכולה", "יכולים", "יכולות"]);
+
 /** Words that, right after a name, tell others about the person. */
 export const SPEAKS_ABOUT = new Set([
   "הוא",

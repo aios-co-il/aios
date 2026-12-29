@@ -3,6 +3,7 @@
 // name and a sentence about the person do not count.
 import {
   ABOUT_HIM,
+  ASKS_IF_CAN,
   GREETINGS,
   LEAD_QUALIFIERS,
   LEAD_WORDS,
@@ -63,6 +64,17 @@ function wordsBeforeInClause(words: Array<Word>, index: number): number {
   return index - start;
 }
 
+/** "דנה/דוד יכולים לשלוח לי?" asks him, "דוד יכול לעזור לכם" tells of him. */
+function isAskedIfCan(words: Array<Word>, index: number): boolean {
+  if (!ASKS_IF_CAN.has(words[index + 1]?.text)) {
+    return false;
+  }
+  const end = words
+    .slice(index + 1)
+    .find((word) => /[^\s,]|\n/.test(word.breakAfter));
+  return end?.breakAfter.includes("?") ?? false;
+}
+
 function isCalledAt(words: Array<Word>, index: number): boolean {
   const word = words[index];
   const isFirst = index === 0;
@@ -81,7 +93,10 @@ function isCalledAt(words: Array<Word>, index: number): boolean {
   if (isFirst) {
     return !SPEAKS_ABOUT.has(next);
   }
-  const speaksTo = SPEAKS_TO.has(next) || /^ת\p{L}{2,}$/u.test(next);
+  const speaksTo =
+    SPEAKS_TO.has(next) ||
+    /^ת\p{L}{2,}$/u.test(next) ||
+    isAskedIfCan(words, index);
   if (opens) {
     return speaksTo || PAST_SECOND_PERSON.test(next);
   }
@@ -120,7 +135,7 @@ function callsName(text: string, names: Array<string>): boolean {
       word.text.startsWith("ו") &&
       wanted.has(word.text.slice(1)) &&
       !word.breakAfter &&
-      SPEAKS_TO.has(words[index + 1]?.text)
+      (SPEAKS_TO.has(words[index + 1]?.text) || isAskedIfCan(words, index))
     );
   });
 }
