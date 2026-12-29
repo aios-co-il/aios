@@ -111,6 +111,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
 | Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
+| Add, edit or delete one saved password                             | `VaultEntryDialog.kt`                          |
 | Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
 | Vault search and saved entries                                     | `VaultEntries.kt`                              |
 | Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
