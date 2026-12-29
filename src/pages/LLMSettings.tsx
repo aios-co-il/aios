@@ -15,7 +15,10 @@ import {
   type ProviderKey,
 } from "@/components/llm-settings/providers";
 import { ProviderKeyCard } from "@/components/llm-settings/ProviderKeyCard";
-import { looksLikeKey, typedKeys } from "@/components/llm-settings/typedKeys";
+import {
+  typedKeys,
+  withoutBrokenKeys,
+} from "@/components/llm-settings/typedKeys";
 import { updateLlmSettings } from "@/components/llm-settings/updateLlmSettings";
 import { SpeechKeysCard } from "@/components/llm-settings/SpeechKeysCard";
 import { AiUsageCard } from "@/components/ai-usage/AiUsageCard";
@@ -58,7 +61,7 @@ export default function LLMSettings({
     enabled: !!tenantId,
   });
 
-  const savedSettings = (integration?.settings as Record<string, string>) || {};
+  const savedSettings = withoutBrokenKeys(integration?.settings);
 
   // Inputs hold NEW values only. An empty input means "keep the existing key".
   const [form, setForm] = useState<Record<ProviderKey, string>>(emptyKeyForm);
@@ -69,7 +72,7 @@ export default function LLMSettings({
   }, [integration?.id]);
 
   function hasKey(key: ProviderKey) {
-    return looksLikeKey(key, savedSettings[key]);
+    return Boolean(savedSettings[key]);
   }
 
   function last4(key: ProviderKey) {

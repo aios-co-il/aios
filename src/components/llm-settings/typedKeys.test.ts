@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKeyForm, type ProviderKey } from "./providers";
-import { looksLikeKey, typedKeys } from "./typedKeys";
+import { looksLikeKey, typedKeys, withoutBrokenKeys } from "./typedKeys";
 
 const LONG = "a1".repeat(20);
 
@@ -35,5 +35,15 @@ describe("looksLikeKey", () => {
 describe("typedKeys", () => {
   it("leaves empty fields out, so they keep the saved key", () => {
     expect(typedKeys(emptyKeyForm())).toEqual({});
+  });
+});
+
+describe("withoutBrokenKeys", () => {
+  it("drops only provider values that can't be a key", () => {
+    const kept = { elevenlabs_api_key: `sk_${LONG}`, speech_keys: "org" };
+    expect(
+      withoutBrokenKeys({ ...kept, openai_api_key: "filled-in1" }),
+    ).toEqual(kept);
+    expect(withoutBrokenKeys(undefined)).toEqual({});
   });
 });
