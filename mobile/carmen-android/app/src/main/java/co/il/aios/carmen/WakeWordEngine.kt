@@ -28,10 +28,10 @@ interface WakeWordEngine {
     fun stop()
 }
 
-/** Vosk offline recognizer restricted to [WakePhraseMatcher.GRAMMAR]. */
+/** Vosk offline recognizer restricted to [WakePhraseMatcher.grammar]. */
 class VoskWakeWordEngine(
     private val context: Context,
-    private val matcher: WakePhraseMatcher = WakePhraseMatcher(),
+    private val matcher: WakePhraseMatcher = WakePhraseMatcher(names = WakePhraseMatcher.namesFor(BuildConfig.ASSISTANT_LOOK)),
 ) : WakeWordEngine {
 
     private var model: Model? = null
@@ -63,7 +63,7 @@ class VoskWakeWordEngine(
     }
 
     private fun startRecognizer(loaded: Model, listener: WakeWordEngine.Listener): Boolean = try {
-        val created = Recognizer(loaded, SAMPLE_RATE, WakePhraseMatcher.GRAMMAR).also { recognizer = it }
+        val created = Recognizer(loaded, SAMPLE_RATE, matcher.grammar).also { recognizer = it }
         created.setWords(true)
         speechService = SpeechService(created, SAMPLE_RATE).also {
             it.startListening(recognitionListener(listener))

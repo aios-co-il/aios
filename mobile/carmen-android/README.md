@@ -1,6 +1,6 @@
 # Carmen Mobile — Android app
 
-A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
+A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו שומעת" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
 through the same Realtime session the web Command Center uses. The app has four screens behind
 bottom tabs (`AppTabs.kt`), all in one look (`values/themes.xml`, `values/colors.xml`): **שיחה**, the home, one
@@ -70,7 +70,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 
 | Piece                                                              | File                                           |
 | ------------------------------------------------------------------ | ---------------------------------------------- |
-| Wake phrase rule and recognizer grammar                            | `WakePhrase.kt`                                |
+| Wake phrase rule and grammar ("היי לילו שומעת", "היי זומי שומע")   | `WakePhrase.kt`                                |
 | Double-activation guard (session + cooldown)                       | `ActivationGate.kt`                            |
 | Offline recognizer (Vosk, English small model, grammar-restricted) | `WakeWordEngine.kt`                            |
 | Microphone foreground service, activation flow                     | `WakeWordService.kt`                           |
