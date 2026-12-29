@@ -5,7 +5,8 @@
  * asked here: there the Claude comes before any API key (route-run-to-org-claude.ts).
  * A message that names the default project, as the app's chat with it does, is asked too; one
  * that names another project, carries pictures, drives a device or pins a model or skills
- * always goes straight on.
+ * always goes straight on. Its answer streams; a hand-over adds no words of its own
+ * (`beforeClaude`), so the Claude's answer is the only one in the chat (aios#1749).
  */
 import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
@@ -74,6 +75,7 @@ export async function answerFastFirst(
       // Only the owner's turns read what his projects shared (aios#1710), as on Carmen's chat.
       sharedMemoryUserId: run.projectRoutes?.length ? caller.userId : null,
       openRouter: run.input.internalTail,
+      beforeClaude: true,
     })
     .catch((error: unknown) => {
       console.error("[AGENT] fast lane before a Claude failed", error);
