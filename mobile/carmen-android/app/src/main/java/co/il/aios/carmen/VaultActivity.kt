@@ -33,7 +33,7 @@ import javax.crypto.Cipher
 import kotlin.concurrent.thread
 
 /**
- * The password vault, opened from the settings: import from a CSV or Excel file, search by name,
+ * The password vault, opened from the settings: add, edit or import from a CSV or Excel file, search,
  * and hand a password to WhatsApp. It opens with the phone's own lock and closes [LOCK_AFTER_MS]
  * after leaving the screen. Passwords stay on the phone ([VaultStore]) and out of logs, screenshots
  * and the recent apps' previews.
@@ -71,11 +71,12 @@ class VaultActivity : AppCompatActivity() {
         keepClearOfSystemBars(withKeyboard = true)
 
         store = VaultStore(applicationContext)
-        rows = VaultRows(onSend = { dialog = WhatsAppShare.open(this, it.password) })
+        rows = VaultRows(onSend = { dialog = WhatsAppShare.open(this, it.password) }, onEdit = ::edit)
         findViewById<ListView>(R.id.vault_list).adapter = rows
         search = findViewById(R.id.vault_search)
         search.doAfterTextChanged { showEntries() }
 
+        findViewById<Button>(R.id.vault_add).setOnClickListener { edit(null) }
         // Any type: phones name a CSV's type in many ways, and the content decides (VaultImport).
         findViewById<Button>(R.id.vault_import).setOnClickListener { pick.launch(arrayOf("*/*")) }
         findViewById<Button>(R.id.vault_clear).setOnClickListener { askClear() }
@@ -321,6 +322,24 @@ class VaultActivity : AppCompatActivity() {
         entries = updated
         showEntries()
         return true
+    }
+
+    /** Opens the entry's fields, or empty ones for a new password. */
+    private fun edit(entry: VaultEntry?) {
+        dialog = VaultEntryDialog(
+            this,
+            entry,
+            onSave = { edited -> save(VaultEntries.put(entries, entry, edited)) },
+            onDelete = ::askDelete,
+        ).show()
+    }
+
+    private fun askDelete(entry: VaultEntry) {
+        dialog = AlertDialog.Builder(this)
+            .setMessage(getString(R.string.vault_delete_ask, entry.name))
+            .setPositiveButton(R.string.vault_delete) { _, _ -> save(entries - entry) }
+            .setNegativeButton(R.string.recordings_cancel, null)
+            .show()
     }
 
     private fun askClear() {

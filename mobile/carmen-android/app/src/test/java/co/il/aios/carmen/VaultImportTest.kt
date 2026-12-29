@@ -63,7 +63,17 @@ class VaultImportTest {
     @Test
     fun `a browser's export keeps the users of one site apart`() {
         val found = csv("name,url,username,password,note\nsite,https://site.test,dana,test-1,\nsite,https://site.test,avi,test-2,")
-        assertEquals(listOf("site · dana" to "test-1", "site · avi" to "test-2"), pairs(found))
+        val site = "https://site.test"
+        assertEquals(listOf(VaultEntry("site", "test-1", "dana", site), VaultEntry("site", "test-2", "avi", site)), found.entries)
+    }
+
+    @Test
+    fun `a user, a site and notes are kept beside the password`() {
+        val hebrew = csv("שם,שם משתמש,סיסמה,אתר,הערות\nבנק,dana,test-1,bank.test,סניף 12")
+        assertEquals(listOf(VaultEntry("בנק", "test-1", "dana", "bank.test", "סניף 12")), hebrew.entries)
+        // With no name column, the site is the name, and a row without a site goes by its user.
+        val firefox = csv("url,username,password\nhttps://site.test,dana,test-1\n,avi,test-2")
+        assertEquals(listOf(VaultEntry("https://site.test", "test-1", "dana"), VaultEntry("avi", "test-2", "avi")), firefox.entries)
     }
 
     @Test
