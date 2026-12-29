@@ -86,3 +86,7 @@ Deno.test(
     );
   },
 );
+
+Deno.test("an app is opened on the phone when the app has the tool", () => {
+  assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי open_app");
+});
