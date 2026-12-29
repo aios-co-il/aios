@@ -51,11 +51,13 @@ export type HandOffEvent = {
   own: boolean;
 };
 
-/** The turns without the app's hand-off lines, so a model does not learn to write them itself. */
-export function withoutSentLines<T extends { content: string }>(
+/** The turns without her hand-off lines, so a model does not learn to write them itself. A user who quotes one keeps the turn. */
+export function withoutSentLines<T extends { role: string; content: string }>(
   turns: ReadonlyArray<T>,
 ): Array<T> {
-  return turns.filter((turn) => !sentLineProject(turn.content));
+  return turns.filter(
+    (turn) => turn.role !== "assistant" || !sentLineProject(turn.content),
+  );
 }
 
 /**
