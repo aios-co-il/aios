@@ -1,0 +1,44 @@
+package co.il.aios.carmen
+
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+
+/** Rings a reminder when its alarm comes, and sets it again when the user taps "עוד 10 דקות". */
+class ReminderReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(EXTRA_ID, 0)
+        val reminders = PhoneReminders(context)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        when (intent.action) {
+            ACTION_RING -> {
+                val reminder = reminders.take(id) ?: return
+                Notifications.createChannels(context)
+                manager.notify(id, Notifications.reminder(context, reminder))
+            }
+            ACTION_SNOOZE -> {
+                val text = intent.getStringExtra(EXTRA_TEXT) ?: return
+                reminders.add(text, System.currentTimeMillis() + SNOOZE_MS)
+                manager.cancel(id)
+            }
+        }
+    }
+
+    companion object {
+        private const val ACTION_RING = "co.il.aios.carmen.REMINDER_RING"
+        private const val ACTION_SNOOZE = "co.il.aios.carmen.REMINDER_SNOOZE"
+        private const val EXTRA_ID = "id"
+        private const val EXTRA_TEXT = "text"
+        private const val SNOOZE_MS = 10 * 60 * 1000L
+
+        fun ring(context: Context, id: Int): Intent = intent(context, ACTION_RING, id)
+
+        fun snooze(context: Context, reminder: PhoneReminder): Intent =
+            intent(context, ACTION_SNOOZE, reminder.id).putExtra(EXTRA_TEXT, reminder.text)
+
+        private fun intent(context: Context, action: String, id: Int): Intent =
+            Intent(context, ReminderReceiver::class.java).setAction(action).putExtra(EXTRA_ID, id)
+    }
+}

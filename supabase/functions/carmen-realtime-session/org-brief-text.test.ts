@@ -69,3 +69,10 @@ Deno.test(
     assertStringIncludes(text, "בלי בקשה כזו אל תוסיפי את הקידומת");
   },
 );
+
+Deno.test("a reminder rings on the phone when the app has the tool", () => {
+  assertStringIncludes(
+    orgBriefInstructions(brief),
+    "כשיש לך הכלי set_reminder, קבעי איתו כל תזכורת",
+  );
+});

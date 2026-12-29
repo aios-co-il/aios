@@ -6,18 +6,24 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 
-/** Notification channels and builders for listening, activation and resume prompts. */
+/** Notification channels and builders for listening, activation, resume prompts and reminders. */
 object Notifications {
     const val LISTENING_ID = 1
     const val WAKE_ID = 2
     const val RESUME_ID = 3
 
+    /** Reminders count up from here ([PhoneReminders]), clear of the ids above. */
+    const val FIRST_REMINDER_ID = 1_000
+
     private const val CHANNEL_LISTENING = "listening"
     private const val CHANNEL_WAKE = "wake"
     private const val CHANNEL_ACTIVE = "active"
     private const val CHANNEL_RESUME = "resume"
+    private const val CHANNEL_REMINDERS = "reminders"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -27,9 +33,48 @@ object Notifications {
                 NotificationChannel(CHANNEL_WAKE, "Carmen activation", NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CHANNEL_ACTIVE, "Carmen conversation", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_RESUME, "Resume listening", NotificationManager.IMPORTANCE_DEFAULT),
+                reminderChannel(context),
             ),
         )
     }
+
+    /** Pops up with the phone's alarm sound, which also plays while the phone is on silent. */
+    private fun reminderChannel(context: Context) = NotificationChannel(
+        CHANNEL_REMINDERS, context.getString(R.string.reminders_channel), NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+        enableVibration(true)
+        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        setSound(
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build(),
+        )
+    }
+
+    /** Whether a reminder would be shown: the app's notifications and the reminders channel are on. */
+    fun remindersAllowed(manager: NotificationManager): Boolean =
+        manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel(CHANNEL_REMINDERS)?.importance != NotificationManager.IMPORTANCE_NONE
+
+    /** A reminder at its time: it stays until the user closes it or asks for ten more minutes. */
+    fun reminder(context: Context, reminder: PhoneReminder): Notification {
+        val snooze = PendingIntent.getBroadcast(context, reminder.id, ReminderReceiver.snooze(context, reminder), IMMUTABLE)
+        return NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.reminder_title))
+            .setContentText(reminder.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(reminder.text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentIntent(openApp(context))
+            .setAutoCancel(true)
+            .addAction(0, context.getString(R.string.reminder_snooze), snooze)
+            .build()
+    }
+
+    fun openApp(context: Context): PendingIntent = activity(context, MainActivity::class.java, 7)
 
     /** Ongoing notification required for the microphone foreground service, with a stop action. */
     fun listening(context: Context): Notification {
@@ -120,5 +165,5 @@ object Notifications {
         return PendingIntent.getActivity(context, requestCode, intent, IMMUTABLE)
     }
 
-    private const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 }
