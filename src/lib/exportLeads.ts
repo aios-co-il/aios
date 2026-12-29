@@ -15,6 +15,7 @@ import { leadSearchOrFilter } from "./leadPhone.ts";
 import {
   applyLeadStageQuery,
   applyResponseStatusFilter,
+  normalizeLeadValueFilterMode,
   type LeadValueFilterMode,
 } from "./leadStageFilter.ts";
 
@@ -483,14 +484,13 @@ export async function fetchAllLeadsForExport(
     );
   });
 
+  const selected = filters.filterResponseStatus;
   if (
-    filters.filterResponseStatus &&
-    filters.filterResponseStatus.includes("none") &&
-    filters.filterResponseStatus.length > 1
+    selected?.includes("none") &&
+    selected.length > 1 &&
+    normalizeLeadValueFilterMode(filters.responseStatusFilterMode) === "show"
   ) {
-    const otherStatuses = filters.filterResponseStatus.filter(
-      (status) => status !== "none",
-    );
+    const otherStatuses = selected.filter((status) => status !== "none");
     for (let i = filteredLeads.length - 1; i >= 0; i -= 1) {
       const status = filteredLeads[i].response_status;
       if (status != null && !otherStatuses.includes(status)) {
