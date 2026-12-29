@@ -2,7 +2,7 @@
 // and the page decides when the bot speaks (the model never answers on its own).
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { chooseRealtimeVoice } from "../_shared/carmen/voices/voice-choice.ts";
-import { REALTIME_MODEL } from "../carmen-realtime-session/realtime-config.ts";
+import { REALTIME } from "../carmen-realtime-session/realtime-config.ts";
 import { callerPolicyFor } from "../_shared/carmen/caller-policy/policy.ts";
 import { meetingRules } from "../meeting-voice-webhook/brain.ts";
 import type { loadMeetingOrg } from "../meeting-voice-webhook/org.ts";
@@ -46,7 +46,7 @@ export async function mintLiveKey(input: {
       expires_after: { anchor: "created_at", seconds: 600 },
       session: {
         type: "realtime",
-        model: REALTIME_MODEL,
+        ...REALTIME,
         instructions,
         audio: {
           input: {

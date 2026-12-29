@@ -11,7 +11,7 @@ import { claimKeyTrial } from "../_shared/carmen/key-trial.ts";
 import { speakable } from "../_shared/carmen/speech/speakable.ts";
 import { SPEECH_VOICES } from "../_shared/carmen/voices/voice-choice.ts";
 
-// Style steering for gpt-4o-mini-tts — native-sounding Israeli Hebrew.
+// Style steering for the speech model — native-sounding Israeli Hebrew.
 const HEBREW_STEERING =
   "Speak natural, warm Israeli Hebrew with a native accent. " +
   "Sound like a sharp, friendly assistant: direct, confident, lightly upbeat. " +
