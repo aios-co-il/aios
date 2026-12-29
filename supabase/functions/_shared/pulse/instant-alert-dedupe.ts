@@ -2,6 +2,7 @@
 import type { Tables } from "../database.types.ts";
 import type { PulseInstantAlertCandidate } from "../pulse-instant-alerts.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { lostIssueKeys } from "./instant-alert-fingerprint.ts";
 import { splitRecipientPhones } from "./instant-alert-send.ts";
 
 export type InstantAlertLogRow = Partial<
@@ -70,7 +71,8 @@ function rowReachedPhone(row: InstantAlertLogRow, phone: string): boolean {
  * Decide against the log rows of this client + rule (+ campaign) inside the
  * rule's throttle window, newest first. Any matching row suppresses a resend,
  * so a finding that flaps A → B → A inside the window is not sent again.
- * Only campaign_exception resends when it got materially (10%) worse.
+ * campaign_exception resends when it got materially (10%) worse, and a client's
+ * connection_lost when it holds an issue that no row in the window named.
  */
 export function decideInstantAlertDelivery(
   candidate: Pick<
@@ -79,6 +81,18 @@ export function decideInstantAlertDelivery(
   >,
   recentRows: Array<InstantAlertLogRow>,
 ): { send: boolean; reason: "new" | "duplicate" | "materially_worse" } {
+  const issues = lostIssueKeys(candidate.fingerprint);
+  if (issues) {
+    const sent = new Set(
+      recentRows.flatMap((row) => lostIssueKeys(row.fingerprint) ?? []),
+    );
+    // A row that names no issue (no fingerprint, or one from before the issue
+    // keys) covers whatever was open then.
+    const unnamed = recentRows.some((row) => !lostIssueKeys(row.fingerprint));
+    return unnamed || issues.every((issue) => sent.has(issue))
+      ? { send: false, reason: "duplicate" }
+      : { send: true, reason: "new" };
+  }
   const match = recentRows.find((row) =>
     isSameInstantAlertFinding(row.fingerprint, candidate.fingerprint),
   );
@@ -130,7 +144,7 @@ export async function recentAlertDeliveries(
   ).toISOString();
   const rows = supabase
     .from("pulse_instant_alert_log")
-    .select("recipient_phone, fingerprint, severity_score")
+    .select("recipient_phone, fingerprint, severity_score, sent_at")
     .in("tenant_id", tenantIds);
   // A lost connection is the org's, not a client's (client_id null).
   let query = (
@@ -145,5 +159,32 @@ export async function recentAlertDeliveries(
   if (candidate.campaign_key) {
     query = query.eq("campaign_key", candidate.campaign_key);
   }
-  return await query;
+  const { data, error } = await query;
+  return error
+    ? { data: null, error }
+    : { data: withoutStaleUnnamed(candidate, data, now), error: null };
+}
+
+/** How long a row that names no issue holds a client's connection_lost. */
+const UNNAMED_ROW_MS = 24 * 3_600_000;
+
+/**
+ * Rows from before the issue keys name no issue, so one holds the client's
+ * alert for the day it was sent for, and never a new issue all week.
+ */
+function withoutStaleUnnamed<
+  Row extends { fingerprint: string | null; sent_at: string },
+>(
+  candidate: Pick<PulseInstantAlertCandidate, "fingerprint">,
+  rows: Array<Row>,
+  now: Date,
+): Array<Row> {
+  if (!lostIssueKeys(candidate.fingerprint)) {
+    return rows;
+  }
+  return rows.filter(
+    (row) =>
+      lostIssueKeys(row.fingerprint) ||
+      now.getTime() - Date.parse(row.sent_at) < UNNAMED_ROW_MS,
+  );
 }

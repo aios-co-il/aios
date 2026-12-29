@@ -235,10 +235,7 @@ class ChatActivity : AppCompatActivity() {
         waitingRow = null
         chat.messages.drop(shown).forEach(::addBubble)
         shown = chat.messages.size
-        chat.waitingLine?.let { line ->
-            val project = chat.project?.label ?: ChatHandOff.projectOf(line) ?: voice.name
-            waitingRow = addTypingRow(ChatHandOff.waitingLine(project))
-        }
+        if (chat.waitingLine != null) waitingRow = addTypingRow(voice.line(getString(R.string.chat_checking)))
         showProjects()
     }
 
@@ -393,7 +390,7 @@ class ChatActivity : AppCompatActivity() {
         val question = chat.question(outgoing.text, outgoing.pictures.size)
         CarmenChat.add(chat, CarmenChat.Role.USER, outgoing.text, outgoing.pictures.map { it.thumbnail })
         showNew()
-        val row = addTypingRow(chat.project?.let { ChatHandOff.waitingLine(it.label) }).also { typing = it }
+        val row = addTypingRow().also { typing = it }
         CarmenChat.busy = true
         refreshSendButton()
         val brain = chat.brain(account)
@@ -678,16 +675,15 @@ class ChatActivity : AppCompatActivity() {
      */
     private class TypingRow(val row: LinearLayout, val video: VideoView?, val bubble: TextView)
 
-    private fun addTypingRow(line: String? = null): TypingRow {
+    private fun addTypingRow(words: String = ""): TypingRow {
         val size = dp(44)
         val video = if (CarmenLook.isCharacter(this)) workingLoop() else null
         val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it, CarmenChat.current.project) }
         // Every look shows itself at work (לילו, זומי, Carmen, the Mini Me, the orb) instead of a "writing…" line.
-        val working = line == null
-        val bubble = bubbleView(if (working) WorkingDots.FRAMES.first() else line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
+        val bubble = bubbleView(WorkingDots.frame(words, 0), mine = false).apply {
             maxWidth = resources.displayMetrics.widthPixels * 3 / 4
         }
-        if (working) WorkingDots.start(face, bubble)
+        WorkingDots.start(face, bubble, words)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -790,7 +786,7 @@ class ChatActivity : AppCompatActivity() {
         // Links open on a tap; text without links can be selected and copied.
         if (styled.getSpans(0, styled.length, URLSpan::class.java).isEmpty()) setTextIsSelectable(true)
         else movementMethod = LinkMovementMethod.getInstance()
-        setTextColor(getColor(if (mine) R.color.carmen_background else R.color.carmen_text))
+        setTextColor(getColor(if (mine) R.color.carmen_on_primary else R.color.carmen_text))
         setBackgroundResource(if (mine) R.drawable.bubble_user else R.drawable.bubble_carmen)
         val pad = dp(12)
         setPadding(pad, pad * 3 / 4, pad, pad * 3 / 4)
@@ -808,7 +804,7 @@ class ChatActivity : AppCompatActivity() {
     /** Bold runs and tappable links of one paragraph. */
     private fun styled(inline: ChatMarkdown.Inline, mine: Boolean): SpannableString =
         SpannableString(inline.text).apply {
-            val linkColor = getColor(if (mine) R.color.carmen_background else R.color.carmen_primary)
+            val linkColor = getColor(if (mine) R.color.carmen_on_primary else R.color.carmen_link)
             inline.spans.forEach { span ->
                 if (span.bold) setSpan(StyleSpan(Typeface.BOLD), span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 span.url?.let {
@@ -830,7 +826,7 @@ class ChatActivity : AppCompatActivity() {
                 row.addView(TextView(this).apply {
                     text = cell
                     textSize = 13f
-                    setTextColor(getColor(if (index == 0) R.color.carmen_primary else R.color.carmen_text))
+                    setTextColor(getColor(if (index == 0) R.color.carmen_link else R.color.carmen_text))
                     if (index == 0) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setBackgroundColor(getColor(if (index == 0) R.color.carmen_background else R.color.carmen_card))
                     setPadding(dp(8), dp(5), dp(8), dp(5))

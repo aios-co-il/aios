@@ -7,7 +7,7 @@
 // starts (own-claude-send.ts) is wrapped too, without the copy.
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { toolResultMetadata } from "../tool-result-metadata.ts";
-import type { ApprovalNotifier } from "./queue-approval.ts";
+import type { ApprovalNotifier, QueueReason } from "./queue-approval.ts";
 import { whatsAppRequesterNotifier } from "./approval-message.ts";
 import { json } from "./response.ts";
 import {
@@ -40,18 +40,21 @@ export type DirectSendCall = {
   run: () => Promise<unknown>;
 };
 
-/** The response of a direct send, or null when the call goes to the queue. */
+/**
+ * The response of a direct send. A call that goes to the queue instead answers the
+ * reason its caller should hear, or null.
+ */
 export type DirectSender = (
   db: DbClient,
   call: DirectSendCall,
-) => Promise<Response | null>;
+) => Promise<Response | QueueReason | null>;
 
 export type Env = (name: string) => string | undefined;
 
 /**
  * Runs a covered send with its log row and copy when the switch is on
- * and the hourly limit allows it; otherwise answers null, and so does a
- * failed count, so the call waits in the queue.
+ * and the hourly limit allows it; otherwise the call waits in the queue, and
+ * so it does after a failed count.
  */
 export function directSender(
   env: Env = (name) => Deno.env.get(name),
@@ -65,7 +68,7 @@ export function directSender(
     try {
       if (await hourlyLimitReached(db, call.tenantId, env)) {
         console.warn("[direct-send] hourly limit reached; queued instead");
-        return null;
+        return "hourly_limit";
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : JSON.stringify(e);
@@ -141,6 +144,9 @@ function toRecord(result: unknown): Record<string, unknown> {
 
 /** The target as the call names it, for the log row before the send. */
 function requestedTarget(args: Record<string, unknown>): string {
+  if (Array.isArray(args.phones)) {
+    return `list:${args.phones.length}`;
+  }
   const id =
     args.contact_id ?? args.phone ?? args.staff_id ?? args.campaigner_id;
   return `${String(args.contact_type ?? "?")}:${String(id ?? args.name ?? "?")}`;

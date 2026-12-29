@@ -23,6 +23,11 @@ type Props = {
   onChange: (next: GrokWebhookForm) => void;
 };
 
+/** Whether a Claude routine's API address was pasted here, where only Grok's belongs. */
+function isClaudeRoutineUrl(url: string): boolean {
+  return /^https:\/\/api\.anthropic\.com\//i.test(url.trim());
+}
+
 /** Grok Bot routine webhook URL, auth mode, and optional new secret for Vault. */
 export function GrokWebhookFields({
   idPrefix,
@@ -44,6 +49,12 @@ export function GrokWebhookFields({
             onChange({ ...form, grok_webhook_url: e.target.value })
           }
         />
+        {isClaudeRoutineUrl(form.grok_webhook_url) && (
+          <p role="alert" className="text-xs text-destructive">
+            זו כתובת של משימה ב-Claude, והיא לא נשמרת כאן. מדביקים אותה ואת
+            הטוקן בכרטיס "Claude של הארגון בוואטסאפ", בהמשך העמוד.
+          </p>
+        )}
       </div>
       <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-grok-auth`}>אימות</Label>

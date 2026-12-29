@@ -21,7 +21,7 @@ import androidx.core.net.toUri
 import kotlin.concurrent.thread
 
 /**
- * The settings tab: listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
+ * The settings tab: dark or light mode, the typing sound, listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
  * Command Center, the password vault, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
@@ -81,6 +81,8 @@ class SettingsActivity : AppCompatActivity() {
         organizationPicker = OrganizationPicker(this, findViewById(R.id.organization_button), onVoiceChanged = ::renderVoice)
         voiceButton = findViewById(R.id.voice_button)
         voiceButton.setOnClickListener { pickVoice() }
+        bindColorMode()
+        bindTypingSound()
         findViewById<Button>(R.id.clear_button).setOnClickListener {
             log.clear()
             render()
@@ -103,6 +105,30 @@ class SettingsActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(refresh)
         super.onPause()
+    }
+
+    /** Dark or light: the picked one is filled, and a tap on the other redraws the app in it. */
+    private fun bindColorMode() {
+        val current = AppColorMode.stored(this)
+        mapOf(R.id.mode_dark to AppColorMode.DARK, R.id.mode_light to AppColorMode.LIGHT).forEach { (id, mode) ->
+            val chip = findViewById<Button>(id)
+            chip.isSelected = mode == current
+            chip.setOnClickListener { if (mode != current) AppColorMode.choose(this, mode) }
+        }
+    }
+
+    /** Typing while the assistant checks something: heard or not, from the next time it checks. */
+    private fun bindTypingSound() {
+        val chips = mapOf(findViewById<Button>(R.id.typing_sound_on) to true, findViewById<Button>(R.id.typing_sound_off) to false)
+        fun show() = chips.forEach { (chip, on) -> chip.isSelected = on == TypingSound.isOn(this) }
+
+        chips.forEach { (chip, on) ->
+            chip.setOnClickListener {
+                TypingSound.set(this, on)
+                show()
+            }
+        }
+        show()
     }
 
     private fun toggleListening() {

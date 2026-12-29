@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lines that name AIOS or another character in the shared app, as זומי's own app says them. -->
+<resources>
+    <string name="brand_tagline">העוזר האישי שלך</string>
+    <string name="call_tile_name">{name} · העוזר האישי שלך</string>
+    <string name="wake_words">משפט ההפעלה: \"היי זומי שומע\"</string>
+    <string name="sign_in_to_talk">כדי לדבר עם {name} יש להתחבר במסך הראשי</string>
+    <string name="aios_section">החשבון שלך</string>
+    <string name="email_hint">האימייל שלך</string>
+</resources>

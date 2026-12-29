@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark mode: the AIOS palette softened for the app, matte pastel tones on a soft slate ground. -->
+<resources>
+    <color name="carmen_primary">#8CCBB9</color>
+    <!-- On a primary fill: a button, the user's own bubble. -->
+    <color name="carmen_on_primary">#161D26</color>
+    <!-- The primary as text or a thin mark, readable on the ground. -->
+    <color name="carmen_link">#8CCBB9</color>
+    <color name="carmen_accent">#B8A9D9</color>
+    <color name="carmen_alert">#E3C38A</color>
+    <color name="carmen_background">#161D26</color>
+    <color name="carmen_card">#1F2833</color>
+    <color name="carmen_text">#E3E7EB</color>
+    <color name="carmen_muted">#98A3AE</color>
+    <color name="carmen_line">#2B3542</color>
+    <color name="carmen_field">#0A1526</color>
+    <color name="carmen_field_line">#1F3A55</color>
+    <!-- The chat header's card: thick glass on Android 11, frosted from 12 (avatar_window). -->
+    <color name="carmen_glass_top">#E633404E</color>
+    <color name="carmen_glass_bottom">#E61F2833</color>
+    <color name="carmen_glass_edge">#33FFFFFF</color>
+    <color name="carmen_frosted_top">#8C46566A</color>
+    <color name="carmen_frosted_bottom">#8C1F2833</color>
+    <color name="carmen_frosted_edge">#40FFFFFF</color>
+    <bool name="carmen_dark_bar_icons">false</bool>
+</resources>

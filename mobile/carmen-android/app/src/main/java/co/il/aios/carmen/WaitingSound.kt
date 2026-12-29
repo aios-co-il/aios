@@ -10,7 +10,7 @@ import android.util.Log
 /**
  * Soft typing while a call checks something: it plays as long as the call's state is THINKING
  * and stops the moment she speaks, the user is heard or the call ends. Passes every event on to
- * [next], so both voice providers get it the same way.
+ * [next], so both voice providers get it the same way. Silent when [TypingSound] is off.
  */
 class WaitingSound(context: Context, private val next: LiveConversation.Listener) : LiveConversation.Listener {
     private val app = context.applicationContext
@@ -34,7 +34,7 @@ class WaitingSound(context: Context, private val next: LiveConversation.Listener
     }
 
     private fun start() {
-        if (player != null) return
+        if (player != null || !TypingSound.isOn(app)) return
         player = runCatching { MediaPlayer.create(app, R.raw.carmen_typing, ATTRIBUTES, 0) }
             .onFailure { Log.w(TAG, "The waiting sound failed to load", it) }
             .getOrNull()

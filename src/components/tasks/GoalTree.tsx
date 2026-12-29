@@ -23,18 +23,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import type { Tables } from "@/integrations/supabase/types";
+import { requireTenantId } from "@/lib/requireTenantId";
 
-interface Goal {
-  id: string;
-  title: string;
-  description: string | null;
-  parent_goal_id: string | null;
-  status: string;
-  progress_percent: number;
-  due_date: string | null;
-  owner_type: string;
-  owner_id: string | null;
-}
+type Goal = Tables<"goals">;
 
 export function GoalTree() {
   const { tenantId } = useCurrentTenant();
@@ -46,15 +38,15 @@ export function GoalTree() {
   const { data: goals = [], isLoading } = useQuery({
     queryKey: ["goals", tenantId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("goals")
         .select("*")
-        .eq("tenant_id", tenantId)
+        .eq("tenant_id", requireTenantId(tenantId))
         .order("created_at", { ascending: false });
       if (error) {
         throw error;
       }
-      return (data || []) as Array<Goal>;
+      return data || [];
     },
     enabled: !!tenantId,
   });
@@ -65,14 +57,14 @@ export function GoalTree() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tasks")
-        .select("goal_id, status" as any)
-        .eq("tenant_id", tenantId!)
-        .not("goal_id" as any, "is", null);
+        .select("goal_id, status")
+        .eq("tenant_id", requireTenantId(tenantId))
+        .not("goal_id", "is", null);
       if (error) {
         return {};
       }
       const counts: Record<string, { total: number; done: number }> = {};
-      (data as Array<any>)?.forEach((t: any) => {
+      data?.forEach((t) => {
         if (!t.goal_id) {
           return;
         }
@@ -94,7 +86,7 @@ export function GoalTree() {
       if (!newGoalTitle.trim() || !tenantId) {
         return;
       }
-      const { error } = await (supabase as any).from("goals").insert({
+      const { error } = await supabase.from("goals").insert({
         tenant_id: tenantId,
         title: newGoalTitle.trim(),
         parent_goal_id: parentId || null,
@@ -120,7 +112,7 @@ export function GoalTree() {
       goalId: string;
       status: string;
     }) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("goals")
         .update({ status })
         .eq("id", goalId);

@@ -64,13 +64,17 @@ Deno.test(
       count: new Response(JSON.stringify({ message: "down" }), { status: 500 }),
     });
 
-    for (const test of [off, full, down]) {
+    for (const [test, reason] of [
+      [off, null],
+      [full, "hourly_limit"],
+      [down, null],
+    ] as const) {
       const response = await test.send(
         test.context.supabase,
         call(test.runs, ARGS),
       );
 
-      assertEquals(response, null);
+      assertEquals(response, reason);
       assertEquals(test.runs, []);
       assertEquals(
         test.calls.filter((c) => c.method !== "HEAD"),

@@ -217,7 +217,7 @@ class RealtimeConversation(
             if (result.handedOff) projectWait.sent()
             if (ended) return@execute
             result.afterConversation?.let { afterConversation = it }
-            val project = toolbox.activeProject()
+            val project = toolbox.answersAs()
             val output = if (result.handedOff && project != null) {
                 ProjectCall.waitingNote(project, ProjectCall.saidWait(transcript.turns()))
             } else {
@@ -228,13 +228,14 @@ class RealtimeConversation(
     }
 
     /**
-     * The user said goodbye ("סיימנו", "ביי"): the call ends now, with nothing more said. A phone
-     * call or media start already waiting for her last line stays.
+     * The user said goodbye ("סיימנו", "ביי") or turned the listening off ("סיים האזנה"): the call
+     * ends now, with nothing more said. A phone call or media start already waiting for her last line stays.
      */
     private fun endIfAsked(spoken: String) {
-        if (ended || afterConversation != null || !SpokenGoodbye.matches(spoken)) return
+        if (ended || afterConversation != null) return
+        val reason = SpokenEnd.reason(spoken) ?: return
         log.record(EventLog.Event.PHONE_TOOL, "call ended by voice")
-        end("goodbye")
+        end(reason)
     }
 
     private fun answerTool(callId: String, output: String) {
@@ -337,7 +338,7 @@ class RealtimeConversation(
         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
         transcript.carmen(reply.content)
         listener.onTranscript(reply.content)
-        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.activeProject(), toolbox.passedTo)))
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.answersAs(reply), toolbox.passedTo)))
         if (responses.requestCreate()) requestResponse()
         resetIdleTimer()
     }

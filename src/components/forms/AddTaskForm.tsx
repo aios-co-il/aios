@@ -1,3 +1,4 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { useForm, useWatch } from "react-hook-form";
 import { AddTaskTeamMemberSelector } from "./AddTaskTeamMemberSelector";
 import { useState, useEffect, useMemo } from "react";
@@ -562,7 +563,7 @@ export default function AddTaskForm({
         dueTimeValue = values.due_time || null;
       }
 
-      const taskPayload: Record<string, unknown> = {
+      const taskPayload: TablesInsert<"tasks"> = {
         title: values.title,
         notes: values.notes || null,
         campaigner_id: finalCampaignerId || null,
@@ -623,14 +624,14 @@ export default function AddTaskForm({
           campaigner_id: campaignerId,
           sales_person_id: null,
         }));
-        const { error } = await supabase.from("tasks").insert(payloads as any);
+        const { error } = await supabase.from("tasks").insert(payloads);
         if (error) {
           throw error;
         }
       } else {
         const { data: created, error } = await supabase
           .from("tasks")
-          .insert([taskPayload as any])
+          .insert([taskPayload])
           .select("id")
           .single();
         if (error) {
@@ -823,9 +824,7 @@ export default function AddTaskForm({
                             </div>
                             <div
                               style={{
-                                ["--slider-color" as any]: priorityBarColor(
-                                  field.value,
-                                ),
+                                "--slider-color": priorityBarColor(field.value),
                               }}
                             >
                               <Slider
@@ -838,7 +837,7 @@ export default function AddTaskForm({
                                 step={1}
                                 className="cursor-pointer [&_[role=slider]]:border-[var(--slider-color)] [&_.bg-primary]:bg-[var(--slider-color)]"
                                 style={{
-                                  ["--slider-color" as any]: priorityBarColor(
+                                  "--slider-color": priorityBarColor(
                                     field.value,
                                   ),
                                 }}
@@ -958,9 +957,7 @@ export default function AddTaskForm({
                             </div>
                             <div
                               style={{
-                                ["--slider-color" as any]: priorityBarColor(
-                                  field.value,
-                                ),
+                                "--slider-color": priorityBarColor(field.value),
                               }}
                             >
                               <Slider
@@ -973,7 +970,7 @@ export default function AddTaskForm({
                                 step={1}
                                 className="cursor-pointer [&_[role=slider]]:border-[var(--slider-color)] [&_.bg-primary]:bg-[var(--slider-color)]"
                                 style={{
-                                  ["--slider-color" as any]: priorityBarColor(
+                                  "--slider-color": priorityBarColor(
                                     field.value,
                                   ),
                                 }}

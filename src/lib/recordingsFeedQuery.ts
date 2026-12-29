@@ -1,3 +1,4 @@
+import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { TRANSCRIPT_ONLY_PATTERN } from "../../supabase/functions/_shared/transcript-only-recordings.ts";
 
@@ -7,7 +8,8 @@ export const RECORDINGS_FEED_SELECT =
 
 const STALE_PROCESSING_MS = 10 * 60 * 1000;
 
-async function markStaleProcessing(list: Array<any>) {
+/** Mark stale transcriptions as failed in storage and in the returned feed. */
+async function markStaleProcessing(list: Array<Tables<"zoom_recordings">>) {
   const stale = list.filter(
     (r) =>
       r.transcription_status === "processing" &&
@@ -24,7 +26,7 @@ async function markStaleProcessing(list: Array<any>) {
     .update({
       transcription_status: "failed",
       transcription_error: "תהליך התמלול נתקע (timeout)",
-    } as any)
+    })
     .in(
       "id",
       stale.map((r) => r.id),

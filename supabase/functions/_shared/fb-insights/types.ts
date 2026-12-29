@@ -1,6 +1,31 @@
 import type { FacebookCampaignType } from "../meta-ads/campaign-objectives.ts";
 import type { AdsEntityLevel } from "../ads-sync/levels.ts";
 
+/** A daily row from Graph before the sync converts string metrics to numbers. */
+export type GraphInsight = {
+  date_start: string;
+  campaign_id: string;
+  campaign_name: string;
+  adset_id?: string;
+  adset_name?: string;
+  ad_id?: string;
+  ad_name?: string;
+  impressions?: string;
+  reach?: string;
+  frequency?: string;
+  clicks?: string;
+  inline_link_clicks?: string;
+  cpm?: string;
+  ctr?: string;
+  spend?: string;
+  actions?: Array<InsightAction>;
+  conversions?: Array<InsightAction>;
+  action_values?: Array<InsightAction>;
+  instagram_profile_follow?: string | number;
+};
+
+export type InsightAction = { action_type: string; value: string };
+
 export interface CampaignStatus {
   id: string;
   name: string;

@@ -3,8 +3,8 @@
 import { isOptedOut } from "../../_shared/broadcast/audience/reachability.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { sendOne } from "../send/send-one.ts";
-import type { Broadcast, Recipient } from "../types.ts";
-import { paceNextSend } from "./pacing.ts";
+import type { Broadcast, Recipient, SendOutcome } from "../types.ts";
+import { lineOf, paceNextSend, waitForLine } from "./pacing.ts";
 
 export const MAX_RUN_MS = 90_000; // stay well under the edge function execution limit
 
@@ -16,19 +16,16 @@ export async function sendQueue(
   startedAt: number,
   cap: number,
 ): Promise<number> {
-  let remainingCap = cap;
+  const line = lineOf(b);
   let sentThisRun = 0;
   let idx = 0;
-  while (Date.now() - startedAt < MAX_RUN_MS && remainingCap > 0) {
-    // tenant-scope: recipients of the broadcast the run is working.
-    const { data: batch } = await db
-      .from("broadcast_recipients")
-      .select("*")
-      .eq("broadcast_id", b.id)
-      .eq("status", "pending")
-      .order("created_at", { ascending: true })
-      .limit(1);
-    const r = (batch || [])[0];
+  while (Date.now() - startedAt < MAX_RUN_MS && sentThisRun < cap) {
+    // A line's gap is kept across runs, so it comes before the claim.
+    const timeLeft = MAX_RUN_MS - (Date.now() - startedAt);
+    if (line && !(await waitForLine(db, b, line, timeLeft))) {
+      break;
+    }
+    const r = await claimRecipient(db, b.id);
     if (!r) {
       break;
     }
@@ -41,36 +38,71 @@ export async function sendQueue(
     }
 
     const result = await sendOne(db, b, r, tenantSlug);
+    await recordOutcome(db, r, result);
     if (result.ok) {
-      await db
-        .from("broadcast_recipients")
-        .update({
-          status: "sent",
-          sent_at: new Date().toISOString(),
-          provider_message_id: result.messageId || null,
-          attempts: (r.attempts || 0) + 1,
-        })
-        .eq("id", r.id);
       sentThisRun++;
-      remainingCap--;
-    } else {
-      await db
-        .from("broadcast_recipients")
-        .update({
-          status: "failed",
-          error: result.error || "send_failed",
-          attempts: (r.attempts || 0) + 1,
-        })
-        .eq("id", r.id);
+    } else if (result.lineDown && b.line_daily_cap !== null) {
+      await pauseForLine(db, b);
+      break;
     }
 
     idx++;
     // Pace the next send (skip the wait after the last allowed one).
-    if (remainingCap > 0 && Date.now() - startedAt < MAX_RUN_MS) {
+    if (!line && sentThisRun < cap && Date.now() - startedAt < MAX_RUN_MS) {
       await paceNextSend(b, idx, startedAt);
     }
   }
   return sentThisRun;
+}
+
+/** The next recipient, taken by this run only (claim_broadcast_recipient). */
+async function claimRecipient(
+  db: DbClient,
+  broadcastId: string,
+): Promise<Recipient | null> {
+  const { data, error } = await db.rpc("claim_broadcast_recipient", {
+    p_broadcast_id: broadcastId,
+  });
+  if (error) {
+    throw error;
+  }
+  return data?.[0] ?? null;
+}
+
+/** Saves the send's result on its recipient. */
+async function recordOutcome(db: DbClient, r: Recipient, result: SendOutcome) {
+  const { error } = await db
+    .from("broadcast_recipients")
+    .update(
+      result.ok
+        ? {
+            status: "sent",
+            sent_at: new Date().toISOString(),
+            provider_message_id: result.messageId || null,
+          }
+        : { status: "failed", error: result.error || "send_failed" },
+    )
+    .eq("id", r.id);
+  if (error) {
+    // The claim stays, so the person is not messaged again.
+    console.error("[broadcast-dispatch] outcome not saved:", r.id, error);
+  }
+}
+
+/**
+ * Stops a list send whose line is disconnected: each further message would only
+ * pile up in the gateway's queue and look sent.
+ */
+async function pauseForLine(db: DbClient, b: Broadcast) {
+  const { error } = await db
+    .from("broadcasts")
+    .update({ status: "paused", last_error: "line_disconnected" })
+    .eq("id", b.id)
+    .eq("tenant_id", b.tenant_id)
+    .eq("status", "sending");
+  if (error) {
+    throw error;
+  }
 }
 
 /**

@@ -1,10 +1,10 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
+import { fakeDb, videoProject, scene } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
 import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-} from "./test-fakes.ts";
+  runProduction,
+  writtenPayloads,
+} from "./produce-video.test-fixture.ts";
 
 Deno.test(
   "the closing call to action Carmen gives is kept for the film's end card",
@@ -14,23 +14,14 @@ Deno.test(
       "marketing_video_scenes:select": [scene("s-1", { still_asset_id: "a" })],
       "rpc:produce_video": { status: "running", clips: 1 },
     });
-    const started = (await executeApprovedWorkshopTool(
+    const started = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", confirmed: true, cta_text: "  מחכים לכם   בגפן " },
-      async () => {},
-      null,
       { defaultEngine: async () => "mock" as const },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(started.success, true);
-    const saved = db.calls.find(
-      (c) =>
-        c.table === "marketing_work_items" &&
-        c.op === "update" &&
-        (c.value as Record<string, any>)?.payload?.cta_text,
-    )?.value as Record<string, any>;
-    assertStrictEquals(saved.payload.cta_text, "מחכים לכם בגפן");
+    const saved = writtenPayloads(db).find((payload) => payload?.cta_text);
+    assertStrictEquals(saved?.cta_text, "מחכים לכם בגפן");
   },
 );
 
@@ -38,12 +29,11 @@ Deno.test(
   "the chosen ending decides the closing card, and the narration voice is saved",
   async () => {
     const produce = async (ending: string, extra: Record<string, unknown>) => {
-      const base = videoProject() as Record<string, any>;
-      base["marketing_work_items:select"].payload = {
-        ...base["marketing_work_items:select"].payload,
+      const base = videoProject();
+      Object.assign(base["marketing_work_items:select"].payload, {
         cta_text: "ישן",
         workshop_brief: { asked: true, answers: { סיום: ending } },
-      };
+      });
       const db = fakeDb({
         ...base,
         "marketing_video_scenes:select": [
@@ -51,19 +41,19 @@ Deno.test(
         ],
         "rpc:produce_video": { status: "running", clips: 1 },
       });
-      await executeApprovedWorkshopTool(
+      await runProduction(
         db,
-        "tenant-1",
-        "workshop_produce_video",
         { item_id: "item-1", confirmed: true, ...extra },
-        async () => {},
-        null,
         { defaultEngine: async () => "mock" as const },
       );
-      return db.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .map((c) => (c.value as Record<string, any>).payload)
-        .find((p) => p && "end_card" in p);
+      const saved = writtenPayloads(db).find((p) => p && "end_card" in p);
+      return z
+        .object({
+          end_card: z.boolean(),
+          cta_text: z.string().optional(),
+          video: z.object({ voice_id: z.string().optional() }),
+        })
+        .parse(saved);
     };
     const none = await produce("בלי סגיר", { cta_text: "בואו" });
     assertStrictEquals(none.end_card, false);

@@ -1,3 +1,4 @@
+import type { InsightAction } from "./types.ts";
 import {
   type CustomConversionRules,
   isRuleResultType,
@@ -20,9 +21,6 @@ const CUSTOM_CONVERSION_PREFIX = "offsite_conversion.custom.";
 
 /** A custom pixel event by name; it carries no type, so it keeps counting. */
 const CUSTOM_EVENT_PREFIX = "offsite_conversion.fb_pixel_custom.";
-
-/** One action of an insights row, as the Graph API returns it. */
-type InsightAction = { action_type: string; value: string };
 
 type CustomConversionsPage = {
   data?: Array<{

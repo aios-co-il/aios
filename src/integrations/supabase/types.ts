@@ -2943,6 +2943,7 @@ export type Database = {
           id: string
           integration_id: string | null
           last_error: string | null
+          line_daily_cap: number | null
           media_url: string | null
           name: string
           origin: string
@@ -2978,6 +2979,7 @@ export type Database = {
           id?: string
           integration_id?: string | null
           last_error?: string | null
+          line_daily_cap?: number | null
           media_url?: string | null
           name?: string
           origin?: string
@@ -3013,6 +3015,7 @@ export type Database = {
           id?: string
           integration_id?: string | null
           last_error?: string | null
+          line_daily_cap?: number | null
           media_url?: string | null
           name?: string
           origin?: string
@@ -19398,6 +19401,29 @@ export type Database = {
           },
         ]
       }
+      whatsapp_line_pacing: {
+        Row: {
+          integration_id: string
+          next_send_at: string
+        }
+        Insert: {
+          integration_id: string
+          next_send_at: string
+        }
+        Update: {
+          integration_id?: string
+          next_send_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_line_pacing_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       whatsapp_outbound_intents: {
         Row: {
           chat_key: string
@@ -20343,6 +20369,7 @@ export type Database = {
           id: string
           integration_id: string | null
           last_error: string | null
+          line_daily_cap: number | null
           media_url: string | null
           name: string
           origin: string
@@ -20383,6 +20410,10 @@ export type Database = {
       broadcast_is_unsubscribe_reply: {
         Args: { p_text: string }
         Returns: boolean
+      }
+      broadcast_line_sent_today: {
+        Args: { p_integration_id: string }
+        Returns: number
       }
       broadcast_list_add_members: {
         Args: { p_added_via?: string; p_list_id: string; p_rows: Json }
@@ -20990,6 +21021,38 @@ export type Database = {
             }
             Returns: boolean
           }
+      claim_broadcast_recipient: {
+        Args: { p_broadcast_id: string }
+        Returns: {
+          attempts: number
+          broadcast_id: string
+          clicked_at: string | null
+          contact_name: string | null
+          created_at: string
+          delivered_at: string | null
+          email: string | null
+          entity_id: string | null
+          entity_type: string
+          error: string | null
+          group_chat_id: string | null
+          id: string
+          opened_at: string | null
+          phone: string | null
+          provider_message_id: string | null
+          read_at: string | null
+          sent_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          vars: Json
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "broadcast_recipients"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_campaign_pulse_delivery: {
         Args: { p_tenant_id: string }
         Returns: boolean
@@ -21264,6 +21327,7 @@ export type Database = {
         Returns: Json
       }
       claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
+      claude_session_worker_busy: { Args: never; Returns: boolean }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_agency_in_tenant: {
@@ -22000,6 +22064,18 @@ export type Database = {
         Args: { p_field: string; p_key: string; p_tenant_id: string }
         Returns: string
       }
+      line_text_recipients: {
+        Args: {
+          p_except_broadcast_id?: string
+          p_include_waiting: boolean
+          p_integration_id: string
+          p_tenant_id: string
+          p_text: string
+        }
+        Returns: {
+          phone: string
+        }[]
+      }
       link_visitor_to_lead: {
         Args: {
           p_lead_id: string
@@ -22511,6 +22587,15 @@ export type Database = {
         Returns: boolean
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
+      reserve_line_send_slot: {
+        Args: {
+          p_integration_id: string
+          p_max_gap_seconds: number
+          p_max_wait_ms: number
+          p_min_gap_seconds: number
+        }
+        Returns: number
+      }
       resolve_managed_agencies_tenant: {
         Args: { p_user_id: string }
         Returns: string

@@ -1,6 +1,5 @@
 // Fake network for handler.characterization.test.ts: answers Supabase REST
 // calls from the scenario's data and records every outbound request.
-// deno-lint-ignore-file no-explicit-any
 
 export interface Scenario {
   env: Record<string, string>;
@@ -41,11 +40,17 @@ export function recordingFetch(
   scenario: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
+  return async (input, init = {}) => {
     const sc = scenario();
-    const url = typeof input === "string" ? input : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const request = input instanceof Request ? input : undefined;
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     log.push({
       method,
       url: decodeURIComponent(url),
@@ -61,11 +66,11 @@ export function recordingFetch(
     if (sc.fail?.includes(key)) {
       return json({ message: "boom", code: "XX000" }, 400);
     }
-    const d: any = sc.data[key] ?? [];
+    const d = sc.data[key] ?? [];
     if (single) {
       const v = Array.isArray(d) ? (d[0] ?? null) : d;
       return v === null ? json(NO_ROWS, 406) : json(v);
     }
     return json(d);
-  }) as typeof fetch;
+  };
 }

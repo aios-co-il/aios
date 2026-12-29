@@ -185,7 +185,7 @@ class ElevenLabsConversation(
                         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
                         transcript.carmen(reply.content)
                         listener.onTranscript(reply.content)
-                        deliver(ProjectReplies.spokenNote(reply, toolbox.activeProject(), toolbox.passedTo))
+                        deliver(ProjectReplies.spokenNote(reply, toolbox.answersAs(reply), toolbox.passedTo))
                     }
             }
             pollProjectReplies()
@@ -328,13 +328,14 @@ class ElevenLabsConversation(
     }
 
     /**
-     * The user said goodbye ("סיימנו", "ביי"): the call ends now, with nothing more said. A phone
-     * call or media start already waiting for her last line stays.
+     * The user said goodbye ("סיימנו", "ביי") or turned the listening off ("סיים האזנה"): the call
+     * ends now, with nothing more said. A phone call or media start already waiting for her last line stays.
      */
     private fun endIfAsked(spoken: String) {
-        if (ended || afterConversation != null || !SpokenGoodbye.matches(spoken)) return
+        if (ended || afterConversation != null) return
+        val reason = SpokenEnd.reason(spoken) ?: return
         log.record(EventLog.Event.PHONE_TOOL, "call ended by voice")
-        end("goodbye")
+        end(reason)
     }
 
     /** A spoken yes or no to a WhatsApp message waiting for approval; the app acts on it itself. */

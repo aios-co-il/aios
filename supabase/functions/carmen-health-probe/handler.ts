@@ -7,6 +7,7 @@ import { deliverDigests } from "./deliveries.ts";
 import { probeCursorMcpAuth } from "./probes/cursor-mcp-auth.ts";
 import { probeDatabase } from "./probes/database.ts";
 import { checkElevenLabsCredit } from "./probes/elevenlabs-credit.ts";
+import { alertOnFailedTasks } from "./probes/failed-tasks.ts";
 import { probeMcpFunctions } from "./probes/mcp-functions.ts";
 import { probeOpenAI } from "./probes/openai.ts";
 import { resolveOpenAIKey } from "./probes/openai-key.ts";
@@ -41,6 +42,7 @@ export async function handleProbe(req: Request): Promise<Response> {
   }
   await probeWhatsAppLines(supabase, rows);
   await checkElevenLabsCredit(supabase);
+  await alertOnFailedTasks(supabase);
 
   const { error: insertError } = await supabase
     .from("service_health_checks")

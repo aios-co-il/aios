@@ -1,3 +1,4 @@
+import type { GraphInsight } from "../types.ts";
 import {
   ADD_TO_CART_ACTION_TYPE_PRIORITY,
   PURCHASE_ACTION_TYPE_PRIORITY,
@@ -17,25 +18,25 @@ export type CommerceCounts = {
 
 /** Landing or form views, purchases, cart adds and ROAS of one row. */
 export function commerceCounts(
-  insight: any,
+  insight: GraphInsight,
   { allActions, actionTypeSet, sumByTypes, getActionValue }: InsightActions,
 ): CommerceCounts {
   // Landing page views (website campaigns) vs form opens (Lead Form campaigns).
   const landingPageViews = allActions
-    .filter((a: any) => String(a.action_type || "") === "landing_page_view")
-    .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
+    .filter((a) => String(a.action_type || "") === "landing_page_view")
+    .reduce((sum, a) => sum + (parseInt(a.value) || 0), 0);
   const formOpens = allActions
-    .filter((a: any) => {
+    .filter((a) => {
       const type = String(a.action_type || "");
       return type === "leadgen_form_opened" || type === "lead_form_open";
     })
-    .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
+    .reduce((sum, a) => sum + (parseInt(a.value) || 0), 0);
   const leadFormLeads = allActions
-    .filter((a: any) => String(a.action_type || "") === "leadgen_grouped")
-    .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
+    .filter((a) => String(a.action_type || "") === "leadgen_grouped")
+    .reduce((sum, a) => sum + (parseInt(a.value) || 0), 0);
   const isLeadFormCampaign = leadFormLeads > 0 || formOpens > 0;
 
-  const spend = parseFloat(insight.spend) || 0;
+  const spend = parseFloat(insight.spend ?? "") || 0;
 
   // Pick the first matching action_type (deduplicated) to mirror Ads Manager's
   // "Purchases" column instead of summing duplicate types.

@@ -10,7 +10,7 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeOrgClaudeOrDirect } from "../claude-byo/whatsapp-route.ts";
-import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
+import { carmenTakesOver, handOffOutcome, needsWords } from "./hand-off.ts";
 import { cursorBacksUp } from "./cursor-backup.ts";
 import { grokTakesOver } from "./grok-fallback.ts";
 import { engineCommand, sendToEngine } from "./engine.ts";
@@ -171,7 +171,6 @@ export async function routePrivateToProject(
     return { handled: true, provider: "grok", ack: grok };
   }
   const reacted = await settleReaction(inbound, handOffEmoji(outcome.status));
-  // ✅ on the message says it all; a failure is always told in words too.
-  const ack = reacted && outcome.status === "sent" ? "" : outcome.reply;
+  const ack = needsWords(outcome, reacted) ? outcome.reply : "";
   return { handled: true, provider: "project", ack };
 }

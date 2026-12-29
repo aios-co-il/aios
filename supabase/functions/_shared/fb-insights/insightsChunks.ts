@@ -26,8 +26,8 @@ export type FetchInsightsOptions = {
   baseDelayMs?: number;
 };
 
-type GraphPage = {
-  data?: Array<unknown>;
+type GraphPage<Row> = {
+  data?: Array<Row>;
   error?: { message?: string; code?: number };
   paging?: { next?: string };
 };
@@ -80,27 +80,27 @@ export function isMetaTransient(error: unknown): boolean {
  * pages. Transient rate-limit/unavailable errors back off and retry; other
  * errors (permissions, invalid tokens) fail the read immediately.
  */
-export async function fetchInsightsInChunks(
+export async function fetchInsightsInChunks<Row = unknown>(
   range: DateRange,
   firstUrl: (chunk: DateRange) => string,
   options?: FetchInsightsOptions,
-): Promise<Array<unknown>> {
+): Promise<Array<Row>> {
   const retry = resolveRetryOptions(options);
-  const rows: Array<unknown> = [];
+  const rows: Array<Row> = [];
   for (const chunk of dateChunks(range)) {
-    rows.push(...(await fetchChunk(chunk, firstUrl, retry)));
+    rows.push(...(await fetchChunk<Row>(chunk, firstUrl, retry)));
   }
   return rows;
 }
 
 /** One chunk's rows; an overloaded chunk is read again as two halves. */
-async function fetchChunk(
+async function fetchChunk<Row>(
   chunk: DateRange,
   firstUrl: (chunk: DateRange) => string,
   retry: Required<FetchInsightsOptions>,
-): Promise<Array<unknown>> {
+): Promise<Array<Row>> {
   try {
-    return await fetchPages(firstUrl(chunk), retry);
+    return await fetchPages<Row>(firstUrl(chunk), retry);
   } catch (error) {
     const days = daysIn(chunk);
     if (!isMetaOverload(error) || days < MIN_SPLIT_DAYS * 2) {
@@ -108,21 +108,21 @@ async function fetchChunk(
     }
     const [first, second] = dateChunks(chunk, Math.ceil(days / 2));
     return [
-      ...(await fetchChunk(first, firstUrl, retry)),
-      ...(await fetchChunk(second, firstUrl, retry)),
+      ...(await fetchChunk<Row>(first, firstUrl, retry)),
+      ...(await fetchChunk<Row>(second, firstUrl, retry)),
     ];
   }
 }
 
 /** Every page of one read. */
-async function fetchPages(
+async function fetchPages<Row>(
   firstUrl: string,
   retry: Required<FetchInsightsOptions>,
-): Promise<Array<unknown>> {
-  const rows: Array<unknown> = [];
+): Promise<Array<Row>> {
+  const rows: Array<Row> = [];
   let next: string | null = firstUrl;
   while (next) {
-    const page = await fetchPageWithBackoff(next, retry);
+    const page: GraphPage<Row> = await fetchPageWithBackoff<Row>(next, retry);
     rows.push(...(page.data ?? []));
     next = page.paging?.next ?? null;
   }
@@ -130,14 +130,14 @@ async function fetchPages(
 }
 
 /** Fetches one Graph page, backing off exponentially on transient Meta errors. */
-async function fetchPageWithBackoff(
+async function fetchPageWithBackoff<Row>(
   url: string,
   retry: Required<FetchInsightsOptions>,
-): Promise<GraphPage> {
+): Promise<GraphPage<Row>> {
   for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetch(url);
-      const page: GraphPage = await response.json();
+      const page: GraphPage<Row> = await response.json();
       if (page.error) {
         throw new GraphReadError(
           page.error.message || JSON.stringify(page.error),

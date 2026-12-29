@@ -3,14 +3,17 @@
 // name and a sentence about the person do not count.
 import {
   ABOUT_HIM,
+  ASKS_IF_CAN,
   GREETINGS,
   LEAD_QUALIFIERS,
   LEAD_WORDS,
   NAMES_THIRD_PERSON,
+  POLITE_ENDINGS,
   SHIN_GREETINGS,
   SPEAKS_ABOUT,
   SPEAKS_TO,
 } from "./addressed-words.ts";
+import { readNamedWords, type Word } from "./named-words.ts";
 import { normalizePhone } from "./phone-whitelist.ts";
 
 export interface AddressedPerson {
@@ -18,19 +21,12 @@ export interface AddressedPerson {
   phones: Array<string>;
 }
 
-interface Word {
-  text: string;
-  /** The punctuation, line break or emoji before the word, if any. */
-  breakBefore: string;
-  /** The same after the word. */
-  breakAfter: string;
-}
-
 const DIRECTION_MARKS = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g;
-const WORD_OR_GAP = /[\p{L}\p{N}@]+(?:['"׳״’][\p{L}\p{N}]+)*|[^\p{L}\p{N}@]+/gu;
 const LEAD_LABEL =
   /^[\s*]*(?:ליד חדש|(?:שם|שם מלא|טלפון|נייד|name|full name|phone)\s*[*]?\s*:)/imu;
 const PHONE_ONLY_LINE = /^[ \t]*\+?\d[\d \t-]{7,}[ \t]*$/m;
+/** "לימדת", "אמרת": he did it, said to him. */
+const PAST_SECOND_PERSON = /^\p{L}{3,}ת$/u;
 /** A name further than this from its clause's start is rarely a call. */
 const MAX_WORDS_BEFORE_NAME = 6;
 
@@ -52,24 +48,6 @@ function tagsPhone(text: string, phones: Array<string>): boolean {
   return tags.some((tag) => wanted.has(normalizePhone(tag)));
 }
 
-function readWords(text: string): Array<Word> {
-  const words: Array<Word> = [];
-  let gap = "";
-  for (const part of text.match(WORD_OR_GAP) ?? []) {
-    if (!/[\p{L}\p{N}@]/u.test(part)) {
-      // Spaces and a slash ("דוד/דנה") keep one clause; anything else ends it.
-      gap = /^[ \t/*]*$/.test(part) ? "" : part;
-      if (words.length > 0) {
-        words[words.length - 1].breakAfter = gap;
-      }
-      continue;
-    }
-    words.push({ text: part, breakBefore: gap, breakAfter: "" });
-    gap = "";
-  }
-  return words;
-}
-
 /** The name stands alone between breaks: "די, דוד, נו", but not a signature. */
 function isCalledAlone(word: Word, isFirst: boolean): boolean {
   return (
@@ -85,6 +63,27 @@ function wordsBeforeInClause(words: Array<Word>, index: number): number {
     start--;
   }
   return index - start;
+}
+
+/** "דנה/דוד יכולים לשלוח לי?" asks him, "דוד יכול לעזור לכם" tells of him. */
+function isAskedIfCan(words: Array<Word>, index: number): boolean {
+  if (!ASKS_IF_CAN.has(words[index + 1]?.text)) {
+    return false;
+  }
+  // "מישהו יודע אם דוד יכול לשלוח?" asks others about him.
+  const before = words.slice(index - wordsBeforeInClause(words, index), index);
+  if (before.some((word) => word.text === "אם")) {
+    return false;
+  }
+  const end = words.findIndex(
+    (word, i) =>
+      i > index &&
+      word.breakAfter !== "" &&
+      !(
+        word.breakAfter.trim() === "," && POLITE_ENDINGS.has(words[i + 1]?.text)
+      ),
+  );
+  return end !== -1 && words[end].breakAfter.includes("?");
 }
 
 function isCalledAt(words: Array<Word>, index: number): boolean {
@@ -105,9 +104,12 @@ function isCalledAt(words: Array<Word>, index: number): boolean {
   if (isFirst) {
     return !SPEAKS_ABOUT.has(next);
   }
-  const speaksTo = SPEAKS_TO.has(next) || /^ת\p{L}{2,}$/u.test(next);
+  const speaksTo =
+    SPEAKS_TO.has(next) ||
+    /^ת\p{L}{2,}$/u.test(next) ||
+    isAskedIfCan(words, index);
   if (opens) {
-    return speaksTo;
+    return speaksTo || PAST_SECOND_PERSON.test(next);
   }
   const previous = words[index - 1].text;
   if (GREETINGS.has(previous)) {
@@ -130,33 +132,11 @@ function isPartOfSentence(previous: string, beforePrevious: string): boolean {
   );
 }
 
-/** Joins each run of words that spells the name into one word. */
-function joinName(words: Array<Word>, name: string): Array<Word> {
-  const parts = name.split(" ");
-  const joined: Array<Word> = [];
-  for (let i = 0; i < words.length; i++) {
-    const run = words.slice(i, i + parts.length);
-    const spellsName =
-      parts.length > 1 &&
-      run.length === parts.length &&
-      run.every((word, j) => word.text === parts[j]) &&
-      run.slice(1).every((word) => !word.breakBefore);
-    if (!spellsName) {
-      joined.push(words[i]);
-      continue;
-    }
-    i += parts.length - 1;
-    joined.push({ ...run[0], text: name, breakAfter: words[i].breakAfter });
-  }
-  return joined;
-}
-
 function callsName(text: string, names: Array<string>): boolean {
-  const cleanNames = names.map((name) =>
-    name.trim().toLowerCase().replace(/\s+/g, " "),
+  const wanted = new Set(
+    names.map((name) => name.trim().toLowerCase().replace(/\s+/g, " ")),
   );
-  const wanted = new Set(cleanNames);
-  const words = cleanNames.reduce(joinName, readWords(text.toLowerCase()));
+  const words = readNamedWords(text.toLowerCase(), wanted);
   return words.some((word, index) => {
     if (wanted.has(word.text)) {
       return isCalledAt(words, index);
@@ -166,7 +146,7 @@ function callsName(text: string, names: Array<string>): boolean {
       word.text.startsWith("ו") &&
       wanted.has(word.text.slice(1)) &&
       !word.breakAfter &&
-      SPEAKS_TO.has(words[index + 1]?.text)
+      (SPEAKS_TO.has(words[index + 1]?.text) || isAskedIfCan(words, index))
     );
   });
 }

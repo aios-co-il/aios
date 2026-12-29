@@ -3,10 +3,12 @@
  * holds. A private WhatsApp message a Claude project took 10 minutes ago and has not answered
  * (its session is out of weekly credit, or stuck) goes to the route's Grok, whose answer comes
  * back to the same chat; the owner is told why once per outage. When Grok is silent for 10
- * minutes too, the chat gets a line that says so. A late project answer still arrives.
+ * minutes too, the chat gets a line that says so. A late project answer still arrives. A message
+ * the project could not take is sent again for an hour, then its chat is told (parked.ts).
  * PROJECT_REPLY_WATCHDOG=off stops it.
  *
- * Body: none → { taken: { [request id]: result }, silent: number, cleared: number }
+ * Body: none → { taken: { [request id]: result }, silent: number, cleared: number,
+ *   parked: { resent: number, dropped: number } | "error" }
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
@@ -30,6 +32,8 @@ export type WatchdogDeps = {
   ) => Promise<TakeOverResult>;
   /** Tells the chats whose message Grok took and left unanswered; returns how many. */
   reportSilence: (sb: DbClient, now: number) => Promise<number>;
+  /** Sends parked messages again and drops the old ones. */
+  resendParked: (sb: DbClient) => Promise<{ resent: number; dropped: number }>;
 };
 
 /** The handler, with the caller check, switch, client and take-over injected. */
@@ -49,7 +53,12 @@ export function createWatchdogHandler(deps: WatchdogDeps) {
     }
     const silent = await deps.reportSilence(sb, run.now);
     const cleared = await clearSpentWatches(sb, run.now);
-    return Response.json({ taken, silent, cleared });
+    // Last: a send waits for the worker, and the steps above must not wait for it.
+    const parked = await deps.resendParked(sb).catch((error: unknown) => {
+      console.error("[project-reply-watchdog] parked messages failed", error);
+      return "error" as const;
+    });
+    return Response.json({ taken, silent, cleared, parked });
   };
 }
 

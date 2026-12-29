@@ -4,7 +4,7 @@ import type { AccountCustomConversions } from "../customConversionLeads.ts";
 import { countNewFollowers } from "../followers.ts";
 import { INSTAGRAM_FOLLOWS_FIELD } from "../instagramFollows.ts";
 import type { ResultMetricMaps } from "../result-metric.ts";
-import type { CampaignStatus, InsightRecord } from "../types.ts";
+import type { GraphInsight, CampaignStatus, InsightRecord } from "../types.ts";
 import { insightActions } from "./action-counts.ts";
 import { insightCampaignType } from "./campaign-type.ts";
 import { commerceCounts } from "./commerce.ts";
@@ -24,7 +24,7 @@ import { insightResult } from "./results.ts";
  * for ad set and ad rows.
  */
 export function buildInsightRecord(
-  insight: any,
+  insight: GraphInsight,
   campaignStatuses: Record<string, CampaignStatus>,
   resultLeadTypesByCampaign: Record<string, Array<string>> = {},
   optimizationGoalsByCampaign: Record<string, string> = {},
@@ -85,10 +85,10 @@ export function buildInsightRecord(
     adset_name: insight.adset_name || undefined,
     ad_id: insight.ad_id || undefined,
     ad_name: insight.ad_name || undefined,
-    impressions: parseInt(insight.impressions) || 0,
-    reach: parseInt(insight.reach) || 0,
-    frequency: parseFloat(insight.frequency) || 0,
-    clicks: parseInt(insight.clicks) || 0,
+    impressions: parseInt(insight.impressions ?? "") || 0,
+    reach: parseInt(insight.reach ?? "") || 0,
+    frequency: parseFloat(insight.frequency ?? "") || 0,
+    clicks: parseInt(insight.clicks ?? "") || 0,
     link_clicks: engagement.linkClicks,
     conversations: engagement.conversations,
     video_views: engagement.videoViews,
@@ -97,13 +97,13 @@ export function buildInsightRecord(
     result_kind: result.resultKind,
     result_label: result.resultLabel,
     lp_or_form_views: commerce.lpOrFormViews,
-    cpm: parseFloat(insight.cpm) || 0,
-    ctr: parseFloat(insight.ctr) || 0,
+    cpm: parseFloat(insight.cpm ?? "") || 0,
+    ctr: parseFloat(insight.ctr ?? "") || 0,
     leads,
     form_leads: signals.formLeads,
     // Cost per lead — always spend / leads for accuracy (matches FB aggregation).
     cost_per_lead: leads > 0 ? commerce.spend / leads : 0,
-    spend: parseFloat(insight.spend) || 0,
+    spend: parseFloat(insight.spend ?? "") || 0,
     purchases: commerce.purchases,
     purchase_value: commerce.purchaseValue,
     add_to_cart: commerce.addToCart,

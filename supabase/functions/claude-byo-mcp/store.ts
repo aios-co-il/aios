@@ -59,7 +59,8 @@ export async function runDirect(
 const TOOL_HINTS: Record<string, string> = {
   send_whatsapp_via_gateway:
     `[In files you may also pass the "file" value from ${UPLOAD_FILE_TOOL} or of a picture you ` +
-    "received.] ",
+    "received. For the same message to more than 3 people call send_whatsapp_list once: past 30 " +
+    "sends an hour each single message waits for its own approval.] ",
   create_agent_task:
     "[Use this for every 'remind me' request, instead of a timer or alarm on the phone: AIOS sends " +
     "the reminder at that time to the user's own WhatsApp chat with you, with no approval, also as " +

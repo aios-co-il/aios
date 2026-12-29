@@ -123,6 +123,14 @@ export function followupStore(
     },
     cancelQueued: (id) =>
       close(id, "queued", "cancelled", "no worker claimed it in time"),
+    workerBusy: async () => {
+      const { data, error } = await sb.rpc("claude_session_worker_busy");
+      if (error) {
+        // Unknown counts as not busy, so a follow-up never waits long on a worker that is down.
+        console.error(`[claude-session] worker check: ${error.message}`);
+      }
+      return data === true;
+    },
   };
 }
 
