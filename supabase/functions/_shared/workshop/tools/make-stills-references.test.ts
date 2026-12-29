@@ -4,12 +4,9 @@ import {
   assertNotMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-} from "./test-fakes.ts";
+import { fakeDb, videoProject, scene } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
+import { runStills, savedLook } from "./make-stills.test-fixture.ts";
 
 Deno.test(
   "stills follow the user's references and every later scene follows the first one",
@@ -24,10 +21,8 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
     const seen: Array<{ prompt: string; references?: Array<string> }> = [];
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       {
         item_id: "item-1",
         confirmed: true,
@@ -35,8 +30,6 @@ Deno.test(
         style_bible:
           "Carmen: mid-30s, dark bob, teal blazer. Flat vector style.",
       },
-      async () => {},
-      null,
       {
         generateImage: async (
           prompt: string,
@@ -47,7 +40,7 @@ Deno.test(
           return { image_url: `https://x/still-${seen.length}.png` };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(done.created, 3);
     assertStrictEquals(done.used_references, 1);
     assertEquals(seen[0].references, ["https://x/ref-1.png"]);
@@ -63,7 +56,7 @@ Deno.test(
     assertNotMatch(seen[0].prompt, /approved first frame/);
     const saved = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as Record<string, any>).payload.workshop_look);
+      .map((c) => savedLook.parse(c.value).payload.workshop_look);
     assertStrictEquals(
       saved[saved.length - 1].anchor_url,
       "https://x/still-1.png",
@@ -87,17 +80,13 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
     const seen: Array<{ prompt: string; references?: Array<string> }> = [];
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       {
         item_id: "item-1",
         confirmed: true,
         reference_urls: ["https://x/brand.png"],
       },
-      async () => {},
-      null,
       {
         generateImage: async (
           prompt: string,
@@ -108,7 +97,7 @@ Deno.test(
           return { image_url: `https://x/still-${seen.length}.png` };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(done.created, 4);
     assertStrictEquals(done.own_reference_scenes, 2);
     // The anchor is the first scene that follows the project's look (s-2), made first.
@@ -130,9 +119,13 @@ Deno.test(
       plain.map((call) => call.references),
       [["https://x/brand.png", "https://x/still-1.png"]],
     );
+    const attachment = z.object({
+      p_scene_id: z.string(),
+      p_meta: z.object({ reference_url: z.string().nullish() }),
+    });
     const attached = db.calls
       .filter((c) => c.table === "rpc:attach_video_scene_asset")
-      .map((c) => c.value as Record<string, any>);
+      .map((c) => attachment.parse(c.value));
     assertEquals(
       attached
         .filter((call) => call.p_meta.reference_url)
@@ -140,7 +133,10 @@ Deno.test(
         .sort(),
       ["s-1", "s-3"],
     );
-    assertMatch(done.message, /2 מהן נוצרו לפי התמונה של הסצנה/);
+    assertMatch(
+      z.string().parse(done.message),
+      /2 מהן נוצרו לפי התמונה של הסצנה/,
+    );
   },
 );
 
@@ -158,13 +154,9 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
     const seen: Array<Array<string> | undefined> = [];
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       {
         generateImage: async (_p: string, _f: string, refs?: Array<string>) => {
           seen.push(refs);
@@ -174,7 +166,7 @@ Deno.test(
           return { image_url: `https://x/still-${seen.length}.png` };
         },
       },
-    )) as Record<string, any>;
+    );
     // The anchor (s-1) failed; s-2 has its own picture and is made; s-3 waits for the anchor.
     assertStrictEquals(done.created, 1);
     assertStrictEquals(done.own_reference_scenes, 1);
@@ -199,20 +191,16 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
     const seen: Array<Array<string> | undefined> = [];
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       {
         generateImage: async (_p: string, _f: string, refs?: Array<string>) => {
           seen.push(refs);
           return { image_url: `https://x/still-${seen.length}.png` };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(done.created, 2);
     assertStrictEquals(done.anchored, false);
     assertEquals(seen.map((refs) => refs?.[0]).sort(), [
@@ -221,7 +209,7 @@ Deno.test(
     ]);
     const looks = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as Record<string, any>).payload.workshop_look);
+      .map((c) => savedLook.parse(c.value).payload.workshop_look);
     assertStrictEquals(
       looks.some((look) => look?.anchor_url),
       false,

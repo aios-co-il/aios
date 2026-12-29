@@ -3,6 +3,12 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 
 import { cn } from "@/lib/utils";
 
+declare module "react" {
+  interface CSSProperties {
+    "--slider-color"?: string;
+  }
+}
+
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
@@ -20,9 +26,9 @@ const Slider = React.forwardRef<
       <SliderPrimitive.Range
         className="absolute h-full bg-primary transition-colors duration-200"
         style={
-          style?.["--slider-color" as any]
+          style?.["--slider-color"]
             ? {
-                backgroundColor: style["--slider-color" as any],
+                backgroundColor: style["--slider-color"],
               }
             : undefined
         }
@@ -31,9 +37,9 @@ const Slider = React.forwardRef<
     <SliderPrimitive.Thumb
       className="block h-5 w-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
       style={
-        style?.["--slider-color" as any]
+        style?.["--slider-color"]
           ? {
-              borderColor: style["--slider-color" as any],
+              borderColor: style["--slider-color"],
             }
           : undefined
       }

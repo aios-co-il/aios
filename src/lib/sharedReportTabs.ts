@@ -1,3 +1,5 @@
+import type { Tables } from "@/integrations/supabase/types";
+
 /**
  * Which tabs a client sees in an SEO report share link.
  *
@@ -109,19 +111,18 @@ export function isSharedReportTabVisible(
  * `integration_settings` untouched.
  */
 export function withSharedReportTab(
-  settings: unknown,
+  settings: Tables<"crm_tables">["integration_settings"] | undefined,
   key: SharedReportTabKey,
   visible: boolean,
-): Record<string, unknown> {
-  const base = (
+) {
+  const base =
     settings && typeof settings === "object" && !Array.isArray(settings)
-      ? { ...(settings as Record<string, unknown>) }
-      : {}
-  ) as Record<string, unknown>;
+      ? { ...settings }
+      : {};
   const next = {
     ...parseSharedReportTabs(settings),
     [key]: visible,
-  } as SharedReportTabVisibility;
+  };
   if (!SHARED_REPORT_TAB_KEYS.some((tab) => next[tab])) {
     next.seo = true;
   }

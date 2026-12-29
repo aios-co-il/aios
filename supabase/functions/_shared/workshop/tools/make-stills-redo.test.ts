@@ -1,39 +1,37 @@
 import {
+  assert,
   assertEquals,
   assertMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-} from "./test-fakes.ts";
+import { fakeDb, videoProject, scene } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
+import { runStills } from "./make-stills.test-fixture.ts";
+
+const redoUpdate = z.object({
+  payload: z.object({ workshop_redo_scenes: z.array(z.string()).optional() }),
+});
 
 Deno.test(
   "when the first picture fails nothing else is generated without its anchor",
   async () => {
     let calls = 0;
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       fakeDb({
         ...videoProject(),
         "marketing_video_scenes:select": [scene("s-1"), scene("s-2")],
       }),
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       {
         generateImage: async () => {
           calls += 1;
           return { error: "quota" };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(calls, 1);
     assertStrictEquals(done.created, 0);
-    assertMatch(done.message, /quota/);
+    assertMatch(z.string().parse(done.message), /quota/);
   },
 );
 
@@ -59,20 +57,16 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
     const seen: Array<Array<string> | undefined> = [];
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true, redo: true },
-      async () => {},
-      null,
       {
         generateImage: async (_p: string, _f: string, refs?: Array<string>) => {
           seen.push(refs);
           return { image_url: `https://x/new-${seen.length}.png` };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(done.created, 2);
     assertEquals(seen[0], []);
     assertEquals(seen[1], ["https://x/new-1.png"]);
@@ -84,8 +78,9 @@ Deno.test(
     );
     const last = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as any).payload)
+      .map((c) => redoUpdate.parse(c.value).payload)
       .pop();
+    assert(last);
     assertStrictEquals(last.workshop_redo_scenes, undefined);
   },
 );
@@ -111,26 +106,23 @@ Deno.test(
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
     let made = 0;
-    const done = (await executeApprovedWorkshopTool(
+    const done = await runStills(
       db,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true, redo: true },
-      async () => {},
-      null,
       {
         generateImage: async () => {
           made += 1;
           return { image_url: `https://x/new-${made}.png` };
         },
       },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(done.created, 10);
     assertStrictEquals(done.remaining, 2);
     const last = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as any).payload)
+      .map((c) => redoUpdate.parse(c.value).payload)
       .pop();
+    assert(last);
     assertEquals(last.workshop_redo_scenes, ["s-11", "s-12"]);
 
     const next = fakeDb({
@@ -149,15 +141,11 @@ Deno.test(
       "marketing_video_scenes:select": scenes,
       "rpc:attach_video_scene_asset": { id: "asset-1" },
     });
-    const rest = (await executeApprovedWorkshopTool(
+    const rest = await runStills(
       next,
-      "tenant-1",
-      "workshop_make_stills",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       { generateImage: async () => ({ image_url: "https://x/late.png" }) },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(rest.created, 2);
     assertStrictEquals(rest.remaining, 0);
   },

@@ -1,7 +1,6 @@
 // The recording fake network for handler.characterization.test.ts: Supabase
 // auth and REST, DataForSEO and SerpAPI are answered from the scenario, and
 // every call is logged so a run's responses and calls can be hashed.
-// deno-lint-ignore-file no-explicit-any
 
 /** A canned HTTP answer: status and JSON body (or raw text). */
 export type Answer = { s: number; b: unknown; text?: boolean };
@@ -32,15 +31,16 @@ export function recordingFetch(
   sc: () => Scenario,
   log: Array<unknown>,
 ): typeof fetch {
-  return (async (input: any, init: any = {}) => {
+  return async (input, init = {}) => {
+    const request = input instanceof Request ? input : undefined;
     const url =
       typeof input === "string"
         ? input
         : input instanceof URL
           ? input.href
           : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const method = init.method || request?.method || "GET";
+    const hdr = new Headers(init.headers || request?.headers);
     const body = init.body == null ? null : String(init.body);
     const u = new URL(url);
     log.push({
@@ -65,7 +65,7 @@ export function recordingFetch(
         : j({ message: "invalid JWT" }, 401);
     }
     return restAnswer(s, u, method, hdr);
-  }) as typeof fetch;
+  };
 }
 
 /** DataForSEO / SerpAPI: per keyword when the scenario names one. */

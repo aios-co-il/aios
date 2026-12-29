@@ -1,3 +1,8 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
+import type {
+  SummaryTargetRow,
+  SummaryTargetType,
+} from "@/lib/recordingSummaryTarget";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   pendingSince,
@@ -41,7 +46,14 @@ import { SUMMARY_PROSE_CLASS } from "@/components/recordings/SummaryViewerDialog
 interface SummarizeRecordingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  recording: any;
+  recording: SummaryTargetRow & {
+    meeting_topic: string | null;
+    start_time: string | null;
+    duration: number | null;
+    file_path: string | null;
+    recording_url: string | null;
+    download_url?: string | null;
+  };
 }
 
 const FOCUS_OPTIONS = [
@@ -71,18 +83,14 @@ export default function SummarizeRecordingDialog({
     "next_steps",
   ]);
   const [customFocus, setCustomFocus] = useState("");
-  const [targetType, setTargetType] = useState<
-    "client" | "lead" | "campaigner" | "agency"
-  >(
+  const [targetType, setTargetType] = useState<SummaryTargetType>(
     recording?.client_id
       ? "client"
       : recording?.lead_id
         ? "lead"
         : recording?.campaigner_ids?.length
           ? "campaigner"
-          : recording?.agency_id
-            ? "agency"
-            : "agency",
+          : "agency",
   );
   const [targetId, setTargetId] = useState<string>(
     recording?.client_id ||
@@ -108,6 +116,13 @@ export default function SummarizeRecordingDialog({
   } | null>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  /** Refresh transcription and summary state in this tenant’s feed. */
+  function invalidateRecordings() {
+    queryClient.invalidateQueries({
+      queryKey: ["recordings", currentTenantId],
+    });
+  }
+
   // ── Auto-populate transcript from DB on open ──
   useEffect(() => {
     if (open && recording?.id) {
@@ -128,7 +143,7 @@ export default function SummarizeRecordingDialog({
               .update({
                 transcription_status: "completed",
                 transcription_error: null,
-              } as any)
+              })
               .eq("id", recording.id);
           }
           toast({ title: "תמלול קיים נטען אוטומטית" });
@@ -175,7 +190,7 @@ export default function SummarizeRecordingDialog({
         .update({
           transcription_status: null,
           transcription_error: null,
-        } as any)
+        })
         .eq("id", recordingId);
 
       stopPolling();
@@ -237,7 +252,7 @@ export default function SummarizeRecordingDialog({
                 .update({
                   transcription_status: "failed",
                   transcription_error: errMsg,
-                } as any)
+                })
                 .eq("id", recordingId);
               toast({
                 title: "נראה שהתמלול נתקע",
@@ -352,6 +367,16 @@ export default function SummarizeRecordingDialog({
     if (!recording?.id) {
       return;
     }
+    /** Continue watching a transcription that may outlive the request. */
+    function pollInBackground() {
+      setIsPolling(true);
+      startPolling(recording.id);
+      toast({
+        title: "התמלול רץ ברקע",
+        description: "ניתן להמשיך לעבוד, התוצאה תופיע כשתהיה מוכנה",
+      });
+    }
+
     setIsTranscribing(true);
     setTranscribeProgress(null);
     setIsPolling(false);
@@ -366,10 +391,7 @@ export default function SummarizeRecordingDialog({
       );
 
       if (error) {
-        const errMsg =
-          typeof error === "object" && error.message
-            ? error.message
-            : String(error);
+        const errMsg = getErrorMessage(error, "") || String(error);
         // On network/timeout failures, fall back to polling — Gemini may still be running in the background
         const isTimeoutLike =
           errMsg.includes("Failed to fetch") ||
@@ -378,12 +400,7 @@ export default function SummarizeRecordingDialog({
           errMsg.includes("AbortError") ||
           errMsg.includes("non-2xx");
         if (isTimeoutLike) {
-          setIsPolling(true);
-          startPolling(recording.id);
-          toast({
-            title: "התמלול רץ ברקע",
-            description: "ניתן להמשיך לעבוד, התוצאה תופיע כשתהיה מוכנה",
-          });
+          pollInBackground();
           return;
         }
         throw new Error(errMsg);
@@ -409,32 +426,25 @@ export default function SummarizeRecordingDialog({
 
       if (data?.text) {
         setTranscript(data.text);
-        queryClient.invalidateQueries({
-          queryKey: ["recordings", currentTenantId],
-        });
+        invalidateRecordings();
         toast({ title: "התמלול הושלם בהצלחה!" });
         setIsTranscribing(false);
         return;
       }
-    } catch (err: any) {
-      const errMsg = err.message || "";
+    } catch (err) {
+      const errMsg = typeof err === "string" ? "" : getErrorMessage(err, "");
       if (
         errMsg.includes("Failed to fetch") ||
         errMsg.includes("network") ||
         errMsg.includes("timeout")
       ) {
-        setIsPolling(true);
-        startPolling(recording.id);
-        toast({
-          title: "התמלול רץ ברקע",
-          description: "ניתן להמשיך לעבוד, התוצאה תופיע כשתהיה מוכנה",
-        });
+        pollInBackground();
         return;
       }
-      setFailedError(err.message || "שגיאה לא ידועה");
+      setFailedError(errMsg || "שגיאה לא ידועה");
       toast({
         title: "שגיאה בתמלול",
-        description: err.message || "נסה שוב או הדבק תמלול ידנית",
+        description: errMsg || "נסה שוב או הדבק תמלול ידנית",
         variant: "destructive",
       });
       setIsTranscribing(false);
@@ -501,9 +511,7 @@ export default function SummarizeRecordingDialog({
           recording.id,
           pendingSince(data, requestedAt),
         );
-        queryClient.invalidateQueries({
-          queryKey: ["recordings", currentTenantId],
-        });
+        invalidateRecordings();
         // Closing the dialog hands the wait to the background; a reopened
         // dialog must not receive this request's result.
         if (request !== generateRequestRef.current) {
@@ -528,9 +536,7 @@ export default function SummarizeRecordingDialog({
         return;
       }
       if (data?.pending) {
-        queryClient.invalidateQueries({
-          queryKey: ["recordings", currentTenantId],
-        });
+        invalidateRecordings();
         toast({
           title: "הסיכום נשלח לכתיבה",
           description: "הוא יישמר על ההקלטה כשיחזור",
@@ -544,14 +550,12 @@ export default function SummarizeRecordingDialog({
         file_name: data.file_name,
       });
 
-      queryClient.invalidateQueries({
-        queryKey: ["recordings", currentTenantId],
-      });
+      invalidateRecordings();
       toast({ title: "הסיכום נוצר בהצלחה!", description: "הקובץ נשמר ושויך" });
-    } catch (err: any) {
+    } catch (err) {
       toast({
         title: "שגיאה ביצירת סיכום",
-        description: err.message || "נסה שוב",
+        description: getErrorMessage(err, "") || "נסה שוב",
         variant: "destructive",
       });
     } finally {
@@ -743,9 +747,7 @@ export default function SummarizeRecordingDialog({
             <div className="flex gap-3">
               <Select
                 value={targetType}
-                onValueChange={(
-                  val: "client" | "lead" | "campaigner" | "agency",
-                ) => {
+                onValueChange={(val: SummaryTargetType) => {
                   setTargetType(val);
                   setTargetId(
                     val === "agency"
@@ -776,25 +778,25 @@ export default function SummarizeRecordingDialog({
                 <SelectContent>
                   <SelectItem value="none">בחר...</SelectItem>
                   {targetType === "client" &&
-                    clients.map((c: any) => (
+                    clients.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
                       </SelectItem>
                     ))}
                   {targetType === "lead" &&
-                    leads.map((l: any) => (
+                    leads.map((l) => (
                       <SelectItem key={l.id} value={l.id}>
                         {l.company_name}
                       </SelectItem>
                     ))}
                   {targetType === "campaigner" &&
-                    campaigners.map((c: any) => (
+                    campaigners.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.full_name}
                       </SelectItem>
                     ))}
                   {targetType === "agency" &&
-                    agencies.map((a: any) => (
+                    agencies.map((a) => (
                       <SelectItem key={a.id} value={a.id}>
                         {a.name}
                       </SelectItem>
