@@ -36,7 +36,7 @@ class WakePhraseMatcherTest {
 
     @Test
     fun `a request said right after the phrase still wakes`() {
-        assertTrue(matcher.matches(words("hey" to 1.0, "lilo" to 1.0, "[unk]" to 1.0)))
+        assertTrue(matcher.matches(words("hey" to 1.0, "carmen" to 1.0, "[unk]" to 1.0)))
     }
 
     @Test
@@ -121,7 +121,7 @@ class WakePhraseMatcherTest {
 
     @Test
     fun `grammar holds both wake phrases, the decoys and unk`() {
-        val grammar = WakePhraseMatcher.GRAMMAR
+        val grammar = matcher.grammar
 
         listOf("hey carmen", "hi carmen", "hey mini me", "hi mini me", "mommy", "many", "[unk]").forEach {
             assertTrue("grammar lacks $it", grammar.contains("\"$it\""))
@@ -130,9 +130,9 @@ class WakePhraseMatcherTest {
     }
 
     @Test
-    fun `hey lilo and hi lee low wake the lilo project`() {
-        assertEquals("לילו", matcher.match(words("hey" to 0.9, "lilo" to 0.9))?.projectWord)
-        assertEquals("לילו", matcher.match(words("hi" to 1.0, "lee" to 0.9, "low" to 0.85))?.projectWord)
+    fun `the whole lilo phrase wakes the lilo project`() {
+        assertEquals("לילו", matcher.match(words("hey" to 0.9, "lilo" to 0.9, "show" to 0.9, "matt" to 0.9))?.projectWord)
+        assertEquals("לילו", matcher.match(words("hi" to 1.0, "lee" to 0.9, "low" to 0.85, "show" to 1.0, "matt" to 0.5))?.projectWord)
     }
 
     @Test
@@ -143,19 +143,34 @@ class WakePhraseMatcherTest {
     }
 
     @Test
+    fun `lilo's name alone, or with something else after it, does not wake`() {
+        assertNull(matcher.match(words("hey" to 1.0, "lilo" to 1.0)))
+        assertNull(matcher.match(words("hi" to 1.0, "lee" to 1.0, "low" to 1.0, "[unk]" to 1.0)))
+        // "היי לילו, שמעת אותי?"
+        assertNull(matcher.match(words("hi" to 1.0, "lilo" to 1.0, "show" to 1.0, "matt" to 1.0, "[unk]" to 1.0)))
+    }
+
+    @Test
+    fun `a greeting heard as half hey and half hi still opens a whole phrase, but not a name alone`() {
+        assertNotNull(matcher.match(words("hi" to 0.5, "lilo" to 1.0, "show" to 1.0, "matt" to 1.0)))
+        assertNull(matcher.match(words("hi" to 0.5, "carmen" to 1.0)))
+        assertNull(matcher.match(words("hi" to 0.3, "lilo" to 1.0, "show" to 1.0, "matt" to 1.0)))
+    }
+
+    @Test
     fun `look-alikes and parts of lilo do not wake`() {
         assertNull(matcher.match(words("hello" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "lily" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "lee" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "low" to 1.0, "lee" to 1.0)))
         assertNull(matcher.match(words("lilo" to 1.0)))
-        assertNull(matcher.match(words("hey" to 1.0, "lilo" to 0.6)))
+        assertNull(matcher.match(words("hey" to 1.0, "lilo" to 0.6, "show" to 1.0, "matt" to 1.0)))
     }
 
     @Test
     fun `grammar holds the lilo phrases and their decoys`() {
-        listOf("hey lilo", "hi lilo", "hey lee low", "hi lee low", "hello", "lily").forEach {
-            assertTrue("grammar lacks $it", WakePhraseMatcher.GRAMMAR.contains("\"$it\""))
+        listOf("hey lilo", "hi lilo show matt", "hey lee low", "hi lee low show matt", "hello", "lily").forEach {
+            assertTrue("grammar lacks $it", matcher.grammar.contains("\"$it\""))
         }
     }
 
@@ -171,5 +186,51 @@ class WakePhraseMatcherTest {
         assertNull(matcher.match(words("hey" to 1.0, "zoom" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "zombie" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "zoo" to 1.0)))
+    }
+
+    private val zumiApp = WakePhraseMatcher(minConfidence = 0.8, names = WakePhraseMatcher.namesFor("zumi"))
+
+    @Test
+    fun `zumi's own app wakes to the whole phrase`() {
+        assertTrue(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "me" to 0.9, "a" to 0.9)))
+        assertTrue(zumiApp.matches(words("hi" to 1.0, "zoo" to 0.9, "me" to 0.9, "show" to 0.9, "maya" to 0.9)))
+    }
+
+    @Test
+    fun `the last word may be heard less clearly, the name may not`() {
+        assertTrue(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "may" to 0.5, "a" to 0.5)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0, "show" to 0.65, "maya" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.6, "show" to 1.0, "may" to 1.0, "a" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "maya" to 0.3)))
+    }
+
+    @Test
+    fun `a sentence that goes on after the phrase does not wake, words after a pause do not matter`() {
+        val heard = words("hi" to 1.0, "zoo" to 1.0, "me" to 1.0, "show" to 1.0, "maya" to 1.0, "[unk]" to 1.0)
+        assertFalse(zumiApp.matches(heard))
+        assertTrue(zumiApp.matches(heard.pauseBefore(5, 0.4)))
+    }
+
+    @Test
+    fun `zumi's name without the whole phrase does not wake his own app`() {
+        assertFalse(zumiApp.matches(words("zoomie" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoo" to 1.0, "me" to 1.0, "[unk]" to 1.0)))
+        assertFalse(zumiApp.matches(words("zoomie" to 1.0, "show" to 1.0, "maya" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0, "show" to 1.0)))
+    }
+
+    @Test
+    fun `no other name wakes zumi's own app, and the other apps keep theirs`() {
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "carmen" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "lilo" to 1.0)))
+        assertEquals(WakePhraseMatcher.WAKE_NAMES, WakePhraseMatcher.namesFor(""))
+    }
+
+    @Test
+    fun `zumi's grammar holds the name alone, so it is not heard as the whole phrase`() {
+        listOf("hey zoomie", "hey zoomie show maya", "hi zoo me show me a", "[unk]").forEach {
+            assertTrue("grammar lacks $it", zumiApp.grammar.contains("\"$it\""))
+        }
     }
 }

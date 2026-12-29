@@ -31,10 +31,10 @@ export function handOffReply(
 }
 
 /**
- * What Carmen says when the message waits to be sent again. The worker refused it: the route's
- * session was replaced, or the worker itself could not send (its sign-in expired), so the reply
- * names neither.
+ * What Carmen says when the message waits to be sent again (project-reply-watchdog/parked.ts).
+ * The worker refused it: the route's session was replaced, or the worker itself could not send
+ * (its sign-in expired), so the reply names neither.
  */
 export function parkedReply(label: string): string {
-  return `הסוכן ${label} עדיין לא קיבל את ההודעה — ההעברה לפרויקט נכשלה. שמרתי אותה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
+  return `הסוכן ${label} עדיין לא קיבל את ההודעה — ההעברה לפרויקט נכשלה. שמרתי אותה, ואנסה שוב בשעה הקרובה. אם לא אצליח, אכתוב כאן.`;
 }

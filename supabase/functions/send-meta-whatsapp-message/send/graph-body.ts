@@ -1,4 +1,5 @@
 // send-meta-whatsapp-message: the Cloud API payload for a text or a template.
+import { showsLinkPreview } from "../../_shared/whatsapp/link-preview.ts";
 import type { Template } from "../request/send-request.ts";
 
 /** The /messages body: the template when one is named, else the text. */
@@ -16,7 +17,7 @@ export function graphBody(
     return {
       ...recipient,
       type: "text",
-      text: { preview_url: true, body: String(message) },
+      text: { preview_url: showsLinkPreview(message), body: String(message) },
     };
   }
   return {

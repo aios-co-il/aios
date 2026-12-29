@@ -14,6 +14,10 @@ vi.mock("@/hooks/useCarmenIdentity", () => ({
     activeSkin: null,
   }),
 }));
+vi.mock("@/components/shared/assistantVoice", async (original) => ({
+  ...(await original<object>()),
+  useAssistantVoice: () => ({ name: "כרמן", gender: "female" }),
+}));
 vi.mock("@/hooks/useCarmenAvatarStyle", () => ({
   useCarmenAvatarStyle: () => ({ style: "orbs" }),
 }));
@@ -37,10 +41,10 @@ function list(messages: Array<ListedMessage>, streamingText = "") {
 }
 
 describe("ChatMessageList", () => {
-  it("shows Carmen's hand-off line as the project answering", () => {
+  it("shows the hand-off line as her checking", () => {
     list([{ role: "user", content: "מה בלוז?" }, SENT]);
 
-    expect(screen.getByRole("status")).toHaveTextContent("לילו עונה…");
+    expect(screen.getByRole("status")).toHaveTextContent("אני בודקת את זה");
     expect(screen.queryByText(/העברתי ל-לילו/)).toBeNull();
   });
 
@@ -59,6 +63,23 @@ describe("ChatMessageList", () => {
       container.querySelector(".is-agent .cc-msg-bubble"),
     ).toHaveTextContent("לילומחר פנוי");
     expect(screen.queryByText(/\*לילו\*/)).toBeNull();
+  });
+
+  it("shows a project with the assistant's own name as her, with no second name", () => {
+    const { container } = list([
+      { role: "user", content: "מה בלוז?" },
+      { role: "assistant", content: "העברתי לכרמן ⏳ התשובה תופיע כאן." },
+      {
+        role: "assistant",
+        content: "*כרמן*\nמחר פנוי",
+        project: { label: "כרמן", emoji: "" },
+      },
+    ]);
+
+    expect(screen.queryByText(/העברתי/)).toBeNull();
+    expect(
+      container.querySelector(".is-agent .cc-msg-bubble")?.textContent,
+    ).toBe("מחר פנוי");
   });
 
   it("clears the answering line in Carmen's seat once the reply arrives", () => {
@@ -81,7 +102,7 @@ describe("ChatMessageList", () => {
       ),
     );
 
-    expect(screen.queryByText("לילו עונה…")).toBeNull();
+    expect(screen.queryByText("אני בודקת את זה")).toBeNull();
     expect(screen.getByText("מחר פנוי")).toBeInTheDocument();
   });
 
@@ -95,10 +116,11 @@ describe("ChatMessageList", () => {
     expect(bubble).toHaveTextContent(/🐙.*לילו.*שלום/);
   });
 
-  it("shows a hand-off still streaming as the project answering", () => {
-    list([], SENT.content);
+  it("shows a hand-off still streaming as her checking, also after other words", () => {
+    list([], `רגע, אני על זה.\n\n${SENT.content}`);
 
-    expect(screen.getByRole("status")).toHaveTextContent("לילו עונה…");
+    expect(screen.queryByText(/העברתי/)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("אני בודקת את זה");
   });
 });
 

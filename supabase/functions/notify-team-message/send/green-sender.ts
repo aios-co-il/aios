@@ -1,6 +1,7 @@
 // Sends one notice text to many chats on a Green API line, counting the
 // sends that worked and keeping each failure as "<label>: <reason>".
 import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
+import { greenLinkPreview } from "../../_shared/whatsapp/link-preview.ts";
 import { messageOf } from "../respond.ts";
 import type { GreenLine } from "./green-line.ts";
 
@@ -22,7 +23,11 @@ export function greenSender(line: GreenLine, text: string): GreenSender {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chatId, message: text }),
+            body: JSON.stringify({
+              chatId,
+              message: text,
+              ...greenLinkPreview(text),
+            }),
           },
         );
         if (response.ok) {

@@ -1,4 +1,4 @@
-import { googleAdsRefreshToken } from "../google-ads-config.ts";
+import { googleAdsRefreshToken } from "../../_shared/google-oauth/google-ads-config.ts";
 import type { GoogleAdsIntegrationProjection } from "./google-ads-auth-types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
