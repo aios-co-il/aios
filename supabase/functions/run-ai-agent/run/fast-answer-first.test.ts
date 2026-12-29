@@ -52,6 +52,27 @@ Deno.test(
   },
 );
 
+Deno.test("words before a hand-over never reach the chat", async () => {
+  for (const answer of [null, new Response("fast")]) {
+    const shown: Array<unknown> = [];
+    const { run } = fakeRun({
+      input: {
+        emit: (event: unknown) => shown.push(event),
+        bodyJson: {},
+        surface: "aios",
+      },
+      dependencies: {
+        tryFastLane: (_db: unknown, emit: (event: unknown) => void) => {
+          emit("רגע, אני על זה.");
+          return Promise.resolve(answer);
+        },
+      },
+    });
+    await answerFastFirst(run, appCaller, conversation);
+    assertEquals(shown, answer ? ["רגע, אני על זה."] : []);
+  }
+});
+
 Deno.test("a hand-over leaves the message for the Claude", async () => {
   const { run } = fakeRun({}, null);
   assertEquals(await answerFastFirst(run, appCaller, conversation), null);

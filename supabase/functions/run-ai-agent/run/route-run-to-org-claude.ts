@@ -9,6 +9,11 @@
 import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
 import { addressesCarmen } from "../../_shared/project-routes/match.ts";
+import {
+  type HandOffEvent,
+  ownClaudeSentLine,
+  withoutSentLines,
+} from "../../_shared/project-routes/hand-off-line.ts";
 import { appConversation } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import type { ConversationTurn } from "./conversation-history.ts";
@@ -51,7 +56,7 @@ export async function routeRunToOrgClaude(
       return;
     }
     console.log(`[claude-byo] app fire ${fired.request_id}`);
-    const ack = `העברתי ל${fired.label} ⏳ התשובה תופיע כאן.`;
+    const ack = ownClaudeSentLine(fired.label);
     await saveConversationTurn(run.supabase, {
       tenantId: run.resolvedTenantId,
       userId: caller.userId,
@@ -60,6 +65,12 @@ export async function routeRunToOrgClaude(
       message,
       answer: ack,
     });
+    const handOff: HandOffEvent = {
+      type: "handoff",
+      label: fired.label,
+      own: true,
+    };
+    run.input.emit?.(handOff);
     run.input.emit?.({ type: "token", content: ack });
     return new Response(
       JSON.stringify({
@@ -104,7 +115,9 @@ export function withRecentTurns(
   history: ReadonlyArray<ConversationTurn>,
   message: string,
 ): string {
-  const recent = history.slice(-RECENT_TURNS).filter((turn) => turn.content);
+  const recent = withoutSentLines(history)
+    .slice(-RECENT_TURNS)
+    .filter((turn) => turn.content);
   if (!recent.length) {
     return message;
   }
