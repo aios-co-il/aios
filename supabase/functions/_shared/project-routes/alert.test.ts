@@ -13,7 +13,7 @@ Deno.test("parkedAlert", async (t) => {
     assertEquals(lines.length, 3);
     assert(lines[0].startsWith("שים לב: הודעה ל-CTO לא הגיעה עדיין"));
     assertEquals(lines[1], 'ההודעה: "תבדוק את ה-PR"');
-    assert(lines[2].includes("תישלח ברגע שהחיבור לפרויקט יחזור"));
+    assert(lines[2].includes("ואנסה שוב בשעה הקרובה"));
     assert(!lines.join("\n").includes("התחלף"));
   });
 
