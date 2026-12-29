@@ -106,6 +106,14 @@ export const CARMEN_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🚦",
     sends: "dashboard",
   },
+  "ad-account-watch": {
+    label: "חשבון מודעות תקוע — Meta",
+    description:
+      "כל 5 דקות: בודק אם חשבון מודעות ב-Meta נתקע (חוב, השבתה, סגירה, תקרת הוצאה) ושולח וואטסאפ אחד למנהל שהוגדר, ועוד אחד כשהחשבון חוזר לעבוד. בלילה ההודעה מחכה לבוקר.",
+    category: "carmen",
+    icon: "💳",
+    sends: "whatsapp",
+  },
   "google-ads-operational-check-2h": {
     label: "בדיקת סטטוס קמפיינים — Google",
     description:
