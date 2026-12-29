@@ -9,7 +9,7 @@ import { siteTools } from "./tool-schemas/site.ts";
 Deno.test(
   "catalog preserves every schema and its develop ordering",
   async () => {
-    assertEquals(ALL_TOOLS.length, 277);
+    assertEquals(ALL_TOOLS.length, 278);
     // Captured from the original develop catalog before extraction (2fe5ef954), then recaptured
     // when the landing page kind added its two tools and its kind to workshop_start_project
     // (AIO-607), then workshop_import_landing_page, when workshop_import_file let a direct
@@ -33,7 +33,7 @@ Deno.test(
     // and when send_whatsapp_via_gateway learned to send files, and when cancel_agent_task
     // followed list_my_agent_tasks, and when transcribe_recording took keep, and when
     // send_whatsapp_list followed send_whatsapp_via_gateway, and when list_leads took
-    // with_recording.
+    // with_recording, and when list_lead_statuses came before update_lead_status.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -44,7 +44,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "c8e3a51f0a92c0ed9617bdc18acf9a3f6245c47d4ca67640cec6a0b842fe7157",
+      "33e6a513aefba09d95aa6dcb3faf0e545a27045e92ece0b1c68db6710c2268c4",
     );
   },
 );

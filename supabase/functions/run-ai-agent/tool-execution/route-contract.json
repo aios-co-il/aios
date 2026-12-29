@@ -2,6 +2,7 @@
   "query_system_graph": "executeQuerySystemGraph",
   "create_lead": "executeLeadTool",
   "list_leads": "executeLeadTool",
+  "list_lead_statuses": "executeLeadTool",
   "update_lead_status": "executeLeadTool",
   "add_lead_update": "executeLeadTool",
   "update_lead": "executeLeadTool",

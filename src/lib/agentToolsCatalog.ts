@@ -15,6 +15,11 @@ export interface AgentToolEntry {
 export const AGENT_TOOLS_CATALOG: Array<AgentToolEntry> = [
   { name: "create_lead", label: "יצירת ליד", group: "לידים" },
   { name: "list_leads", label: "צפייה בלידים", group: "לידים" },
+  {
+    name: "list_lead_statuses",
+    label: "צפייה בסטטוסים של לידים",
+    group: "לידים",
+  },
   { name: "update_lead_status", label: "עדכון סטטוס ליד", group: "לידים" },
   { name: "add_lead_update", label: "הוספת עדכון לליד", group: "לידים" },
   { name: "create_task", label: "יצירת משימה לצוות", group: "משימות" },

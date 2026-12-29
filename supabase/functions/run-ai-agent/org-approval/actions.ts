@@ -1,5 +1,5 @@
-import { resolveLeadPipelineStageKey } from "../../_shared/lead-pipeline-stage.ts";
 import { sendTargetFor } from "../chat-scope/send-target.ts";
+import { resolveLeadStatusChange } from "../executors/lead-tools/lead-status-options.ts";
 import { updateLeadStatusInputSchema } from "../executors/lead-tools/update-lead-status.ts";
 import { gatewayLineFor } from "../executors/send-whatsapp-via-gateway.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -88,11 +88,11 @@ async function describeStatusChange(
   args: Record<string, unknown>,
   { supabase, tenantId }: ToolExecutionContext,
 ) {
-  const input = updateLeadStatusInputSchema.parse(args);
+  const { lead_id, ...request } = updateLeadStatusInputSchema.parse(args);
   const { data: lead, error } = await supabase
     .from("leads")
     .select("company_name, contact_name")
-    .eq("id", input.lead_id)
+    .eq("id", lead_id)
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (error) {
@@ -101,20 +101,16 @@ async function describeStatusChange(
   if (!lead) {
     return { error: "הליד לא נמצא" };
   }
-  const stage = await resolveLeadPipelineStageKey(
-    supabase,
-    tenantId,
-    input.status,
-  );
-  if (!stage.ok) {
-    return { error: "לא נמצאו שלבי לידים פעילים בארגון" };
+  const change = await resolveLeadStatusChange(supabase, tenantId, request);
+  if (!change.ok) {
+    return change.answer;
   }
 
   const name = lead.contact_name || lead.company_name;
-  const status = stage.usedFallback ? stage.stageKey : input.status;
+  const status = change.labels.join(", ");
   return {
     title: `שינוי סטטוס הליד ${name} ל-${status}`,
     description: `הסטטוס של ${name} ישתנה ל-${status}`,
-    input: { lead_id: input.lead_id, status: stage.stageKey },
+    input: { lead_id, ...change.values },
   };
 }
