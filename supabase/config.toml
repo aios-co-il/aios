@@ -434,6 +434,10 @@ verify_jwt = false
 entrypoint = "./functions/google-calendar-auth/entry.ts"
 verify_jwt = false
 
+[functions.spotify-auth]
+entrypoint = "./functions/spotify-auth/entry.ts"
+verify_jwt = false
+
 [functions.google-calendar-webhook]
 entrypoint = "./functions/google-calendar-webhook/entry.ts"
 verify_jwt = false

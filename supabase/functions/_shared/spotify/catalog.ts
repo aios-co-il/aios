@@ -4,6 +4,8 @@
  * SPOTIFY_CLIENT_SECRET secrets of the AIOS app at developer.spotify.com.
  */
 
+import { tokenRequest } from "./token.ts";
+
 export type SpotifyKeys = { clientId: string; clientSecret: string };
 
 /** An episode as the tools hand it on: enough to choose one and send its link. */
@@ -20,7 +22,6 @@ export type SpotifyEpisode = {
 type Fetch = typeof fetch;
 type Json = Record<string, unknown>;
 
-const ACCOUNTS_URL = "https://accounts.spotify.com/api/token";
 const API_URL = "https://api.spotify.com/v1";
 /** Spotify caps search pages at 10 for apps on the Personal tier (February 2026). */
 export const MAX_RESULTS = 10;
@@ -37,21 +38,12 @@ export function spotifyKeysFromEnv(
 
 /** An app token; Spotify gives one for an hour, and a search needs only one. */
 export async function appToken(keys: SpotifyKeys, fetcher: Fetch) {
-  const response = await fetcher(ACCOUNTS_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${btoa(`${keys.clientId}:${keys.clientSecret}`)}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
-  const body = (await response.json().catch(() => ({}))) as Json;
-  if (!response.ok || typeof body.access_token !== "string") {
-    throw new Error(
-      `Spotify token ${response.status}: ${String(body.error ?? "")}`,
-    );
-  }
-  return body.access_token;
+  const token = await tokenRequest(
+    keys,
+    { grant_type: "client_credentials" },
+    fetcher,
+  );
+  return token.accessToken;
 }
 
 /** GETs one API path with the token and returns its JSON, or throws with Spotify's status. */

@@ -1,0 +1,95 @@
+/** Spotify's player for a signed-in user: their devices, play and pause. Needs Premium. */
+
+type Json = Record<string, unknown>;
+
+const API_URL = "https://api.spotify.com/v1";
+const PLAYABLE =
+  /^(?:https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?|spotify:)(episode|track|show|album|playlist)[/:]([A-Za-z0-9]{22})/;
+
+export type SpotifyDevice = {
+  id: string;
+  name: string;
+  type: string;
+  is_active: boolean;
+};
+
+/** A Spotify link or URI as a URI, or null when it names nothing playable. */
+export function toSpotifyUri(link: string): string | null {
+  const match = PLAYABLE.exec(link.trim());
+  return match ? `spotify:${match[1]}:${match[2]}` : null;
+}
+
+/** Calls the player API; Spotify's error message is thrown with its status. */
+async function call(
+  method: string,
+  path: string,
+  token: string,
+  fetcher: typeof fetch,
+  body?: Json,
+): Promise<Json> {
+  const response = await fetcher(`${API_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await response.text();
+  const parsed = (text ? JSON.parse(text) : {}) as Json;
+  if (!response.ok) {
+    const error = (parsed.error ?? {}) as Json;
+    throw new Error(
+      `Spotify ${response.status}: ${String(error.reason ?? error.message ?? "")}`,
+    );
+  }
+  return parsed;
+}
+
+export async function listDevices(token: string, fetcher: typeof fetch) {
+  const body = await call("GET", "/me/player/devices", token, fetcher);
+  const devices = Array.isArray(body.devices) ? body.devices : [];
+  return devices
+    .map((raw) => raw as Json)
+    .filter((d) => typeof d.id === "string")
+    .map((d) => ({
+      id: String(d.id),
+      name: String(d.name ?? ""),
+      type: String(d.type ?? ""),
+      is_active: d.is_active === true,
+    }));
+}
+
+/** The named device, else the active one, else the only one; null when none fits. */
+export function pickDevice(devices: Array<SpotifyDevice>, wanted: string) {
+  const name = wanted.trim().toLowerCase();
+  if (name) {
+    return devices.find((d) => d.name.toLowerCase().includes(name)) ?? null;
+  }
+  return (
+    devices.find((d) => d.is_active) ??
+    (devices.length === 1 ? devices[0] : null)
+  );
+}
+
+/** Starts the URI on the device: an episode or track alone, a show, album or playlist as context. */
+export async function play(
+  token: string,
+  uri: string,
+  deviceId: string,
+  fetcher: typeof fetch,
+) {
+  const single =
+    uri.startsWith("spotify:episode:") || uri.startsWith("spotify:track:");
+  await call(
+    "PUT",
+    `/me/player/play?device_id=${encodeURIComponent(deviceId)}`,
+    token,
+    fetcher,
+    single ? { uris: [uri] } : { context_uri: uri },
+  );
+}
+
+export async function pause(token: string, fetcher: typeof fetch) {
+  await call("PUT", "/me/player/pause", token, fetcher);
+}
