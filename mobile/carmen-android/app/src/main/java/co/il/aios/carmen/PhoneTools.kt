@@ -43,7 +43,8 @@ class PhoneTools(private val context: Context) {
         tool(
             CALL_PHONE,
             "חיוג מהטלפון של המשתמש. קראי רק אחרי שאמרת בקול למי ולאיזה מספר את מתקשרת והמשתמש אישר במפורש. " +
-                "אם יש כמה התאמות, שאלי קודם למי. השיחה איתך תסתיים כדי שהחיוג יתחיל.",
+                "אם יש כמה התאמות, שאלי קודם למי. השיחה איתך תסתיים כדי שהחיוג יתחיל. " +
+                "כשהמשתמש מבקש חיוג חסוי, הוסיפי ${PhoneNumber.HIDDEN_PREFIX} לפני המספר.",
             JSONObject()
                 .put("phone_number", stringProp("המספר לחיוג, כפי שהחזיר find_contact או שהמשתמש הכתיב"))
                 .put("contact_name", stringProp("שם איש הקשר, אם ידוע"))
@@ -193,11 +194,14 @@ enum class MediaAction(val apiName: String, val keyCode: Int, val done: String) 
 
 /** Phone numbers as the voice model passes them: digits with spaces, dashes or a leading +. */
 object PhoneNumber {
+    /** Dialed before a number, it hides the caller's own number for that one call. */
+    const val HIDDEN_PREFIX = "#31#"
+
     fun normalize(raw: String): String = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
 
-    /** A number Android can dial: 3 to 15 digits, + only at the start. */
+    /** A number Android can dial: 3 to 15 digits, + only at the start, with or without [HIDDEN_PREFIX]. */
     fun isDialable(raw: String): Boolean {
-        val number = normalize(raw)
+        val number = normalize(raw).removePrefix(HIDDEN_PREFIX)
         val digits = number.count { it.isDigit() }
         return digits in 3..15 && number.lastIndexOf('+') <= 0
     }
