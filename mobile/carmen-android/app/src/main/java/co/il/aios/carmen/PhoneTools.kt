@@ -200,6 +200,16 @@ object PhoneNumber {
 
     fun normalize(raw: String): String = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
 
+    /** Digits with the country code, as WhatsApp names a chat; a number without one is Israeli. */
+    fun international(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("00") -> digits.drop(2)
+            digits.startsWith("0") -> "972" + digits.drop(1)
+            else -> digits
+        }
+    }
+
     /** A number Android can dial: 3 to 15 digits, + only at the start, with or without [HIDDEN_PREFIX]. */
     fun isDialable(raw: String): Boolean {
         val number = normalize(raw).removePrefix(HIDDEN_PREFIX)

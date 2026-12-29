@@ -145,6 +145,7 @@
     <string name="call_tile_name">{name} · מנהלת השיווק</string>
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
+    <string name="call_recording_subject">הקלטת שיחה</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
     <string name="reminders_channel">תזכורות</string>
     <string name="reminder_title">תזכורת</string>
