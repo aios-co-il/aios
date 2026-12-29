@@ -157,3 +157,20 @@ Deno.test("a Spotify error is reported, not thrown", async () => {
   const result = await executeFindSpotifyEpisode({ query: "x" }, {}, ports);
   assertMatch(String((result as { error: string }).error), /Spotify 404/);
 });
+
+Deno.test(
+  "an unreadable Spotify answer is an error, not no results",
+  async () => {
+    const ports: FindSpotifyEpisodePorts = {
+      env: (name) => KEYS[name],
+      fetch: (input) =>
+        Promise.resolve(
+          new URL(String(input)).host === "accounts.spotify.com"
+            ? Response.json({ access_token: "token" })
+            : new Response("{broken", { status: 200 }),
+        ),
+    };
+    const result = await executeFindSpotifyEpisode({ query: "x" }, {}, ports);
+    assertMatch(String((result as { error: string }).error), /unreadable/);
+  },
+);
