@@ -66,9 +66,9 @@ async function singleSendsRule(
   integrationId: string,
 ): Promise<{ perHour: number } | null> {
   const { data, error } = await db
+    // tenant-scope: the caller already checked the org may use this line, which another org can share with it.
     .from("tenant_integrations")
     .select("settings")
-    // tenant-scope: the caller already checked the org may use this line, which another org can share with it.
     .eq("id", integrationId)
     .maybeSingle();
   if (error) {
