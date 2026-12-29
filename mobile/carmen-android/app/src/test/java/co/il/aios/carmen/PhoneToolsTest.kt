@@ -25,6 +25,16 @@ class PhoneToolsTest {
     }
 
     @Test
+    fun `a hidden call keeps its prefix and still needs a real number`() {
+        assertEquals("#31#0521234567", PhoneNumber.normalize("#31#052-1234567"))
+        assertTrue(PhoneNumber.isDialable("#31#0521234567"))
+        assertTrue(PhoneNumber.isDialable("#31#+972 52-123-4567"))
+        assertFalse(PhoneNumber.isDialable("#31#"))
+        assertFalse(PhoneNumber.isDialable("#31#12"))
+        assertFalse(PhoneNumber.isDialable("#31#052+1234567"))
+    }
+
+    @Test
     fun `media actions resolve from the model's names`() {
         assertEquals(MediaAction.NEXT, MediaAction.fromApiName("next"))
         assertEquals(MediaAction.VOLUME_UP, MediaAction.fromApiName(" Volume_Up "))

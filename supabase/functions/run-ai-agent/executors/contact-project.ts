@@ -6,6 +6,7 @@ import {
 import { findProjectByName } from "../../_shared/project-routes/match.ts";
 import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
 import { handOffOutcome } from "../../_shared/project-routes/hand-off.ts";
+import { CHECKING_LINE } from "../../_shared/project-routes/hand-off-line.ts";
 import { readWaNotifyTarget } from "../whatsapp-origin.ts";
 
 type ContactProjectArgs = { project?: unknown; message?: unknown };
@@ -66,5 +67,9 @@ export async function executeContactProject(
     replyWhatsapp: caller.channel === "whatsapp" ? waNotify : null,
   });
   // A failed hand-off is not a success: Carmen tells the user instead of trying again.
-  return { success: outcome.status !== "failed", message: outcome.reply };
+  // Once sent she only says she is checking: the hand-off line is the app's, not hers to repeat.
+  return {
+    success: outcome.status !== "failed",
+    message: outcome.status === "sent" ? CHECKING_LINE : outcome.reply,
+  };
 }
