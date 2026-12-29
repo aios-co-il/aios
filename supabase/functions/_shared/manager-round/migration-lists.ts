@@ -10,7 +10,7 @@ export const MANAGER_ROUND_MIGRATION = new URL(
 
 /** The latest migration that sets the carmen_findings kind CHECK. */
 export const FINDING_KINDS_MIGRATION = new URL(
-  "../../../migrations/20261228150000_carmen_finding_budget_change.sql",
+  "../../../migrations/20261229170000_carmen_finding_budget_change.sql",
   import.meta.url,
 );
 
