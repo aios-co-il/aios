@@ -1,4 +1,4 @@
--- Ad account watch (20261229140000_ad_account_watch): the tables stay with the service role, and
+-- Ad account watch (20261229150000_ad_account_watch): the tables stay with the service role, and
 -- one org's incident never overwrites another's. Synthetic rows, rolled back.
 BEGIN;
 DO $test$
