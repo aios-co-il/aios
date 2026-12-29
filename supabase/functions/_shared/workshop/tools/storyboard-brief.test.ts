@@ -1,3 +1,4 @@
+import { writtenStoryboard, briefUpdate } from "./storyboard.test-fixture.ts";
 import { z } from "npm:zod@3.25.76";
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
@@ -9,19 +10,6 @@ import {
 } from "./test-fakes.ts";
 import { afterReading } from "./test-briefing.ts";
 
-const briefUpdate = z.object({
-  payload: z
-    .object({
-      workshop_brief: z
-        .object({
-          asked: z.boolean().optional(),
-          answers: z.record(z.string()).optional(),
-        })
-        .passthrough(),
-    })
-    .passthrough(),
-});
-
 Deno.test(
   "without a defined style Carmen gets questions instead of pictures, storyboard included",
   async () => {
@@ -32,10 +20,13 @@ Deno.test(
         return { image_url: "https://x/1.png" };
       },
     };
-    for (const [name, extra] of [
-      ["workshop_make_stills", {}],
-      ["workshop_storyboard", { scenes: [{ visual_prompt: "a woman" }] }],
-    ] as const) {
+    for (const { name, extra } of [
+      { name: "workshop_make_stills", extra: {} },
+      {
+        name: "workshop_storyboard",
+        extra: { scenes: [{ visual_prompt: "a woman" }] },
+      },
+    ]) {
       const { reading, db, result } = await afterReading(
         { ...bareProject(), "marketing_video_scenes:select": [scene("s-1")] },
         name,
@@ -100,24 +91,34 @@ Deno.test(
         userText: "מהיר",
       },
     );
-    const saved = (
-      first.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .pop()?.value as { payload: Record<string, unknown> }
-    ).payload;
-    const page = first.calls.find(
-      (c) => c.table === "workshop_artifacts" && c.op === "update",
-    )?.value as { meta: Record<string, unknown> };
+    const saved = z
+      .object({ payload: z.object({ brief_text: z.string() }).passthrough() })
+      .parse(
+        first.calls
+          .filter(
+            (c) => c.table === "marketing_work_items" && c.op === "update",
+          )
+          .pop()?.value,
+      ).payload;
+    const page = z
+      .object({
+        meta: z.object({ summary: z.string(), brief: z.string() }).strict(),
+      })
+      .parse(
+        first.calls.find(
+          (c) => c.table === "workshop_artifacts" && c.op === "update",
+        )?.value,
+      );
     const second = fakeDb({
       ...project,
       "marketing_work_items:select": { id: "item-1", payload: saved },
     });
-    const state = (await executeApprovedWorkshopTool(
+    const state = await executeApprovedWorkshopTool(
       second,
       "tenant-1",
       "workshop_get_state",
       { item_id: "item-1" },
-    )) as { brief: string };
+    ).then(z.object({ brief: z.string() }).parse);
     assertStrictEquals(saved.brief_text, request);
     assert(state.brief.startsWith(`${request}\n\nפרטים שנוספו לבריף:`));
     for (const line of [
@@ -195,7 +196,7 @@ Deno.test(
           "דמות: דמות אחת קבועה\nצבעים: חם ומזמין\nקצב: רגוע ורגשי\nקול: קריינית\nקונספט: יום אחד",
         lastAssistant: asked.say_to_user,
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(writtenStoryboard.parse);
     assertStrictEquals(written.needs_input, undefined);
     assertStrictEquals(written.success, true);
     assert(second.calls.some((c) => c.table === "rpc:save_video_storyboard"));

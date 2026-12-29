@@ -1,3 +1,8 @@
+import {
+  savedStoryboard,
+  storyboardError,
+  writtenStoryboard,
+} from "./storyboard.test-fixture.ts";
 import { z } from "npm:zod@3.25.76";
 import {
   assertEquals,
@@ -37,8 +42,8 @@ Deno.test(
         item_id: "item-1",
         scenes: sceneInput,
       },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(String(refused.error), /replace=true/);
+    ).then(storyboardError.parse);
+    assertMatch(refused.error, /replace=true/);
     assertStrictEquals(
       guarded.calls.some((c) => c.table === "rpc:save_video_storyboard"),
       false,
@@ -57,17 +62,12 @@ Deno.test(
         replace: true,
         scenes: sceneInput,
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(writtenStoryboard.extend({ total_s: z.number() }).parse);
     assertStrictEquals(result.scenes, 2);
     assertStrictEquals(result.total_s, 7);
-    const rpc = z
-      .object({
-        p_item_id: z.string(),
-        p_scenes: z.array(z.object({ id: z.string() }).passthrough()),
-      })
-      .parse(
-        db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
-      );
+    const rpc = savedStoryboard.parse(
+      db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
+    );
     assertStrictEquals(rpc.p_item_id, "item-1");
     assertStrictEquals(rpc.p_scenes.length, 2);
     assertMatch(rpc.p_scenes[0].id, /^[0-9a-f-]{36}$/);
@@ -100,13 +100,21 @@ Deno.test(
       item_id: "item-1",
       scenes: [{ visual_prompt: "divers over a reef", duration_s: 4 }],
     });
+    const videoUpdate = z.object({
+      payload: z
+        .object({
+          video: z
+            .object({
+              keep_design: z.boolean().optional(),
+              voice_id: z.string().optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+    });
     const saved = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map(
-        (c) =>
-          (c.value as { payload?: { video?: Record<string, unknown> } })
-            .payload,
-      )
+      .map((c) => videoUpdate.parse(c.value).payload)
       .filter((payload) => payload?.video)
       .pop();
     assertStrictEquals(saved?.video?.keep_design, undefined);
@@ -133,10 +141,16 @@ Deno.test(
         userText:
           "קצב: מצחיק וקליל\nקול: דמות שמדברת למצלמה\nמוזיקה: אקוסטית חמה\nסיום: בלי סגיר",
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(
+      z.object({
+        needs_input: z.boolean(),
+        missing: z.array(z.string()),
+        say_to_user: z.string(),
+      }).parse,
+    );
     assertStrictEquals(result.needs_input, true);
     assertEquals(result.missing, ["style"]);
-    assertNotMatch(z.string().parse(result.say_to_user), /בחירה: קצב/);
+    assertNotMatch(result.say_to_user, /בחירה: קצב/);
     const saved = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
       .map((c) => c.value)
@@ -176,8 +190,8 @@ Deno.test(
       async () => {},
       null,
       { userText: "תחליפי את הקריינות לקול של נמרוד ותפיקי שוב" },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(String(refused.error), /סיפור חדש/);
+    ).then(storyboardError.parse);
+    assertMatch(refused.error, /סיפור חדש/);
     const asked = await executeApprovedWorkshopTool(
       fakeDb(filmed),
       "tenant-1",
@@ -186,7 +200,7 @@ Deno.test(
       async () => {},
       null,
       { userText: "תכתבי סטוריבורד חדש עם סוף אחר" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(storyboardError.partial().parse);
     assertNotMatch(String(asked.error ?? ""), /סיפור חדש/);
   },
 );

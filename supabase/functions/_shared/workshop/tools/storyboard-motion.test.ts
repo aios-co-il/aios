@@ -1,3 +1,8 @@
+import {
+  storyboardError,
+  writtenStoryboard,
+} from "./storyboard.test-fixture.ts";
+import { z } from "npm:zod@3.25.76";
 /**
  * workshop_storyboard directs Carmen like a marketing manager, not a fashion model (David, Nov
  * 2026: "Carmen's animations look like a fashion model"): the guide is in the tool and a Carmen
@@ -21,14 +26,25 @@ const PROFESSIONAL =
   "Slow push-in. Carmen faces the laptop. She points at the rising line on the chart and holds. Ends with her finger on the chart, eyes on the screen.";
 
 /** workshop_storyboard on a film ready for scenes, with `scenes` as Carmen wrote them. */
-async function storyboard(scenes: Array<Record<string, unknown>>) {
+async function storyboard(
+  scenes: Array<{
+    visual_prompt: string;
+    motion_prompt: string;
+    reference_url?: string;
+  }>,
+) {
   const db = fakeDb(videoProject());
-  const result = (await executeApprovedWorkshopTool(
+  const result = await executeApprovedWorkshopTool(
     db,
     "tenant-1",
     "workshop_storyboard",
     { item_id: "item-1", scenes },
-  )) as Record<string, unknown>;
+  ).then(
+    z.union([
+      writtenStoryboard.extend({ error: z.undefined() }),
+      storyboardError.extend({ scenes: z.undefined() }),
+    ]).parse,
+  );
   const saved = db.calls.some((c) => c.table === "rpc:save_video_storyboard");
   return { result, saved };
 }

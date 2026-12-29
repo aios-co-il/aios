@@ -6,6 +6,8 @@ import {
 } from "jsr:@std/assert@1";
 import { executeApprovedWorkshopTool, fakeDb } from "./test-fakes.ts";
 
+const projectError = z.object({ error: z.string() });
+
 Deno.test(
   "a project open on the board is continued, not replaced by a new one",
   async () => {
@@ -21,7 +23,7 @@ Deno.test(
         openItemId: "item-open",
         userText: "תכיני לי סרטון של הדמות המסומנת",
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ open_item_id: z.string() }).parse);
     assertStrictEquals(refused.open_item_id, "item-open");
     assertStrictEquals(
       db.calls.some((c) => c.op === "insert"),
@@ -39,7 +41,7 @@ Deno.test(
         openItemId: "item-open",
         userText: "תפתחי פרויקט חדש למודעה לסניף",
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ success: z.boolean() }).parse);
     assertStrictEquals(asked.success, true);
   },
 );
@@ -75,22 +77,23 @@ Deno.test(
     assertStrictEquals(result.workshop.event, "project");
 
     const item = db.calls.find((c) => c.table === "marketing_work_items");
-    const row = z
-      .object({ payload: z.record(z.unknown()) })
-      .passthrough()
-      .parse(item?.value);
-    assertStrictEquals(row.tenant_id, "tenant-1");
-    assertStrictEquals(row.client_id, null);
-    assertStrictEquals(row.created_by, "user-1");
-    assertStrictEquals(row.target_channel, "video");
-    assertStrictEquals(row.payload.project_type, "video");
-    assertStrictEquals(row.payload.department, "creative");
-    assertStrictEquals(row.payload.intake_source, "carmen");
+    z.object({
+      tenant_id: z.literal("tenant-1"),
+      client_id: z.null(),
+      created_by: z.literal("user-1"),
+      target_channel: z.literal("video"),
+      payload: z.object({
+        project_type: z.literal("video"),
+        department: z.literal("creative"),
+        intake_source: z.literal("carmen"),
+      }),
+    }).parse(item?.value);
 
     const artifact = db.calls.find((c) => c.table === "workshop_artifacts");
-    const art = z.record(z.unknown()).parse(artifact?.value);
-    assertStrictEquals(art.kind, "brief");
-    assertStrictEquals(art.item_id, "marketing_work_items-1");
+    z.object({
+      kind: z.literal("brief"),
+      item_id: z.literal("marketing_work_items-1"),
+    }).parse(artifact?.value);
   },
 );
 
@@ -106,7 +109,7 @@ Deno.test(
       async () => {
         throw new Error("אין הרשאה ללקוח הזה");
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(projectError.parse);
     assertStrictEquals(result.error, "אין הרשאה ללקוח הזה");
     assertStrictEquals(db.calls.length, 0);
   },
@@ -122,7 +125,7 @@ Deno.test(
       },
     });
     const checked: Array<string> = [];
-    const result = await executeApprovedWorkshopTool(
+    await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_start_project",
@@ -132,16 +135,18 @@ Deno.test(
       },
       "user-1",
       { viewClientId: "client-7" },
-    ).then(z.record(z.unknown()).parse);
-    assertStrictEquals(result.success, true);
+    ).then(
+      z.object({
+        success: z.literal(true),
+        client_known: z.literal(true),
+        client_from_view: z.literal(true),
+      }).parse,
+    );
     assertEquals(checked, ["client-7"]);
-    assertStrictEquals(result.client_known, true);
-    assertStrictEquals(result.client_from_view, true);
-    const row = z
-      .record(z.unknown())
-      .parse(db.calls.find((c) => c.table === "marketing_work_items")?.value);
-    assertStrictEquals(row.client_id, "client-7");
-    assertStrictEquals(row.pipeline_id, "pipe-1");
+    z.object({
+      client_id: z.literal("client-7"),
+      pipeline_id: z.literal("pipe-1"),
+    }).parse(db.calls.find((c) => c.table === "marketing_work_items")?.value);
   },
 );
 
@@ -159,14 +164,19 @@ Deno.test(
       },
       "user-1",
       { viewClientId: "client-7" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(
+      z.object({
+        success: z.boolean(),
+        client_known: z.boolean(),
+        client_note: z.string(),
+      }).parse,
+    );
     assertStrictEquals(result.success, true);
     assertStrictEquals(result.client_known, false);
-    assertMatch(z.string().parse(result.client_note), /בלי לקוח/);
-    const row = z
-      .record(z.unknown())
-      .parse(db.calls.find((c) => c.table === "marketing_work_items")?.value);
-    assertStrictEquals(row.client_id, null);
+    assertMatch(result.client_note, /בלי לקוח/);
+    z.object({ client_id: z.null() }).parse(
+      db.calls.find((c) => c.table === "marketing_work_items")?.value,
+    );
     assertStrictEquals(
       db.calls.some((c) => c.table === "rpc:workshop_creative_stage"),
       false,
@@ -189,7 +199,7 @@ Deno.test(
       },
       null,
       { viewClientId: "client-7" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(projectError.parse);
     assertEquals(checked, ["client-9"]);
     assertStrictEquals(result.error, "אין הרשאה ללקוח הזה");
   },
@@ -201,7 +211,7 @@ Deno.test("an empty brief is refused", async () => {
     "tenant-1",
     "workshop_start_project",
     { brief: "   " },
-  ).then(z.record(z.unknown()).parse);
+  ).then(projectError.parse);
   assertStrictEquals(result.error, "brief נדרש");
 });
 
@@ -235,9 +245,13 @@ Deno.test(
     assertEquals(inserted.payload.workshop_brief.answers, {
       סגיר: "לוגו בלבד",
     });
-    const page = db.calls.find(
-      (c) => c.table === "workshop_artifacts" && c.op === "insert",
-    )?.value as { meta: { brief: string } };
+    const page = z
+      .object({ meta: z.object({ brief: z.string() }) })
+      .parse(
+        db.calls.find(
+          (c) => c.table === "workshop_artifacts" && c.op === "insert",
+        )?.value,
+      );
     assertStrictEquals(
       page.meta.brief,
       "סרטון לכרמן\n\nפרטים שנוספו לבריף:\nסגיר: לוגו בלבד",

@@ -1,3 +1,8 @@
+import {
+  savedStoryboard,
+  storyboardError,
+  writtenStoryboard,
+} from "./storyboard.test-fixture.ts";
 import { z } from "npm:zod@3.25.76";
 import { assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import {
@@ -23,7 +28,7 @@ Deno.test(
         from_artifact_id: "art-1",
         scenes: [{ visual_prompt: "the character starts to dance" }],
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ needs_input: z.boolean() }).parse);
     assertStrictEquals(asked.needs_input, true);
     assertStrictEquals(
       db.calls.some((c) => c.table === "rpc:save_video_storyboard"),
@@ -70,24 +75,22 @@ Deno.test(
           },
         ],
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(writtenStoryboard.parse);
     assertStrictEquals(saved.success, true);
-    const rpc = z
-      .object({
-        p_item_id: z.string(),
-        p_scenes: z.array(z.object({ id: z.string() }).passthrough()),
-      })
-      .parse(
-        db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
-      );
+    const rpc = savedStoryboard.parse(
+      db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
+    );
     assertStrictEquals(rpc.p_scenes[0].reference_url, picture);
     assertStrictEquals(
       rpc.p_scenes[1].reference_url,
       "https://cdn.example.com/face.png",
     );
+    const typeUpdate = z.object({
+      payload: z.object({ project_type: z.string().optional() }).optional(),
+    });
     const types = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as { payload?: { project_type?: string } }).payload);
+      .map((c) => typeUpdate.parse(c.value).payload);
     assertStrictEquals(types.at(-1)?.project_type, "video");
   },
 );
@@ -105,8 +108,8 @@ Deno.test(
         from_artifact_id: "art-elsewhere",
         scenes: [{ visual_prompt: "a" }],
       },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(String(refused.error), /from_artifact_id/);
+    ).then(storyboardError.parse);
+    assertMatch(refused.error, /from_artifact_id/);
     assertStrictEquals(
       db.calls.some((c) => c.table === "rpc:save_video_storyboard"),
       false,
@@ -137,8 +140,8 @@ Deno.test(
         from_artifact_id: "art-1",
         scenes: [{ visual_prompt: "a" }],
       },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(String(refused.error), /from_artifact_id/);
+    ).then(storyboardError.parse);
+    assertMatch(refused.error, /from_artifact_id/);
   },
 );
 
@@ -160,17 +163,14 @@ Deno.test(
           { visual_prompt: "Carmen at the desk" },
         ],
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(
+      writtenStoryboard.extend({ scenes_with_own_reference: z.number() }).parse,
+    );
     assertStrictEquals(saved.success, true);
     assertStrictEquals(saved.scenes_with_own_reference, 1);
-    const rpc = z
-      .object({
-        p_item_id: z.string(),
-        p_scenes: z.array(z.object({ id: z.string() }).passthrough()),
-      })
-      .parse(
-        db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
-      );
+    const rpc = savedStoryboard.parse(
+      db.calls.find((c) => c.table === "rpc:save_video_storyboard")?.value,
+    );
     assertStrictEquals(
       rpc.p_scenes[0].reference_url,
       "https://cdn.example.com/skin-calendar.png",
@@ -194,8 +194,8 @@ Deno.test(
           { visual_prompt: "b", reference_url: "http://localhost/skin.png" },
         ],
       },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(String(refused.error), /סצנה 2: reference_url/);
+    ).then(storyboardError.parse);
+    assertMatch(refused.error, /סצנה 2: reference_url/);
     assertStrictEquals(
       bad.calls.some((c) => c.table === "rpc:save_video_storyboard"),
       false,
