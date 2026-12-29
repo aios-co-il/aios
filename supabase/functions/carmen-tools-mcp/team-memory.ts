@@ -1,5 +1,6 @@
 import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
 import { groupOf } from "../_shared/carmen/shared-memory.ts";
+import { fitAnswer } from "./team-memory-fit.ts";
 import {
   parseOptionalScope,
   parseOptionalString,
@@ -20,7 +21,6 @@ import {
 } from "./team-memory-store.ts";
 
 export {
-  MAX_ITEMS_PER_OWNER,
   resolveSourceTag,
   type TeamMemoryContext,
 } from "./team-memory-schema.ts";
@@ -36,8 +36,6 @@ export function isTeamMemoryTool(name: string): boolean {
   );
 }
 
-const MAX_TEXT = 60_000;
-
 /** The tool's result as the text an MCP client receives, using the service client. */
 export async function teamMemoryText(
   ctx: TeamMemoryContext,
@@ -45,7 +43,7 @@ export async function teamMemoryText(
   args: Record<string, unknown>,
 ): Promise<string> {
   const result = await executeTeamMemoryTool(serviceClient(), ctx, name, args);
-  return JSON.stringify(result).slice(0, MAX_TEXT);
+  return JSON.stringify(result);
 }
 
 /** Dispatches one of the team memory MCP tools using the trusted caller context. */
@@ -94,7 +92,8 @@ export async function readTeamMemory(
           i.source.toLowerCase().includes(query),
       )
     : items;
-  return { items: filtered, count: filtered.length };
+  const { groups, omitted } = fitAnswer([filtered]);
+  return { items: groups[0], count: filtered.length, omitted };
 }
 
 /** Writes or updates one shared memory item via the atomic team_memory_write SQL RPC. */
@@ -131,13 +130,21 @@ export async function buildTeamBrief(
   now: Date = new Date(),
 ): Promise<TeamBriefResult> {
   const items = await rpcReadTeamMemory(db, ctx, {});
+  // In the order they get room when the memory is longer than one answer.
+  const { groups, omitted } = fitAnswer(
+    (["open", "long", "done", "short", "medium"] as const).map((group) =>
+      items.filter((item) => groupOf(item) === group),
+    ),
+  );
+  const [open, standingRules, recentlyDone, short, medium] = groups;
   return {
-    open: items.filter((i) => groupOf(i) === "open"),
-    recently_done: items.filter((i) => groupOf(i) === "done"),
-    standing_rules: items.filter((i) => groupOf(i) === "long"),
-    medium: items.filter((i) => groupOf(i) === "medium"),
-    short: items.filter((i) => groupOf(i) === "short"),
+    open,
+    recently_done: recentlyDone,
+    standing_rules: standingRules,
+    medium,
+    short,
     count: items.length,
+    omitted,
     generated_at: now.toISOString(),
   };
 }

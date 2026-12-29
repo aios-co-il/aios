@@ -22,9 +22,6 @@ function fakeDb(
       return chain;
     },
     order() {
-      return chain;
-    },
-    limit() {
       return Promise.resolve({ data: rows, error });
     },
   };

@@ -20980,6 +20980,7 @@ export type Database = {
         }
         Returns: Json
       }
+      carmen_shared_memory_max_items: { Args: never; Returns: number }
       carmen_user_choices_grok_secret_delete: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: undefined
