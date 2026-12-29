@@ -2,6 +2,7 @@ import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useCarmenSkins } from "@/hooks/useCarmenSkins";
+import { cutOutCharacter } from "@/lib/characterPicture/cutOutCharacter";
 import { validateAvatarFile } from "@/lib/profileAvatars";
 
 /** Skin avatar lookup and upload/removal, backed by the Carmen skins store. */
@@ -12,8 +13,8 @@ export function useSkinAvatars() {
     getSkinPortrait(slug);
 
   const upload = useMutation({
-    mutationFn: ({ slug, file }: { slug: string; file: File | null }) =>
-      carmenSkins.setSkinAvatar(slug, file),
+    mutationFn: async ({ slug, file }: { slug: string; file: File | null }) =>
+      carmenSkins.setSkinAvatar(slug, file && (await cutOutCharacter(file))),
     onSuccess: (_, { file }) =>
       toast.success(
         file ? "תמונת הסקין עודכנה" : "תמונת ברירת המחדל של הסקין הוחזרה",
