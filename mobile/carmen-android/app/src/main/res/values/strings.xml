@@ -149,10 +149,14 @@
     <string name="settings_appearance">מראה</string>
     <string name="mode_dark">מצב כהה</string>
     <string name="mode_light">מצב בהיר</string>
-    <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\", \"היי זומי\" או \"היי מיני מי\"</string>
+    <string name="settings_typing_sound">צליל הקלדה בזמן בדיקה</string>
+    <string name="typing_sound_on">עם צליל</string>
+    <string name="typing_sound_off">בלי צליל</string>
+    <string name="wake_words">מילות ההפעלה: \"היי לילו שומעת\", \"היי כרמן\", \"היי זומי\" או \"היי מיני מי\"</string>
     <string name="title">הגדרות</string>
     <string name="start_listening">הפעל האזנה</string>
     <string name="stop_listening">עצור האזנה</string>
+    <string name="listening_off_by_voice">ההאזנה כבויה. אפשר להדליק אותה שוב בהגדרות.</string>
     <string name="status_stopped">ההאזנה כבויה</string>
     <string name="status_starting">טוענת מודל דיבור…</string>
     <string name="status_armed">מאזינה למילת ההפעלה</string>

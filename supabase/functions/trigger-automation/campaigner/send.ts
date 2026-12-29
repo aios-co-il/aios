@@ -1,5 +1,6 @@
 import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
 import { sendManusText } from "../../_shared/wa-gateway/send-text.ts";
+import { greenLinkPreview } from "../../_shared/whatsapp/link-preview.ts";
 import type { CampaignerSender } from "./sender.ts";
 
 /** Sends the text through Manus or Green API; a failed send throws its response. */
@@ -32,7 +33,7 @@ export async function sendCampaignerMessage(
     const sendResponse = await fetchGreenApi(greenApiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chatId, message }),
+      body: JSON.stringify({ chatId, message, ...greenLinkPreview(message) }),
     });
     sendResult = await sendResponse.json();
     if (!sendResponse.ok) {

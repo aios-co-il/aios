@@ -157,6 +157,7 @@ test("expectedProject is silent when Carmen answers or nothing waits", () => {
 test("spokenAnswer keeps the hand-off line from the call", () => {
   const spoken = spokenAnswer(`רגע, אני על זה.\n\n${SENT}`);
 
+  expect(spoken).toContain("אמרי רק שאת בודקת");
   expect(spoken).not.toContain("לילו");
   expect(spokenAnswer(" יש 3 לידים ")).toBe("יש 3 לידים");
   expect(spokenAnswer("")).toBe("לא נמצאה תשובה.");
