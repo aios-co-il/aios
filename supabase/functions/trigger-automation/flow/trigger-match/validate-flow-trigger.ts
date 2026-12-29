@@ -11,9 +11,14 @@ import {
   checkSourceFilter,
 } from "./message-filters.ts";
 import { checkPhoneWhitelist } from "./phone-whitelist.ts";
-import { noMatch, type TriggerMatch } from "./types.ts";
+import {
+  noMatch,
+  type TriggerConfig,
+  type TriggerEvent,
+  type TriggerMatch,
+} from "./types.ts";
 
-function isCarmenConfig(config: any): boolean {
+function isCarmenConfig(config: TriggerConfig): boolean {
   return Boolean(
     config.carmen_session_mode ||
     config.trigger_keyword ||
@@ -23,7 +28,10 @@ function isCarmenConfig(config: any): boolean {
 }
 
 /** With an open Carmen session only the end keyword stops the match. */
-function checkOpenSession(config: any, data: any): TriggerMatch {
+function checkOpenSession(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch {
   if (config.end_keyword && data.message_text) {
     const endKw = String(config.end_keyword).toLowerCase();
     const msgText = String(data.message_text).toLowerCase();
@@ -34,7 +42,10 @@ function checkOpenSession(config: any, data: any): TriggerMatch {
   return { matches: true };
 }
 
-function checkSpecificPhones(config: any, data: any): TriggerMatch | null {
+function checkSpecificPhones(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   if (config.source_filter !== "specific_phones") {
     return null;
   }
@@ -57,7 +68,7 @@ function checkSpecificPhones(config: any, data: any): TriggerMatch | null {
   return null;
 }
 
-function statusMatches(config: any, data: any): boolean {
+function statusMatches(config: TriggerConfig, data: TriggerEvent): boolean {
   return statusFiltersMatch(readStatusFilters(config), {
     ...data,
     status_kind: data.status_kind || impliedStatusKind(config.action_type),
@@ -66,8 +77,8 @@ function statusMatches(config: any, data: any): boolean {
 
 /** Whether a flow's trigger step accepts this event, and why not. */
 export function validateFlowTriggerConfig(
-  config: any,
-  data: any,
+  config: TriggerConfig | null | undefined,
+  data: TriggerEvent | null | undefined,
   hasActiveCarmenSession?: boolean,
 ): TriggerMatch {
   const safeConfig = config || {};
