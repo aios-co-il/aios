@@ -1,0 +1,6 @@
+import { bindToolRoute, type ToolRoute } from "../route.ts";
+import { executeFindSpotifyEpisode } from "../../executors/find-spotify-episode.ts";
+
+export const spotifyRoutes: Record<string, ToolRoute> = {
+  find_spotify_episode: bindToolRoute(executeFindSpotifyEpisode),
+};

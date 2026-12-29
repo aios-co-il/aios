@@ -46,6 +46,12 @@ Deno.test(
   },
 );
 
+Deno.test("the instructions name the Spotify episode tool", async () => {
+  const { spotifyTools } =
+    await import("../run-ai-agent/tool-schemas/spotify.ts");
+  assertStringIncludes(SERVER_INSTRUCTIONS, spotifyTools[0].name);
+});
+
 Deno.test(
   "the instructions name the shared memory tools and the live check",
   () => {
