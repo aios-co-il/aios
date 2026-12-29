@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.widget.Toast
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
@@ -279,9 +280,16 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             }
             handler.post {
                 conversation = null
+                if (reason == SpokenEnd.LISTENING_OFF) turnWakeWordOffByVoice()
                 endSession(reason)
             }
         }
+    }
+
+    /** "סיים האזנה": the wake word goes off with the call, and the screen says how to bring it back. */
+    private fun turnWakeWordOffByVoice() {
+        ListeningPrefs.setEnabled(this, false)
+        Toast.makeText(applicationContext, R.string.listening_off_by_voice, Toast.LENGTH_LONG).show()
     }
 
     private fun showCarmen() {

@@ -37,7 +37,7 @@ const CAMPAIGN = {
 
 const LOST: Pick<PulseInstantAlertCandidate, "rule_type" | "fingerprint"> = {
   rule_type: "connection_lost",
-  fingerprint: connectionLostFingerprint("c1"),
+  fingerprint: connectionLostFingerprint("c1", ["source"]),
 };
 
 const HOUR_AGO = new Date(WEDNESDAY.getTime() - 3600e3).toISOString();
@@ -123,9 +123,9 @@ Deno.test("withoutPhonesAlertedElsewhere", async (t) => {
   await t.step(
     "the other org's alert outside the throttle window does not hold the alert",
     async () => {
-      const dayAndHourAgo = new Date(WEDNESDAY.getTime() - 25 * 3600e3);
+      const overAWeekAgo = new Date(WEDNESDAY.getTime() - 169 * 3600e3);
       const supabase = fakeSupabase(
-        [logRow("t2", { ...LOST, sent_at: dayAndHourAgo.toISOString() })],
+        [logRow("t2", { ...LOST, sent_at: overAWeekAgo.toISOString() })],
         { grants: [GRANT] },
       );
       const { sends } = await run(supabase, WEDNESDAY, [SHARED]);

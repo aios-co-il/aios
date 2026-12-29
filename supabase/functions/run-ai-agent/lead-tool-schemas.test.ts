@@ -10,6 +10,7 @@ Deno.test(
       [
         "create_lead",
         "list_leads",
+        "list_lead_statuses",
         "update_lead_status",
         "add_lead_update",
         "update_lead",
@@ -18,7 +19,8 @@ Deno.test(
     );
     // Golden digest of the original schemas at develop 2fe5ef954, including text,
     // property order, required fields, and optional-field omission; recaptured when
-    // list_leads took response_status, include_not_relevant and follow_up, then with_recording.
+    // list_leads took response_status, include_not_relevant and follow_up, then with_recording,
+    // and when list_lead_statuses came and update_lead_status took response_status.
     const digest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(JSON.stringify(tools)),
@@ -28,7 +30,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "b785f8476d0a94938b3c5f8b69cdf23c4bde5ea279359d8d8ffe732ef99b95b1",
+      "bdfe065d4f8ee516eaed526279051b50477376a2a0c18d98cc8bc533abf1a7c8",
     );
   },
 );

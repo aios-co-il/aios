@@ -7,6 +7,7 @@ type FastCall = {
   conversationId: string | null;
   message: string;
   sharedMemoryUserId: string | null;
+  beforeClaude?: boolean;
 };
 
 function fakeRun(
@@ -51,6 +52,25 @@ Deno.test(
     assertEquals(calls[0].sharedMemoryUserId, null);
   },
 );
+
+Deno.test("the answer streams, and a hand-over adds no words", async () => {
+  const shown: Array<unknown> = [];
+  const { run, calls } = fakeRun({
+    input: {
+      emit: (event: unknown) => shown.push(event),
+      bodyJson: {},
+      surface: "aios",
+    },
+  });
+  const tryFastLane = run.dependencies.tryFastLane;
+  run.dependencies.tryFastLane = (db, emit, turn) => {
+    emit?.({ type: "token", content: "היי" });
+    assertEquals(shown.length, 1);
+    return tryFastLane(db, emit, turn);
+  };
+  await answerFastFirst(run, appCaller, conversation);
+  assertEquals(calls[0].beforeClaude, true);
+});
 
 Deno.test("a hand-over leaves the message for the Claude", async () => {
   const { run } = fakeRun({}, null);

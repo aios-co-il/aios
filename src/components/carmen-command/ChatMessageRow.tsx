@@ -24,7 +24,7 @@ interface ChatMessageRowProps {
   onQuickReply?: (text: string) => void;
   /** Ref to the row element, used to scroll a reply into view from its start. */
   rowRef?: Ref<HTMLDivElement>;
-  /** The Claude project that wrote this reply: its symbol and name replace Carmen's. */
+  /** The Claude project that wrote this reply: its symbol and name replace Carmen's, unless it is her. */
   project?: ProjectVoice;
 }
 
@@ -79,7 +79,7 @@ export function ChatMessageRow({
           />
         ))}
       <div className={`cc-msg-bubble${isUser ? " is-user" : ""}`}>
-        {project && (
+        {project && project.label !== identity.name && (
           <p className="text-xs font-semibold text-[var(--cc-text-dim)]">
             {project.label}
           </p>
