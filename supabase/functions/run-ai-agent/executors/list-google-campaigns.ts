@@ -53,7 +53,7 @@ export async function executeListGoogleCampaigns(
 
   const { data: storedGadsInteg, error: gadsError } = await supabase
     .from("tenant_integrations")
-    .select("id, settings, api_key")
+    .select("id, settings")
     .in("tenant_id", accessibleTenantIds)
     .eq("integration_type", "google_ads")
     .eq("is_active", true)

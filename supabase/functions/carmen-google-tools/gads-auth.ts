@@ -19,36 +19,45 @@ export async function readGadsAuth(
   db: DbClient,
   tenantId: string,
 ): Promise<GadsAuthLookup> {
+  try {
+    return { ok: true, auth: await loadGadsAuth(db, tenantId) };
+  } catch (error) {
+    console.error(
+      "[carmen-google-tools] Google Ads connection lookup failed:",
+      error instanceof Error ? error.message : error,
+    );
+    return { ok: false };
+  }
+}
+
+/** The connection's credentials, or null when the tenant has none; a failed read throws. */
+async function loadGadsAuth(
+  db: DbClient,
+  tenantId: string,
+): Promise<GadsAuth | null> {
   const { data: stored, error } = await db
     .from("tenant_integrations")
-    .select("id, settings, api_key")
+    .select("id, settings")
     .eq("tenant_id", tenantId)
     .eq("integration_type", "google_ads")
     .eq("is_active", true)
     .limit(1)
     .maybeSingle();
   if (error) {
-    console.error(
-      "[carmen-google-tools] Google Ads connection lookup failed:",
-      error.message,
-    );
-    return { ok: false };
+    throw new Error(error.message);
   }
 
   const integration = await withGoogleToken(db, stored);
   if (!integration) {
-    return { ok: true, auth: null };
+    return null;
   }
   const { refreshToken, loginCustomerId } = googleAdsCredentials(integration);
 
   return {
-    ok: true,
-    auth: {
-      refresh_token: refreshToken,
-      login_customer_id: loginCustomerId,
-      developer_token: Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN"),
-      client_id: Deno.env.get("GOOGLE_CLIENT_ID"),
-      client_secret: Deno.env.get("GOOGLE_CLIENT_SECRET"),
-    },
+    refresh_token: refreshToken,
+    login_customer_id: loginCustomerId,
+    developer_token: Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN"),
+    client_id: Deno.env.get("GOOGLE_CLIENT_ID"),
+    client_secret: Deno.env.get("GOOGLE_CLIENT_SECRET"),
   };
 }

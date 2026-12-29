@@ -137,7 +137,6 @@ describe("executeListGoogleCampaigns", () => {
     const row = {
       id: "gads-1",
       settings: { refresh_token: "stored-refresh" },
-      api_key: null,
     };
     const fixture = executorClient(
       (request) => {

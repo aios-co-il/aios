@@ -6,7 +6,7 @@ import {
 } from "./google-ads-config.ts";
 
 describe("googleAdsCredentials", () => {
-  it("prefers the refresh token in settings over api_key", () => {
+  it("reads the refresh token and the manager account from settings", () => {
     assertEquals<unknown>(
       googleAdsCredentials({
         settings: { refresh_token: "new", mcc_id: "1-2" },
@@ -16,10 +16,10 @@ describe("googleAdsCredentials", () => {
     );
   });
 
-  it("falls back to api_key when settings are malformed", () => {
+  it("never offers the access token in api_key as a refresh token", () => {
     assertEquals<unknown>(
       googleAdsCredentials({ api_key: "key", settings: "x" }),
-      { refreshToken: "key", loginCustomerId: undefined },
+      { refreshToken: undefined, loginCustomerId: undefined },
     );
   });
 

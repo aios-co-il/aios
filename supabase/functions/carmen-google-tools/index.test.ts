@@ -102,7 +102,7 @@ describe("carmen-google-tools connection", () => {
       status: "PAUSED",
     });
     const [lookup] = run.callsTo("/rest/v1/tenant_integrations");
-    assertEquals(lookup.url.searchParams.get("select"), "id,settings,api_key");
+    assertEquals(lookup.url.searchParams.get("select"), "id,settings");
     assertEquals(lookup.url.searchParams.get("tenant_id"), `eq.${TENANT}`);
     const [refresh] = run.callsTo("oauth2.googleapis.com/token");
     assertEquals(
@@ -120,6 +120,16 @@ describe("carmen-google-tools connection", () => {
   it("reports a failed lookup as an error, not as a missing connection", async () => {
     const run = await pause([], {
       tenant_integrations: "column does not exist",
+    });
+
+    assertEquals(run.status, 500);
+    assertEquals(run.body, { error: "gads_lookup_failed" });
+    assertEquals(run.callsTo("googleapis.com"), []);
+  });
+
+  it("reports a failed token read the same way", async () => {
+    const run = await pause([connection(TENANT, "own-refresh")], {
+      google_integration_tokens: "vault is down",
     });
 
     assertEquals(run.status, 500);

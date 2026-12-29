@@ -8,5 +8,4 @@ export type GoogleAdsAuthSettings = {
 export type GoogleAdsIntegrationProjection = {
   id: string;
   settings: GoogleAdsAuthSettings | null;
-  api_key?: string | null;
 };

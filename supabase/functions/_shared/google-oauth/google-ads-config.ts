@@ -18,19 +18,16 @@ export function googleAdsRefreshToken(settings: unknown): string | undefined {
 const googleAdsIntegrationSchema = z
   .object({
     settings: googleAdsConfigSchema.optional().default({}),
-    api_key: z.unknown().optional(),
   })
   .catch({ settings: {} });
 
-/** Google Ads credentials from a tenant integration; the refresh token in `settings` wins over `api_key`. */
+/** Google Ads credentials from a tenant integration; `api_key` holds the access token, so it is not read. */
 export function googleAdsCredentials(integration: unknown): {
   refreshToken: string | undefined;
   loginCustomerId: string | number | undefined;
 } {
-  const { settings, api_key } = googleAdsIntegrationSchema.parse(integration);
-  const refreshToken = [settings.refresh_token, api_key].find(
-    (value): value is string => typeof value === "string" && value.length > 0,
-  );
+  const { settings } = googleAdsIntegrationSchema.parse(integration);
+  const refreshToken = googleAdsRefreshToken(settings) || undefined;
   const loginCustomerId = [
     settings.login_customer_id,
     settings.mcc_id,
