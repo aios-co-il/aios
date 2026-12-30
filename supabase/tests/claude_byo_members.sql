@@ -170,6 +170,8 @@ BEGIN
 
   -- An admin's route on the line holds a phone and word: a member cannot be moved onto them, and
   -- nothing of the refused change stays.
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES
+    (v_own, v_admin, '972508888888'), (v_own, v_raya, '972507654321');
   IF pg_temp.qa_error_as(v_admin, format(v_both, v_own, v_url, 'זומי', '0508888888', v_line)) IS NOT NULL THEN
     RAISE EXCEPTION 'an admin must be able to connect in one save';
   END IF;
@@ -184,10 +186,10 @@ BEGIN
     RAISE EXCEPTION 'a refused phone must leave the member as they were';
   END IF;
 
-  -- A refused route leaves the earlier routine: the admin's word on Raya's phone is taken.
+  -- A refused route leaves the earlier routine: Raya's phone does not open on the admin's Claude.
   IF pg_temp.qa_error_as(v_admin,
     format(v_both, v_own, replace(v_url, 'trig_QA', 'trig_NEW'), 'זומי', '0507654321', v_line)) IS NULL THEN
-    RAISE EXCEPTION 'a phone and word must wake one Claude on a line';
+    RAISE EXCEPTION 'an admin must not open another member''s phone';
   END IF;
   SELECT s.decrypted_secret INTO v_secret_url
   FROM public.tenant_claude_links l JOIN vault.decrypted_secrets s ON s.name = l.fire_url_secret

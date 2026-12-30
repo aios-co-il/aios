@@ -82,6 +82,8 @@ export async function handleMeetingLive(req: Request): Promise<Response> {
     return json({ error: "Org unavailable" }, 503);
   }
   const secret = await mintLiveKey({
+    db,
+    tenantId: session.tenant_id,
     org,
     assistantName,
     agentVoice: agent?.voice ?? null,

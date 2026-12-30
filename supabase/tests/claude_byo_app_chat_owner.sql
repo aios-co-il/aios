@@ -21,6 +21,7 @@ BEGIN
   INSERT INTO public.tenant_users (tenant_id, user_id, role)
   VALUES (v_org, v_owner, 'admin'), (v_org, v_colleague, 'admin');
   INSERT INTO public.tenant_claude_settings (tenant_id, claude_byo_enabled) VALUES (v_org, true);
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_org, v_owner, '972501234567');
   INSERT INTO public.carmen_persona_choices (tenant_id, user_id, persona_key)
   VALUES (v_org, v_owner, 'zumi'), (v_org, v_colleague, 'zumi');
   INSERT INTO public.ai_conversations (tenant_id, user_id, title)

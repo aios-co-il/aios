@@ -63,7 +63,38 @@ class VaultImportTest {
     @Test
     fun `a browser's export keeps the users of one site apart`() {
         val found = csv("name,url,username,password,note\nsite,https://site.test,dana,test-1,\nsite,https://site.test,avi,test-2,")
-        assertEquals(listOf("site · dana" to "test-1", "site · avi" to "test-2"), pairs(found))
+        val site = "https://site.test"
+        assertEquals(listOf(VaultEntry("site", "test-1", "dana", site), VaultEntry("site", "test-2", "avi", site)), found.entries)
+    }
+
+    @Test
+    fun `a user, a site and notes are kept beside the password`() {
+        val hebrew = csv("שם,שם משתמש,סיסמה,אתר,הערות\nבנק,dana,test-1,bank.test,סניף 12")
+        assertEquals(listOf(VaultEntry("בנק", "test-1", "dana", "bank.test", "סניף 12")), hebrew.entries)
+        // With no name column, the site is the name, and a row without a site goes by its user.
+        val firefox = csv("url,username,password\nhttps://site.test,dana,test-1\n,avi,test-2")
+        val site = "https://site.test"
+        assertEquals(listOf(VaultEntry(site, "test-1", "dana", site), VaultEntry("avi", "test-2", "avi")), firefox.entries)
+    }
+
+    @Test
+    fun `notes never name an entry`() {
+        assertEquals(VaultImportProblem.NO_PASSWORDS, problem("notes,password\nקוד 4321,test-1".toByteArray()))
+        assertEquals(VaultImportProblem.NO_PASSWORDS, problem("notes,comments,password\nישן,קוד 4321,test-1".toByteArray()))
+        assertEquals(listOf(VaultEntry("dana", "test-1", "dana", notes = "קוד 4321")), csv("notes,user,password\nקוד 4321,dana,test-1").entries)
+    }
+
+    @Test
+    fun `a file imported again replaces what older versions saved from it`() {
+        fun again(file: String, saved: String): List<VaultEntry> {
+            val found = csv(file)
+            return VaultEntries.add(listOf(VaultEntry(saved, "test-1")), found.entries, found.savedBefore) - found.entries.toSet()
+        }
+
+        assertEquals(emptyList<VaultEntry>(), again("name,username,password\ndana,dana,test-1", "dana · dana"))
+        assertEquals(emptyList<VaultEntry>(), again("url,name,username,password\nsite.test,site,dana,test-1", "site.test · dana"))
+        assertEquals(emptyList<VaultEntry>(), again("notes,username,password\nישן,dana,test-1", "ישן · dana"))
+        assertEquals(listOf(VaultEntry("other", "test-1")), again("name,password\na,test-1", "other"))
     }
 
     @Test

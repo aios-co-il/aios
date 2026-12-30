@@ -16,7 +16,21 @@ vi.mock("@/integrations/supabase/client", () => ({
     rpc: async (name: string, args: Record<string, unknown>) => {
       state.calls.push([name, args]);
       const members = [
-        { user_id: "owner", full_name: "בעלים", email: null, phone: null },
+        {
+          user_id: "owner",
+          full_name: "בעלים",
+          email: null,
+          phone: null,
+          known_phone: null,
+        },
+        {
+          user_id: "raya",
+          full_name: "רעיה",
+          email: null,
+          phone: null,
+          known_phone: "972507654321",
+          known_source: "profile",
+        },
         {
           user_id: "dani",
           full_name: "דני",
@@ -62,6 +76,33 @@ describe("OrgMemberPhones", () => {
             p_tenant_id: "tenant-a",
             p_user_id: "owner",
             p_phone: "0507677613",
+          },
+        ],
+      ]),
+    );
+  });
+
+  it("fills in the phone the org already holds, for the admin to approve", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<OrgMemberPhones tenantId="tenant-a" />));
+
+    expect(await screen.findByLabelText("מספר הוואטסאפ של רעיה")).toHaveValue(
+      "972507654321",
+    );
+    expect(screen.getByText(/המשתמש הקליד בעצמו/)).toBeInTheDocument();
+    expect(writes()).toEqual([]);
+    await user.click(
+      screen.getByRole("button", { name: "שמירת המספר של רעיה" }),
+    );
+
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        [
+          "tenant_member_phone_save",
+          {
+            p_tenant_id: "tenant-a",
+            p_user_id: "raya",
+            p_phone: "972507654321",
           },
         ],
       ]),

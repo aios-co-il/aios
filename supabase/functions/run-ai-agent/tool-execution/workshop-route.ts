@@ -13,6 +13,7 @@ import { importWebImage } from "../../_shared/workshop/tools/web-image-import.ts
 import { sceneEngineFor } from "../../_shared/workshop/scene-engine-for.ts";
 import { videoConnectionsFor } from "../../_shared/workshop/video-connections.ts";
 import { connectedSceneEngines } from "../../_shared/workshop/engine-choice.ts";
+import { orgKeySettings } from "../../_shared/org-keys/key-settings.ts";
 
 /** Applies the existing workshop dependencies and recursive image fallback. */
 export function executeWorkshopRoute(
@@ -39,21 +40,13 @@ export function executeWorkshopRoute(
       viewClientId: approval.viewClientId ?? null,
       openItemId: approval.openItemId ?? null,
       imageEngines: async () => {
-        const { data } = await supabase
-          .from("tenant_integrations")
-          .select("settings")
-          .eq("tenant_id", tenantId)
-          .eq("integration_type", "llm")
-          .eq("is_active", true)
-          .order("updated_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const { source, settings } = await orgKeySettings(supabase, tenantId);
 
         return imageProvidersFor(
-          connectedProviders(
-            (data?.settings || {}) as Record<string, unknown>,
-            { openai: Deno.env.get("OPENAI_API_KEY") ?? undefined },
-          ),
+          connectedProviders(settings, {
+            openai:
+              source === "org" ? undefined : Deno.env.get("OPENAI_API_KEY"),
+          }),
         );
       },
       generateImage: (...args) =>
@@ -73,35 +66,19 @@ export function executeWorkshopRoute(
       importImage: (url, scope) =>
         importWebImage(supabase, fetchPublic, url, scope),
       defaultEngine: async () => {
-        const { data } = await supabase
-          .from("tenant_integrations")
-          .select("settings")
-          .eq("tenant_id", tenantId)
-          .eq("integration_type", "llm")
-          .eq("is_active", true)
-          .order("updated_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const { settings } = await orgKeySettings(supabase, tenantId);
 
         return sceneEngineFor(
-          (data?.settings || {}) as Record<string, unknown>,
+          settings,
           fetch,
           await videoConnectionsFor(supabase, tenantId),
         );
       },
       sceneEngines: async () => {
-        const { data } = await supabase
-          .from("tenant_integrations")
-          .select("settings")
-          .eq("tenant_id", tenantId)
-          .eq("integration_type", "llm")
-          .eq("is_active", true)
-          .order("updated_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const { settings } = await orgKeySettings(supabase, tenantId);
 
         return connectedSceneEngines(
-          (data?.settings || {}) as Record<string, unknown>,
+          settings,
           await videoConnectionsFor(supabase, tenantId),
           Deno.env.get("RENDER_WORKER_KLING") === "1",
         );

@@ -631,10 +631,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/google-calendar-sync/task-updates.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/google-search-console-auth/index.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1031,10 +1027,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/run-ai-agent/executors/list-google-campaigns.ts": {
-    "unscoped": 0,
-    "tenantList": 1
-  },
   "supabase/functions/run-ai-agent/executors/list-integrations.ts": {
     "unscoped": 0,
     "tenantList": 1
@@ -1212,10 +1204,6 @@
     "tenantList": 0
   },
   "supabase/functions/send-meeting-notification/subscriber.ts": {
-    "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/social-gantt-generate/index.ts": {
     "unscoped": 2,
     "tenantList": 0
   },

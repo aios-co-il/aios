@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -82,24 +83,23 @@ export default function UnifiedProviderPicker({
     }
     setIsLoadingProviders(true);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        "unified-connections",
-        {
-          body: {
-            action: "list_integrations",
-            tenant_id: tenantId,
-            category: selectedCategory.key,
-          },
+      const { data, error } = await supabase.functions.invoke<{
+        integrations: Array<UnifiedProvider>;
+      }>("unified-connections", {
+        body: {
+          action: "list_integrations",
+          tenant_id: tenantId,
+          category: selectedCategory.key,
         },
-      );
+      });
       if (error) {
         throw error;
       }
       setProviders(data?.integrations || []);
-    } catch (err: any) {
+    } catch (err) {
       toast({
         title: "שגיאה בטעינת ספקים",
-        description: err.message,
+        description: getErrorMessage(err),
         variant: "destructive",
       });
     } finally {
@@ -167,10 +167,10 @@ export default function UnifiedProviderPicker({
       if (data?.embed_url) {
         window.open(data.embed_url, "_blank", "width=600,height=700");
       }
-    } catch (err: any) {
+    } catch (err) {
       toast({
         title: "שגיאה בפתיחת חלון חיבור",
-        description: err.message,
+        description: getErrorMessage(err),
         variant: "destructive",
       });
     } finally {

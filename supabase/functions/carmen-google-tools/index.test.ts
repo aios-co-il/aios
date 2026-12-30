@@ -30,14 +30,33 @@ function connection(tenantId: string, refreshToken: string) {
   };
 }
 
+/** The connection as Production stores it: no manager in its settings. */
+function plainConnection(id: string, refreshToken = "own-refresh") {
+  return {
+    ...connection(TENANT, refreshToken),
+    id,
+    settings: { refresh_token: refreshToken },
+  };
+}
+
+/** A tenant's report table of customer 123-456-7890. */
+function reportTable(tenantId: string, settings: Record<string, unknown>) {
+  return {
+    tenant_id: tenantId,
+    integration_type: "google_ads",
+    integration_settings: { customer_id: "1234567890", ...settings },
+  };
+}
+
 /** Pauses campaign 55 as the service role, over fake Supabase and Google endpoints. */
 async function pause(
   integrations: Array<Record<string, unknown>>,
   failing?: Record<string, string>,
+  reportTables: Array<Record<string, unknown>> = [],
 ) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
-    tables: { tenant_integrations: integrations },
+    tables: { tenant_integrations: integrations, crm_tables: reportTables },
     rpc: { google_integration_tokens: () => [] },
     failing,
     other: (url) =>
@@ -115,6 +134,36 @@ describe("carmen-google-tools connection", () => {
       "Bearer fresh-access",
     );
     assertEquals(run.sentHeaders[0].get("login-customer-id"), "9998887777");
+  });
+
+  it("names the manager saved on the tenant's own report table", async () => {
+    const run = await pause([plainConnection("gads-1")], undefined, [
+      reportTable("another-tenant", { manager_id: "111-111-1111" }),
+      reportTable(TENANT, { manager_id: "222-333-4444" }),
+    ]);
+
+    assertEquals(run.status, 200);
+    assertEquals(run.sentHeaders[0].get("login-customer-id"), "2223334444");
+  });
+
+  it("names no manager for an account connected directly", async () => {
+    const run = await pause([plainConnection("gads-1")], undefined, [
+      reportTable("another-tenant", { manager_id: "111-111-1111" }),
+      reportTable(TENANT, {}),
+    ]);
+
+    assertEquals(run.status, 200);
+    assertEquals(run.sentHeaders[0].has("login-customer-id"), false);
+  });
+
+  it("reports a failed report table read as a failed lookup", async () => {
+    const run = await pause([plainConnection("gads-1")], {
+      crm_tables: "statement timeout",
+    });
+
+    assertEquals(run.status, 500);
+    assertEquals(run.body, { error: "gads_lookup_failed" });
+    assertEquals(run.callsTo("googleapis.com"), []);
   });
 
   it("reports a failed lookup as an error, not as a missing connection", async () => {

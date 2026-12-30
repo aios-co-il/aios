@@ -27,8 +27,8 @@ export function MyClaudeConnections({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-3 rounded-md border p-3">
       <p className="text-sm">
-        החיבורים השמורים שלך. אפשר להעביר חיבור לקו אחר בלי להדביק שוב כתובת
-        וטוקן, ומאז הוא עונה רק בקו החדש.
+        ✓ החיבורים השמורים שלך. הכתובת והטוקן שמורים ולא מוצגים שוב. אפשר להעביר
+        חיבור לקו אחר בלי להדביק אותם שוב, ומאז הוא עונה רק בקו החדש.
       </p>
       {connections.data.map((connection) => (
         <ConnectionLine

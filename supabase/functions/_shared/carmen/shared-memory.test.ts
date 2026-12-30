@@ -36,8 +36,7 @@ function fakeDb(result: { data: unknown; error: { message: string } | null }) {
       filters.push(filter);
       return query;
     },
-    order: () => query,
-    limit: () => Promise.resolve(result),
+    order: () => Promise.resolve(result),
   };
   const db = { from: () => query } as unknown as DbClient;
   return { db, filters };
@@ -89,7 +88,27 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
     const text = sharedMemoryPromptSection(many, NOW);
 
     assertEquals(text.length < 7000, true);
+    assertStringIncludes(text, "ועוד 14 פריטים שמורים שלא מופיעים כאן");
   });
+
+  await t.step(
+    "keeps the lasting rules when open work fills the prompt",
+    () => {
+      const open = Array.from({ length: 30 }, (_, i) => ({
+        ...item("medium", `עבודה ${i}`.padEnd(450, "א")),
+        key: `open.work-${i}`,
+      }));
+
+      const text = sharedMemoryPromptSection(
+        [...open, { ...item("long", "לקחת יוזמה"), key: "rules.initiative" }],
+        NOW,
+      );
+
+      assertStringIncludes(text, "לקחת יוזמה");
+      assertStringIncludes(text, "עבודה 0");
+      assertEquals(text.length < 7000, true);
+    },
+  );
 });
 
 Deno.test("loadSharedMemory", async (t) => {
@@ -115,6 +134,23 @@ Deno.test("loadSharedMemory", async (t) => {
       "user_id=u1",
       `expires_at.is.null,expires_at.gt.${NOW.toISOString()}`,
     ]);
+  });
+
+  await t.step("puts rules and people before other lasting notes", async () => {
+    const { db } = fakeDb({
+      data: [
+        { ...item("long", "מחקר"), key: "research.video" },
+        { ...item("long", "כלל"), key: "rules.initiative" },
+      ],
+      error: null,
+    });
+
+    const items = await loadSharedMemory(db, "t1", "u1", NOW);
+
+    assertEquals(
+      items.map((i) => i.content),
+      ["כלל", "מחקר"],
+    );
   });
 
   await t.step("returns nothing when the read fails", async () => {

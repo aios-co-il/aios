@@ -1,7 +1,9 @@
+import type { ProviderEvent } from "@/lib/calendarApi/calendarEvents";
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, startOfDay, endOfDay } from "date-fns";
 import { getCalendarEvents, addCalendarEvent } from "@/lib/calendarApi";
 import {
   formatMeetingLeadUpdate,
@@ -26,7 +28,9 @@ export function useMeetingScheduler(tenantId?: string | null) {
   const [personalMessage, setPersonalMessage] = useState("");
   const [isSchedulingMeeting, setIsSchedulingMeeting] = useState(false);
   const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
-  const [calendarEvents, setCalendarEvents] = useState<Array<any>>([]);
+  const [calendarEvents, setCalendarEvents] = useState<Array<ProviderEvent>>(
+    [],
+  );
   const [calendarError, setCalendarError] = useState<string | null>(null);
 
   /**
@@ -41,23 +45,18 @@ export function useMeetingScheduler(tenantId?: string | null) {
     setCalendarEvents([]);
 
     try {
-      const startOfDay = new Date(selectedDate);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(selectedDate);
-      endOfDay.setHours(23, 59, 59, 999);
-
       const data = await getCalendarEvents(
-        startOfDay.toISOString(),
-        endOfDay.toISOString(),
+        startOfDay(selectedDate).toISOString(),
+        endOfDay(selectedDate).toISOString(),
         { tenantId },
       );
 
       if (data?.events) {
         setCalendarEvents(data.events);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error fetching calendar events:", err);
-      setCalendarError(err.message || "שגיאה בטעינת היומן");
+      setCalendarError(getErrorMessage(err, "") || "שגיאה בטעינת היומן");
     } finally {
       setIsLoadingCalendar(false);
     }
@@ -363,9 +362,9 @@ export function useMeetingScheduler(tenantId?: string | null) {
       if (onSuccess) {
         onSuccess();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Meeting scheduling error:", error);
-      toast.error(`שגיאה בקביעת פגישה: ${error.message}`);
+      toast.error(`שגיאה בקביעת פגישה: ${getErrorMessage(error)}`);
     } finally {
       setIsSchedulingMeeting(false);
     }
