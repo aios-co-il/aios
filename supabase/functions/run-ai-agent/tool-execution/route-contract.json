@@ -209,6 +209,8 @@
   "create_meeting_summary_link": "executeCreateMeetingSummaryLink",
   "transcribe_recording": "executeTranscribeRecording",
   "find_spotify_episode": "executeFindSpotifyEpisode",
+  "connect_spotify": "executeConnectSpotify",
+  "spotify_player": "executeSpotifyPlayer",
   "get_openai_billing_status": "executeGetOpenaiBillingStatus",
   "lookup_staff_whatsapp": "executeLookupStaffWhatsapp",
   "send_whatsapp_to_staff": "executeSendMessageToCampaigner",
