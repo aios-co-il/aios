@@ -8,6 +8,7 @@ import {
   transcribeDailyLimit,
 } from "../_shared/carmen/voice-access.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { OrgKeyMissingError } from "../_shared/org-keys/missing-key.ts";
 import { dictateForMember, dictateOnOwnKey } from "./dictate.ts";
 
 const corsHeaders = {
@@ -136,7 +137,7 @@ serve(async (req) => {
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
     return new Response(JSON.stringify({ error: errorMessage }), {
-      status: 500,
+      status: error instanceof OrgKeyMissingError ? 403 : 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

@@ -20,7 +20,7 @@ import {
   withoutBrokenKeys,
 } from "@/components/llm-settings/typedKeys";
 import { updateLlmSettings } from "@/components/llm-settings/updateLlmSettings";
-import { SpeechKeysCard } from "@/components/llm-settings/SpeechKeysCard";
+import { OrgKeySourceCard } from "@/components/llm-settings/OrgKeySourceCard";
 import { AiUsageCard } from "@/components/ai-usage/AiUsageCard";
 
 export type LLMSettingsProps = {
@@ -174,6 +174,12 @@ export default function LLMSettings({
         </AlertDescription>
       </Alert>
 
+      {tenantId && !isLoading && (
+        <div className="mb-4">
+          <OrgKeySourceCard tenantId={tenantId} settings={savedSettings} />
+        </div>
+      )}
+
       {isLoading ? (
         <p className="text-muted-foreground text-center py-8">טוען...</p>
       ) : (
@@ -197,18 +203,6 @@ export default function LLMSettings({
               {saveMutation.isPending ? "שומר..." : "שמור מפתחות"}
             </Button>
           </div>
-        </div>
-      )}
-      {tenantId && !isLoading && (
-        <div className="my-4">
-          <SpeechKeysCard
-            tenantId={tenantId}
-            integration={
-              integration
-                ? { id: integration.id, settings: savedSettings }
-                : null
-            }
-          />
         </div>
       )}
       <AiUsageCard />

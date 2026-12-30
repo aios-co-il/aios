@@ -12,12 +12,11 @@
 // Response (remember, what the user asked to keep during a call): RememberReply from remember-reply.ts.
 // Response (persona, to draw the caller's character): EffectivePersonaReply from persona-reply.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
+import { getCaller } from "../_shared/userKey.ts";
 import { chooseRealtimeVoice } from "../_shared/carmen/voices/voice-choice.ts";
 import { voiceListReply } from "./voice-list.ts";
 import { elevenLabsReply } from "./elevenlabs-reply.ts";
-import { mayCallOnOrgKey } from "./org-key-access.ts";
-import { orgKeyRefusal } from "./org-key-refusal.ts";
+import { elevenLabsCallAccess, openAiCallKey } from "./call-keys.ts";
 import { ASK_CARMEN_TOOL } from "./ask-carmen-tool.ts";
 import { SAVE_PRONUNCIATION_TOOL } from "./pronunciations.ts";
 import {
@@ -28,7 +27,6 @@ import {
 } from "./session-context.ts";
 import { personaReply } from "./persona-reply.ts";
 import { rememberReply } from "./remember-reply.ts";
-import { resolveOpenAIKey } from "./openai-key.ts";
 import { REALTIME_MODEL, TURN_DETECTION } from "./realtime-config.ts";
 import { logAiUsage } from "../_shared/ai.ts";
 
@@ -91,25 +89,16 @@ Deno.serve(async (req) => {
     if (provider === "elevenlabs") {
       const reply = await elevenLabsReply(
         caller.id,
-        () => mayCallOnOrgKey(caller, tenant_id),
+        await elevenLabsCallAccess(caller, tenant_id),
         { voice, tenant_id },
       );
       return json(reply.status, reply.body);
     }
 
-    // Bring-your-own-key: a personal key grants access and gets billed;
-    // callers mayCallOnOrgKey allows may fall back to the org key.
-    const userKey = await getUserOpenAIKey(caller.id);
-    if (!userKey && !(await mayCallOnOrgKey(caller, tenant_id))) {
-      return json(403, await orgKeyRefusal(caller.id, tenant_id));
-    }
-
-    const key = userKey ?? (await resolveOpenAIKey());
-    if (!key) {
-      return json(500, {
-        error:
-          "No OpenAI key available (OPENAI_API_KEY secret is not set, and the system org's key is missing or could not be read)",
-      });
+    // A personal key grants access and gets billed; else the keys the caller's org runs on.
+    const callKey = await openAiCallKey(caller, tenant_id);
+    if (!callKey.ok) {
+      return json(callKey.status, callKey.refusal);
     }
 
     const context = await loadSessionContext(caller.id, tenant_id);
@@ -121,7 +110,7 @@ Deno.serve(async (req) => {
     const r = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${key}`,
+        Authorization: `Bearer ${callKey.key}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -170,7 +159,7 @@ Deno.serve(async (req) => {
       source: "carmen-realtime",
       model: REALTIME_MODEL,
       tenant_id: context.agent?.tenantId ?? null,
-      meta: { key: userKey ? "personal" : "org" },
+      meta: { key: callKey.payer },
     });
     // The app says this line first, so ElevenLabs and OpenAI greet from the same list.
     return json(200, {

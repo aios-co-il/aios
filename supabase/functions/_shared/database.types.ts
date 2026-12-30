@@ -12641,6 +12641,41 @@ export type Database = {
           },
         ]
       }
+      org_ai_keys: {
+        Row: {
+          chats_per_day: number | null
+          created_at: string
+          key_source: string
+          read_alouds_per_day: number | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          chats_per_day?: number | null
+          created_at?: string
+          key_source: string
+          read_alouds_per_day?: number | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          chats_per_day?: number | null
+          created_at?: string
+          key_source?: string
+          read_alouds_per_day?: number | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_ai_keys_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_key_trial_usage: {
         Row: {
           tenant_id: string
@@ -21153,6 +21188,10 @@ export type Database = {
           priority: number
           tenant_id: string
         }[]
+      }
+      claim_org_ai_key_use: {
+        Args: { p_tenant_id: string; p_use: string }
+        Returns: boolean
       }
       claim_org_key_trial: {
         Args: { p_tenant_id?: string; p_use: string; p_user_id: string }

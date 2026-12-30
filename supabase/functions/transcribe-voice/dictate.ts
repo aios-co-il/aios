@@ -7,7 +7,7 @@ import {
   transcribeDictation,
 } from "../_shared/voice/transcribe-dictation.ts";
 
-/** A member's dictation on the org key, corrected with the names of the organization they work in. */
+/** A member's dictation on the keys their organization runs on, corrected with the names of the organization they work in. */
 export async function dictateForMember(
   audio: File,
   userId: string,
@@ -18,7 +18,6 @@ export async function dictateForMember(
     filename: fileName(audio),
     supabase,
     tenantId: await callerTenant(supabase, userId, requestedTenantId),
-    inApp: true,
     recentMessages: (db, tenantId) => recentAppMessages(db, tenantId, userId),
   });
 }
