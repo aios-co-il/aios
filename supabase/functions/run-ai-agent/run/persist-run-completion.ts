@@ -1,6 +1,7 @@
 // Includes Supabase’s shared EdgeRuntime declaration for type checking; emits no runtime import.
 import type {} from "../../_shared/edge-runtime.d.ts";
 import type { RunState } from "./state.ts";
+import { replyKeyOf } from "./conversation-history.ts";
 import { summarizeAndStoreAgentMemory } from "../../_shared/agent-memory.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
 
@@ -45,6 +46,7 @@ async function persistConversation(run: RunState): Promise<void> {
       history: run.storedConversationHistory ?? run.serverConversationHistory,
       message: run.deviceTurn.continuing ? null : String(run.command_text),
       answer: String(run.finalOutput || ""),
+      replyKey: replyKeyOf(run),
     });
   }
 }
