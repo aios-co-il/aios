@@ -168,3 +168,20 @@ Deno.test("an answer that no run saved is still added", async () => {
   });
   assertEquals((conversation.messages as Array<unknown>).length, 2);
 });
+
+Deno.test(
+  "a short answer equal to the end of an earlier one in the turn is kept",
+  async () => {
+    const stored = [user("לשלוח?"), assistant("בדקתי, כן")];
+    const { db, conversation } = conversationDb(stored);
+    await saveCarmenReply(db as unknown as SupabaseClient, {
+      conversationId: "conv-a",
+      content: "כן",
+      replyKey: REPLY_KEY,
+    });
+    assertEquals(
+      (conversation.messages as Array<ConversationTurn>).map((m) => m.content),
+      ["לשלוח?", "בדקתי, כן", "כן"],
+    );
+  },
+);

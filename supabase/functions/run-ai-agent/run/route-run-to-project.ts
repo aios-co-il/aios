@@ -19,6 +19,7 @@ import {
   appConversation,
   ownConversationId,
 } from "./project-app-conversation.ts";
+import { replyKeyOf } from "./conversation-history.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { turnFiles } from "./project-turn-files.ts";
 import { routeRunToOrgClaude } from "./route-run-to-org-claude.ts";
@@ -115,6 +116,7 @@ export async function routeRunToProject(
       history: conversation.history,
       message: String(run.command_text),
       answer: ack,
+      replyKey: replyKeyOf(run),
     });
   }
   if (outcome.status === "sent") {

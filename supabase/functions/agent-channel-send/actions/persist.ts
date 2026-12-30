@@ -19,26 +19,20 @@ export async function persistAssistant({
     return json(400, { error: "conversation_id and content are required" });
   }
   const channel = await persistChannel(sb, tenantId, body.brain_slug);
-  const { row, duplicate } = await insertMessage(
-    sb,
-    {
-      tenant_id: tenantId,
-      conversation_id: conversationId,
-      role: "assistant",
-      speaker: "carmen",
-      channel,
-      content,
-      idempotency_key: body.idempotency_key
-        ? String(body.idempotency_key)
-        : null,
-      metadata: {
-        origin: "internal",
-        input_mode: body.input_mode || "typed",
-        delivery_mode: "text",
-      },
+  const { row, duplicate } = await insertMessage(sb, {
+    tenant_id: tenantId,
+    conversation_id: conversationId,
+    role: "assistant",
+    speaker: "carmen",
+    channel,
+    content,
+    idempotency_key: body.idempotency_key ? String(body.idempotency_key) : null,
+    metadata: {
+      origin: "internal",
+      input_mode: body.input_mode || "typed",
+      delivery_mode: "text",
     },
-    { answerMayBeSaved: true },
-  );
+  });
   await setConversationStatus(sb, conversationId, "idle");
   return json(200, { ok: true, duplicate, message_id: row.id });
 }

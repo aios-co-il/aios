@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { readStoredDispatch } from "./dispatch-result.ts";
 import type { ConversationMessageRow } from "../types.ts";
-import { holdsTurnAnswer } from "./turn-answer.ts";
 
 export async function insertMessage(
   sb: SupabaseClient,
@@ -18,8 +17,6 @@ export async function insertMessage(
     idempotency_key?: string | null;
     metadata?: Record<string, unknown>;
   },
-  /** For the answer of a run that may have written its whole turn to `messages` itself. */
-  options: { answerMayBeSaved?: boolean } = {},
 ): Promise<{ row: ConversationMessageRow; duplicate: boolean }> {
   const payload = {
     tenant_id: row.tenant_id,
@@ -70,18 +67,21 @@ export async function insertMessage(
       input_mode: row.metadata?.input_mode,
       delivery_mode: row.metadata?.delivery_mode,
     },
-    options.answerMayBeSaved
-      ? (current) => holdsTurnAnswer(current, row.content)
-      : undefined,
+    row.idempotency_key ?? null,
   );
   return { row: data as ConversationMessageRow, duplicate: false };
 }
 
+/**
+ * Adds the message to `ai_conversations.messages`. A run saves its whole turn there itself and
+ * marks the answer with the turn's reply_key (run-ai-agent/run/save-conversation-turn.ts), which
+ * is also the answer's idempotency key here, so an answer already marked with it is not added.
+ */
 async function appendJsonbMessage(
   sb: SupabaseClient,
   conversationId: string,
   msg: Record<string, unknown>,
-  alreadyHeld?: (current: Array<unknown>) => boolean,
+  replyKey: string | null,
 ): Promise<void> {
   const { data } = await sb
     .from("ai_conversations")
@@ -89,7 +89,12 @@ async function appendJsonbMessage(
     .eq("id", conversationId)
     .maybeSingle();
   const current = Array.isArray(data?.messages) ? data!.messages : [];
-  if (alreadyHeld?.(current)) {
+  if (
+    replyKey &&
+    current.some(
+      (saved: { reply_key?: unknown } | null) => saved?.reply_key === replyKey,
+    )
+  ) {
     return;
   }
   await sb

@@ -20,7 +20,7 @@ import {
 } from "../../_shared/project-routes/hand-off-line.ts";
 import { appConversation } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
-import type { ConversationTurn } from "./conversation-history.ts";
+import { replyKeyOf, type ConversationTurn } from "./conversation-history.ts";
 
 /** How many earlier turns of the chat go with the message, since each fire opens a new session. */
 const RECENT_TURNS = 6;
@@ -67,6 +67,7 @@ export async function routeRunToOrgClaude(
       history: conversation.history,
       message,
       answer: ack,
+      replyKey: replyKeyOf(run),
     });
     const handOff: HandOffEvent = {
       type: "handoff",
