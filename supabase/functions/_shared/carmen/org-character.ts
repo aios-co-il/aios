@@ -93,7 +93,7 @@ function orgStyleBuiltinKey(value: unknown): BuiltinPersonaKey | null {
 
 /**
  * An organization that set no style and named its assistant זומי speaks as
- * the זומי character, so his call word wakes its main line; else null.
+ * the זומי character, so her call word wakes its main line; else null.
  */
 async function namedOrgCharacterKey(
   db: Db,

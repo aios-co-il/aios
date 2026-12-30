@@ -35,7 +35,7 @@ export async function loadPersonaSpeaker(
  * A character with the gender it speaks in. A Mini Me look follows the Mini
  * Me set of the user it speaks for (`loadMiniMeGender`; male with no user,
  * as on the organization's main WhatsApp line); every other look is a
- * picture of Carmen and stays feminine, and so does לילו (`alwaysFeminine`).
+ * picture of Carmen and stays feminine, and so do לילו and זומי (`alwaysFeminine`).
  * The profile is read only for the Mini Me.
  */
 export async function withGender(
