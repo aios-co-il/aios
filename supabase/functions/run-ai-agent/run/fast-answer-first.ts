@@ -10,7 +10,7 @@
  */
 import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
-import type { ConversationTurn } from "./conversation-history.ts";
+import { replyKeyOf, type ConversationTurn } from "./conversation-history.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
 import { spotifyOffered } from "./spotify-turn.ts";
@@ -70,6 +70,7 @@ export async function answerFastFirst(
       // Whole: the answer is saved over it; the model request trims its own context.
       history: conversation.history,
       message,
+      replyKey: replyKeyOf(run),
       surface: run.input.surface,
       caller: {
         userId: caller.userId,

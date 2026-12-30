@@ -1,4 +1,8 @@
-import { readConversationTurns } from "./conversation-history.ts";
+import {
+  readConversationTurns,
+  replyKeyOf,
+  turnsBeforeMessage,
+} from "./conversation-history.ts";
 import { openRunDeviceTurn } from "./open-run-device-turn.ts";
 import { asksForPictures } from "../attachments/turn-pictures.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
@@ -45,11 +49,9 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
 
       if (existingConversation) {
         run.serverConversationId = existingConversation.id;
-        run.storedConversationHistory = readConversationTurns(
-          existingConversation.messages,
-        );
-        run.serverConversationHistory =
-          run.storedConversationHistory.slice(-24);
+        const stored = turnsBeforeMessage(run, existingConversation.messages);
+        run.storedConversationHistory = stored;
+        run.serverConversationHistory = stored.slice(-24);
       }
     }
 
@@ -95,10 +97,6 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
  */
 function startConversationFastLane(run: RunState): void {
   run.fastLaneReply = null;
-  if (run.spotifyTurn) {
-    // The fast lane already handed this turn over (route-run-to-project.ts).
-    return;
-  }
   // A quick model answers small talk and what the org brief already covers before the full
   // setup (memory, skills, tools) runs; anything else falls through unchanged (fast-lane/).
   const origin = run.wa_notify ?? run.input.bodyJson.wa_chat_scope;
@@ -117,6 +115,8 @@ function startConversationFastLane(run: RunState): void {
         : null;
 
   if (
+    // A Spotify turn was already handed over by the fast lane (route-run-to-project.ts).
+    !run.spotifyTurn &&
     fastLaneFits({
       message: String(run.command_text),
       channel: fastLaneChannel,
@@ -151,6 +151,7 @@ function startConversationFastLane(run: RunState): void {
             ? run.serverConversationHistory
             : chatTurns(run.conversation_history),
         message: String(run.command_text),
+        replyKey: replyKeyOf(run),
         surface: run.input.surface,
         caller: {
           userId: run.callerUserId,

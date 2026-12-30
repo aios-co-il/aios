@@ -56,21 +56,32 @@ export async function insertMessage(
     }
     throw new Error(`insert message failed: ${error.message}`);
   }
-  await appendJsonbMessage(sb, row.conversation_id, {
-    role: row.role,
-    content: row.content,
-    speaker: row.speaker,
-    channel: row.channel,
-    input_mode: (row.metadata as any)?.input_mode,
-    delivery_mode: (row.metadata as any)?.delivery_mode,
-  });
+  await appendJsonbMessage(
+    sb,
+    row.conversation_id,
+    {
+      role: row.role,
+      content: row.content,
+      speaker: row.speaker,
+      channel: row.channel,
+      input_mode: row.metadata?.input_mode,
+      delivery_mode: row.metadata?.delivery_mode,
+    },
+    row.idempotency_key ?? null,
+  );
   return { row: data as ConversationMessageRow, duplicate: false };
 }
 
+/**
+ * Adds the message to `ai_conversations.messages`. A run saves its whole turn there itself and
+ * marks the answer with the turn's reply_key (run-ai-agent/run/save-conversation-turn.ts), which
+ * is also the answer's idempotency key here, so an answer already marked with it is not added.
+ */
 async function appendJsonbMessage(
   sb: SupabaseClient,
   conversationId: string,
   msg: Record<string, unknown>,
+  replyKey: string | null,
 ): Promise<void> {
   const { data } = await sb
     .from("ai_conversations")
@@ -78,6 +89,14 @@ async function appendJsonbMessage(
     .eq("id", conversationId)
     .maybeSingle();
   const current = Array.isArray(data?.messages) ? data!.messages : [];
+  if (
+    replyKey &&
+    current.some(
+      (saved: { reply_key?: unknown } | null) => saved?.reply_key === replyKey,
+    )
+  ) {
+    return;
+  }
   await sb
     .from("ai_conversations")
     .update({
