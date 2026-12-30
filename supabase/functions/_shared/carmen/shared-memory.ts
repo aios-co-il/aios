@@ -5,44 +5,19 @@
  * always by org and user; callers pass only the route owner's own private turns.
  */
 import type { DbClient } from "../supabase-clients.ts";
+import {
+  GROUP_ORDER,
+  GROUP_TITLES,
+  groupOf,
+  type SharedMemoryGroup,
+  type SharedMemoryItem,
+} from "./shared-memory-groups.ts";
+import { ageText, isFresh, jerusalemTime } from "./shared-memory-time.ts";
 
-/** One live item, as Carmen reads it. */
-export type SharedMemoryItem = {
-  scope: "short" | "medium" | "long";
-  key: string;
-  content: string;
-  /** The route label of the project that wrote it ("לילו"). */
-  source_label: string;
-  updated_at: string;
-};
+export type { SharedMemoryItem };
 
 // The database keeps many more items (carmen_shared_memory_max_items) than the prompt shows.
-const MAX_PROMPT_CHARS = 6000;
-
-/** Key prefix of work that is open: saved when it starts or waits, removed when it ends. */
-export const OPEN_KEY_PREFIX = "open.";
-/** Key prefix of work finished in the last 36 hours (carmen_shared_memory_finish). */
-export const DONE_KEY_PREFIX = "done.";
-
-/** What an item is to its reader: open work, finished work, or its horizon. */
-export type SharedMemoryGroup = "open" | "done" | SharedMemoryItem["scope"];
-
-// Work status comes first, so a long memory never cuts it off.
-const GROUP_ORDER: Record<SharedMemoryGroup, number> = {
-  open: 0,
-  done: 1,
-  long: 2,
-  medium: 3,
-  short: 4,
-};
-
-const GROUP_TITLES: Record<SharedMemoryGroup, string> = {
-  open: "פתוח (לפי העדכון האחרון של מי שמטפל)",
-  done: "הסתיים ביממה וחצי האחרונות",
-  long: "קבוע (העדפות, אנשים, כללים)",
-  medium: "בינוני (פרויקטים פעילים, החלטות, ממתין לטיפול)",
-  short: "עכשווי (תמונת מצב של היום)",
-};
+const MAX_PROMPT_CHARS = 8000;
 
 /** Keys of lasting items about the user: rules, preferences, people, and what they asked to remember. */
 const STANDING_KEY = /^(rules?|prefs?|people|said)\./;
@@ -50,7 +25,7 @@ const STANDING_KEY = /^(rules?|prefs?|people|said)\./;
 const LOG = "[carmen-shared-memory]";
 
 /**
- * The user's live items in this org, open work first. Never throws: a failed read is logged
+ * The user's live items in this org, in the order of GROUP_ORDER. Never throws: a failed read is logged
  * and leaves Carmen without the memory, so the turn still runs.
  */
 export async function loadSharedMemory(
@@ -82,28 +57,16 @@ export async function loadSharedMemory(
     );
 }
 
-/** The group an item belongs to: its key tells open and finished work apart. */
-export function groupOf(
-  item: Pick<SharedMemoryItem, "key" | "scope">,
-): SharedMemoryGroup {
-  if (item.key.startsWith(OPEN_KEY_PREFIX)) {
-    return "open";
-  }
-  if (item.key.startsWith(DONE_KEY_PREFIX)) {
-    return "done";
-  }
-  return item.scope;
-}
-
 /** A lasting item about the user, rather than a note such as `research.<subject>`. */
 function isStandingRule(item: SharedMemoryItem): boolean {
   return item.scope === "long" && STANDING_KEY.test(item.key);
 }
 
 /**
- * The items that fit in `maxChars`, in the order given. Open work takes at most half while other
- * items still need the room, so a long list of open work never pushes out the lasting rules. An
- * item too long for what is left is skipped, so a shorter one after it still gets in.
+ * The items that fit in `maxChars`, in the order given. The release goes in first, then today's
+ * checks in up to a third of the rest and open work in up to half of what remains, so a long list
+ * of open work never pushes out today's updates or the lasting rules; room left over goes to
+ * whatever still waits. An item too long for what is left is skipped, so a shorter one gets in.
  */
 export function fitSharedMemory(
   items: ReadonlyArray<SharedMemoryItem>,
@@ -124,8 +87,16 @@ export function fitSharedMemory(
     }
   }
 
+  take(
+    items.filter((item) => groupOf(item) === "release"),
+    maxChars,
+  );
+  take(
+    items.filter((item) => groupOf(item) === "daily"),
+    used + (maxChars - used) / 3,
+  );
   const open = items.filter((item) => groupOf(item) === "open");
-  take(open, maxChars / 2);
+  take(open, used + (maxChars - used) / 2);
   take(
     items.filter((item) => groupOf(item) !== "open"),
     maxChars,
@@ -135,7 +106,7 @@ export function fitSharedMemory(
 }
 
 /**
- * The prompt section with the items, open work first and capped in length, or "" when there are
+ * The prompt section with the items, the last release first and capped in length, or "" when there are
  * none. Everything but the lasting items carries its age, so Carmen can say how fresh an answer
  * is. A question about what is open is never answered from memory alone.
  */
@@ -150,7 +121,9 @@ export function sharedMemoryPromptSection(
   /** One item as the prompt shows it. */
   function lineOf(item: SharedMemoryItem): string {
     const age =
-      groupOf(item) === "long" ? "" : ` (${ageText(item.updated_at, now)})`;
+      groupOf(item) === "long"
+        ? ""
+        : ` (${ageText(item.updated_at, now)}, ב-${jerusalemTime(item.updated_at)})`;
     return `- [${item.source_label}] ${item.content}${age}`;
   }
 
@@ -172,24 +145,20 @@ export function sharedMemoryPromptSection(
   }
 
   lines.push(
-    "כששואלים אותך, עני מהזיכרון הזה ישירות במקום להעביר לפרויקט. העבירי לפרויקט רק בקשה לפעולה, שאלה שאין לה תשובה כאן, או הודעה שהמשתמש פנה בה לפרויקט בשמו. כשהתשובה נשענת על פריט עם שעת עדכון, אמרי ממתי הוא.",
+    "כששואלים אותך, עני מהזיכרון הזה ישירות במקום להעביר לפרויקט. העבירי לפרויקט רק בקשה לפעולה, שאלה שאין לה תשובה כאן, או הודעה שהמשתמש פנה בה לפרויקט בשמו. קריאה בשם שלך היא פנייה אלייך, גם אם יש פרויקט באותו שם. כשהתשובה נשענת על פריט עם שעת עדכון, אמרי ממתי הוא.",
+    ...(fitting.some((item) => groupOf(item) === "release")
+      ? [
+          "כששואלים מה חדש בשחרור, במערכת או באפליקציה, עני מיד מפריט השחרור האחרון, בלי לבדוק ובלי להעביר.",
+        ]
+      : []),
     "חריג: על שאלה מה פתוח, מה המצב או אם משהו הסתיים, הזיכרון הוא רק נקודת פתיחה. בדקי את המצב החי לפני שאת עונה (בשיחה קולית דרך ask_carmen, ובינתיים אמרי מה ידוע וממתי). אל תציגי פריט ישן כאילו נבדק עכשיו.",
+    ...(fitting.some(
+      (item) => groupOf(item) === "daily" && isFresh(item.updated_at, now),
+    )
+      ? [
+          "עדכון אחרון שעודכן בשעתיים האחרונות הוא בדיקה טרייה: כששואלים מה חדש בוואטסאפ, אם מישהו חיפש את המשתמש או מה עלה בסבב, ויש כאן עדכון טרי על זה, עני ממנו מיד, אמרי עד איזו שעה נבדק והציעי לבדוק שוב. צאי לבדיקה חדשה רק כשאין כאן עדכון טרי על מה ששאלו, או כשביקשו במפורש לבדוק שוב.",
+        ]
+      : []),
   );
   return lines.join("\n");
-}
-
-/** How long ago an item was updated, in Hebrew. */
-function ageText(updatedAt: string, now: Date): string {
-  const minutes = Math.max(
-    0,
-    Math.round((now.getTime() - new Date(updatedAt).getTime()) / 60000),
-  );
-  if (minutes < 60) {
-    return `עודכן לפני ${minutes} דק'`;
-  }
-  const hours = Math.round(minutes / 60);
-  if (hours < 48) {
-    return `עודכן לפני ${hours} שע'`;
-  }
-  return `עודכן לפני ${Math.round(hours / 24)} ימים`;
 }
