@@ -35,18 +35,20 @@ export type ApprovalRunner = (
 
 /**
  * Runs the approval row this ad call has just queued, as David, when the call is
- * his own (owner-connection.ts). Any other user's or organization's row waits.
+ * his own (owner-connection.ts) and `asCarmen` holds (peer-caller.ts). Any other
+ * caller's, user's or organization's row waits.
  * The row stays as the log, and carmen-approval-execute still checks the user's
  * role in the row's tenant and the ad account. Any other tool's result, a
  * refusal, or an older row the tool answered with, is returned as it is.
  */
 export async function runChatApprovedAd(
-  call: { name: string; tenantId: string; userId: string },
+  call: { name: string; tenantId: string; userId: string; asCarmen: boolean },
   result: unknown,
   run: ApprovalRunner = runApprovalExecutor,
 ): Promise<unknown> {
   const queued = toolResultMetadata(result);
   if (
+    !call.asCarmen ||
     !CHAT_APPROVED_AD_TOOLS.has(call.name) ||
     !isOwnerConnection(call) ||
     queued?.pending_approval !== true ||

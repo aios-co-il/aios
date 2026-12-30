@@ -110,7 +110,7 @@ export async function handleDirectTool(
   }
 
   const agentId = agent.id;
-  const ownCall = { caller, name, tenantId, userId };
+  const ownCall = { caller, name, tenantId, userId, asCarmen };
   async function runTool() {
     return dependencies.executeTool({
       name,
@@ -171,9 +171,8 @@ export async function handleDirectTool(
   try {
     const answer = await runTool();
     // The approval David gave in his Claude chat is the only one his ads need.
-    const result = asCarmen
-      ? await runChatApprovedAd(ownCall, answer, dependencies.runApproval)
-      : answer;
+    const { runApproval } = dependencies;
+    const result = await runChatApprovedAd(ownCall, answer, runApproval);
 
     return json({ result });
   } catch (e) {
