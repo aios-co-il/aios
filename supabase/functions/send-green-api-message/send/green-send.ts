@@ -1,5 +1,6 @@
 // send-green-api-message: the Green API sendMessage call.
 import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
+import { greenLinkPreview } from "../../_shared/whatsapp/link-preview.ts";
 import type { GreenLine } from "../line/choose-line.ts";
 
 export type GreenResult = { idMessage?: string; [key: string]: unknown };
@@ -12,7 +13,11 @@ export async function sendGreenMessage(
   quotedMessageId: unknown,
 ): Promise<GreenResult> {
   const url = `https://api.green-api.com/waInstance${green.instanceId}/sendMessage/${green.apiToken}`;
-  const payload: Record<string, unknown> = { chatId, message };
+  const payload: Record<string, unknown> = {
+    chatId,
+    message,
+    ...greenLinkPreview(message),
+  };
   if (quotedMessageId) {
     payload.quotedMessageId = quotedMessageId;
   }

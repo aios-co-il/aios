@@ -21,7 +21,7 @@ import androidx.core.net.toUri
 import kotlin.concurrent.thread
 
 /**
- * The settings tab: dark or light mode, listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
+ * The settings tab: dark or light mode, the typing sound, reminder sounds, listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
  * Command Center, the password vault, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
@@ -35,6 +35,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var voiceButton: Button
     private lateinit var voicePreference: VoicePreference
     private lateinit var organizationPicker: OrganizationPicker
+    private val reminderSounds = ReminderSoundSection(this)
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -82,6 +83,7 @@ class SettingsActivity : AppCompatActivity() {
         voiceButton = findViewById(R.id.voice_button)
         voiceButton.setOnClickListener { pickVoice() }
         bindColorMode()
+        bindTypingSound()
         findViewById<Button>(R.id.clear_button).setOnClickListener {
             log.clear()
             render()
@@ -90,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        reminderSounds.bind()
         WakeWordService.resumeIfEnabled(this)
         accountSection.render()
         organizationPicker.render()
@@ -103,6 +106,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onPause() {
         handler.removeCallbacks(refresh)
+        reminderSounds.stop()
         super.onPause()
     }
 
@@ -114,6 +118,20 @@ class SettingsActivity : AppCompatActivity() {
             chip.isSelected = mode == current
             chip.setOnClickListener { if (mode != current) AppColorMode.choose(this, mode) }
         }
+    }
+
+    /** Typing while the assistant checks something: heard or not, from the next time it checks. */
+    private fun bindTypingSound() {
+        val chips = mapOf(findViewById<Button>(R.id.typing_sound_on) to true, findViewById<Button>(R.id.typing_sound_off) to false)
+        fun show() = chips.forEach { (chip, on) -> chip.isSelected = on == TypingSound.isOn(this) }
+
+        chips.forEach { (chip, on) ->
+            chip.setOnClickListener {
+                TypingSound.set(this, on)
+                show()
+            }
+        }
+        show()
     }
 
     private fun toggleListening() {

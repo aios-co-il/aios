@@ -13,7 +13,8 @@ import android.util.Log
 /**
  * A soft cue in the text chat while the agent works: the typing sound at low volume, and a light
  * tick now and then. Every row that shows the agent working takes a hold ([hold]) and gives it
- * back ([release]); the cue runs while any hold is open. Main thread only.
+ * back ([release]); the cue runs while any hold is open. With [TypingSound] off only the tick is
+ * left. Main thread only.
  */
 class ChatWorkingCue(context: Context) {
     private val app = context.applicationContext
@@ -46,7 +47,7 @@ class ChatWorkingCue(context: Context) {
     }
 
     private fun begin() {
-        if (player == null) {
+        if (player == null && TypingSound.isOn(app)) {
             player = runCatching { MediaPlayer.create(app, R.raw.carmen_typing, ATTRIBUTES, 0) }
                 .onFailure { Log.w(TAG, "The working sound failed to load", it) }
                 .getOrNull()

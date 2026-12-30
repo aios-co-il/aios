@@ -1,6 +1,6 @@
 # Carmen Mobile — Android app
 
-A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
+A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו שומעת" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
 through the same Realtime session the web Command Center uses. The app has four screens behind
 bottom tabs (`AppTabs.kt`), all in one look (`values/themes.xml`, `values/colors.xml`): **שיחה**, the home, one
@@ -9,7 +9,7 @@ approved character, set on the web under Settings → Branding → סגנון כ
 dictates (mic) or starts a live conversation (the wave button, shown while nothing is typed), and
 which shows a live conversation's transcript when it ends; **משימות**, the user's AIOS tasks in the
 app's organization; **הקלטות**, which uploads a recording from the phone (or one shared from another
-app, such as a WhatsApp voice note) and shows its transcript; and **הגדרות**, with the dark or light mode (`AppColorMode.kt`, light in the web system's colours), the wake word listening switch and a link to the system's
+app, such as a WhatsApp voice note) and shows its transcript; and **הגדרות**, with the dark or light mode (`AppColorMode.kt`, light in the web system's colours; Zumi's app starts light), the wake word listening switch and a link to the system's
 Command Center in a web view. Sign-in (email or Google) and settings use the AIOS
 look of the web app's `/auth`. Test report and Go/No-Go:
 [`docs/wake-word-test-report.md`](docs/wake-word-test-report.md).
@@ -57,7 +57,7 @@ signed with another key to the Production app needs one uninstall first.
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
 5. Say "היי כרמן" (or "היי מיני מי") or tap the wave button in the chat: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
-   silence or saying "סיימנו" also ends it, and its transcript joins the chat. In the chat the mic button dictates into
+   silence or saying "סיימנו" also ends it, and its transcript joins the chat. "סיים האזנה" ends it and turns the wake word off. In the chat the mic button dictates into
    the input; **הגדרות → פתיחת מרכז הפיקוד** opens the system's Command Center.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
@@ -70,7 +70,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 
 | Piece                                                              | File                                           |
 | ------------------------------------------------------------------ | ---------------------------------------------- |
-| Wake phrase rule and recognizer grammar                            | `WakePhrase.kt`                                |
+| Wake phrase rule and grammar ("היי לילו שומעת", "היי זומי שומע")   | `WakePhrase.kt`                                |
 | Double-activation guard (session + cooldown)                       | `ActivationGate.kt`                            |
 | Offline recognizer (Vosk, English small model, grammar-restricted) | `WakeWordEngine.kt`                            |
 | Microphone foreground service, activation flow                     | `WakeWordService.kt`                           |
@@ -85,7 +85,11 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Call screen frame (glow around the screen while a call runs)       | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
-| Typing heard while a call checks something                         | `WaitingSound.kt`                              |
+| Last phone call's recording, attached in WhatsApp or mail          | `ShareCallRecording.kt`, `CallRecordings.kt`   |
+| Another app opened by name during a call                           | `OpenApp.kt`                                   |
+| Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Reminder sounds, picked by number or name, in settings or by voice | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
+| Typing heard while a call checks something, and its switch         | `WaitingSound.kt`, `TypingSound.kt`            |
 | "תזכרי …" saved to the shared memory by the app itself             | `SpokenRemember.kt`, `SharedMemory.kt`         |
 | "תעבירי לפיתוח" in a project call goes to that project             | `ProjectHandOver.kt`                           |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
@@ -108,6 +112,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
 | Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
+| Add, edit or delete one saved password                             | `VaultEntryDialog.kt`                          |
 | Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
 | Vault search and saved entries                                     | `VaultEntries.kt`                              |
 | Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |

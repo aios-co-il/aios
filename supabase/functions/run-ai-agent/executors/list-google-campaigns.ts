@@ -1,8 +1,8 @@
-import { googleAdsCredentials } from "../../_shared/google-oauth/google-ads-config.ts";
-import type { GoogleAdsIntegrationProjection } from "./google-ads-auth-types.ts";
-
+import {
+  type GoogleAdsCustomerCredentials,
+  googleAdsCustomerCredentials,
+} from "../../_shared/google-oauth/google-ads-connection.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import { withGoogleToken } from "../../_shared/google-oauth/integration-tokens.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { googleResolveClientCustomerId } from "../../_shared/client-report-sync.ts";
 import * as clientAccess from "./client-ad-links.ts";
@@ -21,7 +21,7 @@ export async function executeListGoogleCampaigns(
   args: ListGoogleCampaignsArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, accessibleTenantIds, callerScope, callerRole } = context;
+  const { supabase, tenantId, callerScope, callerRole } = context;
 
   clientAccess.assertCampaignerIdentity(callerScope, callerRole);
 
@@ -51,27 +51,24 @@ export async function executeListGoogleCampaigns(
     );
   }
 
-  const { data: storedGadsInteg, error: gadsError } = await supabase
-    .from("tenant_integrations")
-    .select("id, settings")
-    .in("tenant_id", accessibleTenantIds)
-    .eq("integration_type", "google_ads")
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle()
-    .returns<GoogleAdsIntegrationProjection>();
-  if (gadsError) {
+  let credentials: GoogleAdsCustomerCredentials | null;
+  try {
+    credentials = await googleAdsCustomerCredentials(
+      supabase,
+      tenantId,
+      customerId,
+    );
+  } catch (error) {
     console.error(
       "[run-ai-agent] Google Ads connection lookup failed:",
-      gadsError.message,
+      error instanceof Error ? error.message : error,
     );
     return { error: "כישלון בקריאת חיבור Google Ads" };
   }
-  const gadsInteg = await withGoogleToken(supabase, storedGadsInteg);
-  const { refreshToken, loginCustomerId } = googleAdsCredentials(gadsInteg);
-  if (!refreshToken) {
+  if (!credentials?.refreshToken) {
     return { error: "אין חיבור Google Ads פעיל לטננט" };
   }
+  const { refreshToken, loginCustomerId } = credentials;
 
   const gClientId = Deno.env.get("GOOGLE_CLIENT_ID");
   const gClientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
@@ -97,10 +94,7 @@ export async function executeListGoogleCampaigns(
     "Content-Type": "application/json",
   };
   if (loginCustomerId) {
-    gadsHeaders["login-customer-id"] = String(loginCustomerId).replace(
-      /-/g,
-      "",
-    );
+    gadsHeaders["login-customer-id"] = loginCustomerId;
   }
 
   const statusFilter =

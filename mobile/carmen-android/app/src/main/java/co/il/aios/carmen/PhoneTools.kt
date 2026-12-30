@@ -153,12 +153,6 @@ class PhoneTools(private val context: Context) {
     private fun granted(permission: String) =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun tool(name: String, description: String, properties: JSONObject, required: List<String>) =
-        JSONObject().put("type", "function").put("name", name).put("description", description).put(
-            "parameters",
-            JSONObject().put("type", "object").put("properties", properties).put("required", JSONArray(required)),
-        )
-
     private fun stringProp(description: String) = JSONObject().put("type", "string").put("description", description)
 
     private fun noContactsPermission() = "אין לי הרשאה לאנשי הקשר. ${howToAllow()}"
@@ -174,6 +168,13 @@ class PhoneTools(private val context: Context) {
         const val MEDIA_CONTROL = "media_control"
         private val NAMES = setOf(FIND_CONTACT, CALL_PHONE, MEDIA_CONTROL)
         private const val MAX_MATCHES = 8
+
+        /** A Realtime function definition. */
+        fun tool(name: String, description: String, properties: JSONObject, required: List<String>): JSONObject =
+            JSONObject().put("type", "function").put("name", name).put("description", description).put(
+                "parameters",
+                JSONObject().put("type", "object").put("properties", properties).put("required", JSONArray(required)),
+            )
     }
 }
 
@@ -198,6 +199,16 @@ object PhoneNumber {
     const val HIDDEN_PREFIX = "#31#"
 
     fun normalize(raw: String): String = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+
+    /** Digits with the country code, as WhatsApp names a chat; a number without one is Israeli. */
+    fun international(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("00") -> digits.drop(2)
+            digits.startsWith("0") -> "972" + digits.drop(1)
+            else -> digits
+        }
+    }
 
     /** A number Android can dial: 3 to 15 digits, + only at the start, with or without [HIDDEN_PREFIX]. */
     fun isDialable(raw: String): Boolean {

@@ -58,14 +58,14 @@ class ReplyWatch(
     val replies: ProjectReplies,
     /** When the project was last asked there. */
     var askedAt: Long,
-    /** Shown as the project working until its answer comes, or after a while as it is. */
+    /** Set while the answer is awaited: the chat shows her at work, or after a while that it takes long. */
     var waitingLine: String? = null,
 ) {
     var readAt = 0L
 
     fun isDue(now: Long): Boolean = interval(askedAt, now)?.let { now - readAt >= it } ?: false
 
-    /** Whether the chat stops showing the project as working and shows its hand-off line. */
+    /** Whether the chat stops showing her at work and says it takes long. */
     fun gaveUp(now: Long): Boolean = waitingLine != null && now - askedAt >= ChatHandOff.MAX_WAIT_MS
 
     companion object {

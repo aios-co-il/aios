@@ -42,13 +42,14 @@ export function AddTaskForm({ pending, onAdd }: AddTaskFormProps) {
         maxLength={300}
         aria-label="משימה חדשה"
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Input
           value={owner}
           onChange={(e) => setOwner(e.target.value)}
           placeholder="אחראי (לא חובה)"
           maxLength={120}
           aria-label="אחראי"
+          className="basis-full sm:flex-1 sm:basis-0"
         />
         <Input
           type="date"

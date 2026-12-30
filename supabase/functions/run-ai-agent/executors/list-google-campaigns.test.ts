@@ -113,6 +113,9 @@ describe("executeListGoogleCampaigns", () => {
             },
           ];
         }
+        if (url.pathname.endsWith("/crm_tables")) {
+          return [];
+        }
         throw new Error(`Unexpected fixture request: ${url.pathname}`);
       },
       200,
@@ -133,57 +136,83 @@ describe("executeListGoogleCampaigns", () => {
     assertEquals(tokenReads[0].body, { p_integration_ids: ["gads-1"] });
   });
 
-  it("lists campaigns with a connection that has only the table's real columns", async () => {
-    const row = {
-      id: "gads-1",
-      settings: { refresh_token: "stored-refresh" },
-    };
-    const fixture = executorClient(
-      (request) => {
-        const url = new URL(request.url);
-        if (url.pathname.endsWith("/rpc/google_integration_tokens")) {
-          return [];
-        }
-        // PostgREST refuses a select that names a column the table lacks.
-        const unknown = (url.searchParams.get("select") ?? "")
-          .split(",")
-          .filter((column) => !(column in row));
-        return unknown.length === 0
-          ? [row]
-          : Response.json(
-              { code: "42703", message: `column ${unknown} does not exist` },
-              { status: 400 },
-            );
-      },
-      200,
-      MANAGER_SCOPE,
-    );
-
-    const result = await withRuntime(
-      {
-        env: {
-          GOOGLE_CLIENT_ID: "test-client",
-          GOOGLE_CLIENT_SECRET: "test-secret",
-          GOOGLE_ADS_DEVELOPER_TOKEN: "test-developer",
-        },
-        fetch: (input) =>
-          Promise.resolve(
-            Response.json(
-              String(input).startsWith("https://oauth2.googleapis.com/")
-                ? { access_token: "fresh-access" }
-                : { results: [{ campaign: { id: "55", name: "Brand" } }] },
-            ),
-          ),
-      },
-      () =>
-        executeListGoogleCampaigns(
-          { customer_id: "1234567890" },
-          fixture.context,
-        ),
-    );
+  it("lists a client's campaigns through the manager on its report table", async () => {
+    const { result, headers } = await listClientCampaigns({
+      customer_id: "123-456-7890",
+      manager_id: "222-333-4444",
+    });
 
     assertEquals(result.error, undefined);
-    assertEquals(result.count, 1);
     assertEquals(result.campaigns?.[0].campaign_id, "55");
+    assertEquals(headers.get("login-customer-id"), "2223334444");
+  });
+
+  it("names no manager for a client connected directly", async () => {
+    const { result, headers } = await listClientCampaigns({
+      customer_id: "123-456-7890",
+    });
+
+    assertEquals(result.count, 1);
+    assertEquals(headers.has("login-customer-id"), false);
   });
 });
+
+/** Lists client c1's campaigns over tables that answer only with their real columns; returns the headers Google got. */
+async function listClientCampaigns(tableSettings: Record<string, string>) {
+  const rows: Record<string, Record<string, unknown>> = {
+    tenant_integrations: {
+      id: "gads-1",
+      settings: { refresh_token: "stored-refresh" },
+    },
+    crm_tables: { integration_settings: tableSettings, last_sync_at: null },
+  };
+  const fixture = executorClient(
+    (request) => {
+      const url = new URL(request.url);
+      const row = rows[url.pathname.split("/").at(-1) ?? ""];
+      if (!row) {
+        return [];
+      }
+      // PostgREST refuses a select that names a column the table lacks.
+      const unknown = (url.searchParams.get("select") ?? "")
+        .split(",")
+        .filter((column) => !(column in row));
+      return unknown.length === 0
+        ? [row]
+        : Response.json(
+            { code: "42703", message: `column ${unknown} does not exist` },
+            { status: 400 },
+          );
+    },
+    200,
+    MANAGER_SCOPE,
+  );
+  let headers = new Headers();
+
+  const result = await withRuntime(
+    {
+      env: {
+        GOOGLE_CLIENT_ID: "test-client",
+        GOOGLE_CLIENT_SECRET: "test-secret",
+        GOOGLE_ADS_DEVELOPER_TOKEN: "test-developer",
+      },
+      fetch: (input, init) => {
+        const request = new Request(input, init);
+        if (request.url.startsWith("https://oauth2.googleapis.com/")) {
+          return Promise.resolve(
+            Response.json({ access_token: "fresh-access" }),
+          );
+        }
+        headers = request.headers;
+        return Promise.resolve(
+          Response.json({
+            results: [{ campaign: { id: "55", name: "Brand" } }],
+          }),
+        );
+      },
+    },
+    () => executeListGoogleCampaigns({ client_id: "c1" }, fixture.context),
+  );
+
+  return { result, headers };
+}

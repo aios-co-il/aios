@@ -33,7 +33,7 @@ import javax.crypto.Cipher
 import kotlin.concurrent.thread
 
 /**
- * The password vault, opened from the settings: import from a CSV or Excel file, search by name,
+ * The password vault, opened from the settings: add, edit or import from a CSV or Excel file, search,
  * and hand a password to WhatsApp. It opens with the phone's own lock and closes [LOCK_AFTER_MS]
  * after leaving the screen. Passwords stay on the phone ([VaultStore]) and out of logs, screenshots
  * and the recent apps' previews.
@@ -56,7 +56,9 @@ class VaultActivity : AppCompatActivity() {
 
     /** The file picked for import, waiting when the vault locked while the picker was open. */
     private var picked: Uri? = null
-    private var dialog: AlertDialog? = null
+
+    /** The open dialogs, one above the other. Locking closes them all: any of them can show a password. */
+    private val dialogs = mutableListOf<AlertDialog>()
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -71,11 +73,12 @@ class VaultActivity : AppCompatActivity() {
         keepClearOfSystemBars(withKeyboard = true)
 
         store = VaultStore(applicationContext)
-        rows = VaultRows(onSend = { dialog = WhatsAppShare.open(this, it.password) })
+        rows = VaultRows(onSend = { closeOnLock(WhatsAppShare.open(this, it.password)) }, onEdit = ::edit)
         findViewById<ListView>(R.id.vault_list).adapter = rows
         search = findViewById(R.id.vault_search)
         search.doAfterTextChanged { showEntries() }
 
+        findViewById<Button>(R.id.vault_add).setOnClickListener { edit(null) }
         // Any type: phones name a CSV's type in many ways, and the content decides (VaultImport).
         findViewById<Button>(R.id.vault_import).setOnClickListener { pick.launch(arrayOf("*/*")) }
         findViewById<Button>(R.id.vault_clear).setOnClickListener { askClear() }
@@ -121,10 +124,15 @@ class VaultActivity : AppCompatActivity() {
         vault?.forget()
         vault = null
         entries = emptyList()
-        dialog?.dismiss()
-        dialog = null
+        dialogs.forEach(AlertDialog::dismiss)
+        dialogs.clear()
         search.setText("")
         render()
+    }
+
+    private fun closeOnLock(opened: AlertDialog?) {
+        dialogs.removeAll { !it.isShowing }
+        opened?.let(dialogs::add)
     }
 
     private fun unlock() {
@@ -261,15 +269,16 @@ class VaultActivity : AppCompatActivity() {
     private fun askHowToAdd(imported: VaultImported, source: Source) {
         if (entries.isEmpty()) return finishImport(imported.entries, imported, source)
 
-        dialog = AlertDialog.Builder(this)
+        val question = AlertDialog.Builder(this)
             .setTitle(getString(R.string.vault_import_found, imported.entries.size))
             .setMessage(R.string.vault_import_how)
             .setPositiveButton(R.string.vault_import_add) { _, _ ->
-                finishImport(VaultEntries.add(entries, imported.entries), imported, source)
+                finishImport(VaultEntries.add(entries, imported.entries, imported.savedBefore), imported, source)
             }
             .setNegativeButton(R.string.vault_import_replace) { _, _ -> finishImport(imported.entries, imported, source) }
             .setNeutralButton(R.string.recordings_cancel, null)
             .show()
+        closeOnLock(question)
     }
 
     /** Saves first, and only then offers to delete the file, when all its rows were saved. */
@@ -289,7 +298,7 @@ class VaultActivity : AppCompatActivity() {
             )
             done.setMessage(leftOut.joinToString("\n")).setPositiveButton(R.string.close, null)
         }
-        dialog = done.show()
+        closeOnLock(done.show())
     }
 
     /** Deletes the file only while it still holds what was imported. */
@@ -323,18 +332,40 @@ class VaultActivity : AppCompatActivity() {
         return true
     }
 
+    /** Opens the entry's fields, or empty ones for a new password. */
+    private fun edit(entry: VaultEntry?) {
+        val editor = VaultEntryDialog(
+            this,
+            entry,
+            onSave = { edited -> save(VaultEntries.put(entries, entry, edited)) },
+            onDelete = ::askDelete,
+        ).show()
+        closeOnLock(editor)
+    }
+
+    /** [onDeleted] runs only once the entry is out of the vault. */
+    private fun askDelete(entry: VaultEntry, onDeleted: () -> Unit) {
+        val question = AlertDialog.Builder(this)
+            .setMessage(getString(R.string.vault_delete_ask, entry.name))
+            .setPositiveButton(R.string.vault_delete) { _, _ -> if (save(entries - entry)) onDeleted() }
+            .setNegativeButton(R.string.recordings_cancel, null)
+            .show()
+        closeOnLock(question)
+    }
+
     private fun askClear() {
-        dialog = AlertDialog.Builder(this)
+        val question = AlertDialog.Builder(this)
             .setMessage(getString(R.string.vault_clear_ask, entries.size))
             .setPositiveButton(R.string.vault_clear) { _, _ -> save(emptyList()) }
             .setNegativeButton(R.string.recordings_cancel, null)
             .show()
+        closeOnLock(question)
     }
 
     /** The saved passwords can no longer be read: only the user deletes them to start over. */
     private fun askStartOver(error: Exception) {
         logFailure(error)
-        dialog = AlertDialog.Builder(this)
+        val question = AlertDialog.Builder(this)
             .setTitle(R.string.vault_lost_title)
             .setMessage(R.string.vault_lost)
             .setPositiveButton(R.string.vault_start_over) { _, _ ->
@@ -343,6 +374,7 @@ class VaultActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.recordings_cancel, null)
             .show()
+        closeOnLock(question)
     }
 
     private fun fail(@StringRes message: Int, error: Throwable) {

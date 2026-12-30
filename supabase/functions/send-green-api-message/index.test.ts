@@ -194,3 +194,16 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "send-green-api-message sends an AIOS link without a card",
+  async () => {
+    const message = "הסיכום: https://aios.co.il/shared/summary/abc";
+    const { provider } = await send({ message }, resolved("client", [CLIENT]));
+    assertEquals(provider[0].body, {
+      chatId: "972501234567@c.us",
+      message,
+      linkPreview: false,
+    });
+  },
+);

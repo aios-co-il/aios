@@ -235,18 +235,23 @@ class ChatActivity : AppCompatActivity() {
         waitingRow = null
         chat.messages.drop(shown).forEach(::addBubble)
         shown = chat.messages.size
-        chat.waitingLine?.let { line ->
-            val project = chat.project?.label ?: ChatHandOff.projectOf(line) ?: voice.name
-            waitingRow = addTypingRow(ChatHandOff.waitingLine(project))
-        }
+        if (chat.waitingLine != null) waitingRow = addCheckingRow()
         showProjects()
     }
+
+    private fun addCheckingRow(): TypingRow = addTypingRow(voice.line(getString(R.string.chat_checking)))
 
     /** The conversation's name and hint, with Carmen's avatar in the organization's style as last read. */
     private fun showLook() {
         val project = CarmenChat.current.project
         CarmenLook.showAvatar(findViewById(R.id.chat_avatar), project)
+        val before = waitingRow?.let { voice }
         voice = CarmenLook.voice(this)
+        // A row that already waits speaks in the new voice too.
+        if (before != null && before != voice) {
+            waitingRow?.let(::removeRow)
+            waitingRow = addCheckingRow()
+        }
         input.hint = voice.copy(name = project?.label ?: voice.name).line(getString(R.string.chat_hint))
         showProjects()
     }
@@ -393,7 +398,7 @@ class ChatActivity : AppCompatActivity() {
         val question = chat.question(outgoing.text, outgoing.pictures.size)
         CarmenChat.add(chat, CarmenChat.Role.USER, outgoing.text, outgoing.pictures.map { it.thumbnail })
         showNew()
-        val row = addTypingRow(chat.project?.let { ChatHandOff.waitingLine(it.label) }).also { typing = it }
+        val row = addTypingRow().also { typing = it }
         CarmenChat.busy = true
         refreshSendButton()
         val brain = chat.brain(account)
@@ -678,16 +683,15 @@ class ChatActivity : AppCompatActivity() {
      */
     private class TypingRow(val row: LinearLayout, val video: VideoView?, val bubble: TextView)
 
-    private fun addTypingRow(line: String? = null): TypingRow {
+    private fun addTypingRow(words: String = ""): TypingRow {
         val size = dp(44)
         val video = if (CarmenLook.isCharacter(this)) workingLoop() else null
         val face: View = video ?: ImageView(this).also { CarmenLook.showAvatar(it, CarmenChat.current.project) }
         // Every look shows itself at work (לילו, זומי, Carmen, the Mini Me, the orb) instead of a "writing…" line.
-        val working = line == null
-        val bubble = bubbleView(if (working) WorkingDots.FRAMES.first() else line ?: voice.line(getString(R.string.chat_typing)), mine = false).apply {
+        val bubble = bubbleView(WorkingDots.frame(words, 0), mine = false).apply {
             maxWidth = resources.displayMetrics.widthPixels * 3 / 4
         }
-        if (working) WorkingDots.start(face, bubble)
+        WorkingDots.start(face, bubble, words)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

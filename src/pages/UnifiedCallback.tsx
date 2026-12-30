@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CheckCircle2, XCircle } from "lucide-react";
@@ -47,10 +48,10 @@ const decodeState = (value: string | null): PendingConnection | null => {
   }
 };
 
+type Status = "saving" | "success" | "error";
+
 export default function UnifiedCallback() {
-  const [status, setStatus] = useState<"saving" | "success" | "error">(
-    "saving",
-  );
+  const [status, setStatus] = useState<Status>("saving");
   const [errorMsg, setErrorMsg] = useState("");
   const [debugInfo, setDebugInfo] = useState("");
 
@@ -178,7 +179,7 @@ export default function UnifiedCallback() {
         }
 
         setTimeout(() => window.close(), 2000);
-      } catch (err: any) {
+      } catch (err) {
         setDebugInfo(
           [
             `URL: ${window.location.href}`,
@@ -188,7 +189,7 @@ export default function UnifiedCallback() {
           ].join("\n"),
         );
         setStatus("error");
-        setErrorMsg(err?.message || "Unknown error");
+        setErrorMsg(getErrorMessage(err, "") || "Unknown error");
       }
     };
 
