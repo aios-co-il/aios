@@ -11,9 +11,8 @@
  */
 
 import { corsHeaders } from "../_shared/cors.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
 import { authorizeNotifyRequest } from "../claude-notify/auth.ts";
-import { claim, record, sendClaimed } from "./log.ts";
+import { claim, record, type SendAsDb, sendClaimed } from "./log.ts";
 import type { CallFunction } from "./send.ts";
 
 export { functionCaller } from "./call-function.ts";
@@ -21,7 +20,7 @@ export { functionCaller } from "./call-function.ts";
 export type ClaudeSendAsDeps = {
   serviceRoleKey: string;
   bearerSecret?: string | null;
-  db: Pick<DbClient, "from">;
+  db: SendAsDb;
   callFunction: CallFunction;
   logger?: Pick<Console, "error" | "warn">;
 };

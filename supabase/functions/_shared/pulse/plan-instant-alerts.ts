@@ -4,6 +4,7 @@ import type {
   PulseAlertRuleType,
   PulseInstantAlertCandidate,
 } from "../pulse-instant-alerts.ts";
+import { isInAudience } from "./account-watch-overlap.ts";
 import { withoutPhonesAlertedElsewhere } from "./cross-tenant-recipients.ts";
 import {
   type InstantAlertLogRow,
@@ -25,7 +26,7 @@ const RULE_THROTTLE_HOURS: Record<PulseAlertRuleType, number> = {
 
 /**
  * Code decides what goes out, before any message is queued: the org's
- * recipients from `recipientsFor`, minus each phone this org already sent
+ * recipients from `recipientsFor` in the alert's audience, minus each phone this org already sent
  * the finding to inside the rule's throttle window (dedupe is per phone),
  * minus the phones an org sharing the client's agency already alerted.
  * Alerts accepted earlier in this run count like log rows, since they are
@@ -39,7 +40,7 @@ export async function planInstantAlerts(
   recipientsFor: (
     candidate: PulseInstantAlertCandidate,
     agencyId: string | null | undefined,
-  ) => Promise<Array<{ phone: string }>>,
+  ) => Promise<Array<{ phone: string; user_id?: string }>>,
 ): Promise<{ planned: Array<PlannedInstantAlert>; skipped: number }> {
   const planned: Array<PlannedInstantAlert> = [];
   let skipped = 0;
@@ -68,7 +69,9 @@ export async function planInstantAlerts(
     )?.agency_id;
     const due = phonesStillDue(
       candidate,
-      (await recipientsFor(candidate, agencyId)).map((row) => row.phone),
+      (await recipientsFor(candidate, agencyId))
+        .filter((row) => isInAudience(candidate.audience, row.user_id))
+        .map((row) => row.phone),
       [...earlier, ...delivered],
     );
     const recipients = await withoutPhonesAlertedElsewhere(

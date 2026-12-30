@@ -3,18 +3,25 @@
  * (requested_by "approval:<id>", set by run-ai-agent's send_message after
  * David approved it in the queue) goes out as approved_send with the row as
  * proof, so the client-send guard lets it reach a client's group. Only when
- * the row approved this text for this group; any other send stays "chat".
+ * the row approved this text and these files for this group; any other send
+ * stays "chat".
  */
 
+import { uploadPathOf } from "../_shared/agent-uploads/path.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
-import type { SendAsDb } from "./log.ts";
 
 const APPROVAL_PREFIX = "approval:";
 
 /** The approval that proves this send, or null when none does. */
 export async function provingApproval(
-  db: SendAsDb,
-  send: { tenant_id: string; content: string; requested_by?: string | null },
+  db: Pick<DbClient, "from">,
+  send: {
+    tenant_id: string;
+    content: string;
+    files?: Array<string>;
+    requested_by?: string | null;
+  },
   groupId: string | null,
 ): Promise<string | null> {
   const requestedBy = send.requested_by ?? "";
@@ -43,5 +50,16 @@ export async function provingApproval(
   const sameText =
     typeof input.message_text === "string" &&
     input.message_text.trim() === send.content.trim();
-  return sameGroup && sameText ? approvalId : null;
+  const sameFiles =
+    fileKeys(input.files, send.tenant_id) ===
+    fileKeys(send.files, send.tenant_id);
+  return sameGroup && sameText && sameFiles ? approvalId : null;
+}
+
+/** The files as one comparable text: an upload by its path, any other by its link. */
+function fileKeys(files: unknown, tenantId: string): string {
+  const list = Array.isArray(files) ? files : [];
+  return JSON.stringify(
+    list.map((file) => uploadPathOf(file, tenantId) ?? String(file)),
+  );
 }

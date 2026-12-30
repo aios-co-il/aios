@@ -212,7 +212,7 @@ class WakePhraseMatcherTest {
     }
 
     @Test
-    fun `zumi's name without the whole phrase does not wake his own app`() {
+    fun `zumi's name without the whole phrase does not wake her own app`() {
         assertFalse(zumiApp.matches(words("zoomie" to 1.0)))
         assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0)))
         assertFalse(zumiApp.matches(words("hey" to 1.0, "zoo" to 1.0, "me" to 1.0, "[unk]" to 1.0)))

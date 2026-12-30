@@ -83,6 +83,23 @@ Deno.test("provingApproval", async (t) => {
     );
   });
 
+  await t.step("compares the files by upload, whatever the link", async () => {
+    const upload = `agent-uploads/${TENANT}/${APPROVAL}/a.png`;
+    const base = "https://p.supabase.co/storage/v1/object";
+    const files = [`${base}/carmen-media/${upload}`];
+    function approved(list: Array<string>) {
+      return approval({
+        tool_input: { ...approval().tool_input, files: list },
+      });
+    }
+    const signed = `${base}/sign/carmen-media/${upload}?token=t`;
+    assertEquals(await prove([approved([signed])], send({ files })), APPROVAL);
+    assertEquals(await prove([approval()], send({ files })), null);
+    assertEquals(await prove([approved([signed])]), null);
+    const other = signed.replace("a.png", "b.png");
+    assertEquals(await prove([approved([other])], send({ files })), null);
+  });
+
   await t.step(
     "gives none for a row that is not an approved send_message",
     async () => {

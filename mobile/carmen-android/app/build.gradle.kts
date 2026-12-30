@@ -11,7 +11,7 @@ plugins {
 //   carmen.webUrl) or CARMEN_SUPABASE_* env vars in CI; debug-signed for private testing.
 // - production: AIOS Production, from the web app's tracked .env (its public URL and
 //   publishable key, one source for both apps); signed with the release key, never the debug one.
-// - zumi: the Production app as זומי's own: his name, icon and picture from the first screen on,
+// - zumi: the Production app as זומי's own: her name, icon and picture from the first screen on,
 //   whatever character the organization picked (src/zumi and ASSISTANT_LOOK).
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
@@ -122,8 +122,8 @@ android {
         applicationId = "co.il.aios.carmen"
         minSdk = 30
         targetSdk = 35
-        versionCode = 71
-        versionName = "0.9.56"
+        versionCode = 72
+        versionName = "0.9.57"
         resValue("string", "carmen_name", assistantDefaultName)
         // The one character this app is (CarmenLook); empty: the user's or organization's pick.
         buildConfigField("String", "ASSISTANT_LOOK", "\"\"")

@@ -5,6 +5,15 @@
  * did not confirm; the send is then "unknown" and never repeated.
  */
 
+import { mediaTypeOf } from "../_shared/agent-uploads/path.ts";
+import {
+  failed,
+  type FunctionResult,
+  readResult,
+  type SendOutcome,
+  unanswered,
+} from "./outcome.ts";
+
 /** The claude_send_as_log row the handler claimed. */
 export type QueuedSend = {
   id: string;
@@ -27,18 +36,10 @@ export type SendLine = {
   approvalId?: string | null;
 };
 
-export type FunctionResult = { status: number; body: Record<string, unknown> };
-
 export type CallFunction = (
   name: string,
   body: Record<string, unknown>,
 ) => Promise<FunctionResult>;
-
-export type SendOutcome = {
-  status: "sent" | "failed" | "unknown";
-  providerMessageId: string | null;
-  error: string | null;
-};
 
 const TEXT_FUNCTION: Record<string, string> = {
   manus_wa: "send-manus-wa-message",
@@ -81,25 +82,30 @@ export async function sendQueued(
 
   const ids: Array<string> = [];
   if (send.content.trim()) {
-    const text = await callFunction(textFn, {
+    const outcome = await callFunction(textFn, {
       ...target,
       message: send.content,
-    });
-    const outcome = readResult(text);
+    }).then(readResult, unanswered);
     if (outcome.status !== "sent") {
       return outcome;
     }
     ids.push(outcome.providerMessageId ?? "");
   }
-  for (const fileUrl of send.files) {
-    const file = await callFunction(FILE_FUNCTION[line.integrationType], {
+  for (const [index, fileUrl] of send.files.entries()) {
+    const filename = fileUrl.split("/").pop()?.split("?")[0] || null;
+    const mimeType = mediaTypeOf(filename ?? "");
+    const outcome = await callFunction(FILE_FUNCTION[line.integrationType], {
       ...target,
       fileUrl,
-      filename: fileUrl.split("/").pop()?.split("?")[0] || null,
-    });
-    const outcome = readResult(file);
+      filename,
+      ...(mimeType ? { mimeType } : {}),
+    }).then(readResult, unanswered);
     if (outcome.status !== "sent") {
-      return { ...outcome, providerMessageId: ids.join(",") || null };
+      return {
+        ...outcome,
+        providerMessageId: ids.join(",") || null,
+        error: `${index} of ${send.files.length} files went out, then: ${outcome.error}`,
+      };
     }
     ids.push(outcome.providerMessageId ?? "");
   }
@@ -108,34 +114,4 @@ export async function sendQueued(
     providerMessageId: ids.filter(Boolean).join(",") || null,
     error: null,
   };
-}
-
-/** A sender function's answer as an outcome. */
-function readResult(result: FunctionResult): SendOutcome {
-  const id = result.body.messageId ?? result.body.idMessage ?? null;
-  if (result.status === 202) {
-    return {
-      status: "unknown",
-      providerMessageId: null,
-      error: String(result.body.error ?? "the line did not confirm the send"),
-    };
-  }
-  if (
-    result.status >= 200 &&
-    result.status < 300 &&
-    result.body.success !== false
-  ) {
-    return {
-      status: "sent",
-      providerMessageId: id === null ? null : String(id),
-      error: null,
-    };
-  }
-  return failed(
-    String(result.body.error ?? `sender answered ${result.status}`),
-  );
-}
-
-function failed(error: string): SendOutcome {
-  return { status: "failed", providerMessageId: null, error };
 }

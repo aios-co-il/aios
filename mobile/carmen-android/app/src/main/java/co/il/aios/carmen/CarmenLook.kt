@@ -59,12 +59,11 @@ object CarmenLook {
     /**
      * Who the screens name, by the site's rule (`useAssistantVoice` in
      * `src/components/shared/assistantVoice.ts`): the user's own name for the assistant, else
-     * the character's (לילו, addressed as female; זומי, as male), else the Mini Me under its
-     * style, addressed by its set, else Carmen, addressed as female.
+     * the character's (לילו, זומי), else the Mini Me under its style, else Carmen. Only the Mini
+     * Me may be addressed as male, by its set ([isMale]).
      */
     fun voice(context: Context): AssistantVoice {
         val look = stored(context)
-        val miniMe = look.style == MINIME
         val name = when (look.style) {
             LILO -> context.getString(R.string.lilo_name)
             ZUMI -> context.getString(R.string.zumi_name)
@@ -73,7 +72,7 @@ object CarmenLook {
         }
         return AssistantVoice(
             name = look.name ?: name,
-            male = look.style == ZUMI || (miniMe && miniMeSet(context) == MiniMeSet.MALE),
+            male = isMale(look.style) { miniMeSet(context) },
         )
     }
 
@@ -129,6 +128,9 @@ object CarmenLook {
 
     /** The look as last read: the style, a user's stored Mini Me set and their own name for it. */
     private data class Look(val style: String, val set: MiniMeSet.Stored, val name: String? = null)
+
+    /** Whether Hebrew addresses the assistant as male: only a Mini Me in its male [set], read only for it. */
+    fun isMale(style: String, set: () -> MiniMeSet): Boolean = style == MINIME && set() == MiniMeSet.MALE
 
     /** Whether the app was built as one character, which no pick on the web changes. */
     val isOneCharacter: Boolean get() = BuildConfig.ASSISTANT_LOOK.isNotEmpty()

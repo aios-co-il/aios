@@ -59,11 +59,11 @@ export const BUILTIN_PERSONAS: Record<BuiltinPersonaKey, PersonaProfile> = {
     introLine: "אני AIOS, מערכת ההפעלה של הסוכנות שלך.",
     look: "orbs",
   }),
-  // זומי draws as his own pack (`personaMinimePack`); an org whose assistant is named זומי speaks as him.
+  // זומי draws as her own pack (`personaMinimePack`); an org whose assistant is named זומי speaks as her.
   zumi: builtin({
     displayName: "זומי",
     callWords: ["זומי"],
-    introLine: "אני זומי, העוזר האישי שלך.",
+    introLine: "אני זומי, העוזרת האישית שלך.",
     look: "minime",
   }),
 };

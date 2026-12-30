@@ -43,6 +43,7 @@ export async function runTenantPulse(
     setting,
     body,
     org,
+    campaignClients: inputs.campaignClients,
     snapshots,
     offReportSpendByClient: clientContext.offReportSpendByClient,
     criticalIssues: inputs.criticalIssues,

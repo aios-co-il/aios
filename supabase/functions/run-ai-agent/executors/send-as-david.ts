@@ -1,13 +1,20 @@
+import { uploadAddress } from "../../_shared/agent-uploads/path.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { groupTargetFor } from "../chat-scope/send-target.ts";
+import { otherFilesGoingOut, sendMessageFiles } from "./send-message-files.ts";
 
 /** A phone typed as digits with the usual separators. */
 const PHONE_PATTERN = /^\+?[\d\s\-()]{9,22}$/;
+
+/** What a send with files adds: it is still going out when the tool answers. */
+const FILES_NOTE =
+  "The text and then the files go out in the background, 5 to 20 seconds apart. Check get_send_status with this log_id before you say they arrived, and never repeat the whole send: if a file is missing, tell the user which.";
 
 type SendAsArgs = {
   contact_type: "group" | "phone";
   contact_id: string;
   message_text: string;
+  files?: unknown;
 };
 
 /** The reply of public.claude_send_as_david (aios#1711). */
@@ -36,6 +43,18 @@ export async function executeSendAsDavid(
   if ("error" in target) {
     return { success: false, error: target.error };
   }
+  const files = await sendMessageFiles(supabase, tenantId, args);
+  if ("error" in files) {
+    return { success: false, error: files.error };
+  }
+  const { paths } = files;
+  // An approved send is not turned away: its approval would be used up.
+  if (paths.length && !context.approval?.approvalId) {
+    const wait = await otherFilesGoingOut(supabase, tenantId);
+    if (wait) {
+      return { success: false, error: wait };
+    }
+  }
   // The RPC is generated into the types by the migration that adds it (aios#1711).
   const call = supabase.rpc.bind(supabase) as unknown as (
     fn: string,
@@ -44,6 +63,13 @@ export async function executeSendAsDavid(
   const { data, error } = await call("claude_send_as_david", {
     p_recipient: target.recipient,
     p_content: args.message_text,
+    ...(paths.length
+      ? {
+          p_files: paths.map((path) =>
+            uploadAddress(context.SUPABASE_URL, path),
+          ),
+        }
+      : {}),
     // An approved queue row is the guard's proof (claude-send-as/approval-stamp.ts).
     p_requested_by: context.approval?.approvalId
       ? `approval:${context.approval.approvalId}`
@@ -53,7 +79,11 @@ export async function executeSendAsDavid(
     console.warn("[send_message] claude_send_as_david refused", error.message);
     return { success: false, error: error.message };
   }
-  return { sent_to: target.name, ...data };
+  return {
+    sent_to: target.name,
+    ...data,
+    ...(paths.length ? { files: paths.length, note: FILES_NOTE } : {}),
+  };
 }
 
 /** The chat to send to and its display name, or why there is none. */
