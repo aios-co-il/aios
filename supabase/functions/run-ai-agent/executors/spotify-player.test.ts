@@ -86,6 +86,34 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "a connected user gets no sign-in link unless they ask to reconnect",
+  async () => {
+    const { context, calls } = db("refresh");
+    const { ports } = spotify([]);
+    const first = await executeConnectSpotify({}, context, ports);
+    assertEquals((first as { link?: string }).link, undefined);
+    assertMatch((first as { message: string }).message, /spotify_player/);
+    assertEquals(
+      calls.map((c) => c.method),
+      ["GET"],
+    );
+    assertMatch(
+      calls[0].url,
+      /tenant_id=eq\.t1&user_id=eq\.u1&integration_type=eq\.spotify/,
+    );
+    const again = await executeConnectSpotify(
+      { reconnect: true },
+      context,
+      ports,
+    );
+    assertMatch(
+      (again as { link: string }).link,
+      /^https:\/\/accounts\.spotify/,
+    );
+  },
+);
+
 Deno.test("without a signed-in user nothing is linked or played", async () => {
   const { context } = executorClient([]);
   const { ports, calls } = spotify([]);
