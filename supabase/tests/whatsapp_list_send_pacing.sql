@@ -52,6 +52,14 @@ BEGIN
     RAISE EXCEPTION 'slot: gaps are not varied: %', v_gaps;
   END IF;
 
+  -- Two senders on one line: the second one's longer minimum holds too.
+  DELETE FROM public.whatsapp_line_pacing WHERE integration_id = v_line;
+  PERFORM public.reserve_line_send_slot(v_line, 1, 1, 1000);
+  v_wait := public.reserve_line_send_slot(v_line, 20, 30, 60000);
+  IF v_wait IS NULL OR v_wait < 19000 OR v_wait > 20000 THEN
+    RAISE EXCEPTION 'slot: a sender''s own minimum must hold after a shorter gap, waited % ms', v_wait;
+  END IF;
+
   -- A list of three on a line that may send two a day.
   INSERT INTO public.broadcasts
     (tenant_id, name, channel, provider, integration_id, body_text, status, started_at, line_daily_cap)

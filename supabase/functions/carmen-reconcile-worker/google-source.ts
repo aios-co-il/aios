@@ -16,7 +16,7 @@ import {
   googleCustomerId,
   type GoogleRow,
   googleSearch,
-} from "./google-api.ts";
+} from "../_shared/reconcile/google-api.ts";
 
 export type GoogleSourceOptions = {
   getAuth: (table: ReconcileTable) => Promise<GoogleAuth>;

@@ -1,4 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { messagesToDavid } from "./messages-to-david.test-fixture.ts";
 import { runFixture } from "./orchestrate.test-fixture.ts";
 
 Deno.test(
@@ -120,14 +121,10 @@ Deno.test(
               call.method === "POST" &&
               new URL(call.url).pathname.endsWith("/integration_alerts_log"),
           );
-          const notification = calls.find((call) =>
-            new URL(call.url).pathname.endsWith("/claude_notify_david"),
-          );
           assert(alert);
-          assert(notification);
+          assertEquals(messagesToDavid(calls), []);
           assert(JSON.stringify(alert.body).includes("לא תקינה"));
           assert(!JSON.stringify(alert.body).includes("קרדיט"));
-          assert(!JSON.stringify(notification.body).includes("קרדיט"));
         }
 
         if (test.answer !== null) {

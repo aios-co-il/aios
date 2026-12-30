@@ -7,11 +7,10 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { ReportAccount } from "../_shared/campaign-status-alerts/types.ts";
 import { isRecord } from "../_shared/is-record.ts";
-
-export const META_REPORT_TABLE_TYPES = [
-  "facebook_insights",
-  "facebook_ecommerce",
-];
+import {
+  graphAccountId,
+  META_REPORT_TABLE_TYPES,
+} from "../_shared/meta-ads/report-account.ts";
 
 /**
  * One entry per ad account. Two clients on one account would share every
@@ -88,20 +87,6 @@ export async function loadReportAccounts(
     }
   }
   return [...byAccount.values()];
-}
-
-/** `act_<id>` for a stored ad account id, bare or prefixed; null when blank. */
-export function graphAccountId(value: unknown): string | null {
-  const id =
-    typeof value === "string"
-      ? value.trim()
-      : typeof value === "number" && Number.isInteger(value)
-        ? String(value)
-        : "";
-  if (!id) {
-    return null;
-  }
-  return id.startsWith("act_") ? id : `act_${id}`;
 }
 
 function settingsOf(value: unknown): Record<string, unknown> {

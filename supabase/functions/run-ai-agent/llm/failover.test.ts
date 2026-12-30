@@ -3,7 +3,7 @@ import { executorClient } from "../executors/executor-client.test-fixture.ts";
 import { recordProviderFailover } from "./failover.ts";
 
 Deno.test(
-  "failover deduplication is scoped to the reporting tenant",
+  "a failover is logged once per tenant, and nobody is messaged",
   async () => {
     const fixture = executorClient([], 200, {}, undefined, (url) => {
       if (
@@ -29,7 +29,7 @@ Deno.test(
     );
     assertEquals(
       fixture.calls.map((call) => call.method),
-      ["GET", "POST", "POST"],
+      ["GET", "POST"],
     );
   },
 );
@@ -37,9 +37,9 @@ Deno.test(
 Deno.test(
   "failover reporting failures are logged and stop subsequent side effects",
   async (t) => {
-    for (const failAt of [0, 1, 2]) {
+    for (const failAt of [0, 1]) {
       await t.step(`failure at request ${failAt + 1}`, async () => {
-        const responses = [[], null, null];
+        const responses = [[], null];
         const logs: Array<Array<unknown>> = [];
         const original = console.error;
         let requestCount = 0;

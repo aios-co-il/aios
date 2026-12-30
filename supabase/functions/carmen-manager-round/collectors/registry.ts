@@ -10,6 +10,7 @@
 import type { Json } from "../../_shared/database.types.ts";
 import { latestSlot } from "../calendar/slots.ts";
 import type { RoundStateRow } from "../state/store.ts";
+import { budgetCollector } from "./budget/collector.ts";
 import { chatCollector } from "./chat/collector.ts";
 import { contactCollector } from "./contact/collector.ts";
 import { groupUpdatesCollector } from "./group-updates/collector.ts";
@@ -23,6 +24,7 @@ export const COLLECTORS: ReadonlyArray<Collector> = [
   contactCollector,
   groupUpdatesCollector,
   pulseCollector,
+  budgetCollector,
 ];
 
 export type DueCollector = {

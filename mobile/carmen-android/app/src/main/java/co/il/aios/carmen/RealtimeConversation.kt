@@ -102,7 +102,7 @@ class RealtimeConversation(
             } else {
                 json.optString("greeting").ifBlank { FALLBACK_GREETING }
             }
-            json.getString("client_secret") to json.optString("model", "gpt-realtime")
+            json.getString("client_secret") to json.optString("model", "gpt-realtime-2.1")
         }
     }
 

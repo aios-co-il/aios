@@ -6,10 +6,10 @@
 import {
   withGoogleToken,
   withGoogleTokens,
-} from "../_shared/google-oauth/integration-tokens.ts";
-import { asRecord } from "../_shared/reconcile/json.ts";
-import type { ReconcileTable } from "../_shared/reconcile/types.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+} from "../google-oauth/integration-tokens.ts";
+import { asRecord } from "./json.ts";
+import type { ReconcileTable } from "./types.ts";
+import type { DbClient } from "../supabase-clients.ts";
 
 /** The pinned active connection with a token, else the newest usable one of the tenant or its agency sources. */
 export async function findGoogleConnection(
@@ -19,6 +19,7 @@ export async function findGoogleConnection(
   const settings = table.integration_settings || {};
   const pinned = settings.integrationId || settings.integration_id;
   if (pinned) {
+    // tenant-scope: the connection the tenant's own report table pins, as the sync reads it; it may belong to the agency's org.
     const { data, error } = await db
       .from("tenant_integrations")
       .select("id, api_key, is_active, settings")
@@ -37,6 +38,7 @@ export async function findGoogleConnection(
     table.tenant_id,
     ...(await agencySourceTenants(db, table.tenant_id)),
   ];
+  // tenant-scope: the table's own org and the orgs that share an agency with it, never a caller's list.
   const { data, error } = await db
     .from("tenant_integrations")
     .select("id, api_key, is_active, settings")
