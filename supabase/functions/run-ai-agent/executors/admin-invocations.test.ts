@@ -8,7 +8,9 @@ import { executeSendMessageToManus } from "./send-message-to-manus.ts";
 Deno.test(
   "creating a gateway line retains tenant and request fields",
   async () => {
-    const fixture = executorClient([{ integrationId: "line" }]);
+    const fixture = executorClient([{ integrationId: "line" }], 200, {
+      isManagerRole: true,
+    });
     assertEquals(
       await executeCreateWhatsappInstance(
         { displayName: "test", countryCode: "972" },
@@ -28,7 +30,7 @@ Deno.test(
 Deno.test(
   "gateway creation preserves JSON HTTP error and status fallback",
   async () => {
-    const fixture = executorClient([{}], 422);
+    const fixture = executorClient([{}], 422, { isManagerRole: true });
     assertEquals(
       await executeCreateWhatsappInstance(
         { displayName: "test" },

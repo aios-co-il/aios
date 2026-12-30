@@ -23472,6 +23472,7 @@ export type Database = {
         Args: { p_meta: Json; p_voice: string }
         Returns: boolean
       }
+      wa_gateway_aios_owner: { Args: never; Returns: number }
       wa_gateway_attach_number: {
         Args: {
           p_gateway_url: string
@@ -23513,7 +23514,25 @@ export type Database = {
           webhook_url: string
         }[]
       }
+      wa_gateway_line_scan_token: {
+        Args: {
+          p_integration_id: string
+          p_tenant_id: string
+          p_ttl_hours?: number
+        }
+        Returns: Json
+      }
       wa_gateway_needs_line: { Args: { p_number: unknown }; Returns: boolean }
+      wa_gateway_open_line: {
+        Args: {
+          p_country_code?: string
+          p_gateway_url: string
+          p_name: string
+          p_tenant_id: string
+          p_webhook_url: string
+        }
+        Returns: Json
+      }
       wa_gateway_roll_back_line: {
         Args: { p_integration_id: string }
         Returns: Json

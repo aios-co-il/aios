@@ -6,7 +6,7 @@
  * Authentication: uses WORKER_SECRET (shared secret) — no session cookies needed.
  *
  * Supported actions:
- *   create_instance  — Create a new WA instance in the Gateway + save to tenant_integrations
+ *   create_instance  — Open a line on the AIOS gateway, off until it is scanned (own-gateway-line.ts)
  *   get_qr_link      — Create a QR share token and return the public scan URL
  *   get_status       — Return live status of an instance
  *   send_message     — Send a text message via a specific instance (uses per-instance API key)
@@ -25,9 +25,9 @@ import { sendAddress } from "./send-address.ts";
 import { sendLineMessage } from "./send-message.ts";
 // prettier-ignore
 import { anonRefusal, integrationLookupFailure, lineAdminRefusal, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
-import { publicFunctionUrl } from "../_shared/public-api/url.ts";
 import { gatewayAdminClient, gatewayRest } from "./line-gateway.ts";
 import type { ManagedLine } from "./line-admin-auth.ts";
+import { openOwnGatewayLine, ownGatewayScanLink } from "./own-gateway-line.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -147,48 +147,8 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Generate a unique webhook secret for this instance
-      const webhookSecret = crypto.randomUUID().replace(/-/g, "");
-      const webhookUrl = publicFunctionUrl("manus-wa-webhook");
-
-      // 1. Create instance in Gateway via Admin API (WORKER_SECRET authenticated)
-      // The gateway files the instance under tenantId (tenant-scoped gateway).
       // prettier-ignore
-      const newInstance = await gatewayAdmin("/api/admin/instances", "POST", { name: displayName, tenantId, webhookUrl, webhookSecret });
-
-      // 2. Save to tenant_integrations
-      const { data: integ, error: insertErr } = await supabase
-        .from("tenant_integrations")
-        .insert({
-          tenant_id: tenantId,
-          integration_type: "manus_wa",
-          display_name: displayName,
-          api_key: newInstance.apiKey,
-          is_active: true,
-          settings: {
-            instance_id: newInstance.id,
-            webhook_secret: webhookSecret,
-            country_code: countryCode || "972",
-            created_by_carmen: true,
-          },
-        })
-        .select("id")
-        .single();
-
-      if (insertErr) {
-        throw new Error(`Failed to save integration: ${insertErr.message}`);
-      }
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          integrationId: integ.id,
-          instanceId: newInstance.id,
-          displayName,
-          message: `Instance "${displayName}" created successfully. Use get_qr_link to get the QR scan URL.`,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      return jsonReply(await openOwnGatewayLine(supabase, { tenantId, displayName, countryCode }));
     }
 
     // ── get_qr_link ───────────────────────────────────────────────────────────
@@ -203,16 +163,9 @@ Deno.serve(async (req) => {
         );
       }
 
-      if (line.own) {
-        return new Response(
-          JSON.stringify({
-            error:
-              "This line is on the AIOS WhatsApp gateway: scan its QR in the gateway screen (menu → WhatsApp gateway).",
-          }),
-          {
-            status: 409,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
+      if (line.own && integration) {
+        return jsonReply(
+          await ownGatewayScanLink(supabase, integration, line.base),
         );
       }
 
@@ -396,3 +349,11 @@ Deno.serve(async (req) => {
     });
   }
 });
+
+/** The JSON response of an own-gateway action. */
+function jsonReply(reply: { status: number; body: unknown }): Response {
+  return new Response(JSON.stringify(reply.body), {
+    status: reply.status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
