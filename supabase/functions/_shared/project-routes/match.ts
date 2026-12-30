@@ -34,7 +34,7 @@ const VOICE_PREFIX_LETTERS = 3;
 const VOICE_NAME_WORDS = 3;
 
 /** Carmen's name opening the message ("מיני מי CTO …", "היי כרמן, PA …"), read past. */
-const LEADING_ADDRESS =
+export const LEADING_ADDRESS =
   /^\s*(?:היי\s+)?(?:[כק]א?רמן|מיני\s?מי)(?=$|[\s,:.!?\-–—])[\s,:.!?\-–—]*/iu;
 
 /** Whether the message opens with the assistant's name ("לילו, …", "כרמן, …", "היי מיני מי …"); a 🎤 is read past. */

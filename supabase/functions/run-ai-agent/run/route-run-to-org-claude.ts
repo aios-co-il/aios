@@ -2,13 +2,17 @@
  * The app chat of a member who connected their own Claude goes to that Claude first (AIOS ×
  * Claude): the message fires the member's routine (tenant_claude_app_fire), and its answer comes
  * back into this conversation through claude-byo-mcp's app_chat_reply. With no routine, a message
- * that names Carmen, or a failed fire, the turn goes on to the org's model keys as before. Only
- * the signed-in member's own routine in this org is used, so no message reaches another member's
- * or another org's Claude.
+ * that names Carmen (asksForCarmen), or a failed fire, the turn goes on to the org's model keys as
+ * before. Only the signed-in member's own routine in this org is used, so no message reaches
+ * another member's or another org's Claude.
  */
 import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
-import { addressesCarmen } from "../../_shared/project-routes/match.ts";
+import {
+  LEADING_ADDRESS,
+  LEADING_GREETING,
+  LEADING_VOICE_MARKER,
+} from "../../_shared/project-routes/match.ts";
 import {
   type HandOffEvent,
   ownClaudeSentLine,
@@ -28,7 +32,7 @@ export async function routeRunToOrgClaude(
   caller: ProjectCaller,
 ): Promise<Response | void> {
   const message = String(run.command_text ?? "").trim();
-  if (caller.channel !== "app" || !message || addressesCarmen(message)) {
+  if (caller.channel !== "app" || !message || asksForCarmen(message)) {
     return;
   }
   try {
@@ -46,7 +50,6 @@ export async function routeRunToOrgClaude(
       p_user_id: caller.userId,
       p_conversation_id: conversation.id,
       p_message: withRecentTurns(conversation.history, message),
-      p_sender_name: run.callerName ?? undefined,
     });
     const fired = Array.isArray(data) ? data[0] : null;
     if (error || !fired?.request_id) {
@@ -92,6 +95,17 @@ export async function routeRunToOrgClaude(
       e instanceof Error ? e.message : String(e),
     );
   }
+}
+
+/**
+ * Whether the message opens with Carmen's own name ("כרמן, …", "היי מיני מי …"). Unlike
+ * addressesCarmen, "לילו" does not count: in the app chat of a member who has their own Claude it
+ * is only the wake word the Lilo app puts before each question of a call.
+ */
+function asksForCarmen(message: string): boolean {
+  return LEADING_ADDRESS.test(
+    message.replace(LEADING_VOICE_MARKER, "").replace(LEADING_GREETING, ""),
+  );
 }
 
 /** Whether the member has an active routine of their own in this org. */
