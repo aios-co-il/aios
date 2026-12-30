@@ -93,9 +93,9 @@ const VOICE_NOTE = {
   media: { kind: "audio", mimetype: "audio/ogg", ptt: true, base64: "AAAA" },
 };
 
-/** The engines that heard a group's voice note, when these tables cannot be read. */
-async function enginesHearing(failing: Record<string, string>) {
-  const heardOn: Array<string> = [];
+/** The AI calls a group's voice note made, when these tables cannot be read. */
+async function aiCallsFor(failing: Record<string, string>) {
+  const calls: Array<string> = [];
   const db = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     tables: {
@@ -113,7 +113,7 @@ async function enginesHearing(failing: Record<string, string>) {
     const url = new URL(request.url);
     if (url.origin !== SUPABASE_URL) {
       const key = request.headers.get("authorization");
-      heardOn.push(`${url.host} ${key}`);
+      calls.push(`${url.host}${url.pathname} ${key}`);
       return Promise.resolve(Response.json({ text: "שלום" }));
     }
     // The message was handled already, so the webhook stops right after hearing it.
@@ -138,7 +138,7 @@ async function enginesHearing(failing: Record<string, string>) {
     );
   });
   assertEquals(await response.json(), { received: true, duplicate: true });
-  return heardOn;
+  return calls;
 }
 
 Deno.test({
@@ -147,14 +147,18 @@ Deno.test({
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async (t) => {
-    await t.step("is heard once, on the keys its org chose", async () => {
-      assertEquals(await enginesHearing({}), [
-        "api.openai.com Bearer sk-group-org",
-      ]);
-    });
+    await t.step(
+      "is heard once and tidied, on the keys its org chose",
+      async () => {
+        assertEquals(await aiCallsFor({}), [
+          "api.openai.com/v1/audio/transcriptions Bearer sk-group-org",
+          "api.openai.com/v1/chat/completions Bearer sk-group-org",
+        ]);
+      },
+    );
 
     await t.step("is not heard when its org is unknown", async () => {
-      assertEquals(await enginesHearing({ whatsapp_groups: "down" }), []);
+      assertEquals(await aiCallsFor({ whatsapp_groups: "down" }), []);
     });
   },
 });
