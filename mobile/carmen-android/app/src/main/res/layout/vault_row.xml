@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One saved password (VaultRows): its name, the password once tapped, and WhatsApp. -->
+<!-- One saved password (VaultRows): its name and user, the password, site, notes and editing once tapped, and WhatsApp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -21,6 +21,11 @@
             android:textAlignment="viewStart"
             android:textSize="15sp" />
 
+        <TextView
+            android:id="@+id/vault_row_user"
+            style="@style/Carmen.GroupNote"
+            android:textAlignment="viewStart" />
+
         <!-- Left to right, so signs at the ends of a password keep their place. -->
         <TextView
             android:id="@+id/vault_row_password"
@@ -28,6 +33,24 @@
             android:fontFamily="monospace"
             android:textAlignment="viewStart"
             android:textDirection="ltr" />
+
+        <TextView
+            android:id="@+id/vault_row_site"
+            style="@style/Carmen.GroupNote"
+            android:textAlignment="viewStart"
+            android:textDirection="ltr" />
+
+        <TextView
+            android:id="@+id/vault_row_notes"
+            style="@style/Carmen.GroupNote"
+            android:textAlignment="viewStart" />
+
+        <Button
+            android:id="@+id/vault_row_edit"
+            style="@style/Carmen.Pill"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/vault_edit" />
     </LinearLayout>
 
     <Button

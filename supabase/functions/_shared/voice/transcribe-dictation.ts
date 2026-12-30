@@ -2,6 +2,7 @@ import { aiCleanTranscript, aiTranscribe } from "../ai.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { correctText } from "./live-correction/correct-text.ts";
 import { liveCorrectionOn } from "./live-correction/enabled.ts";
+import { OrgKeyMissingError } from "../org-keys/missing-key.ts";
 import { orgSpeechKeys } from "./speech-keys.ts";
 import { voiceNoteHints } from "./voice-note-hints.ts";
 
@@ -10,8 +11,6 @@ export type DictationSource = {
   filename: string;
   supabase?: DbClient;
   tenantId?: string;
-  /** Dictation in the app, on AIOS's keys for every org. Else an org's own speech keys count (speech-keys.ts). */
-  inApp?: boolean;
   /** The last messages of the conversation the words belong to. */
   recentMessages?: (
     supabase: DbClient,
@@ -28,14 +27,15 @@ export type Dictation = {
 /**
  * Spoken words as text, or null when no engine heard any. For an org with the live correction the
  * engine takes Hebrew and English and gets the org's names, and the correction also reads the
- * last messages; any other org keeps the Hebrew transcript and its clean-up.
+ * last messages; any other org keeps the Hebrew transcript and its clean-up. An org on its own
+ * keys is heard on them alone, and a missing one throws OrgKeyMissingError.
  */
 export async function transcribeDictation(
   audio: Blob,
   source: DictationSource,
 ): Promise<Dictation | null> {
   const { filename, supabase, tenantId } = source;
-  if (!source.inApp && supabase && tenantId) {
+  if (supabase && tenantId) {
     const own = await orgSpeechKeys(supabase, tenantId);
     if (own) {
       return await transcribeOnOrgKey(audio, source, own.openai);
@@ -84,7 +84,7 @@ async function transcribeOnOrgKey(
     console.error(
       `[voice-note] tenant ${tenantId} uses its own keys and has no OpenAI one`,
     );
-    return null;
+    throw new OrgKeyMissingError("OpenAI");
   }
   const { prompt } = await voiceNoteHints(supabase, tenantId, true);
   const heard = await aiTranscribe(audio, {

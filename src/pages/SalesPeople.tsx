@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 // AppLayout removed - page is wrapped at route level
@@ -57,14 +58,12 @@ export default function SalesPeople() {
         throw error;
       }
 
-      toast({
-        title: "איש מכירות נמחק בהצלחה",
-      });
+      toast({ title: "איש מכירות נמחק בהצלחה" });
       refetch();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "שגיאה במחיקת איש מכירות",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -84,7 +83,7 @@ export default function SalesPeople() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {salesPeople?.map((person: any) => (
+        {salesPeople?.map((person) => (
           <Card key={person.id} className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex justify-between items-start">

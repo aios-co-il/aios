@@ -56,10 +56,8 @@ interface CalendarShare {
   shared_with_user_id: string;
   permission_level: string;
   created_at: string | null;
-  shared_with_profile?: {
-    email: string | null;
-    full_name: string | null;
-  } | null;
+  shared_with_profile?: TenantUser["profiles"];
+  owner_profile?: TenantUser["profiles"];
 }
 
 export function CalendarSharingSettings() {
@@ -196,7 +194,7 @@ export function CalendarSharingSettings() {
       return (profiles || []).map((p) => ({
         user_id: p.id,
         profiles: p,
-      })) as Array<TenantUser>;
+      }));
     },
     enabled: !!tenantId,
   });
@@ -547,7 +545,7 @@ export function CalendarSharingSettings() {
           <div className="space-y-4 pt-4 border-t">
             <h3 className="font-semibold text-sm">יומנים ששותפו איתי</h3>
             <div className="space-y-2">
-              {sharedWithMe.map((share: any) => (
+              {sharedWithMe.map((share: CalendarShare) => (
                 <div
                   key={share.id}
                   className="flex items-center justify-between p-3 bg-muted/30 rounded-lg"

@@ -1,4 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
+import { requireAuth } from "../_shared/security.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { tenantPost } from "./post.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -6,8 +9,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
@@ -17,19 +18,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      throw new Error("Missing authorization");
-    }
-
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const token = authHeader.replace("Bearer ", "");
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      throw new Error("Unauthorized");
+    const auth = await requireAuth(req);
+    if (!auth?.userId) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const body = await req.json();
@@ -45,6 +39,17 @@ Deno.serve(async (req) => {
       call_to_action,
       date,
     } = body;
+
+    const supabase = serviceClient();
+    const refused = await refuseUnlessTenantMember(
+      supabase,
+      tenant_id,
+      auth.userId,
+      corsHeaders,
+    );
+    if (refused) {
+      return refused;
+    }
 
     if (!OPENAI_API_KEY) {
       throw new Error("OPENAI_API_KEY not configured");
@@ -188,11 +193,7 @@ async function generateCopy(
   const { prompt, tone, target_audience, call_to_action, post_id, tenant_id } =
     params;
 
-  const { data: post } = await supabase
-    .from("social_gantt_posts")
-    .select("*")
-    .eq("id", post_id)
-    .single();
+  const post = await tenantPost(supabase, tenant_id, post_id);
 
   const toneMap: Record<string, string> = {
     professional: "מקצועי ורשמי",
@@ -277,13 +278,9 @@ async function generateCreativePrompt(
   },
   supabase: any,
 ) {
-  const { prompt, style, additional_notes, post_id } = params;
+  const { prompt, style, additional_notes, post_id, tenant_id } = params;
 
-  const { data: post } = await supabase
-    .from("social_gantt_posts")
-    .select("*")
-    .eq("id", post_id)
-    .single();
+  const post = await tenantPost(supabase, tenant_id, post_id);
 
   const styleMap: Record<string, string> = {
     modern: "מודרני ונקי עם קווים חדים וצבעים עזים",

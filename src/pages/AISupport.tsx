@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,8 +36,8 @@ interface Message {
   role: "user" | "assistant" | "tool_call";
   content?: string;
   tool?: string;
-  args?: any;
-  result?: any;
+  args?: unknown;
+  result?: unknown;
   timestamp: string;
 }
 
@@ -90,12 +91,8 @@ export default function AISupport() {
       enabled: !!userId,
     });
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streamingMessage]);
 
   const loadConversation = (conversation: Conversation) => {
@@ -130,10 +127,10 @@ export default function AISupport() {
         queryKey: ["ai-conversations", tenantId],
       });
       toast({ title: "השיחה נמחקה" });
-    } catch (err: any) {
+    } catch (err) {
       toast({
         title: "שגיאה",
-        description: err.message,
+        description: getErrorMessage(err),
         variant: "destructive",
       });
     }
@@ -272,11 +269,11 @@ export default function AISupport() {
           }
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error sending message:", error);
       toast({
         title: "שגיאה",
-        description: error.message || "שגיאה בשליחת ההודעה",
+        description: getErrorMessage(error, "") || "שגיאה בשליחת ההודעה",
         variant: "destructive",
       });
       setIsStreaming(false);

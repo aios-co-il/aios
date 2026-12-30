@@ -2,6 +2,7 @@ import { buildLLMChain } from "../../run-ai-agent/llm/chain.ts";
 import { estimateOpenAICostUSD, logAiUsage, resolveOpenAIKey } from "../ai.ts";
 import { isRecord } from "../is-record.ts";
 import { llmEndpoint } from "../llm-endpoint.ts";
+import { orgKeySource } from "../org-keys/key-source.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import type { LeadTurn } from "./conversation.ts";
 
@@ -9,7 +10,7 @@ const TIMEOUT_MS = 30_000;
 const MAX_REPLY_CHARS = 1500;
 const MAX_NOTE_CHARS = 500;
 
-/** The model of an org with no AI key of its own, on AIOS's OpenAI key. */
+/** The last model of an org that never chose its keys, on AIOS's OpenAI key. */
 const AIOS_MODEL = "openai/gpt-5.4-mini";
 
 /** The agent's answer: what the lead gets, and what goes on the lead's card. */
@@ -22,9 +23,10 @@ export type LeadAnswer = {
 type Target = { url: string; key: string; model: string; label: string };
 
 /**
- * Asks the agent's model for its next answer: its own engine, then the org's other keys, then
- * AIOS's key. It gets the prompt and this conversation only, and no tools: what it wants on the
- * card is part of the answer and the caller decides. Throws when every model failed.
+ * Asks the agent's model for its next answer: its own engine, then the other models on the keys
+ * the org runs on, then AIOS's key where nobody chose the org's keys. It gets the prompt and
+ * this conversation only, and no tools: what it wants on the card is part of the answer and the
+ * caller decides. Throws when every model failed.
  */
 export async function askLeadModel(input: {
   db: DbClient;
@@ -53,6 +55,9 @@ async function modelTargets(input: {
   engine: string;
 }): Promise<Array<Target>> {
   const own = await buildLLMChain(input.db, input.tenantId, input.engine);
+  if (await orgKeySource(input.db, input.tenantId)) {
+    return own;
+  }
   const aiosKey = await resolveOpenAIKey();
   if (!aiosKey) {
     return own;

@@ -79,7 +79,6 @@
   "supabase/functions/serpapi-auth": 1,
   "supabase/functions/signup-tenant": 1,
   "supabase/functions/site-editor": 1,
-  "supabase/functions/social-gantt-generate": 1,
   "supabase/functions/start-sync-job": 1,
   "supabase/functions/stop-sync-job": 1,
   "supabase/functions/summarize-recording": 1,

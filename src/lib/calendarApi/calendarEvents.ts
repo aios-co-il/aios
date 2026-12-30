@@ -4,13 +4,31 @@ import {
   type CalendarProxyOptions,
 } from "./calendarTransport";
 
+/** An event as the calendar proxy returns it. */
+export interface ProviderEvent {
+  id: string;
+  summary?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  description?: string;
+  calendarName?: string;
+  calendarColor?: string;
+  colorId?: string;
+  calendarId?: string;
+}
+
+type CalendarListing = {
+  events?: Array<ProviderEvent>;
+  calendars?: Array<{ id: string; name: string; color?: string }>;
+};
+
 /** List events between two times; direct mode returns `{ events }`. */
 export async function getCalendarEvents(
   timeMin: string,
   timeMax: string,
   options: CalendarProxyOptions,
   legacyOptions?: { target_user_id?: string },
-) {
+): Promise<CalendarListing | null> {
   if (options.provider === "unified") {
     return await invokeCalendarProxy(
       "list_events",

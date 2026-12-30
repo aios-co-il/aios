@@ -56,7 +56,7 @@ Deno.test("archiveMessageMedia", async (t) => {
         mime: "image/jpeg",
         size: 4,
       };
-      assertEquals(first, { ok: true, media, bytes: JPEG });
+      assertEquals(first, { ok: true, media });
       assertEquals(second, { ok: true, media });
       assertEquals(calls.length, 1);
       assertEquals(db.files[`wa-media/${TENANT}/${MESSAGE}.jpg`], JPEG);

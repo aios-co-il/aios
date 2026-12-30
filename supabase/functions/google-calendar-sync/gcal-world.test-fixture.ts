@@ -10,6 +10,7 @@ import { google } from "./gcal-google.test-fixture.ts";
 
 export const SUPABASE_URL = "http://supabase.test";
 const USER = "33333333-3333-4333-8333-333333333333";
+const TENANT = "44444444-4444-4444-8444-444444444444";
 
 const CALLERS = [
   { auth: "Bearer service-key", body: { user_id: USER } },
@@ -50,6 +51,7 @@ function taskRows(rnd: () => number): Array<Record<string, unknown>> {
     .filter(() => rnd() < 0.6)
     .map((i) => ({
       id: `task-${i}`,
+      tenant_id: TENANT,
       title: pick(rnd, ["Task 1", "Call Acme", null]),
       due_date: "2026-11-01",
       due_time: "09:00:00",
@@ -76,7 +78,11 @@ export function world(seed: number) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     users: { "user-token": USER },
-    tables: { calendar_tokens: tokenRows(rnd), tasks: taskRows(rnd) },
+    tables: {
+      calendar_tokens: tokenRows(rnd),
+      tasks: taskRows(rnd),
+      tenant_users: [{ user_id: USER, tenant_id: TENANT }],
+    },
     failing: fail ? { [fail]: "read failed" } : {},
     other: (url) => g.answer(url),
   });
