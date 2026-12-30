@@ -460,7 +460,7 @@ async function planGoalIfNeeded(
       sub_project_key?: string;
       sub_project_label?: string;
     }>;
-  }>("DEEP_REASON", prompt);
+  }>("DEEP_REASON", prompt, state.goal.tenant_id);
   await recordModelEvent(supabase, {
     tenantId: state.goal.tenant_id,
     goalId: state.goal.id,
@@ -796,7 +796,7 @@ async function executePlanStep(
         status: CriterionStatus;
         reason?: string;
       }>;
-    }>("FAST_REASON", prompt);
+    }>("FAST_REASON", prompt, state.goal.tenant_id);
     await recordModelEvent(supabase, {
       tenantId: state.goal.tenant_id,
       goalId: state.goal.id,

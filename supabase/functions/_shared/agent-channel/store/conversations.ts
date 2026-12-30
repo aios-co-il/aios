@@ -55,6 +55,7 @@ export async function ensureConversation(
     );
   }
   nameChatTopicLater(sb, {
+    tenantId: args.tenantId,
     conversationId: data.id,
     firstMessage: args.title,
     provisional: args.title.slice(0, 60),

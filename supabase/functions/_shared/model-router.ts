@@ -2,12 +2,8 @@
  * Carmen Model Router — capability profiles with failover (Autonomous Goal Engine Phase 3 foundation).
  */
 
-import {
-  aiChat,
-  AI_CHAT_MODEL,
-  estimateOpenAICostUSD,
-  resolveOpenAIKey,
-} from "./ai.ts";
+import { AI_CHAT_MODEL, estimateOpenAICostUSD } from "./ai.ts";
+import { openAiKeyFor } from "./org-keys/paying-org.ts";
 
 export type ModelProfile = "FAST_CHAT" | "FAST_REASON" | "DEEP_REASON";
 
@@ -71,11 +67,12 @@ async function callOpenAIChat(
   prompt: string,
   model: string,
   jsonMode: boolean,
+  paidBy: string | undefined,
 ): Promise<
   | { ok: true; text: string; tokensIn: number; tokensOut: number }
   | { ok: false; errorClass: ModelRouterErrorClass; detail: string }
 > {
-  const resolvedKey = await resolveOpenAIKey();
+  const resolvedKey = await openAiKeyFor(paidBy);
   if (!resolvedKey) {
     return { ok: false, errorClass: "auth_error", detail: "no_openai_key" };
   }
@@ -120,7 +117,7 @@ async function callOpenAIChat(
 export async function modelRouterChat(
   profile: ModelProfile,
   prompt: string,
-  opts?: { jsonMode?: boolean },
+  opts?: { jsonMode?: boolean; paidBy?: string },
 ): Promise<ModelCallResult<string>> {
   const models = PROFILE_MODELS[profile] ?? [AI_CHAT_MODEL];
   const attempts: Array<{ model: string; error?: string }> = [];
@@ -128,7 +125,12 @@ export async function modelRouterChat(
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    const res = await callOpenAIChat(prompt, model, !!opts?.jsonMode);
+    const res = await callOpenAIChat(
+      prompt,
+      model,
+      !!opts?.jsonMode,
+      opts?.paidBy,
+    );
     if (res.ok) {
       return {
         ok: true,
@@ -175,11 +177,16 @@ export async function modelRouterChat(
   };
 }
 
+/** The answer as JSON. `paidBy` is the org whose work this is, from a loaded row. */
 export async function modelRouterJSON<T>(
   profile: ModelProfile,
   prompt: string,
+  paidBy: string,
 ): Promise<ModelCallResult<T>> {
-  const res = await modelRouterChat(profile, prompt, { jsonMode: true });
+  const res = await modelRouterChat(profile, prompt, {
+    jsonMode: true,
+    paidBy,
+  });
   if (!res.ok || !res.data) {
     return { ...res, data: null };
   }
@@ -188,16 +195,4 @@ export async function modelRouterJSON<T>(
   } catch {
     return { ...res, ok: false, data: null, errorClass: "unknown" };
   }
-}
-
-/** Fallback to aiChat when router exhausts chain. */
-export async function modelRouterChatOrFallback(
-  profile: ModelProfile,
-  prompt: string,
-): Promise<string | null> {
-  const routed = await modelRouterChat(profile, prompt);
-  if (routed.ok && routed.data) {
-    return routed.data;
-  }
-  return await aiChat(prompt);
 }

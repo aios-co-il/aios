@@ -1,5 +1,6 @@
 // Case 1: Manual upload in Storage — prefer the low-bitrate audio sibling
 // (chrome_extension recordings) so long meetings stay under the Whisper cap.
+import { mediaKeys } from "../_shared/org-keys/media-keys.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { runTranscriptionEngine } from "../_shared/transcription-engines/run-engine.ts";
 import { type EngineRecording, signedRecordingUrl } from "./engine-audio.ts";
@@ -85,6 +86,7 @@ export async function respondWithSingleFile(
     recordingId,
     audioBlob,
     contentType,
+    await mediaKeys(supabase, recording.tenant_id),
   );
   await setTranscriptionStatus(supabase, recordingId, "completed", text);
   return json({ text });

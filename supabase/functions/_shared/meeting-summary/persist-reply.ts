@@ -1,5 +1,5 @@
 // Saves a Cursor or Claude thread reply onto the recording and client.
-import { resolveOpenAIKey } from "../ai.ts";
+import { payingOpenAiKey } from "../org-keys/key-settings.ts";
 import {
   maybeCreateMarketingBrief,
   saveSummaryForTarget,
@@ -75,7 +75,7 @@ export async function persistMeetingSummaryReply(
   );
 
   if (job.target_type === "client") {
-    const openaiKey = await resolveOpenAIKey();
+    const openaiKey = await payingOpenAiKey(admin, job.tenant_id);
     if (openaiKey) {
       await maybeCreateMarketingBrief(admin, openaiKey, {
         summary: summaryMd,

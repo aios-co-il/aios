@@ -14,7 +14,7 @@ export type ExtractedInvoice = {
 export async function extractWithAi(
   mimeType: string,
   base64Data: string,
-  openAiKey: string | undefined,
+  openAiKey: string | null,
 ): Promise<ExtractedInvoice | null> {
   if (
     !openAiKey ||

@@ -13,12 +13,12 @@
 // resolveLLMTarget).
 import { logAiUsage } from "./ai-usage-log.ts";
 export { logAiUsage };
-import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
 import { chainChat } from "./ai-chain/chat-chain.ts";
 import { transcribeAudio } from "./ai-chain/transcribe-chain.ts";
 import { requestWhisper, whisperText } from "./openai/whisper.ts";
 import type { TranscribeOptions } from "./openai/whisper-hebrew.ts";
 import { resolveOpenAIKey } from "./openai/resolve-key.ts";
+import { chatLinksFor, openAiKeyFor } from "./org-keys/paying-org.ts";
 import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 
 export { resolveOpenAIKey };
@@ -35,13 +35,22 @@ export async function hasAiKey(): Promise<boolean> {
   return !!(await resolveOpenAIKey());
 }
 
-/** Embed text → 1536-dim vector, or null on any failure (best-effort). */
-export async function aiEmbed(text: string): Promise<Array<number> | null> {
-  const key = await resolveOpenAIKey();
-  if (!key || !text?.trim()) {
+/**
+ * Embed text → 1536-dim vector, or null on any failure (best-effort). `paidBy` is the org the text
+ * belongs to (org-keys/paying-org.ts).
+ */
+export async function aiEmbed(
+  text: string,
+  opts?: { paidBy?: string },
+): Promise<Array<number> | null> {
+  if (!text?.trim()) {
     return null;
   }
   try {
+    const key = await openAiKeyFor(opts?.paidBy);
+    if (!key) {
+      return null;
+    }
     const r = await fetch(`${OPENAI_BASE}/embeddings`, {
       method: "POST",
       headers: {
@@ -155,6 +164,8 @@ export async function aiChat(
     /** Logged on the ai_usage_log row and its source (default "aiChat"). */
     tenantId?: string;
     source?: string;
+    /** The org the work belongs to; it runs on that org's keys if it chose so (paying-org.ts). */
+    paidBy?: string;
     /** The call's cost, known before the asynchronous log insert lands. */
     onUsage?: (usage: { costUsd: number }) => void;
   },
@@ -164,6 +175,7 @@ export async function aiChat(
     const answer = await chainChat(prompt, {
       jsonMode: opts?.jsonMode,
       signal: opts?.signal,
+      links: await chatLinksFor(opts?.paidBy),
     });
     if (!answer) {
       return null;
@@ -179,7 +191,7 @@ export async function aiChat(
     opts?.onUsage?.({ costUsd: answer.costUsd });
     return answer.text;
   }
-  const key = await resolveOpenAIKey();
+  const key = await openAiKeyFor(opts.paidBy);
   if (!key) {
     return null;
   }
@@ -232,12 +244,13 @@ export async function aiChat(
 export async function aiChatJSON<T = any>(
   prompt: string,
   model?: string,
-  opts?: { signal?: AbortSignal },
+  opts?: { signal?: AbortSignal; paidBy?: string },
 ): Promise<T | null> {
   const raw = await aiChat(prompt, {
     model,
     jsonMode: true,
     signal: opts?.signal,
+    paidBy: opts?.paidBy,
   });
   if (!raw) {
     return null;
@@ -257,7 +270,7 @@ export async function aiChatJSON<T = any>(
 // real entity. Best-effort: returns the original text on any failure.
 export async function aiCleanTranscript(
   text: string,
-  opts?: { knownNames?: Array<string> },
+  opts?: { knownNames?: Array<string>; paidBy?: string },
 ): Promise<string> {
   const raw = (text || "").trim();
   if (raw.length < 2) {
@@ -265,7 +278,7 @@ export async function aiCleanTranscript(
   }
   const prompt = cleanTranscriptPrompt(raw, opts?.knownNames);
   try {
-    const cleaned = await aiChat(prompt);
+    const cleaned = await aiChat(prompt, { paidBy: opts?.paidBy });
     const out = (cleaned || "").trim();
     // Guard against the model echoing nothing or over-expanding (>3x length).
     if (!out || out.length > raw.length * 3 + 40) {
@@ -351,68 +364,7 @@ export async function aiTranscribeVerbose(
   };
 }
 
-// Vision chat (gpt-4o-mini) returning parsed JSON. Images are inlined as
-// base64 data URLs. Used e.g. to read speaker name labels off meeting
-// screenshots. Returns null on any failure.
-export async function aiVisionJSON(
-  prompt: string,
-  images: Array<Blob>,
-  opts?: { model?: string },
-  // deno-lint-ignore no-explicit-any
-): Promise<any | null> {
-  const key = await resolveOpenAIKey();
-  if (!key || images.length === 0) {
-    return null;
-  }
-  try {
-    // deno-lint-ignore no-explicit-any
-    const content: Array<any> = [{ type: "text", text: prompt }];
-    for (const img of images) {
-      const bytes = new Uint8Array(await img.arrayBuffer());
-      content.push({
-        type: "image_url",
-        // Bytes of no known picture type keep the type this call always sent.
-        image_url: {
-          url: imageDataUrl(bytes, sniffImageMime(bytes) ?? "image/jpeg"),
-        },
-      });
-    }
-    const r = await fetch(`${OPENAI_BASE}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: opts?.model || "gpt-4o-mini",
-        response_format: { type: "json_object" },
-        messages: [{ role: "user", content }],
-      }),
-    });
-    if (!r.ok) {
-      console.error("[vision] error", r.status, (await r.text()).slice(0, 200));
-      return null;
-    }
-    const j = await r.json();
-    const visionModel = opts?.model || "gpt-4o-mini";
-    logAiUsage({
-      source: "aiVisionJSON",
-      model: visionModel,
-      tokens_in: j?.usage?.prompt_tokens ?? null,
-      tokens_out: j?.usage?.completion_tokens ?? null,
-      cost_usd: estimateOpenAICostUSD(
-        visionModel,
-        j?.usage?.prompt_tokens ?? 0,
-        j?.usage?.completion_tokens ?? 0,
-      ),
-    });
-    return JSON.parse(j?.choices?.[0]?.message?.content ?? "null");
-  } catch (e) {
-    console.error("[vision] failed", e);
-    return null;
-  }
-}
-
+export { aiVisionJSON } from "./openai/vision.ts";
 export {
   aiDiarizeTranscribe,
   type DiarizedSegment,

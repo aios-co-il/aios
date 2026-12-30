@@ -19,8 +19,9 @@ import { scenarios } from "./characterization.test-fixture.ts";
 // Re-pinned 2026-12-28 for the line probe reading the line's own status instead of HTTP 200.
 // Re-pinned 2026-12-28 for the added read of failed recurring agent tasks.
 // Re-pinned 2026-12-30: one credit alert, only when no AI provider answers; Claude always checked.
+// Re-pinned 2026-12-30: the last chain link reads the OpenAI secret per call, so it is tried here too.
 const EXPECTED_DIGEST =
-  "3d3727a22709648da474ecd72bf68934f564eec98837dcf8bdda44172a94179b";
+  "371fe77a3abc1f303b33b19d5f819930f5f4aa52aa69ca5db455946105c27a89";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(
@@ -45,8 +46,6 @@ Deno.test(
     try {
       Deno.env.set("SUPABASE_URL", "http://sb.test");
       Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "svc-key");
-      // resolve-key.ts reads the OpenAI secret at import; another test file may have left one set.
-      Deno.env.delete("OPENAI_API_KEY");
       (globalThis as any).Date = class extends RealDate {
         constructor(...a: Array<any>) {
           super(...((a.length ? a : [FIXED]) as [number]));

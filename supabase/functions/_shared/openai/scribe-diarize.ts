@@ -31,9 +31,15 @@ function logScribeUsage(bytes: number, words: Array<{ end?: unknown }>): void {
 /** ElevenLabs Scribe v2 diarization; null when the key is missing or the request fails. */
 export async function aiDiarizeTranscribe(
   audio: Blob,
-  opts?: { filename?: string; signal?: AbortSignal },
+  opts?: {
+    filename?: string;
+    signal?: AbortSignal;
+    /** The key to run on; AIOS's when not given, none when null. */
+    key?: string | null;
+  },
 ): Promise<Array<DiarizedSegment> | null> {
-  const key = Deno.env.get("ELEVENLABS_API_KEY");
+  const key =
+    opts?.key === undefined ? Deno.env.get("ELEVENLABS_API_KEY") : opts.key;
   // prettier-ignore
   if (!key) { return null; }
   try {
