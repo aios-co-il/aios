@@ -1,4 +1,4 @@
--- Calendar watch renewal cron (20261230060000_calendar_watch_renewal_cron):
+-- Calendar watch renewal cron (20261229110500_calendar_watch_renewal_cron):
 -- runs the migration file itself (\ir) with the Vault secrets in place and
 -- expects one hourly job that calls cron-renew-calendar-watches with the
 -- service_role_key read from Vault; a second run adds no job. Rolled back.
@@ -21,8 +21,8 @@ BEGIN
 END;
 $setup$;
 
-\ir ../migrations/20261230060000_calendar_watch_renewal_cron.sql
-\ir ../migrations/20261230060000_calendar_watch_renewal_cron.sql
+\ir ../migrations/20261229110500_calendar_watch_renewal_cron.sql
+\ir ../migrations/20261229110500_calendar_watch_renewal_cron.sql
 
 DO $test$
 DECLARE
