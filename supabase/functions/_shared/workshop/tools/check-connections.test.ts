@@ -1,5 +1,14 @@
+import { z } from "npm:zod@3.25.76";
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeApprovedWorkshopTool, fakeDb } from "./test-fakes.ts";
+
+const connections = z
+  .object({
+    success: z.boolean(),
+    connected: z.record(z.unknown()),
+    can: z.record(z.unknown()),
+  })
+  .passthrough();
 
 Deno.test(
   "the connections check reports what is connected and never the key values",
@@ -12,12 +21,14 @@ Deno.test(
         },
       },
     });
-    const result = (await executeApprovedWorkshopTool(
-      db,
-      "tenant-1",
-      "workshop_check_connections",
-      {},
-    )) as Record<string, any>;
+    const result = connections.parse(
+      await executeApprovedWorkshopTool(
+        db,
+        "tenant-1",
+        "workshop_check_connections",
+        {},
+      ),
+    );
     assertStrictEquals(result.success, true);
     assertStrictEquals(result.connected.openai, false);
     assertStrictEquals(result.connected.elevenlabs, true);
@@ -25,15 +36,17 @@ Deno.test(
     assertStrictEquals(result.can.video, true);
     assertStrictEquals(JSON.stringify(result).includes("secret"), false);
 
-    const bare = (await executeApprovedWorkshopTool(
-      fakeDb(),
-      "tenant-1",
-      "workshop_check_connections",
-      {},
-      async () => {},
-      null,
-      { envOpenAiKey: "sk-env" },
-    )) as Record<string, any>;
+    const bare = connections.parse(
+      await executeApprovedWorkshopTool(
+        fakeDb(),
+        "tenant-1",
+        "workshop_check_connections",
+        {},
+        async () => {},
+        null,
+        { envOpenAiKey: "sk-env" },
+      ),
+    );
     assertStrictEquals(bare.connected.openai, true);
     assertStrictEquals(bare.can.images, true);
   },

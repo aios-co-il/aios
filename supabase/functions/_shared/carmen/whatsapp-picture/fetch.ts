@@ -20,7 +20,7 @@ export type PictureFetchResult =
 
 /** A provider that redirects more often than this is not followed further. */
 const MAX_REDIRECTS = 2;
-/** How long one request may take before it is given up, in milliseconds. */
+/** How long one request may take, its body included, unless the caller says otherwise. */
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /** The picture at `url`, read for this line with the line's own `headers`. Never rejects. */
@@ -52,7 +52,11 @@ export async function fetchInboundPicture(
 export async function fetchAllowed(
   url: string,
   line: PictureLine,
-  options: { headers?: Record<string, string>; fetcher?: Fetcher } = {},
+  options: {
+    headers?: Record<string, string>;
+    fetcher?: Fetcher;
+    timeoutMs?: number;
+  } = {},
 ): Promise<{ response: Response } | { refusal: PictureFetchRefusal }> {
   const fetcher = options.fetcher ?? fetch;
   let target = url;
@@ -70,7 +74,7 @@ export async function fetchAllowed(
       response = await fetcher(target, {
         headers: options.headers,
         redirect: "manual",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
       });
     } catch (cause) {
       console.warn(

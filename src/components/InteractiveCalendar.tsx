@@ -1,10 +1,7 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
-import {
-  Calendar,
-  dateFnsLocalizer,
-  Event as BigCalendarEvent,
-} from "react-big-calendar";
+import { Calendar, dateFnsLocalizer } from "react-big-calendar";
 import { format, parse, startOfWeek, getDay } from "date-fns";
 import { he } from "date-fns/locale";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -43,16 +40,12 @@ import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
-const locales = {
-  he: he,
-};
-
 const localizer = dateFnsLocalizer({
   format,
   parse,
   startOfWeek,
   getDay,
-  locales,
+  locales: { he },
 });
 
 interface CalendarEvent {
@@ -104,10 +97,10 @@ export function InteractiveCalendar() {
       });
 
       await openUnifiedCalendarConnection({ tenantId });
-    } catch (e: any) {
+    } catch (e) {
       listenerCleanupRef.current?.();
       listenerCleanupRef.current = null;
-      toast.error(`שגיאה בהתחברות ליומן: ${e?.message || ""}`);
+      toast.error(`שגיאה בהתחברות ליומן: ${getErrorMessage(e, "")}`);
     }
   };
   // Fetch events
@@ -188,7 +181,7 @@ export function InteractiveCalendar() {
       return [];
     }
     return eventsData.events
-      .map((event: any) => {
+      .map((event) => {
         const startStr = event?.start?.dateTime || event?.start?.date;
         const endStr = event?.end?.dateTime || event?.end?.date;
         if (!startStr) {
@@ -212,9 +205,9 @@ export function InteractiveCalendar() {
           description: event.description || "",
           calendarName: event.calendarName,
           calendarColor: event.calendarColor,
-        } as CalendarEvent;
+        };
       })
-      .filter(Boolean) as Array<CalendarEvent>;
+      .filter((event) => event !== null);
   }, [eventsData]);
 
   const calendars = useMemo(() => {
@@ -223,7 +216,7 @@ export function InteractiveCalendar() {
 
   const handleSelectEvent = useCallback((event: CalendarEvent) => {
     setSelectedEvent(event);
-    setEditSummary(event.title as string);
+    setEditSummary(event.title);
     setEditDescription(event.description || "");
     setEditStart(format(event.start, "yyyy-MM-dd'T'HH:mm"));
     setEditEnd(format(event.end, "yyyy-MM-dd'T'HH:mm"));
@@ -268,7 +261,7 @@ export function InteractiveCalendar() {
           <AlertTitle>יומנים מחוברים ({calendars.length})</AlertTitle>
           <AlertDescription>
             <div className="flex flex-wrap gap-2 mt-2">
-              {calendars.map((cal: any) => (
+              {calendars.map((cal) => (
                 <div
                   key={cal.id}
                   className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background"
@@ -285,9 +278,9 @@ export function InteractiveCalendar() {
           </AlertDescription>
         </Alert>
       )}
-      {(error as any)?.message &&
-        (((error as any).message || "").includes("invalid_grant") ||
-          ((error as any).message || "").includes("401")) && (
+      {error?.message &&
+        ((error.message || "").includes("invalid_grant") ||
+          (error.message || "").includes("401")) && (
           <Alert>
             <AlertTitle>נדרש להתחבר מחדש ליומן</AlertTitle>
             <AlertDescription className="flex items-center justify-between gap-2">

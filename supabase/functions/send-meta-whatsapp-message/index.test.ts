@@ -102,3 +102,18 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "send-meta-whatsapp-message sends an AIOS link without a card",
+  async () => {
+    const message = "הדוח: https://aios.co.il/shared/table/abc";
+    const { provider } = await send(
+      { message, sendKind: "staff_alert" },
+      resolved("staff"),
+    );
+    assertEquals((provider[0].body as { text: unknown }).text, {
+      preview_url: false,
+      body: message,
+    });
+  },
+);

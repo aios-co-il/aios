@@ -1,6 +1,6 @@
 /**
  * The line Carmen says once a project has the message, and how the app chat recognizes it: there
- * the line becomes "<symbol> <label> עונה…" until the project's answer arrives (aios#1624).
+ * the line becomes "אני בודקת את זה" until the project's answer arrives (aios#1624).
  * Imported by the app too, so it holds no Deno-only code.
  */
 import { DEFAULT_PROJECT_EMOJI } from "./prefix.ts";
@@ -32,11 +32,46 @@ const SENT_LINE =
 /** Lines saved earlier: an optional leading symbol, and ✅ after the label. */
 const SENT_LINE_LEGACY = /^(?:(\S+) )?העברתי ל-(.+) ✅ התשובה תגיע לכאן\.$/u;
 
-/** The project a sent line names, or null for any other text. */
+/** What the app gets once a member's own Claude has the message (route-run-to-org-claude.ts). */
+export function ownClaudeSentLine(label: string): string {
+  return `העברתי ל${label} ⏳ התשובה תופיע כאן.`;
+}
+
+const OWN_CLAUDE_LINE = /^העברתי ל(.+) ⏳ התשובה תופיע כאן\.$/u;
+
+/**
+ * The stream event that tells the app a Claude has the message, sent before the line. An app
+ * that knows it shows the assistant at work, whatever the line's words are; an older one reads
+ * the line.
+ */
+export type HandOffEvent = {
+  type: "handoff";
+  label: string;
+  /** The member's own Claude, not one of the owner's projects. */
+  own: boolean;
+};
+
+/** The turns without her hand-off lines, so a model does not learn to write them itself. A user who quotes one keeps the turn. */
+export function withoutSentLines<T extends { role: string; content: string }>(
+  turns: ReadonlyArray<T>,
+): Array<T> {
+  return turns.filter(
+    (turn) => turn.role !== "assistant" || !sentLineProject(turn.content),
+  );
+}
+
+/**
+ * The project a sent line names, or null for any other text. The line may close a longer
+ * answer: words the fast lane showed before the hand-off are saved with it.
+ */
 export function sentLineProject(
   text: string | null | undefined,
 ): ProjectVoice | null {
-  const trimmed = text?.trim() ?? "";
+  const trimmed = text?.trim().split("\n\n").at(-1)?.trim() ?? "";
+  const own = trimmed.match(OWN_CLAUDE_LINE);
+  if (own) {
+    return { emoji: DEFAULT_PROJECT_EMOJI, label: own[1] };
+  }
   const legacy = trimmed.match(SENT_LINE_LEGACY);
   if (legacy) {
     return { emoji: projectEmoji(legacy[1]), label: legacy[2] };

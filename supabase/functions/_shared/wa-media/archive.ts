@@ -7,16 +7,19 @@ import {
   fetchAllowed,
   type Fetcher,
   type PictureFetchRefusal,
-  readCapped,
 } from "../carmen/whatsapp-picture/fetch.ts";
 import { tenantCanUseIntegration } from "../auth/tenant-access.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { type CappedFile, cappedStream } from "./capped-stream.ts";
 import { MAX_WA_MEDIA_BYTES, servedType } from "./media-type.ts";
 import { messageMediaSource } from "./source.ts";
 import { keepMessageMedia } from "./keep.ts";
 import { pairedGreenMedia } from "./green-pair.ts";
 
 export { WA_MEDIA_BUCKET } from "./keep.ts";
+
+/** How long a file may take into the bucket: as long as the insert trigger waits for an answer. */
+const TRANSFER_TIMEOUT_MS = 30_000;
 
 /** A kept file. */
 export type KeptMedia = { path: string; mime: string; size: number };
@@ -26,8 +29,7 @@ export type ArchiveRefusal =
   "message_not_found" | "no_media" | "store_failed" | PictureFetchRefusal;
 
 export type ArchiveResult =
-  | { ok: true; media: KeptMedia; bytes?: Uint8Array }
-  | { ok: false; refusal: ArchiveRefusal };
+  { ok: true; media: KeptMedia } | { ok: false; refusal: ArchiveRefusal };
 
 /** The message's kept file, downloading and keeping it first when it is not kept yet. */
 export async function archiveMessageMedia(
@@ -62,7 +64,7 @@ export async function archiveMessageMedia(
     );
   }
 
-  const download = await downloadFile(
+  const download = await openDownload(
     source.url,
     source.line,
     source.headers,
@@ -76,7 +78,7 @@ export async function archiveMessageMedia(
     sb,
     tenantId,
     messageId,
-    download.bytes,
+    download.file,
     download.mime,
   );
 }
@@ -132,28 +134,43 @@ async function lineApiKey(
   return data?.api_key ?? null;
 }
 
-/** The file's bytes and the type it is kept as. */
-async function downloadFile(
+/**
+ * The file as a stream and the type it is kept as. Only the headers are read here: the upload
+ * pulls the body through, so a file near the limit takes a chunk of memory and not its size.
+ */
+async function openDownload(
   url: string,
   line: Parameters<typeof fetchAllowed>[1],
   headers: Record<string, string>,
   fetcher?: Fetcher,
 ): Promise<
-  | { ok: true; bytes: Uint8Array; mime: string }
+  | { ok: true; file: CappedFile; mime: string }
   | { ok: false; refusal: PictureFetchRefusal }
 > {
-  const response = await fetchAllowed(url, line, { headers, fetcher });
-  if ("refusal" in response) {
-    return { ok: false, refusal: response.refusal };
+  const answer = await fetchAllowed(url, line, {
+    headers,
+    fetcher,
+    timeoutMs: TRANSFER_TIMEOUT_MS,
+  });
+  if ("refusal" in answer) {
+    return { ok: false, refusal: answer.refusal };
   }
-  const declared = (response.response.headers.get("content-type") ?? "")
+  const { body, headers: responseHeaders } = answer.response;
+  const length = Number(responseHeaders.get("content-length") ?? "0");
+  if (length > MAX_WA_MEDIA_BYTES || !body) {
+    await body?.cancel();
+    const refusal = body ? "too_large" : "download_failed";
+    console.warn(`[wa-media] not downloaded: ${refusal}, ${length} bytes`);
+    return { ok: false, refusal };
+  }
+  const declared = (responseHeaders.get("content-type") ?? "")
     .split(";")[0]
     .trim()
     .toLowerCase();
-  const body = await readCapped(response.response, MAX_WA_MEDIA_BYTES);
-  if ("refusal" in body) {
-    return { ok: false, refusal: body.refusal };
-  }
 
-  return { ok: true, bytes: body.bytes, mime: servedType(declared) };
+  return {
+    ok: true,
+    file: cappedStream(body, MAX_WA_MEDIA_BYTES),
+    mime: servedType(declared),
+  };
 }

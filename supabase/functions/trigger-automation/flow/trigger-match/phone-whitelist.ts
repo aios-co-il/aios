@@ -1,3 +1,5 @@
+import type { TriggerEvent } from "./types.ts";
+
 export interface PhoneWhitelistCheck {
   allowed: boolean;
   senderPhone: string;
@@ -14,7 +16,7 @@ export function normalizePhone(p: string): string {
 
 /** Compares the sender (`sender_phone`, else `phone`) by its last nine digits. */
 export function checkPhoneWhitelist(
-  data: any,
+  data: TriggerEvent,
   allowedPhones: Array<string>,
 ): PhoneWhitelistCheck {
   const senderPhone = String(data.sender_phone || data.phone || "").trim();

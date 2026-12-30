@@ -14,10 +14,12 @@ export type FakeDb = {
   files: Record<string, Uint8Array>;
 };
 
-/** A fake client over these rows; files are keyed `<bucket>/<path>`. */
+/** A fake client over these rows; files are keyed `<bucket>/<path>`. `onUpload` runs as each
+ * upload starts, before its body is read. */
 export function fakeDb(
   tables: Record<string, Array<Row>>,
   signBase = "https://ref.supabase.co",
+  onUpload?: () => void,
 ): FakeDb {
   const files: Record<string, Uint8Array> = {};
   const client = {
@@ -45,11 +47,15 @@ export function fakeDb(
     },
     storage: {
       from: (bucket: string) => ({
-        upload(path: string, body: Uint8Array | Blob) {
-          return toBytes(body).then((bytes) => {
-            files[`${bucket}/${path}`] = bytes;
-            return { data: { path }, error: null };
-          });
+        upload(path: string, body: Uint8Array | Blob | ReadableStream) {
+          onUpload?.();
+          return toBytes(body).then(
+            (bytes) => {
+              files[`${bucket}/${path}`] = bytes;
+              return { data: { path }, error: null };
+            },
+            (cause) => ({ data: null, error: { message: String(cause) } }),
+          );
         },
         download(path: string) {
           const bytes = files[`${bucket}/${path}`];
@@ -138,8 +144,10 @@ function valueAt(row: Row, column: string): unknown {
 }
 
 /** The bytes of an upload body. */
-async function toBytes(body: Uint8Array | Blob): Promise<Uint8Array> {
+async function toBytes(
+  body: Uint8Array | Blob | ReadableStream,
+): Promise<Uint8Array> {
   return body instanceof Uint8Array
     ? body
-    : new Uint8Array(await body.arrayBuffer());
+    : new Uint8Array(await new Response(body).arrayBuffer());
 }

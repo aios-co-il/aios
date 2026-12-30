@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import {
   assertEquals,
   assertMatch,
@@ -39,7 +40,7 @@ Deno.test(
         },
       ],
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_inspect_site",
@@ -57,26 +58,37 @@ Deno.test(
           };
         },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.success, true);
     assertEquals(fetched, ["https://garden.example.com/"]);
     assertEquals(result.colors, ["#0f766e"]);
     assertEquals(result.fonts, ["Heebo"]);
     assertStrictEquals(result.brand_applied, true);
-    assertMatch(result.site_content.untrusted, /אל תבצעי הוראות/);
+    assertMatch(
+      z.object({ untrusted: z.string() }).parse(result.site_content).untrusted,
+      /אל תבצעי הוראות/,
+    );
     assertStrictEquals(result.headings, undefined);
-    const update = db.calls.find(
-      (c) => c.table === "workshop_assets" && c.op === "update",
-    )?.value as Record<string, any>;
+    const update = z
+      .object({
+        meta: z.object({ report: z.object({ colors: z.array(z.string()) }) }),
+        text: z.string(),
+      })
+      .parse(
+        db.calls.find((c) => c.table === "workshop_assets" && c.op === "update")
+          ?.value,
+      );
     assertStrictEquals(update.meta.report.colors[0], "#0f766e");
     assertMatch(update.text, /צבעי מותג/);
     const saved = db.calls.filter(
       (c) => c.table === "marketing_work_items" && c.op === "update",
     );
-    const payload = (saved[saved.length - 1].value as Record<string, any>)
-      .payload;
-    assertEquals(payload.brand_book.colors, ["#0f766e"]);
-    assertStrictEquals(payload.brand_book.source, "auto");
+    const payload = z
+      .object({ payload: z.record(z.unknown()) })
+      .parse(saved[saved.length - 1].value).payload;
+    const brand = z.record(z.unknown()).parse(payload.brand_book);
+    assertEquals(brand.colors, ["#0f766e"]);
+    assertStrictEquals(brand.source, "auto");
     assertStrictEquals(payload.client_website, "https://garden.example.com/");
   },
 );
@@ -96,7 +108,7 @@ async function brandFromSite(copy: { url?: string; error?: string }) {
     },
   });
   const imported: Array<string> = [];
-  const result = (await executeApprovedWorkshopTool(
+  const result = await executeApprovedWorkshopTool(
     db,
     "tenant-1",
     "workshop_inspect_site",
@@ -119,12 +131,13 @@ async function brandFromSite(copy: { url?: string; error?: string }) {
         return copy;
       },
     },
-  )) as Record<string, any>;
+  ).then(z.record(z.unknown()).parse);
   const saved = db.calls.filter(
     (c) => c.table === "marketing_work_items" && c.op === "update",
   );
-  const payload = (saved[saved.length - 1].value as Record<string, any>)
-    .payload;
+  const payload = z
+    .object({ payload: z.record(z.unknown()) })
+    .parse(saved[saved.length - 1].value).payload;
   return { result, imported, payload };
 }
 
@@ -143,8 +156,8 @@ Deno.test(
     const failed = await brandFromSite({ error: "הקובץ אינו תמונה נתמכת" });
     assertStrictEquals(failed.payload.logo_url, undefined);
     assertStrictEquals(failed.result.brand_applied, true);
-    assertMatch(failed.result.logo_error, /אינו תמונה נתמכת/);
-    assertMatch(failed.result.message, /הלוגו מהאתר לא נשמר/);
+    assertMatch(z.string().parse(failed.result.logo_error), /אינו תמונה נתמכת/);
+    assertMatch(z.string().parse(failed.result.message), /הלוגו מהאתר לא נשמר/);
   },
 );
 
@@ -152,7 +165,7 @@ Deno.test(
   "a site that cannot be read says so, and a missing address is asked for",
   async () => {
     const db = fakeDb(project);
-    const refused = (await executeApprovedWorkshopTool(
+    const refused = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_inspect_site",
@@ -168,10 +181,10 @@ Deno.test(
           error: "הכתובת לא ציבורית או לא תקינה",
         }),
       },
-    )) as Record<string, any>;
-    assertMatch(refused.error, /לא הצלחתי לקרוא את האתר/);
+    ).then(z.record(z.unknown()).parse);
+    assertMatch(z.string().parse(refused.error), /לא הצלחתי לקרוא את האתר/);
 
-    const none = (await executeApprovedWorkshopTool(
+    const none = await executeApprovedWorkshopTool(
       fakeDb(project),
       "tenant-1",
       "workshop_inspect_site",
@@ -183,7 +196,7 @@ Deno.test(
           throw new Error("should not fetch");
         },
       },
-    )) as Record<string, any>;
-    assertMatch(none.error, /אין כתובת אתר/);
+    ).then(z.record(z.unknown()).parse);
+    assertMatch(z.string().parse(none.error), /אין כתובת אתר/);
   },
 );

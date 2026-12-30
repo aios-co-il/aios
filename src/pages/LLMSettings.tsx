@@ -15,6 +15,10 @@ import {
   type ProviderKey,
 } from "@/components/llm-settings/providers";
 import { ProviderKeyCard } from "@/components/llm-settings/ProviderKeyCard";
+import {
+  typedKeys,
+  withoutBrokenKeys,
+} from "@/components/llm-settings/typedKeys";
 import { updateLlmSettings } from "@/components/llm-settings/updateLlmSettings";
 import { SpeechKeysCard } from "@/components/llm-settings/SpeechKeysCard";
 import { AiUsageCard } from "@/components/ai-usage/AiUsageCard";
@@ -57,7 +61,7 @@ export default function LLMSettings({
     enabled: !!tenantId,
   });
 
-  const savedSettings = (integration?.settings as Record<string, string>) || {};
+  const savedSettings = withoutBrokenKeys(integration?.settings);
 
   // Inputs hold NEW values only. An empty input means "keep the existing key".
   const [form, setForm] = useState<Record<ProviderKey, string>>(emptyKeyForm);
@@ -67,11 +71,13 @@ export default function LLMSettings({
     setForm(emptyKeyForm());
   }, [integration?.id]);
 
-  const hasKey = (key: ProviderKey) =>
-    typeof savedSettings[key] === "string" && savedSettings[key].length > 0;
+  function hasKey(key: ProviderKey) {
+    return Boolean(savedSettings[key]);
+  }
 
-  const last4 = (key: ProviderKey) =>
-    hasKey(key) ? savedSettings[key].slice(-4) : null;
+  function last4(key: ProviderKey) {
+    return hasKey(key) ? savedSettings[key].slice(-4) : null;
+  }
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -79,14 +85,7 @@ export default function LLMSettings({
         throw new Error("משתמש לא מחובר");
       }
 
-      // Only the keys that were typed: an empty input keeps the saved one.
-      const typed: Record<string, string> = {};
-      for (const p of PROVIDERS) {
-        const v = form[p.key].trim();
-        if (v) {
-          typed[p.key] = v;
-        }
-      }
+      const typed = typedKeys(form);
       if (integration && Object.keys(typed).length === 0) {
         return integration.id; // nothing new typed
       }
