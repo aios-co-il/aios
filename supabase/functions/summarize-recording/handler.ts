@@ -114,7 +114,6 @@ async function summarize(req: Request): Promise<Response> {
   const keys = await mediaKeys(admin, tenant_id);
   return await writeOnModel({
     openaiKey: requireKey(keys, "OpenAI"),
-    ownKeys: keys.ownKeys,
     tenantId: tenant_id,
     userId: user.id,
     recordingId: recording_id ?? null,

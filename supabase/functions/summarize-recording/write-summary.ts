@@ -16,7 +16,6 @@ export type SummaryTargetType = "client" | "lead" | "campaigner" | "agency";
 export interface WriteSummaryInput {
   openaiKey: string;
   /** `openaiKey` is the org's own. */
-  ownKeys: boolean;
   tenantId: string;
   userId: string;
   recordingId: string | null;
@@ -49,7 +48,6 @@ export async function writeSummary(
   const { markdown: summary, model } = await generateMeetingSummary(
     {
       openaiKey: input.openaiKey,
-      ownKeys: input.ownKeys,
       openRouterKey: await tenantSummaryKey(admin, input.tenantId),
       tenantId: input.tenantId,
     },
