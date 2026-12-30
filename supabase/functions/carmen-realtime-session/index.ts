@@ -27,7 +27,7 @@ import {
 } from "./session-context.ts";
 import { personaReply } from "./persona-reply.ts";
 import { rememberReply } from "./remember-reply.ts";
-import { REALTIME_MODEL, TURN_DETECTION } from "./realtime-config.ts";
+import { REALTIME, TURN_DETECTION } from "./realtime-config.ts";
 import { logAiUsage } from "../_shared/ai.ts";
 
 const corsHeaders = {
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
         expires_after: { anchor: "created_at", seconds: 600 },
         session: {
           type: "realtime",
-          model: REALTIME_MODEL,
+          ...REALTIME,
           instructions: sessionInstructions(
             context,
             await loadCallerAddress(caller.id),
@@ -157,14 +157,14 @@ Deno.serve(async (req) => {
     // Realtime bills per audio minute when the call ends, so the row counts the session, not its cost.
     logAiUsage({
       source: "carmen-realtime",
-      model: REALTIME_MODEL,
+      model: REALTIME.model,
       tenant_id: context.agent?.tenantId ?? null,
       meta: { key: callKey.payer },
     });
     // The app says this line first, so ElevenLabs and OpenAI greet from the same list.
     return json(200, {
       client_secret: secret,
-      model: REALTIME_MODEL,
+      model: REALTIME.model,
       greeting: sessionGreeting(context),
     });
   } catch (e) {
