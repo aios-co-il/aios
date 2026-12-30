@@ -40,13 +40,47 @@ object ContactSearch {
             val wanted = numberKey(query)
             contacts.filter { contact -> contact.numbers.any { numberKey(it.number) == wanted } }.map { it to 1 }
         } else {
-            val words = words(query)
-            if (words.isEmpty()) emptyList() else contacts.mapNotNull { c -> nameScore(words, c.name).takeIf { it > 0 }?.let { c to it } }
+            val spoken = words(query).map(::SpokenWord)
+            val named = contacts.map { it to words(it.name) }
+            val whole = if (spoken.isEmpty()) emptyList() else named.scored { nameScore(spoken, it) }
+            if (whole.isEmpty()) {
+                val close = named.scored { similarity(spoken, it) }
+                return ranked(close, limit, similar = close.isNotEmpty())
+            }
+            whole
         }
-        if (exact.isNotEmpty() || isNumber(query)) return ranked(exact, limit, similar = false)
-        val words = words(query)
-        val close = contacts.mapNotNull { c -> similarity(words, c.name).takeIf { it > 0 }?.let { c to it } }
-        return ranked(close, limit, similar = close.isNotEmpty())
+        return ranked(exact, limit, similar = false)
+    }
+
+    /** The contacts whose name words score above 0. */
+    private fun List<Pair<PhoneContact, List<String>>>.scored(score: (List<String>) -> Int): List<Pair<PhoneContact, Int>> =
+        mapNotNull { (contact, nameWords) -> score(nameWords).takeIf { it > 0 }?.let { contact to it } }
+
+    /**
+     * One word of the query for one search. It remembers its score against each saved word, since a
+     * phone book repeats first names, and scoring every contact anew took up to 18 seconds on a
+     * large one: longer than the voice model waits.
+     */
+    private class SpokenWord(private val text: String) {
+        private val sounds = sounds(text)
+        private val hebrew = isHebrew(text)
+        private val scores = HashMap<String, Int>()
+        private val nearScores = HashMap<String, Int>()
+
+        /** How well the word matches a saved one, 0 = no match. */
+        fun score(saved: String): Int = scores.getOrPut(saved) {
+            when {
+                text == saved -> 4
+                saved.startsWith(text) && text.length >= 2 -> 3
+                sounds(saved).any { it.isNotEmpty() && it in sounds } -> if (hebrew == isHebrew(saved)) 2 else 1
+                else -> 0
+            }
+        }
+
+        /** [score], or 1 when the words only sound nearly alike. */
+        fun nearScore(saved: String): Int = nearScores.getOrPut(saved) {
+            score(saved).takeIf { it > 0 } ?: if (soundsNear(sounds, sounds(saved))) 1 else 0
+        }
     }
 
     private fun ranked(scored: List<Pair<PhoneContact, Int>>, limit: Int, similar: Boolean): ContactMatches {
@@ -69,12 +103,11 @@ object ContactSearch {
      * sound-alike across scripts (עדווה / Adva). 0 = no match. AIO-566: "עדווה" listed English
      * names that sound alike first and the wanted "אדוה" fell outside the shown matches.
      */
-    private fun nameScore(query: List<String>, name: String): Int {
-        val nameWords = words(name)
+    private fun nameScore(query: List<SpokenWord>, nameWords: List<String>): Int {
         if (nameWords.isEmpty()) return 0
         var total = 0
         for (word in query) {
-            val best = nameWords.maxOf { wordScore(word, it) }
+            val best = nameWords.maxOf { word.score(it) }
             if (best == 0) return 0
             total += best
         }
@@ -82,16 +115,12 @@ object ContactSearch {
     }
 
     /** How close a saved name is when some spoken words match it, or nearly do. 0 = not at all. */
-    private fun similarity(query: List<String>, name: String): Int {
-        val nameWords = words(name)
-        return query.sumOf { word ->
-            nameWords.maxOfOrNull { saved -> wordScore(word, saved).takeIf { it > 0 } ?: if (soundsNear(word, saved)) 1 else 0 } ?: 0
-        }
-    }
+    private fun similarity(query: List<SpokenWord>, nameWords: List<String>): Int =
+        query.sumOf { word -> nameWords.maxOfOrNull { word.nearScore(it) } ?: 0 }
 
     /** True for two words one consonant apart: "גולנברג", as heard, and the saved "גולדנברג". */
-    private fun soundsNear(spoken: String, saved: String): Boolean =
-        sounds(spoken).any { a -> sounds(saved).any { b -> minOf(a.length, b.length) >= MIN_NEAR_SOUND && oneEditApart(a, b) } }
+    private fun soundsNear(spoken: Set<String>, saved: Set<String>): Boolean =
+        spoken.any { a -> saved.any { b -> minOf(a.length, b.length) >= MIN_NEAR_SOUND && oneEditApart(a, b) } }
 
     /** True when one added, dropped or changed letter turns [a] into [b]. */
     private fun oneEditApart(a: String, b: String): Boolean {
@@ -102,20 +131,13 @@ object ContactSearch {
         return long.drop(same + 1) == rest
     }
 
-    private fun wordScore(spoken: String, saved: String): Int = when {
-        spoken == saved -> 4
-        saved.startsWith(spoken) && spoken.length >= 2 -> 3
-        sounds(spoken).any { it.isNotEmpty() && it in sounds(saved) } -> if (isHebrew(spoken) == isHebrew(saved)) 2 else 1
-        else -> 0
-    }
-
     /** Lower-case words without niqqud, punctuation or Hebrew final letters. */
     fun words(text: String): List<String> =
         Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
             .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
             .map { FINAL_LETTERS[it] ?: it }
             .joinToString("")
-            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .split(NOT_IN_WORDS)
             .filter { it.isNotEmpty() }
 
     private fun isHebrew(word: String): Boolean = word.any { it in 'א'..'ת' }
@@ -150,7 +172,10 @@ object ContactSearch {
     }
 
     /** Doubled letters sound like one (עדווה, Yossi). */
-    private fun collapse(sound: String): String = sound.replace(Regex("(.)\\1+"), "$1")
+    private fun collapse(sound: String): String = sound.replace(DOUBLED, "$1")
+
+    private val NOT_IN_WORDS = Regex("[^\\p{L}\\p{N}]+")
+    private val DOUBLED = Regex("(.)\\1+")
 
     private val FINAL_LETTERS = mapOf('ך' to 'כ', 'ם' to 'מ', 'ן' to 'נ', 'ף' to 'פ', 'ץ' to 'צ')
 

@@ -101,4 +101,19 @@ class ContactSearchTest {
         assertEquals(3, found.contacts.size)
         assertEquals(10, found.total)
     }
+
+    /** The limit is far from both sides: the search that scored every contact anew needs several times more. */
+    @Test(timeout = 3_000)
+    fun `a misheard name in a huge phone book is answered before the voice model gives up`() {
+        val first = listOf("דוד", "שרון", "Sharon", "נופר", "אביב", "יוסי", "Yossi", "עדווה")
+        val last = listOf("גולדנברג", "ישראלוביץ", "כהן", "Levy", "פרידמן", "שטראוס", "מזרחי")
+        val contacts = List(LARGE_BOOK) { contact("${first[it % 8]} ${last[it % 7]} ${first[it % 5]} ${last[it % 3]}", "05$it") }
+        val found = ContactSearch.find(contacts, "דוד גולנברג שוקו", 8)
+        assertTrue(found.similar)
+        assertEquals(8, found.contacts.size)
+    }
+
+    private companion object {
+        const val LARGE_BOOK = 150_000
+    }
 }
