@@ -13,6 +13,7 @@
  */
 import { estimateOpenAICostUSD, logAiUsage } from "../_shared/ai.ts";
 import { movesToNextLink } from "../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { stripFence } from "../_shared/public-chat/json-chat.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { loadChain, type ModelTarget } from "./model-chain.ts";
 
@@ -107,7 +108,9 @@ async function askTarget(
     }
     const body = await response.json();
     const costUsd = meter(body, target.model, call, deps);
-    return { text: body?.choices?.[0]?.message?.content ?? null, costUsd };
+    // Claude has no JSON mode here and may fence its answer.
+    const text = stripFence(body?.choices?.[0]?.message?.content);
+    return { text: typeof text === "string" ? text : null, costUsd };
   } catch (error) {
     console.error(
       `[carmen-manager-round] model ${target.model} call failed (${call.source}): ${error instanceof Error ? error.message : String(error)}`,
