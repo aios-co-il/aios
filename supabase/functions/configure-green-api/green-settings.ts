@@ -12,6 +12,12 @@ export type GreenSettingsDeps = {
   webhookUrl(): string;
 };
 
+/**
+ * The shortest gap Green API itself keeps between two messages of the line, a
+ * backup under the random gap of _shared/line-pacing.
+ */
+const LINE_MIN_GAP_MS = 5000;
+
 /** Sends the line's webhook settings, with the new token, to Green API; true when it saved them. */
 export async function saveGreenApiSettings(
   deps: GreenSettingsDeps,
@@ -28,6 +34,7 @@ export async function saveGreenApiSettings(
     incomingWebhook: "yes",
     stateWebhook: "no",
     deviceWebhook: "no",
+    delaySendMessagesMilliseconds: LINE_MIN_GAP_MS,
   };
 
   try {
