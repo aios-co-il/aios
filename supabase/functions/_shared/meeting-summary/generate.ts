@@ -1,5 +1,5 @@
 // Writes a meeting summary from a transcript (aios#1769): the tenant's
-// OpenRouter model, then the platform OpenAI model, then the chunked
+// OpenRouter model, then the strong OpenAI model, then the chunked
 // gpt-4o-mini path as the last resort.
 import {
   meetingSummaryModel,
@@ -12,9 +12,8 @@ import { openAISummaryModel, summarizeWithOpenAI } from "./openai.ts";
 export { AiHttpError } from "./chunked-summary.ts";
 
 export interface MeetingSummaryKeys {
+  /** The OpenAI key the org runs on (org-keys/media-keys.ts): its own, or AIOS's. */
   openaiKey: string;
-  /** `openaiKey` is the org's own, and AIOS's never stands in. */
-  ownKeys: boolean;
   /** The tenant's OpenRouter key, or "" when the tenant has none. */
   openRouterKey: string;
   tenantId: string;
@@ -31,7 +30,7 @@ export const FALLBACK_SUMMARY_MODEL = "gpt-4o-mini";
 
 /**
  * The summary from the tenant's OpenRouter model when it has a key; otherwise,
- * or when that call fails, from the platform OpenAI summary model (aios#1769);
+ * or when that call fails, from the strong OpenAI summary model (aios#1769);
  * and only when that fails too, from the chunked gpt-4o-mini path.
  */
 export async function generateMeetingSummary(
@@ -62,19 +61,8 @@ export async function generateMeetingSummary(
       );
     }
   }
-  // The strong model runs on the platform key, or on the key of an org that pays for itself.
-  const platformKey = keys.ownKeys
-    ? keys.openaiKey
-    : (Deno.env.get("OPENAI_API_KEY") ?? "");
-  if (!platformKey) {
-    console.warn(
-      `[meeting-summary] no platform OPENAI_API_KEY; using ${FALLBACK_SUMMARY_MODEL}`,
-    );
-  }
   try {
-    if (platformKey) {
-      return await summarizeOnOpenAI(platformKey, input);
-    }
+    return await summarizeOnOpenAI(keys.openaiKey, input);
   } catch (err) {
     console.error(
       `[meeting-summary] OpenAI summary failed; using ${FALLBACK_SUMMARY_MODEL}`,
@@ -87,7 +75,7 @@ export async function generateMeetingSummary(
   };
 }
 
-/** The whole transcript in one pass on the platform OpenAI summary model. */
+/** The whole transcript in one pass on the strong OpenAI summary model. */
 async function summarizeOnOpenAI(
   openaiKey: string,
   input: SummaryInput,

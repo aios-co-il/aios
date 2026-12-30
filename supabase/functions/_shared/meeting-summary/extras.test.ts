@@ -122,3 +122,50 @@ Deno.test(
     }
   },
 );
+
+Deno.test(
+  "without the OPENAI_API_KEY secret the extras run on AIOS's saved key",
+  async () => {
+    const secret = Deno.env.get("OPENAI_API_KEY");
+    const realFetch = globalThis.fetch;
+    const keysUsed: Array<string | null> = [];
+    Deno.env.delete("OPENAI_API_KEY");
+    globalThis.fetch = (url, init) => {
+      if (!String(url).includes("api.openai.com")) {
+        return Promise.resolve(new Response(null, { status: 201 }));
+      }
+      keysUsed.push(new Headers(init?.headers).get("Authorization"));
+      const content = JSON.stringify({ short: "• מהמודל", tasks: [] });
+      return Promise.resolve(
+        Response.json({ choices: [{ message: { content } }] }),
+      );
+    };
+    try {
+      const extras = await summaryExtrasForRecording(
+        emptyDb(),
+        "tenant",
+        "recording",
+        "## תקציר מנהלים\n• מהסיכום",
+        () => Promise.resolve("saved-key"),
+      );
+
+      assertEquals(extras?.short, "• מהמודל");
+      assertEquals(keysUsed, ["Bearer saved-key"]);
+    } finally {
+      if (secret !== undefined) {
+        Deno.env.set("OPENAI_API_KEY", secret);
+      }
+      globalThis.fetch = realFetch;
+    }
+  },
+);
+
+/** An org that chose no keys, and a recording with no start time. */
+function emptyDb(): DbClient {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
+  };
+  return { from: () => query } as unknown as DbClient;
+}
