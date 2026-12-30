@@ -1,15 +1,15 @@
 /**
  * The manager round's model calls follow Carmen's own chain (AIO-594): the
- * engine of the tenant's Carmen agent (findCarmenAgent) with the key its own
- * "llm" integration holds for that provider, then the tenant's OpenRouter
+ * engine of the tenant's Carmen agent (findCarmenAgent), then her fallback
+ * models, each on the keys the tenant runs on, then the tenant's OpenRouter
  * brain under the rules of Carmen's last link (openRouterTail: active route,
  * marked free and approved for client data). A refused or exhausted link
  * (movesToNextLink) moves the call to the next one; a timeout or other error
- * ends it. With no link (no own key, a Manus engine, no eligible OpenRouter
- * brain) there is no call and the markers decide; a tenant's client text never
- * goes through another tenant's key. The chain is read once per run; each ask
- * is JSON mode, its links share one `timeoutMs` window, and each answer is
- * logged to ai_usage_log under the tenant and source.
+ * ends it. With no link (no key, a Manus engine, no eligible OpenRouter
+ * brain) there is no call and the markers decide; a tenant's client text goes
+ * only through the keys it chose (org-keys/key-source.ts). The chain is read
+ * once per run; each ask is JSON mode, its links share one `timeoutMs` window,
+ * and each answer is logged to ai_usage_log under the tenant and source.
  */
 import { estimateOpenAICostUSD, logAiUsage } from "../_shared/ai.ts";
 import { movesToNextLink } from "../_shared/carmen/brain-engine/openrouter-tail.ts";
