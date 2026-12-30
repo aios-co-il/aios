@@ -119,3 +119,18 @@ Deno.test(
     assertStringIncludes(text, "בלי תגיות רגש או קצב");
   },
 );
+
+Deno.test(
+  "voice reports any action as done only after a result says so",
+  () => {
+    const text = buildVoiceInstructions(null, "");
+    assertStringIncludes(
+      text,
+      "רק אחרי שכלי או הודעת מערכת אמרו בשיחה הזו שהפעולה בוצעה",
+    );
+    assertStringIncludes(
+      text,
+      "העבירי את הפעולה ל-ask_carmen וגם עני על השאלה",
+    );
+  },
+);
