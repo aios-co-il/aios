@@ -3,6 +3,7 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { tenantSlugOf } from "../tenant-slug.ts";
 import { isStream, type Broadcast } from "../types.ts";
+import { whatsappUnsubscribeModeOf } from "../unsubscribe-mode-of.ts";
 import { countRecipients, markSent, refreshStats } from "./recipient-counts.ts";
 import { sendQueue } from "./send-queue.ts";
 
@@ -46,10 +47,14 @@ export async function workBroadcast(
     return { id: b.id, error: "tenant_slug" };
   }
 
+  const whatsappMode =
+    b.channel === "email"
+      ? "link"
+      : await whatsappUnsubscribeModeOf(db, b.tenant_id);
   const sentThisRun = await sendQueue(
     db,
     b,
-    tenantSlug,
+    { tenantSlug, whatsappMode },
     clock.startedAt,
     remainingCap,
   );

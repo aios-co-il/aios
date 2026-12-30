@@ -1,4 +1,5 @@
 // The rows a dispatch run works on.
+import type { WhatsappUnsubscribeMode } from "../_shared/broadcast/unsubscribe-mode.ts";
 import type { Database, Json, Tables } from "../_shared/database.types.ts";
 
 /** A broadcast the run works (a broadcast_dispatch_candidates row). */
@@ -6,6 +7,13 @@ export type Broadcast =
   Database["public"]["Functions"]["broadcast_dispatch_candidates"]["Returns"][number];
 
 export type Recipient = Tables<"broadcast_recipients">;
+
+/** What a broadcast's messages need to offer unsubscribing. */
+export type UnsubscribeOffer = {
+  /** Names the tenant in the unsubscribe link. */
+  tenantSlug: string;
+  whatsappMode: WhatsappUnsubscribeMode;
+};
 
 /** One recipient's send: the provider's message id, or why it failed. */
 export type SendOutcome = {

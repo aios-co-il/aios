@@ -25,6 +25,11 @@ export const RUNNABLE_COLLECTORS = [
     label: "חריגות דופק",
     hint: "קמפיינים מעל היעד או הוצאה בלי תוצאות",
   },
+  {
+    id: "budget",
+    label: "שינויי תקציב",
+    hint: "שינוי חריג בתקציב, או שינוי שלא מזוהה מי עשה",
+  },
 ] as const;
 
 export type RunnableCollectorId = (typeof RUNNABLE_COLLECTORS)[number]["id"];

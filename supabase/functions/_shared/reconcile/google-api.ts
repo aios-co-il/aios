@@ -1,10 +1,11 @@
 /**
- * Google Ads REST reads for the reconciliation (AIO-238): one GAQL
+ * Google Ads REST reads for the reconciliation (AIO-238) and the manager round's
+ * budget check: one GAQL
  * searchStream with backoff on rate limits. Responses are untyped external
  * JSON; the types here name only the fields the reconciliation reads.
  */
-import type { CallBudget } from "../_shared/reconcile/budget.ts";
-import { ReconcileSourceError } from "../_shared/reconcile/errors.ts";
+import type { CallBudget } from "./budget.ts";
+import { ReconcileSourceError } from "./errors.ts";
 import {
   BACKOFF_BASE_MS,
   defaultFetch,
@@ -13,8 +14,8 @@ import {
   RATE_LIMIT_RETRIES,
   requestTimeout,
   type Sleep,
-} from "../_shared/reconcile/http.ts";
-import type { SourceErrorKind } from "../_shared/reconcile/types.ts";
+} from "./http.ts";
+import type { SourceErrorKind } from "./types.ts";
 
 export const GOOGLE_ADS_API_VERSION = "v23";
 
@@ -38,12 +39,25 @@ export type GoogleRow = {
     timeZone?: string;
   };
   segments?: { date?: string };
-  campaign?: { id?: string | number; name?: string };
+  campaign?: { id?: string | number; name?: string; campaignBudget?: string };
   metrics?: {
     costMicros?: string | number;
     conversions?: string | number;
     conversionsValue?: string | number;
   };
+  /** A row of the account's change history (`change_event`). */
+  changeEvent?: {
+    changeDateTime?: string;
+    userEmail?: string;
+    clientType?: string;
+    changeResourceName?: string;
+    oldResource?: GoogleBudgetResource;
+    newResource?: GoogleBudgetResource;
+  };
+};
+
+type GoogleBudgetResource = {
+  campaignBudget?: { amountMicros?: string | number };
 };
 
 type GoogleBatch = {

@@ -10,6 +10,7 @@ import { LIST_SEND_GAP } from "../../_shared/wa-gateway/line-slot.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { gatewayLineFor } from "./send-whatsapp-via-gateway.ts";
+import { listSendRefusal } from "./single-sends-line.ts";
 import { listRecipients } from "./whatsapp-list-recipients.ts";
 
 /** List messages a line sends in a day; the rest go on from 08:00 Israel time. */
@@ -45,6 +46,10 @@ export async function executeSendWhatsappList(
     return line;
   }
   const { supabase, tenantId, actorUserId } = context;
+  const refusal = await listSendRefusal(supabase, line.integrationId);
+  if (refusal) {
+    return { error: refusal };
+  }
   const list = await listRecipients(supabase, {
     tenantId,
     integrationId: line.integrationId,

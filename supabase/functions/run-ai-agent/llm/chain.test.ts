@@ -52,11 +52,17 @@ Deno.test(
 );
 
 Deno.test(
-  "an org nobody chose for is not moved to an OpenAI model",
+  "an org nobody chose for also ends on its own OpenAI key, never on AIOS's",
   async () => {
     const { db } = keysDb({
       t1: { settings: { openai_api_key: "org-openai" } },
+      t2: { settings: {} },
     });
-    assertEquals(await buildLLMChain(db, "t1", ENGINE), []);
+    const chain = await buildLLMChain(db, "t1", ENGINE);
+    assertEquals(
+      chain.map(({ label, key }) => [label, key]),
+      [["openai/gpt-5.4-mini", "org-openai"]],
+    );
+    assertEquals(await buildLLMChain(db, "t2", ENGINE), []);
   },
 );

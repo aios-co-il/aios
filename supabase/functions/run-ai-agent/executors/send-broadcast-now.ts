@@ -1,6 +1,7 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { listSendRefusal } from "./single-sends-line.ts";
 
 export async function executeSendBroadcastNow(
   args: SendBroadcastNowArgs,
@@ -12,12 +13,16 @@ export async function executeSendBroadcastNow(
 
   const { data: bc, error: bcErr } = await supabase
     .from("broadcasts")
-    .select("id, name, status, tenant_id")
+    .select("id, name, status, tenant_id, integration_id")
     .eq("id", input.broadcast_id)
     .eq("tenant_id", tenantId)
     .single();
   if (bcErr || !bc) {
     throw new Error("דיוור לא נמצא");
+  }
+  const refusal = await listSendRefusal(supabase, bc.integration_id);
+  if (refusal) {
+    throw new Error(refusal);
   }
   if (!["draft", "scheduled"].includes(bc.status)) {
     throw new Error(`אי אפשר לשלוח דיוור בסטטוס ${bc.status}`);

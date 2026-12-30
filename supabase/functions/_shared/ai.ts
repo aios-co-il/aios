@@ -1,5 +1,5 @@
-// Shared AI helpers. Internal chat and voice-note transcription run on Gemini, OpenRouter and
-// ElevenLabs (ai-chain/); the OpenAI helpers below remain for callers that name an OpenAI model.
+// Shared AI helpers. Internal chat and voice-note transcription run on the
+// provider chains in ai-chain/; the OpenAI helpers below remain for callers that name an OpenAI model.
 // The OpenAI endpoints are wire-compatible with what the gateway exposed, so
 // callers keep parsing `choices[0].message.content` and `data[0].embedding`.
 //
@@ -159,7 +159,7 @@ export async function aiChat(
     onUsage?: (usage: { costUsd: number }) => void;
   },
 ): Promise<string | null> {
-  // Internal work without a model of its own runs on Gemini, then OpenRouter, not OpenAI.
+  // Internal work without a model of its own runs on the internal chain (ai-chain/chat-chain.ts).
   if (!opts?.model || opts.model === AI_CHAT_MODEL) {
     const answer = await chainChat(prompt, {
       jsonMode: opts?.jsonMode,

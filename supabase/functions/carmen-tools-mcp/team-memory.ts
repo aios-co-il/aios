@@ -1,5 +1,5 @@
 import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
-import { groupOf } from "../_shared/carmen/shared-memory.ts";
+import { groupOf } from "../_shared/carmen/shared-memory-groups.ts";
 import { fitAnswer } from "./team-memory-fit.ts";
 import {
   parseOptionalScope,
@@ -123,7 +123,13 @@ export async function finishTeamMemory(
   });
 }
 
-/** Builds the owner's first-turn brief: open and finished work, then the rest by horizon. */
+/** The brief's group of an item: today's checks are part of the short items. */
+function briefGroupOf(item: TeamMemoryItem) {
+  const group = groupOf(item);
+  return group === "daily" ? "short" : group;
+}
+
+/** Builds the owner's first-turn brief: the last release, open and finished work, then the rest by horizon. */
 export async function buildTeamBrief(
   db: DbClient,
   ctx: TeamMemoryContext,
@@ -132,12 +138,14 @@ export async function buildTeamBrief(
   const items = await rpcReadTeamMemory(db, ctx, {});
   // In the order they get room when the memory is longer than one answer.
   const { groups, omitted } = fitAnswer(
-    (["open", "long", "done", "short", "medium"] as const).map((group) =>
-      items.filter((item) => groupOf(item) === group),
+    (["release", "open", "long", "done", "short", "medium"] as const).map(
+      (group) => items.filter((item) => briefGroupOf(item) === group),
     ),
   );
-  const [open, standingRules, recentlyDone, short, medium] = groups;
+  const [latestRelease, open, standingRules, recentlyDone, short, medium] =
+    groups;
   return {
+    latest_release: latestRelease,
     open,
     recently_done: recentlyDone,
     standing_rules: standingRules,

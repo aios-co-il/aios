@@ -37,15 +37,11 @@ export async function buildLLMChain(
 }
 
 /**
- * The agent's engine, then the fallbacks. AIOS's keys start on the OpenAI model, the provider
- * AIOS keeps in credit; an org on its own keys ends on it, so an OpenAI key alone is enough.
+ * The agent's engine, then the fallbacks, which end on OpenAI, so an OpenAI key alone is enough.
+ * AIOS's keys start on it instead, the provider AIOS keeps in credit.
  */
 function modelOrder(source: KeySource | null, engine: string): Array<string> {
   const own = [engine, ...LLM_FALLBACK_ORDER];
-  const order = {
-    aios: [FAST_LANE_OPENAI, ...own],
-    org: [...own, FAST_LANE_OPENAI],
-    unset: own,
-  }[source ?? "unset"];
+  const order = source === "aios" ? [FAST_LANE_OPENAI, ...own] : own;
   return [...new Set(order.map(resolveModelId))];
 }

@@ -1,0 +1,79 @@
+/**
+ * The people we know change budgets for us. The platforms name a person by
+ * their own id, which AIOS does not store, so a person is known when their
+ * Google email is a member's of the tenant, or when they changed budgets in
+ * two or more of the tenant's ad accounts before the days being checked. A
+ * stranger who enters several accounts today is therefore still a stranger.
+ */
+import { throwIf } from "../../../_shared/manager-round/db-error.ts";
+import { asRecord } from "../../../_shared/reconcile/json.ts";
+import type { DbClient } from "../../../_shared/supabase-clients.ts";
+import type { AccountHistory } from "./types.ts";
+
+/** Actor key to the ISO time of the person's last known change. */
+export type KnownPeople = Record<string, string>;
+
+/** A person who changed nothing for this long is no longer known. */
+const FORGET_AFTER_MS = 90 * 86_400_000;
+
+/** Accounts a person must have worked in: a client's own staff touch only theirs. */
+const MIN_ACCOUNTS = 2;
+
+/** Google keys of the tenant's members. */
+export async function loadMemberKeys(
+  db: Pick<DbClient, "from">,
+  tenantId: string,
+): Promise<Set<string>> {
+  const members = await db
+    .from("tenant_users")
+    .select("user_id")
+    .eq("tenant_id", tenantId);
+  throwIf(members.error, "tenant_users");
+  const ids = (members.data ?? []).map((row) => row.user_id);
+  const profiles = await db.from("profiles").select("email").in("id", ids);
+  throwIf(profiles.error, "profiles");
+  return new Set(
+    (profiles.data ?? []).map((row) => `google:${row.email.toLowerCase()}`),
+  );
+}
+
+/** The people stored by earlier runs plus those the histories show at work before `windowStart`. */
+export function knownPeople(
+  stored: unknown,
+  histories: ReadonlyArray<AccountHistory>,
+  windowStart: Date,
+  now: Date,
+): KnownPeople {
+  const known: KnownPeople = {};
+  for (const [key, at] of Object.entries(asRecord(stored))) {
+    if (now.getTime() - Date.parse(String(at)) < FORGET_AFTER_MS) {
+      known[key] = String(at);
+    }
+  }
+  for (const [key, seen] of earlierWork(histories, windowStart)) {
+    if (seen.accounts.size >= MIN_ACCOUNTS || key in known) {
+      known[key] = seen.last > (known[key] ?? "") ? seen.last : known[key];
+    }
+  }
+  return known;
+}
+
+/** Each person's accounts and last change before `windowStart`. */
+function earlierWork(
+  histories: ReadonlyArray<AccountHistory>,
+  windowStart: Date,
+): Map<string, { accounts: Set<string>; last: string }> {
+  const work = new Map<string, { accounts: Set<string>; last: string }>();
+  for (const { account, events } of histories) {
+    for (const { actorKey, at } of events) {
+      if (!actorKey || at >= windowStart.toISOString()) {
+        continue;
+      }
+      const seen = work.get(actorKey) ?? { accounts: new Set(), last: at };
+      seen.accounts.add(account.key);
+      seen.last = at > seen.last ? at : seen.last;
+      work.set(actorKey, seen);
+    }
+  }
+  return work;
+}

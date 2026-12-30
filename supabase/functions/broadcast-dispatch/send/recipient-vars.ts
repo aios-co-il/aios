@@ -4,7 +4,6 @@ import {
   renderTemplate,
   type TemplateVars,
 } from "../../_shared/broadcast/template/template-vars.ts";
-import { whatsappUnsubscribeFooter } from "../../_shared/broadcast/blacklist.ts";
 import type { Broadcast, Recipient } from "../types.ts";
 
 /**
@@ -35,17 +34,15 @@ export function recipientVars(
   return { ...base, ...vars };
 }
 
-/** The rendered text; a mailing to a contact ends with the unsubscribe link. */
+/** The rendered text; a mailing to a contact ends with the unsubscribe footer. */
 export function messageBody(
   b: Broadcast,
   r: Recipient,
   vars: TemplateVars,
-  unsubUrl: string,
+  footer: string,
 ): string {
   return (
     renderTemplate(b.body_text || "", vars) +
-    (b.channel !== "email" && r.entity_type !== "wa_group"
-      ? whatsappUnsubscribeFooter(unsubUrl)
-      : "")
+    (b.channel !== "email" && r.entity_type !== "wa_group" ? footer : "")
   );
 }

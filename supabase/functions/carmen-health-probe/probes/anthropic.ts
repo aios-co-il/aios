@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import type { CheckRow } from "../check-row.ts";
-import { alertOnQuotaFlip } from "./quota-flip-alert.ts";
+import { logQuotaFlip } from "./quota-flip-alert.ts";
 
 /** Anthropic Claude billed canary. */
 export async function probeAnthropic(
@@ -47,7 +47,7 @@ export async function probeAnthropic(
     row.detail = e instanceof Error ? e.message : "canary failed";
   }
   rows.push(row);
-  await alertOnQuotaFlip(
+  await logQuotaFlip(
     supabase,
     "anthropic_quota",
     "anthropic",

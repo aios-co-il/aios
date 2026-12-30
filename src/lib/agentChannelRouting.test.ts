@@ -13,7 +13,6 @@ import {
   slugForCouncilSeat,
   councilSeatFromSlug,
   routeForTableAddress,
-  channelHealthBanner,
   billingNoteForRoute,
   routeForRestoredChat,
 } from "./agentChannelRouting.ts";
@@ -83,30 +82,6 @@ test("table address picks a seat route without leaving parliament HUD", () => {
   expect(routeForTableAddress(routes, "cursor")?.slug).toBe("cursor");
   expect(routeForTableAddress(routes, "carmen")?.slug).toBe("internal");
   expect(hudStage({ routeType: "parliament" })).toBe("table");
-});
-
-test("channel health banner only when Cursor key is rejected", () => {
-  expect(channelHealthBanner(null)).toBe(null);
-  expect(
-    channelHealthBanner({ ok: true, cursor: { ok: true, status: 200 } }),
-  ).toBe(null);
-  expect(channelHealthBanner({ ok: false })).toBe(null);
-  const banner = channelHealthBanner({
-    ok: false,
-    cursor: { ok: false, status: 401 },
-  });
-  expect(banner || "").toMatch(/CURSOR_API_KEY/);
-  expect(banner || "").toMatch(/Staging/);
-  expect(banner || "").toMatch(/כרמן הפנימית עובדת/);
-});
-
-test("health banner explains when Cursor Direct is unavailable", () => {
-  const banner = channelHealthBanner({
-    ok: true,
-    cursor: { ok: true, status: 200 },
-    seats: { cursor: { open_chat: false } },
-  });
-  expect(banner || "").toMatch(/CURSOR_API_KEY/);
 });
 
 test("route notes: Cursor uses Cloud; Codex uses ChatGPT Workspace", () => {

@@ -1,30 +1,29 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { serviceClient } from "../../_shared/supabase-clients.ts";
-import { anthropicCanaryKey } from "../anthropic-canary.ts";
+import { SYSTEM_AI_TENANT_ID } from "../../_shared/openai/resolve-key.ts";
 
-/** The active llm integration's Google and Anthropic keys (null when unset). */
+/** The Google and Anthropic keys of AIOS's own org (null when unset). */
 export async function resolveProviderKeys(
   supabase: SupabaseClient,
 ): Promise<{ gKey: string | null; aKey: string | null }> {
-  let gKey: string | null = null,
-    aKey: string | null = null;
-  try {
-    const { data: llmRow } = await supabase
-      .from("tenant_integrations")
-      .select("settings")
-      .eq("integration_type", "llm")
-      .eq("is_active", true)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const s = (llmRow?.settings as Record<string, unknown>) || {};
-    gKey =
-      typeof s.google_api_key === "string" && s.google_api_key.trim()
-        ? s.google_api_key.trim()
-        : null;
-    aKey = await anthropicCanaryKey(serviceClient(), s);
-  } catch {
-    /* no keys → canaries skipped */
+  const { data, error } = await supabase
+    .from("tenant_integrations")
+    .select("settings")
+    .eq("tenant_id", SYSTEM_AI_TENANT_ID)
+    .eq("integration_type", "llm")
+    .eq("is_active", true)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error("[probe] provider keys read failed", error.message);
   }
-  return { gKey, aKey };
+  const settings = (data?.settings ?? {}) as Record<string, unknown>;
+  return {
+    gKey: trimmed(settings.google_api_key),
+    aKey: trimmed(settings.anthropic_api_key),
+  };
+}
+
+function trimmed(value: unknown): string | null {
+  return typeof value === "string" ? value.trim() || null : null;
 }

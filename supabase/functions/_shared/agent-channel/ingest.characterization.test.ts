@@ -15,8 +15,9 @@ import type { CallbackPayload } from "./types.ts";
 const RUNS = 2000;
 // The 29 failed lookups now report the retryable error instead of not-found.
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
+// Digest updated: internal aiChat falls to OpenAI when Gemini and OpenRouter are missing.
 const EXPECTED =
-  "c87c3cbc2c990b7034a62380365656dd2b026d660d5a5352a1afc09a3636f859";
+  "e348eddc32328c680b1b229b5049724255a9da892d86da73e8fb10bf84bc813d";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {
