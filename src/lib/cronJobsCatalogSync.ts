@@ -79,5 +79,7 @@ export const SYNC_CRON_JOBS: Record<string, CronJobMeta> = {
     category: "sync",
     icon: "📅",
     sends: "none",
+    sendsNote:
+      "אחרי חידוש רץ סנכרון יומן; משימה שהוזזה או הושלמה ביומן שולחת את ההתראה הרגילה שלה.",
   },
 };

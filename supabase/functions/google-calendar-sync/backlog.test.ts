@@ -30,9 +30,9 @@ function task(id: string, eventId: string, tenantId = ORG) {
 }
 
 /** Event `i`, a half-hour call at 10:00 Jerusalem on 2026-12-02. */
-function event(i: number) {
+function event(i: number, idSuffix = "") {
   return {
-    id: `ev-${i}`,
+    id: `ev-${i}${idSuffix}`,
     status: i === 7 ? "cancelled" : "confirmed",
     summary: "Call",
     start: { dateTime: "2026-12-02T08:00:00Z" },
@@ -41,13 +41,15 @@ function event(i: number) {
 }
 
 /** Google's list: `total` changes since the old token; without it, one event and a new token. */
-function eventList(total: number, url: URL): Response {
+function eventList(total: number, url: URL, idSuffix: string): Response {
   if (!url.searchParams.get("syncToken")) {
     return Response.json({ items: [event(1)], nextSyncToken: "from-window" });
   }
   const from = Number(url.searchParams.get("pageToken") ?? 0);
   const count = Math.min(PAGE, total - from);
-  const items = Array.from({ length: count }, (_, i) => event(from + i));
+  const items = Array.from({ length: count }, (_, i) =>
+    event(from + i, idSuffix),
+  );
   const next = from + PAGE;
   return Response.json(
     next < total
@@ -57,7 +59,11 @@ function eventList(total: number, url: URL): Response {
 }
 
 /** Syncs the user with `total` changed events; the answer and every request. */
-async function sync(total: number, failing: Record<string, string> = {}) {
+async function sync(
+  total: number,
+  failing: Record<string, string> = {},
+  idSuffix = "",
+) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     failing,
@@ -83,7 +89,7 @@ async function sync(total: number, failing: Record<string, string> = {}) {
         },
       ],
     },
-    other: (url) => eventList(total, url),
+    other: (url) => eventList(total, url, idSuffix),
   });
   const realFetch = globalThis.fetch;
   Deno.env.set("SUPABASE_URL", SUPABASE_URL);
@@ -185,5 +191,18 @@ Deno.test(
 
     assertEquals(status, 500);
     assertEquals(savedTokens(calls), []);
+  },
+);
+
+Deno.test(
+  "long event ids: every task query's URL stays short",
+  options,
+  async () => {
+    const { status, calls } = await sync(100, {}, "x".repeat(1000));
+
+    const urls = requests(calls, "GET", "tasks").map((c) => c.url.href.length);
+    assertEquals(status, 200);
+    assert(Math.max(...urls) < 8000);
+    assertEquals(savedTokens(calls), ["from-changes"]);
   },
 );

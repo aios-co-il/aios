@@ -61,6 +61,7 @@ serve(async (_req) => {
         }
         results.push({ user_id: t.user_id, ok: r.ok, body });
       } catch (e) {
+        console.error(`calendar watch not renewed for ${t.user_id}:`, e);
         results.push({ user_id: t.user_id, ok: false, error: String(e) });
       }
     }
