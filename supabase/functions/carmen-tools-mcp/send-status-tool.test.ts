@@ -29,7 +29,7 @@ Deno.test("a send's outcome is read only by its own tenant", async () => {
 Deno.test("a send that stopped midway is unknown, not sending", async () => {
   const minute = 60 * 1000;
   const statuses = [];
-  for (const age of [1 * minute, 10 * minute]) {
+  for (const age of [6 * minute, 10 * minute]) {
     const row = {
       id: LOG,
       tenant_id: TENANT,

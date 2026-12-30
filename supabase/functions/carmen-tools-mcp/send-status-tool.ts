@@ -1,11 +1,9 @@
 /** get_send_status: whether a send_message that answered "queued" went out, with all its files. */
+import { OPEN_SEND_MS } from "../_shared/agent-uploads/store.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
 
 const NAME = "get_send_status";
-
-/** claude-send-as is stopped after 150 seconds; a row still open well after that has no sender. */
-const STALE_MS = 5 * 60 * 1000;
 
 export const SEND_STATUS_TOOLS = [
   {
@@ -48,7 +46,7 @@ export async function sendStatus(
   }
   const { files, ...outcome } = data;
   const open = outcome.status === "queued" || outcome.status === "sending";
-  if (open && Date.now() - Date.parse(outcome.updated_at) > STALE_MS) {
+  if (open && Date.now() - Date.parse(outcome.updated_at) > OPEN_SEND_MS) {
     return {
       ...outcome,
       status: "unknown",

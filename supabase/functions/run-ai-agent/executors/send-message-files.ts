@@ -1,4 +1,7 @@
-import { uploadsToSend } from "../../_shared/agent-uploads/store.ts";
+import {
+  OPEN_SEND_MS,
+  uploadsToSend,
+} from "../../_shared/agent-uploads/store.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** The uploads a send_message carries, or why it can't go: only a group or a free phone gets files. */
@@ -21,9 +24,6 @@ export async function sendMessageFiles(
   }
   return await uploadsToSend(supabase, tenantId, args.files);
 }
-
-/** After this a send that is still open has stopped (claude-send-as has 150 seconds). */
-const OPEN_SEND_MS = 5 * 60 * 1000;
 
 /**
  * Why a send with files has to wait, or null. Two at once ask the line for more waiting than one

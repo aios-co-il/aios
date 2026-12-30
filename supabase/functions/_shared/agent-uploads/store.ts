@@ -7,9 +7,14 @@ type Storage = Pick<DbClient, "storage">;
 
 /**
  * The most files one send carries. With 5 to 20 seconds between two messages, a text and six
- * files end within the 150 seconds an edge function has, as long as nothing else uses the line.
+ * files end within 150 seconds, the shortest limit of an edge function, when the line is free.
  */
 export const MAX_SEND_FILES = 6;
+/**
+ * A send still open this long after its last change has stopped: an edge function is ended after
+ * 400 seconds at most.
+ */
+export const OPEN_SEND_MS = 7 * 60 * 1000;
 /** WhatsApp's own limit for a video. */
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
 /** How long a read link works: an approver opens it, and the line may fetch it late. */
