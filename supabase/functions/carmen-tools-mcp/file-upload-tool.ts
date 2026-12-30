@@ -1,0 +1,68 @@
+/**
+ * get_file_upload_links: a coding agent's file reaches a WhatsApp send. The agent PUTs the bytes
+ * straight to private storage, so they pass neither its context nor this function, and then names
+ * the returned path in send_message.
+ */
+import { newUploadPath } from "../_shared/agent-uploads/path.ts";
+import { MAX_SEND_FILES, uploadLink } from "../_shared/agent-uploads/store.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+
+const NAME = "get_file_upload_links";
+
+export const FILE_UPLOAD_TOOLS = [
+  {
+    name: NAME,
+    description:
+      "Upload links for local files (pictures, mp4 or PDF, up to 16MB each) that send_message will send. Give the file names; for each one you get a path and an upload_url. Upload with: curl -X PUT -H 'Content-Type: image/png' --data-binary @file.png '<upload_url>'. Then pass the paths, in order, in `files` of send_message. A link works once, for 2 hours. The files stay private. This tool sends nothing.",
+    inputSchema: {
+      type: "object",
+      required: ["file_names"],
+      properties: {
+        file_names: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: MAX_SEND_FILES,
+          description: "Names with their ending, e.g. report.png",
+        },
+      },
+    },
+  },
+];
+
+export function isFileUploadTool(name: string): boolean {
+  return name === NAME;
+}
+
+/** A path and an upload link for each name; throws, giving no link, when one can't be taken. */
+export async function fileUploadLinks(
+  sb: Pick<DbClient, "storage">,
+  tenantId: string,
+  args: Record<string, unknown>,
+): Promise<{ files: Array<{ path: string; upload_url: string }> }> {
+  const names = args.file_names;
+  if (
+    !Array.isArray(names) ||
+    names.length === 0 ||
+    names.length > MAX_SEND_FILES
+  ) {
+    throw new Error(`file_names must be a list of 1 to ${MAX_SEND_FILES}`);
+  }
+  const paths = names.map((name) => {
+    const path = newUploadPath(tenantId, String(name));
+    if (!path) {
+      throw new Error(
+        `${String(name)}: only png, jpg, webp, gif, mp4 and pdf files`,
+      );
+    }
+    return path;
+  });
+  return {
+    files: await Promise.all(
+      paths.map(async (path) => ({
+        path,
+        upload_url: await uploadLink(sb, path),
+      })),
+    ),
+  };
+}

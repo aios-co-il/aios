@@ -13,9 +13,11 @@ export function sentCopyMessage({
   const text = String(args.message_text ?? "");
   const body =
     text.length > MAX_COPY_TEXT ? `${text.slice(0, MAX_COPY_TEXT)}…` : text;
+  const files = Array.isArray(args.files) ? args.files.length : 0;
   return [
     `📤 ${caller} שלח בשמך ל${String(args.recipient_name ?? "")}:`,
     "",
     body,
+    ...(files ? ["", `📎 קבצים: ${files}`] : []),
   ].join("\n");
 }

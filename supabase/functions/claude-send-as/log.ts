@@ -3,6 +3,8 @@
  * its line and group and send, then record the outcome.
  */
 
+import { uploadPathOf } from "../_shared/agent-uploads/path.ts";
+import { readLink } from "../_shared/agent-uploads/store.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { provingApproval } from "./approval-stamp.ts";
 import {
@@ -12,7 +14,7 @@ import {
   sendQueued,
 } from "./send.ts";
 
-export type SendAsDb = Pick<DbClient, "from">;
+export type SendAsDb = Pick<DbClient, "from" | "storage">;
 
 /** Loads the line and the group, then sends. */
 export async function sendClaimed(
@@ -71,7 +73,7 @@ export async function sendClaimed(
   }
 
   return sendQueued(
-    send,
+    { ...send, files: await openableFiles(db, send) },
     {
       integrationType: line.data.integration_type,
       senderUserId: sender.data.sender_user_id,
@@ -79,6 +81,16 @@ export async function sendClaimed(
       approvalId: await provingApproval(db, send, groupId),
     },
     callFunction,
+  );
+}
+
+/** The files, with each of the tenant's own uploads as a link the line can open. */
+function openableFiles(db: SendAsDb, send: QueuedSend): Promise<Array<string>> {
+  return Promise.all(
+    send.files.map((file) => {
+      const path = uploadPathOf(file, send.tenant_id);
+      return path ? readLink(db, path) : file;
+    }),
   );
 }
 

@@ -91,7 +91,7 @@ export async function sendQueued(
     }
     ids.push(outcome.providerMessageId ?? "");
   }
-  for (const fileUrl of send.files) {
+  for (const [index, fileUrl] of send.files.entries()) {
     const file = await callFunction(FILE_FUNCTION[line.integrationType], {
       ...target,
       fileUrl,
@@ -99,7 +99,11 @@ export async function sendQueued(
     });
     const outcome = readResult(file);
     if (outcome.status !== "sent") {
-      return { ...outcome, providerMessageId: ids.join(",") || null };
+      return {
+        ...outcome,
+        providerMessageId: ids.join(",") || null,
+        error: `${index} of ${send.files.length} files went out, then: ${outcome.error}`,
+      };
     }
     ids.push(outcome.providerMessageId ?? "");
   }
