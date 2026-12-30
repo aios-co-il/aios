@@ -1,5 +1,5 @@
 -- WhatsApp unsubscribe replies (20261117090000_whatsapp_unsubscribe_reply and
--- 20261229190000_hidden_sender_unsubscribe_reply):
+-- 20261230103000_hidden_sender_unsubscribe_reply):
 -- synthetic broadcast, recipients and messages inside one rolled-back
 -- transaction.
 BEGIN;
