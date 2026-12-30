@@ -45,6 +45,8 @@ Deno.test(
     try {
       Deno.env.set("SUPABASE_URL", "http://sb.test");
       Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "svc-key");
+      // resolve-key.ts reads the OpenAI secret at import; another test file may have left one set.
+      Deno.env.delete("OPENAI_API_KEY");
       (globalThis as any).Date = class extends RealDate {
         constructor(...a: Array<any>) {
           super(...((a.length ? a : [FIXED]) as [number]));
