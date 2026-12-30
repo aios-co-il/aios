@@ -11,12 +11,15 @@ function upload(name: string, tenant = "t1"): string {
 }
 
 /** An MCP call where every upload has this size and the RPC queues. */
-function mcp(size = 1000) {
+function mcp(size = 1000, open: Array<{ id: string }> = []) {
   const f = executorClient(
     (request) => {
       const { pathname } = new URL(request.url);
       if (pathname.includes("/object/sign/")) {
         return { signedURL: `${pathname.split("/v1")[1]}?token=t` };
+      }
+      if (pathname.endsWith("/claude_send_as_log")) {
+        return open;
       }
       return pathname.includes("/storage/")
         ? { size, name: "x" }
@@ -78,6 +81,25 @@ Deno.test("a file that can't be sent stops the whole send", async () => {
   }
 });
 
+Deno.test("a second send with files waits for the open one", async () => {
+  const f = mcp(1000, [{ id: ID }]);
+  const waiting = await executeSendMessage(phone([upload("a.png")]), f.context);
+  assertStringIncludes(
+    String((waiting as { error?: string }).error),
+    "still going out",
+  );
+  assertEquals(f.sends(), []);
+  const read = f.calls.find((call) => call.url.includes("claude_send_as_log"));
+  assertStringIncludes(read?.url ?? "", "tenant_id=eq.t1");
+
+  await executeSendMessage(phone([]), f.context);
+  await executeSendMessage(phone([upload("a.png")]), {
+    ...f.context,
+    approval: { approvalId: ID },
+  });
+  assertEquals(f.sends().length, 2);
+});
+
 Deno.test("a lead or client send refuses files before any lookup", async () => {
   for (const contact_type of ["lead", "client"] as const) {
     const f = mcp();
@@ -85,7 +107,7 @@ Deno.test("a lead or client send refuses files before any lookup", async () => {
       { ...phone([upload("a.png")]), contact_type },
       f.context,
     );
-    assertEquals(result.success, false);
+    assertEquals((result as { success?: boolean }).success, false);
     assertEquals(f.calls, []);
   }
 });

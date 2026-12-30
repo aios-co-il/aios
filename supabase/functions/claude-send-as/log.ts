@@ -7,12 +7,8 @@ import { uploadPathOf } from "../_shared/agent-uploads/path.ts";
 import { readLink } from "../_shared/agent-uploads/store.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { provingApproval } from "./approval-stamp.ts";
-import {
-  type CallFunction,
-  type QueuedSend,
-  type SendOutcome,
-  sendQueued,
-} from "./send.ts";
+import type { SendOutcome } from "./outcome.ts";
+import { type CallFunction, type QueuedSend, sendQueued } from "./send.ts";
 
 export type SendAsDb = Pick<DbClient, "from" | "storage">;
 

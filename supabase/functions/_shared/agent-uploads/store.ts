@@ -7,7 +7,7 @@ type Storage = Pick<DbClient, "storage">;
 
 /**
  * The most files one send carries. With 5 to 20 seconds between two messages, a text and six
- * files end within the 150 seconds an edge function has.
+ * files end within the 150 seconds an edge function has, as long as nothing else uses the line.
  */
 export const MAX_SEND_FILES = 6;
 /** WhatsApp's own limit for a video. */

@@ -13,6 +13,22 @@ const FOLDER = "agent-uploads";
 /** The ending decides how WhatsApp shows the file, so only these are taken. */
 const FILE_NAME = /^[\w.-]{1,80}\.(png|jpe?g|webp|gif|mp4|pdf)$/i;
 
+const MEDIA_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  pdf: "application/pdf",
+};
+
+/** The media type a file name's ending says, or null for one uploads don't take. */
+export function mediaTypeOf(fileName: string): string | null {
+  const ending = fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase();
+  return MEDIA_TYPES[ending] ?? null;
+}
+
 /** This bucket's address in front of a path: plain (uploadAddress) or signed. */
 const ADDRESS = new RegExp(
   `^https://[^/]+/storage/v1/object/(sign/)?${AGENT_UPLOADS_BUCKET}/`,

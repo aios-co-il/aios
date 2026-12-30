@@ -1,7 +1,7 @@
 import { uploadAddress } from "../../_shared/agent-uploads/path.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { groupTargetFor } from "../chat-scope/send-target.ts";
-import { sendMessageFiles } from "./send-message-files.ts";
+import { otherFilesGoingOut, sendMessageFiles } from "./send-message-files.ts";
 
 /** A phone typed as digits with the usual separators. */
 const PHONE_PATTERN = /^\+?[\d\s\-()]{9,22}$/;
@@ -48,6 +48,13 @@ export async function executeSendAsDavid(
     return { success: false, error: files.error };
   }
   const { paths } = files;
+  // An approved send is not turned away: its approval would be used up.
+  if (paths.length && !context.approval?.approvalId) {
+    const wait = await otherFilesGoingOut(supabase, tenantId);
+    if (wait) {
+      return { success: false, error: wait };
+    }
+  }
   // The RPC is generated into the types by the migration that adds it (aios#1711).
   const call = supabase.rpc.bind(supabase) as unknown as (
     fn: string,

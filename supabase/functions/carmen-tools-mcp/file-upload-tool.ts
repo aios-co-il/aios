@@ -13,7 +13,7 @@ export const FILE_UPLOAD_TOOLS = [
   {
     name: NAME,
     description:
-      "Upload links for local files (pictures, mp4 or PDF, up to 16MB each) that send_message will send. Give the file names; for each one you get a path and an upload_url. Upload with: curl -X PUT -H 'Content-Type: image/png' --data-binary @file.png '<upload_url>'. Then pass the paths, in order, in `files` of send_message. A link works once, for 2 hours. The files stay private. This tool sends nothing.",
+      "Upload links for local files (pictures, mp4 or PDF, up to 16MB each) that send_message will send. Give the file names; for each one you get a path and an upload_url. Upload with: curl -X PUT -H 'Content-Type: image/png' --data-binary @file.png '<upload_url>'. Then pass the paths, in order, in `files` of send_message. A link works once, for 2 hours. The files stay private. To repeat a send, use the same paths and don't upload again: that is how a duplicate is recognised. This tool sends nothing.",
     inputSchema: {
       type: "object",
       required: ["file_names"],

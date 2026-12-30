@@ -4,6 +4,9 @@ import { asUuidOrNull } from "../_shared/uuid.ts";
 
 const NAME = "get_send_status";
 
+/** claude-send-as is stopped after 150 seconds; a row still open well after that has no sender. */
+const STALE_MS = 5 * 60 * 1000;
+
 export const SEND_STATUS_TOOLS = [
   {
     name: NAME,
@@ -44,5 +47,15 @@ export async function sendStatus(
     throw new Error("no such send");
   }
   const { files, ...outcome } = data;
+  const open = outcome.status === "queued" || outcome.status === "sending";
+  if (open && Date.now() - Date.parse(outcome.updated_at) > STALE_MS) {
+    return {
+      ...outcome,
+      status: "unknown",
+      error:
+        "the send stopped before it finished; some of it may have gone out",
+      files: files.length,
+    };
+  }
   return { ...outcome, files: files.length };
 }
