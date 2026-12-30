@@ -88,6 +88,24 @@ Deno.test("broadcast-dispatch email", async (t) => {
       );
     },
   );
+
+  await t.step("sends an automation's follow-up as written", async () => {
+    const calls = await sendTo(
+      {
+        channel: "email",
+        body_html: "<p>שלום {{name}}</p>",
+        html_mode: true,
+        origin: "automation",
+        audience_filter: {},
+      },
+      { ...CONTACT, email: "dana@example.com" },
+      [external("send-resend-email", { id: "em-1" })],
+    );
+    const send = calls.find((c) => c.url.includes("send-resend-email"));
+    const body = send?.body as Record<string, unknown>;
+    assertObjectMatch(body, { html: "<p>שלום Dana</p>" });
+    assertStringIncludes(JSON.stringify(body.headers), "List-Unsubscribe");
+  });
 });
 
 Deno.test("broadcast-dispatch groups", async (t) => {
