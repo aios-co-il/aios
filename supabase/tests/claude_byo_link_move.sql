@@ -60,6 +60,7 @@ BEGIN
   INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
     (v_own, v_admin, 'admin'), (v_own, v_second, 'admin'), (v_own, v_member, 'member'), (v_other, v_second, 'admin');
   INSERT INTO public.tenant_claude_settings (tenant_id, claude_byo_enabled) VALUES (v_own, true), (v_other, true);
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_own, v_admin, '972501234567');
   INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
   VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_line;
   -- An org holds one line without a user, so the other two belong to users.
@@ -135,7 +136,10 @@ BEGIN
   END IF;
 
   -- The phone and word are taken on the target line by the second admin: the move is undone.
-  v_error := pg_temp.qa_error_as(v_second, format(v_save, v_own, v_url, 'c', '+972501234567', v_second_line));
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES (v_own, v_second, '972509999999');
+  v_error := pg_temp.qa_error_as(v_second, format(v_save, v_own, v_url, 'c', '0509999999', v_second_line));
+  UPDATE public.tenant_claude_routes r SET allowed_phones = ARRAY['972501234567']
+  FROM public.tenant_claude_links l WHERE l.id = r.link_id AND l.tenant_id = v_own AND l.user_id = v_second;
   IF v_error IS NOT NULL THEN
     RAISE EXCEPTION 'the second admin must be able to connect: %', v_error;
   END IF;

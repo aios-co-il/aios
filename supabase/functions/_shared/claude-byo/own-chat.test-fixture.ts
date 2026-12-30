@@ -22,6 +22,7 @@ export function ownChatTables(): Record<
       route("route-raya", "link-raya", ["972500000002"]),
     ],
     tenant_claude_requests: [],
+    tenant_member_phones: [],
   };
 }
 
