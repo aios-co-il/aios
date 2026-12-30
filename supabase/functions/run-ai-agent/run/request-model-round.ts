@@ -6,12 +6,11 @@ import { providerRefusedPictures } from "../attachments/picture-turn.ts";
 import { fetchChainLink } from "../llm/link-fetch.ts";
 import type { RunState } from "./state.ts";
 import { movesToNextLink } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { alertNoWorkingAi } from "../../_shared/ai-outage/alert.ts";
+import { isDeadKey } from "../llm/dead-key.ts";
 import { recordProviderFailover } from "../llm/failover.ts";
 import { failoverReason } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
-import {
-  isDeadKey,
-  NO_ACTIVE_CONNECTION,
-} from "../llm/no-active-connection.ts";
+import { NO_ACTIVE_CONNECTION } from "../llm/no-active-connection.ts";
 import { connectedBrainHint } from "../llm/connection-hint.ts";
 import { buildRoundPayload } from "./model-round-payload.ts";
 import type { ProviderChainState } from "./loop-contracts.ts";
@@ -64,6 +63,9 @@ export async function requestModelRound(
       err.substring(0, 200),
     );
 
+    const deadKey = !malformed && isDeadKey(res.status, err);
+    chain.workingKey ||= !deadKey;
+
     // A 429, a refused key (401/402/403), a body signalling exhausted balance/quota or a
     // model the endpoint cannot serve (not a chat model / model_not_found) triggers
     // failover. A connected brain may also fail on size, model or auth; any failure moves
@@ -74,7 +76,7 @@ export async function requestModelRound(
         (await chain.extendChain()))
     ) {
       const from = run.llm.label;
-      chain.rateLimited ||= res.status === 429 && !isDeadKey(res.status, err);
+      chain.rateLimited ||= res.status === 429 && !deadKey;
       chain.activeIdx++;
       run.llm = chain.llmChain[chain.activeIdx];
       recordProviderFailover(
@@ -83,7 +85,6 @@ export async function requestModelRound(
         from,
         run.llm.label,
         malformed ? "תגובה לא תקינה" : failoverReason(res.status, err),
-        malformed,
       ).catch(() => {});
       continue; // retry the same round on the next provider
     }
@@ -106,7 +107,10 @@ export async function requestModelRound(
     // user picked, with no fallback, is named instead: the org's other keys were not tried.
     const pickedOnly =
       !!run.input.brainEngine && !run.input.brainEngine.fallbackInternal;
-    if (!pickedOnly && isDeadKey(res.status, err)) {
+    if (!pickedOnly && deadKey) {
+      if (!chain.workingKey) {
+        await alertNoWorkingAi(run.supabase, run.agent.tenant_id);
+      }
       throw new Error(chain.rateLimited ? RATE_LIMITED : NO_ACTIVE_CONNECTION);
     }
 

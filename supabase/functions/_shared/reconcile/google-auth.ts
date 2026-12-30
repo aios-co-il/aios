@@ -4,19 +4,15 @@
  * only: the reconcile worker never writes to tenant_integrations (the sync owns
  * that, including needs_reauth).
  */
-import type { CallBudget } from "../_shared/reconcile/budget.ts";
-import { ReconcileSourceError } from "../_shared/reconcile/errors.ts";
-import {
-  defaultFetch,
-  type FetchLike,
-  requestTimeout,
-} from "../_shared/reconcile/http.ts";
-import { asRecord } from "../_shared/reconcile/json.ts";
-import type { ReconcileTable } from "../_shared/reconcile/types.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { CallBudget } from "./budget.ts";
+import { ReconcileSourceError } from "./errors.ts";
+import { defaultFetch, type FetchLike, requestTimeout } from "./http.ts";
+import { asRecord } from "./json.ts";
+import type { ReconcileTable } from "./types.ts";
+import type { DbClient } from "../supabase-clients.ts";
 import { type GoogleAuth, googleCustomerId } from "./google-api.ts";
 import { findGoogleConnection } from "./google-connection.ts";
-import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
+import { refreshGoogleAccessToken } from "../google-oauth/refresh-access-token.ts";
 
 export type GoogleEnv = {
   developerToken: string;

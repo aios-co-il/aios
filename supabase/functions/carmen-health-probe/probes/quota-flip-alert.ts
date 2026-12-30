@@ -2,8 +2,11 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3
 import type { CheckRow } from "../check-row.ts";
 import { DAVID_TENANT } from "../config.ts";
 
-/** State-flip alert shared by all provider canaries. */
-export async function alertOnQuotaFlip(
+/**
+ * Logs when a provider's credit ran out or came back, for the intel feed. No WhatsApp: another
+ * provider takes over, and all-providers-down.ts tells David when none is left.
+ */
+export async function logQuotaFlip(
   supabase: SupabaseClient,
   service: string,
   provider: string,
@@ -25,12 +28,6 @@ export async function alertOnQuotaFlip(
       alert_type: "quota_out",
       reason: downMsg,
     });
-    await supabase
-      .rpc("claude_notify_david", { p_message: `🚨 ${downMsg}` })
-      .then(
-        () => {},
-        () => {},
-      );
   }
   if (row.status === "ok" && prev && prev.status === "down") {
     await supabase.from("integration_alerts_log").insert({

@@ -1,6 +1,7 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 
-import { graphAccountId, loadReportAccounts } from "./report-accounts.ts";
+import { graphAccountId } from "../_shared/meta-ads/report-account.ts";
+import { loadReportAccounts } from "./report-accounts.ts";
 import { fakeDb } from "../_shared/campaign-status-alerts/tests/fake-db.ts";
 
 const TABLES = [

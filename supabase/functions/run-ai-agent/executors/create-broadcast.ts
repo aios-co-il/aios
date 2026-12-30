@@ -4,6 +4,7 @@ import { jsonPayloadSchema } from "../tool-input-schemas.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
+import { listSendRefusal } from "./single-sends-line.ts";
 
 export async function executeCreateBroadcast(
   args: CreateBroadcastArgs,
@@ -54,6 +55,10 @@ export async function executeCreateBroadcast(
       throw new Error("אינטגרציה לא נמצאה");
     }
     provider = integ.integration_type;
+  }
+  const refusal = await listSendRefusal(supabase, integration_id);
+  if (refusal) {
+    throw new Error(refusal);
   }
   const insertData: TablesInsert<"broadcasts"> = {
     tenant_id: tenantId,

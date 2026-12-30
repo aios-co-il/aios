@@ -14,9 +14,10 @@ const RUNS = 1500;
 // Digest updated for shared WhatsApp outbound formatting (AIO incident fix) and the default assistant name Lilo (AIO-592).
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 // Digest updated: 8 runs with a follow-up left queued now ask claude_session_worker_busy before cancelling it.
+// Digest updated: internal aiChat falls to OpenAI when Gemini and OpenRouter are missing.
 // Digest updated: the shared memory read of Grok turns no longer sends limit=60; nothing else differs.
 const EXPECTED =
-  "8f079611508faeb643d9d9bd754048cf69af3bd41f2be96a4ea3707c251eb3bf";
+  "051c6a0f9e408b897726daabe16b8ae2fb1f47b6486ad1f4f5c8fbda3a53dd2f";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

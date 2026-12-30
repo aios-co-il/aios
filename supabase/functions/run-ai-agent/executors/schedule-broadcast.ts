@@ -1,6 +1,7 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { listSendRefusal } from "./single-sends-line.ts";
 
 export async function executeScheduleBroadcast(
   args: ScheduleBroadcastArgs,
@@ -12,12 +13,16 @@ export async function executeScheduleBroadcast(
 
   const { data: bc, error: bcErr } = await supabase
     .from("broadcasts")
-    .select("id, name, status")
+    .select("id, name, status, integration_id")
     .eq("id", input.broadcast_id)
     .eq("tenant_id", tenantId)
     .single();
   if (bcErr || !bc) {
     throw new Error("דיוור לא נמצא");
+  }
+  const refusal = await listSendRefusal(supabase, bc.integration_id);
+  if (refusal) {
+    throw new Error(refusal);
   }
   const { data: aq, error: aqErr } = await supabase
     .from("agent_approval_queue")
