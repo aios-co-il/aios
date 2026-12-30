@@ -172,3 +172,70 @@ Deno.test(
     }
   },
 );
+
+Deno.test("a turn whose every connection failed", async (t) => {
+  const refused = { status: 401, body: { error: "invalid key" } };
+  const noCredit = {
+    status: 429,
+    body: { error: { code: "insufficient_quota" } },
+  };
+  const rateLimited = { status: 429, body: { error: "slow down" } };
+
+  const bothKeys = {
+    google_api_key: "fake-google",
+    openai_api_key: "fake-openai",
+  };
+
+  await t.step(
+    "is told there is no active connection, not which key failed",
+    async () => {
+      for (const failure of [refused, noCredit]) {
+        assertEquals(await turnError(failure), "אין שום חיבור פעיל");
+      }
+    },
+  );
+
+  await t.step(
+    "is told to retry when a connection works but is over its rate",
+    async () => {
+      assertEquals(await turnError(rateLimited), "מגבלת קצב. נסה שוב.");
+    },
+  );
+
+  await t.step("names the brain the user picked by itself", async () => {
+    const error = await turnError(refused, {
+      kind: "connections",
+      slug: "mine",
+      fallbackInternal: false,
+      targets: [
+        {
+          url: "https://mine.example/chat/completions",
+          key: "fake-key",
+          model: "test-model",
+          label: "mine",
+          provider: "openai",
+          connectionId: "mine",
+        },
+      ],
+    });
+    assert(error.startsWith("mine: 401"), error);
+  });
+
+  /** What the chat gets when every model call answers `failure`. */
+  async function turnError(
+    failure: { status: number; body: unknown },
+    brainEngine?: NonNullable<Parameters<typeof runFixture>[0]>["brainEngine"],
+  ): Promise<string> {
+    const { result } = await runFixture({
+      settings: bothKeys,
+      maxRounds: 1,
+      brainEngine,
+      modelResponses: Array.from({ length: 12 }, () => failure),
+    });
+    return result instanceof Response
+      ? String((await result.json()).error)
+      : result instanceof Error
+        ? result.message
+        : String(result);
+  }
+});

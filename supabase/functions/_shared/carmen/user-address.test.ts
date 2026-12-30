@@ -1,6 +1,10 @@
 import { assertEquals, assertMatch, assertNotMatch } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing@1/bdd";
-import { callerAddressLine, userAddressLine } from "./user-address.ts";
+import {
+  callerAddressLine,
+  callerSpokenAddressLine,
+  userAddressLine,
+} from "./user-address.ts";
 
 describe("userAddressLine", () => {
   it("addresses a man in the masculine", () => {
@@ -83,5 +87,22 @@ describe("callerAddressLine", () => {
       await callerAddressLine(failed, "u1", null),
       userAddressLine(null, null),
     );
+  });
+});
+
+describe("callerSpokenAddressLine", () => {
+  it("has a man's ambiguous words written with masculine vowels", async () => {
+    const profile = db({
+      data: { full_name: "דוד", gender: "male" },
+      error: null,
+    });
+    const line = await callerSpokenAddressLine(profile, "u1");
+    assertMatch(line, /בלשון זכר/);
+    assertMatch(line, /"לְךָ"/);
+  });
+
+  it("adds no vowels rule when the gender is unknown", async () => {
+    const profile = db({ data: null, error: null });
+    assertNotMatch(await callerSpokenAddressLine(profile, "u1"), /בניקוד/);
   });
 });

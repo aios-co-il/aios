@@ -12,6 +12,7 @@ import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { withinChatLimit } from "../llm/chat-limit.ts";
 import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
+import { NO_ACTIVE_CONNECTION } from "../llm/no-active-connection.ts";
 
 /** Initializes the same internal/connected chain before round execution. */
 export async function loadProviderChain(
@@ -65,7 +66,7 @@ export async function loadProviderChain(
   if (llmChain.length === 0) {
     throw new Error(
       allowed
-        ? "לא מוגדר אף מפתח מודל AI פעיל באינטגרציית מודלי AI"
+        ? NO_ACTIVE_CONNECTION
         : "הארגון הגיע למכסת הצ'אט היומית. אפשר לנסות שוב מחר.",
     );
   }

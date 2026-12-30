@@ -44,6 +44,25 @@ export async function callerAddressLine(
   return userAddressLine(caller.fullName ?? requestName, caller.gender);
 }
 
+const SPOKEN_RULE: Record<AddressGender & string, string> = {
+  male: 'מילים שנכתבות אותו דבר לזכר ולנקבה כתבי תמיד בניקוד זכר, כדי שיישמעו נכון: "שְׁלוֹמְךָ", "לְךָ", "אוֹתְךָ", "שֶׁלְּךָ", "אֵלֶיךָ", "אִתְּךָ".',
+  female:
+    'מילים שנכתבות אותו דבר לזכר ולנקבה כתבי תמיד בניקוד נקבה, כדי שיישמעו נכון: "שְׁלוֹמֵךְ", "לָךְ", "אוֹתָךְ", "שֶׁלָּךְ", "אֵלַיִךְ", "אִתָּךְ".',
+};
+
+/**
+ * `callerAddressLine` for a voice call. Without vowels "שלומך" is read aloud in either gender, so
+ * a man heard the feminine from a correct text; the rule has such words written with their vowels.
+ */
+export async function callerSpokenAddressLine(
+  db: Pick<DbClient, "from">,
+  userId: string,
+): Promise<string> {
+  const caller = await callerProfile(db, userId);
+  const line = userAddressLine(caller.fullName, caller.gender);
+  return caller.gender ? `${line} ${SPOKEN_RULE[caller.gender]}` : line;
+}
+
 /** The signed-in caller's name and address gender from their profile. */
 async function callerProfile(
   db: Pick<DbClient, "from">,

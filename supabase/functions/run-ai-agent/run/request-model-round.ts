@@ -8,9 +8,16 @@ import type { RunState } from "./state.ts";
 import { movesToNextLink } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { recordProviderFailover } from "../llm/failover.ts";
 import { failoverReason } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import {
+  isDeadKey,
+  NO_ACTIVE_CONNECTION,
+} from "../llm/no-active-connection.ts";
 import { connectedBrainHint } from "../llm/connection-hint.ts";
 import { buildRoundPayload } from "./model-round-payload.ts";
 import type { ProviderChainState } from "./loop-contracts.ts";
+
+/** A connection that works, but not this minute. */
+const RATE_LIMITED = "מגבלת קצב. נסה שוב.";
 
 /** Retries the same round on the next allowed provider before consuming another round. */
 export async function requestModelRound(
@@ -67,6 +74,7 @@ export async function requestModelRound(
         (await chain.extendChain()))
     ) {
       const from = run.llm.label;
+      chain.rateLimited ||= res.status === 429 && !isDeadKey(res.status, err);
       chain.activeIdx++;
       run.llm = chain.llmChain[chain.activeIdx];
       recordProviderFailover(
@@ -94,6 +102,14 @@ export async function requestModelRound(
       continue;
     }
 
+    // The chain ended on a key that cannot be used, so nothing here can answer. A brain the
+    // user picked, with no fallback, is named instead: the org's other keys were not tried.
+    const pickedOnly =
+      !!run.input.brainEngine && !run.input.brainEngine.fallbackInternal;
+    if (!pickedOnly && isDeadKey(res.status, err)) {
+      throw new Error(chain.rateLimited ? RATE_LIMITED : NO_ACTIVE_CONNECTION);
+    }
+
     if (run.llm.connectionId) {
       throw new Error(
         `${run.llm.label}: ${res.status} ${connectedBrainHint(res.status, err)}`,
@@ -101,7 +117,7 @@ export async function requestModelRound(
     }
 
     if (res.status === 429) {
-      throw new Error("מגבלת קצב. נסה שוב.");
+      throw new Error(RATE_LIMITED);
     }
 
     throw new Error(`AI error: ${res.status} ${err}`);

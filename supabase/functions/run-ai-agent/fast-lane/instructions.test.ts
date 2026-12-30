@@ -1,4 +1,4 @@
-import { assertStringIncludes } from "jsr:@std/assert@1";
+import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { FULL_BRAIN_TOOL, fastLaneInstructions } from "./instructions.ts";
 
 const brief = {
@@ -25,5 +25,26 @@ Deno.test(
     assertStringIncludes(text, "פנייה למשתמש: דוד.");
     // One voice: she never says she passes the turn on.
     assertStringIncludes(text, "לעולם אל תגידי שאת מעבירה");
+  },
+);
+
+Deno.test(
+  "the fast model looks in the shared memory before handing over",
+  () => {
+    /** The instructions with this shared memory. */
+    function textWith(sharedMemory: string): string {
+      const now = new Date("2026-11-07T20:15:00Z");
+      return fastLaneInstructions({
+        agentName: "לילו",
+        addressLine: "",
+        brief: null,
+        sharedMemory,
+        now,
+      });
+    }
+
+    const rule = "לפני שאת מעבירה, חפשי את התשובה בזיכרון המשותף";
+    assertStringIncludes(textWith("🧠 זיכרון"), rule);
+    assertEquals(textWith("").includes(rule), false);
   },
 );

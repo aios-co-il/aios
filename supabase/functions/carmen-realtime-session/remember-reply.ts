@@ -4,7 +4,7 @@ import {
   rememberForOwner,
 } from "../_shared/carmen/remember-for-owner.ts";
 import { sha256Hex } from "../_shared/onboarding/token.ts";
-import { jerusalemTime } from "../_shared/project-routes/prompt-memory.ts";
+import { jerusalemTime } from "../_shared/carmen/shared-memory-time.ts";
 import { resolveTenantId } from "./agent-profile.ts";
 
 /** The HTTP status and JSON body for the app; `saved` is true only when the item is stored. */

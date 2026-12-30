@@ -66,7 +66,7 @@ JSONB ב-`ai_conversations.messages` נשמר בתקופת המעבר.
 2. **Trigger ID + Token** מלשונית Triggers (UUID; `agtch_…` נתמך כ-legacy) → Edge secrets (`CHATGPT_WORK_AGENT_*` או `CODEX_WORK_AGENT_*`).
 3. **Codex Direct — Workspace Agent API.** `POST …/workspace_agents/{triggerId}/trigger` עם `conversation_key`=`aios:codex:{conversation_id}` ו-`input` לפי `buildCodexWorkspaceAgentInput`. תשובה חוזרת דרך **`reply_to_aios_session`** על **AIOS Agent Channel — Production** או **Staging** (לפי `APP_ENV`) — לא לערבב. ב-Production אין לשים callback tokens ב-`input`.
 4. **Staging:** להעתיק סודות עם `copy-edge-secrets-to-staging` (allowlist כולל `CHATGPT_WORK_*`) — הסקריפט `scripts/sync-agent-credentials.py` מסנכרן גם אותם.
-5. **בדיקה:** Command Center → `channel_health` — `seats.codex.open_chat` / `codex.probe.ok` (GET על ה-trigger id).
+5. **בדיקה:** `POST agent-channel-send` עם `action=channel_health` — `seats.codex.open_chat` / `codex.probe.ok` (GET על ה-trigger id).
 
 ## קול
 

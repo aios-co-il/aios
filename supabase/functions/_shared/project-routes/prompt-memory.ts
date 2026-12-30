@@ -4,9 +4,10 @@
  */
 import {
   fitSharedMemory,
-  groupOf,
   type SharedMemoryItem,
 } from "../carmen/shared-memory.ts";
+import { groupOf } from "../carmen/shared-memory-groups.ts";
+import { jerusalemTime } from "../carmen/shared-memory-time.ts";
 
 // The project keeps every message in its session, so the memory it gets each time stays short.
 const MAX_MEMORY_CHARS = 4000;
@@ -30,6 +31,11 @@ export function sharedMemorySection(
     "- Asked what is open, what is new, for a status or whether something is done: check the live",
     "  source now (the PR, the thread, the WhatsApp chat, the table) for each item you name. The",
     "  memory only tells you where to look. Say when you checked, and mark what you could not check.",
+    "- After every WhatsApp round, and whenever you looked for what is new there, save what you found,",
+    "  also when nothing is waiting, so the fast answers and the voice call know it without asking you.",
+    "  Rewrite the same item each time and open it with the hour you checked up to:",
+    `  select public.claude_project_remember('${id}', 'short', 'daily.whatsapp', '<נבדק עד 16:40. who waits for an answer, from which chat, about what>');`,
+    "  Another check of the day goes the same way under daily.<subject>.",
     "- When you start something, or leave it waiting for someone, save it:",
     `  select public.claude_project_remember('${id}', 'medium', 'open.<subject>', '<what, who has it, what it waits for, link>');`,
     "- The moment it is finished, or you find it already finished, close it for everyone:",
@@ -49,23 +55,4 @@ function memoryLines(items: ReadonlyArray<SharedMemoryItem>): {
 
   const lines = fitSharedMemory(items, lineOf, MAX_MEMORY_CHARS).map(lineOf);
   return { lines, left: items.length - lines.length };
-}
-
-/** "10.12 08:00" in Israel time. */
-export function jerusalemTime(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Jerusalem",
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-
-  /** The formatted value of one date part. */
-  function part(type: string): string {
-    return parts.find((entry) => entry.type === type)?.value ?? "";
-  }
-
-  return `${part("day")}.${part("month")} ${part("hour")}:${part("minute")}`;
 }

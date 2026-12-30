@@ -41,7 +41,6 @@ export const fakeBrainChannelApi = {
     await channel.routesGate;
     return { list: channel.routes, restricted: false };
   },
-  fetchChannelHealth: async () => null,
   postChannel: async (body: ChannelPost) => {
     channel.posts.push(body);
     return {
