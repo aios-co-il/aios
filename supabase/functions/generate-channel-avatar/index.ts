@@ -1,5 +1,6 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { refuseUnlessChannelAdmin } from "./access.ts";
+import { makeChannelPicture } from "./picture.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,11 +14,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) {
-      throw new Error("OPENAI_API_KEY is not configured");
-    }
-
     const supabase = serviceClient();
 
     const { prompt, channelId, tenantId } = await req.json();
@@ -41,80 +37,25 @@ Deno.serve(async (req) => {
       return refused;
     }
 
-    // Generate image using OpenAI Images
-    const aiResponse = await fetch(
-      "https://api.openai.com/v1/images/generations",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "gpt-image-2.5-sunburst",
-          prompt: `A clean, modern square avatar/icon for a chat channel that works well as a small icon, on a solid white background. ${prompt}`,
-          n: 1,
-          size: "1024x1024",
+    const picture = await makeChannelPicture(supabase, tenantId, prompt);
+    if (!picture) {
+      return new Response(
+        JSON.stringify({
+          error: "אין מנוע תמונות מחובר. מחברים אחד בהגדרות מודלי ה-AI.",
         }),
-      },
-    );
-
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error("AI gateway error:", aiResponse.status, errorText);
-      if (aiResponse.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "יותר מדי בקשות, נסה שוב בעוד דקה" }),
-          {
-            status: 429,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
-      }
-      if (aiResponse.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "נגמרו הקרדיטים, אנא הוסף קרדיטים" }),
-          {
-            status: 402,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
-      }
-      throw new Error(`AI gateway error: ${aiResponse.status}`);
-    }
-
-    const aiData = await aiResponse.json();
-    const b64 = aiData?.data?.[0]?.b64_json;
-    const imageUrl = b64 ? `data:image/png;base64,${b64}` : undefined;
-
-    if (!imageUrl) {
-      throw new Error("No image generated from AI");
-    }
-
-    // Extract base64 data
-    const base64Match = imageUrl.match(
-      /^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/,
-    );
-    if (!base64Match) {
-      throw new Error("Invalid image format from AI");
-    }
-
-    const imageType = base64Match[1];
-    const base64Data = base64Match[2];
-
-    // Convert base64 to Uint8Array
-    const binaryString = atob(base64Data);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
+        {
+          status: 503,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
     }
 
     // Upload to storage
-    const filePath = `avatars/${channelId}-${Date.now()}.${imageType}`;
+    const filePath = `avatars/${channelId}-${Date.now()}.${picture.mime.split("/")[1]}`;
     const { error: uploadError } = await supabase.storage
       .from("team-chat-files")
-      .upload(filePath, bytes, {
-        contentType: `image/${imageType}`,
+      .upload(filePath, picture.bytes, {
+        contentType: picture.mime,
         upsert: true,
       });
 
