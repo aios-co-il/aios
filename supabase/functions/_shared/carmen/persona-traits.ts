@@ -22,8 +22,8 @@ export function personaDefaultVoice(
 
 /**
  * Whether a character speaks in the feminine whatever the user's Mini Me set:
- * לילו is a woman even in the Mini Me look, which otherwise follows the set.
+ * לילו and זומי are women even in the Mini Me look, which otherwise follows the set.
  */
 export function alwaysFeminine(key: string | null | undefined): boolean {
-  return key === "lilo";
+  return key === "lilo" || key === "zumi";
 }

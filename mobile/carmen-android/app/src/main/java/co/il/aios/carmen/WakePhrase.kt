@@ -23,8 +23,8 @@ data class WakeName(
  * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. Carmen, Mini Me and Zumi wake
  * whichever character the organization uses; Lilo opens a call whose questions go to the user's Claude project named "לילו" (aios#1671).
  *
- * זומי's own app wakes only to the whole "היי זומי שומע" ([ZUMI_APP_NAMES]): like Lilo's, his name
- * is also said when talking to him elsewhere.
+ * זומי's own app wakes only to the whole "היי זומי שומע" ([ZUMI_APP_NAMES]): like Lilo's, her name
+ * is also said when talking to her elsewhere.
  *
  * The recognizer runs an English model restricted to [grammar]. The phrases sound the same in
  * Hebrew and English, and the look-alike words (Carmel, Karen, many, mommy, Mimi…) give similar
@@ -113,8 +113,8 @@ class WakePhraseMatcher(
             WakeName(listOf("mini", "me")),
             WakeName(listOf("lilo"), LILO_PROJECT_WORD, SHOMAAT),
             WakeName(listOf("lee", "low"), LILO_PROJECT_WORD, SHOMAAT),
-            // זומי, the assistant of organizations that pick him, answers himself like Carmen.
-            // "zoomie" may be missing from the small model too, so "zoo me" wakes him as well.
+            // זומי, the assistant of organizations that pick her, answers herself like Carmen.
+            // "zoomie" may be missing from the small model too, so "zoo me" wakes her as well.
             WakeName(listOf("zoomie")),
             WakeName(listOf("zoo", "me")),
         )
