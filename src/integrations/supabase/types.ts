@@ -19422,14 +19422,17 @@ export type Database = {
       whatsapp_line_pacing: {
         Row: {
           integration_id: string
+          last_send_at: string | null
           next_send_at: string
         }
         Insert: {
           integration_id: string
+          last_send_at?: string | null
           next_send_at: string
         }
         Update: {
           integration_id?: string
+          last_send_at?: string | null
           next_send_at?: string
         }
         Relationships: [
