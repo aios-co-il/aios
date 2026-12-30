@@ -18,8 +18,9 @@ import { scenarios } from "./characterization.test-fixture.ts";
 // and records gateway_url refused rows (release-freeze WA host allowlist fix).
 // Re-pinned 2026-12-28 for the line probe reading the line's own status instead of HTTP 200.
 // Re-pinned 2026-12-28 for the added read of failed recurring agent tasks.
+// Re-pinned 2026-12-30: one credit alert, only when no AI provider answers; Claude always checked.
 const EXPECTED_DIGEST =
-  "f6e448703e92ad44298c3755812c2a042654d50ddcc5b3802a12f53d2d89a0bb";
+  "3d3727a22709648da474ecd72bf68934f564eec98837dcf8bdda44172a94179b";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(

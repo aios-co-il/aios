@@ -6,6 +6,8 @@ import { providerRefusedPictures } from "../attachments/picture-turn.ts";
 import { fetchChainLink } from "../llm/link-fetch.ts";
 import type { RunState } from "./state.ts";
 import { movesToNextLink } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { alertNoWorkingAi } from "../../_shared/ai-outage/alert.ts";
+import { isDeadKey } from "../../_shared/ai-outage/dead-key.ts";
 import { recordProviderFailover } from "../llm/failover.ts";
 import { failoverReason } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { connectedBrainHint } from "../llm/connection-hint.ts";
@@ -19,6 +21,8 @@ export async function requestModelRound(
   round: number,
 ): Promise<Response> {
   let res: Response;
+  // Whether each link this round tried is refused or out of credit, not just busy.
+  let allDead = true;
   while (true) {
     const payload = buildRoundPayload(run, round);
     console.log(
@@ -57,6 +61,8 @@ export async function requestModelRound(
       err.substring(0, 200),
     );
 
+    allDead &&= !malformed && isDeadKey(res.status, err);
+
     // A 429, a refused key (401/402/403), a body signalling exhausted balance/quota or a
     // model the endpoint cannot serve (not a chat model / model_not_found) triggers
     // failover. A connected brain may also fail on size, model or auth; any failure moves
@@ -75,9 +81,12 @@ export async function requestModelRound(
         from,
         run.llm.label,
         malformed ? "תגובה לא תקינה" : failoverReason(res.status, err),
-        malformed,
       ).catch(() => {});
       continue; // retry the same round on the next provider
+    }
+    // A brain picked with no fallback says nothing about the org's other providers.
+    if (allDead && (run.input.brainEngine?.fallbackInternal ?? true)) {
+      await alertNoWorkingAi(run.supabase, run.agent.tenant_id);
     }
     if (
       providerRefusedPictures(

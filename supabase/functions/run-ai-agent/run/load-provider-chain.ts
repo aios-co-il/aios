@@ -10,6 +10,7 @@ import type { RunState } from "./state.ts";
 import type { LLMTarget } from "../llm/contracts.ts";
 import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { alertNoWorkingAi } from "../../_shared/ai-outage/alert.ts";
 import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
 import { withKeyTrial } from "../llm/key-trial-link.ts";
 
@@ -64,6 +65,9 @@ export async function loadProviderChain(
 
   if (llmChain.length === 0) {
     await extendChain();
+    if (llmChain.length === 0 && runsInternal) {
+      await alertNoWorkingAi(run.supabase, run.agent.tenant_id);
+    }
   }
 
   if (llmChain.length === 0) {

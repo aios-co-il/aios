@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { type ChatLink, chainChat } from "./chat-chain.ts";
+import { CHAT_CHAIN, type ChatLink, chainChat } from "./chat-chain.ts";
 
 function link(provider: ChatLink["provider"], key: string): ChatLink {
   return {
@@ -17,6 +17,13 @@ function answer(text: string): Response {
     usage: { prompt_tokens: 1_000_000, completion_tokens: 500_000 },
   });
 }
+
+Deno.test("the internal chain ends on OpenAI", () => {
+  assertEquals(
+    CHAT_CHAIN.map((link) => link.provider),
+    ["openrouter", "google", "openai"],
+  );
+});
 
 Deno.test("chainChat", async (t) => {
   await t.step(

@@ -70,40 +70,33 @@ Deno.test(
   },
 );
 
-Deno.test(
-  "failover deduplication precedes the log and notification in order",
-  async () => {
-    const recent = executorClient([[{ id: "recent" }]]);
-    await recordProviderFailover(
-      recent.context.supabase,
-      "t1",
-      "google/a",
-      "openai/b",
-      "quota",
-    );
-    assertEquals(recent.calls.length, 1);
-    const fresh = executorClient([[], null, null]);
-    await recordProviderFailover(
-      fresh.context.supabase,
-      "t1",
-      "google/a",
-      "openai/b",
-      "quota",
-    );
-    assertEquals(
-      fresh.calls.map((call) => [call.method, new URL(call.url).pathname]),
-      [
-        ["GET", "/rest/v1/integration_alerts_log"],
-        ["POST", "/rest/v1/integration_alerts_log"],
-        ["POST", "/rest/v1/rpc/claude_notify_david"],
-      ],
-    );
-    assertEquals(
-      (fresh.calls[1].body as { tenant_id: string }).tenant_id,
-      "t1",
-    );
-  },
-);
+Deno.test("failover deduplication precedes the log", async () => {
+  const recent = executorClient([[{ id: "recent" }]]);
+  await recordProviderFailover(
+    recent.context.supabase,
+    "t1",
+    "google/a",
+    "openai/b",
+    "quota",
+  );
+  assertEquals(recent.calls.length, 1);
+  const fresh = executorClient([[], null]);
+  await recordProviderFailover(
+    fresh.context.supabase,
+    "t1",
+    "google/a",
+    "openai/b",
+    "quota",
+  );
+  assertEquals(
+    fresh.calls.map((call) => [call.method, new URL(call.url).pathname]),
+    [
+      ["GET", "/rest/v1/integration_alerts_log"],
+      ["POST", "/rest/v1/integration_alerts_log"],
+    ],
+  );
+  assertEquals((fresh.calls[1].body as { tenant_id: string }).tenant_id, "t1");
+});
 
 Deno.test(
   "usage estimates retain mini-model precedence and unknown/zero null costs",
