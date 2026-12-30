@@ -206,6 +206,17 @@ Deno.test("broadcast-dispatch contacts", async (t) => {
     );
   });
 
+  await t.step("sends an automation's follow-up as written", async () => {
+    const followUp = { origin: "automation", audience_filter: {} };
+    const calls = await sendTo({ provider: "manus_wa", ...followUp }, CONTACT, [
+      external("send-manus-wa-message", { messageId: "m-1" }),
+    ]);
+    const send = calls.find((c) => c.url.includes("send-manus-wa-message"));
+    assertObjectMatch(send?.body as Record<string, unknown>, {
+      message: "שלום Dana",
+    });
+  });
+
   await t.step("finds a manual recipient's client by phone", async () => {
     await assertSnapshot(
       t,

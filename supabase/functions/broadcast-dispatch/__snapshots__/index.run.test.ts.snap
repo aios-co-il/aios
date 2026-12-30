@@ -659,9 +659,7 @@ snapshot[`broadcast-dispatch run 8`] = `
     },
     {
       body: {
-        message: "שלום 
-
-להסרה מרשימת הדיוור: https://app.test/unsubscribe/acme?r=r1",
+        message: "שלום ",
         phoneNumber: "0521111111",
         sendKind: "broadcast",
         sendRef: "99999999-9999-4999-8999-999999999999",

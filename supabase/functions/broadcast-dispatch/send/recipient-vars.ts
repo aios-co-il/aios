@@ -4,7 +4,7 @@ import {
   renderTemplate,
   type TemplateVars,
 } from "../../_shared/broadcast/template/template-vars.ts";
-import type { Broadcast, Recipient } from "../types.ts";
+import { isStream, type Broadcast, type Recipient } from "../types.ts";
 
 /**
  * Merge fields come from the recipient's vars snapshot; older rows (before
@@ -34,7 +34,11 @@ export function recipientVars(
   return { ...base, ...vars };
 }
 
-/** The rendered text; a mailing to a contact ends with the unsubscribe footer. */
+/**
+ * The rendered text; a mailing to a contact ends with the unsubscribe footer.
+ * An automation's follow-up goes to one person who left their details, so it
+ * goes out as written; the blacklist is still checked before each send.
+ */
 export function messageBody(
   b: Broadcast,
   r: Recipient,
@@ -43,6 +47,8 @@ export function messageBody(
 ): string {
   return (
     renderTemplate(b.body_text || "", vars) +
-    (b.channel !== "email" && r.entity_type !== "wa_group" ? footer : "")
+    (b.channel !== "email" && r.entity_type !== "wa_group" && !isStream(b)
+      ? footer
+      : "")
   );
 }
