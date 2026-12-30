@@ -10,6 +10,7 @@ import type { RunState } from "./state.ts";
 import type { LLMTarget } from "../llm/contracts.ts";
 import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { alertNoWorkingAi } from "../../_shared/ai-outage/alert.ts";
 import { withinChatLimit } from "../llm/chat-limit.ts";
 import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
 import { NO_ACTIVE_CONNECTION } from "../llm/no-active-connection.ts";
@@ -61,6 +62,10 @@ export async function loadProviderChain(
 
   if (llmChain.length === 0) {
     await extendChain();
+    // Past the daily chat limit the chain is empty although its providers work.
+    if (llmChain.length === 0 && runsInternal && allowed) {
+      await alertNoWorkingAi(run.supabase, run.agent.tenant_id);
+    }
   }
 
   if (llmChain.length === 0) {
