@@ -20597,6 +20597,12 @@ export type Database = {
         Returns: string[]
       }
       broadcast_normalize_phone: { Args: { p: string }; Returns: string }
+      broadcast_note_hidden_unsubscribe: {
+        Args: {
+          p_message: Database["public"]["Tables"]["chat_messages"]["Row"]
+        }
+        Returns: undefined
+      }
       broadcast_reserve_automation_send: {
         Args: {
           p_automation_id: string
@@ -21155,6 +21161,10 @@ export type Database = {
       chat_allowed_connection_user_ids: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: string[]
+      }
+      chat_message_sender_is_hidden: {
+        Args: { p_raw: Json; p_sender_phone: string }
+        Returns: boolean
       }
       check_circuit_breaker: {
         Args: { p_provider: string; p_tenant_id: string }

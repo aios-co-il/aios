@@ -10,8 +10,12 @@ import {
   type BlacklistEntry,
 } from "@/hooks/useBroadcastBlacklist";
 import { useUserRole } from "@/hooks/useUserRole";
-import { BLACKLIST_SOURCE_LABELS } from "./blacklistSources";
+import {
+  BLACKLIST_SOURCE_LABELS,
+  HIDDEN_REPLY_SOURCE,
+} from "./blacklistSources";
 import { WhatsappUnsubscribeSetting } from "./WhatsappUnsubscribeSetting";
+import { HiddenReplyRequest } from "./HiddenReplyRequest";
 import { UnblockButton } from "./UnblockButton";
 
 const CHANNEL_LABELS: Record<string, string> = {
@@ -90,12 +94,18 @@ export function BroadcastBlacklist() {
           <CardContent className="divide-y p-0">
             {rows.map((r) => (
               <div key={r.id} className="flex items-center gap-3 px-4 py-2">
-                <span className="min-w-0 flex-1 truncate" dir="ltr">
-                  {r.phone || r.email}
-                </span>
-                <Badge variant="secondary">
-                  {CHANNEL_LABELS[r.channel] ?? r.channel}
-                </Badge>
+                {r.source === HIDDEN_REPLY_SOURCE ? (
+                  <HiddenReplyRequest name={r.reason} />
+                ) : (
+                  <>
+                    <span className="min-w-0 flex-1 truncate" dir="ltr">
+                      {r.phone || r.email}
+                    </span>
+                    <Badge variant="secondary">
+                      {CHANNEL_LABELS[r.channel] ?? r.channel}
+                    </Badge>
+                  </>
+                )}
                 <span className="hidden text-xs text-muted-foreground sm:inline">
                   {BLACKLIST_SOURCE_LABELS[r.source ?? ""] ?? r.source ?? ""} ·{" "}
                   {new Date(r.created_at).toLocaleDateString("he-IL")}
