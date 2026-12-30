@@ -15,11 +15,16 @@ import {
 
 /** How the organization's WhatsApp mailings offer to unsubscribe. */
 export function useWhatsappUnsubscribeMode() {
-  const { tenantId } = useCurrentTenant();
+  const { tenantId, isActiveTenantDbSynced } = useCurrentTenant();
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: queryKey(tenantId),
-    queryFn: tenantId ? () => fetchMode(tenantId) : skipToken,
+    // Before the database follows a switch of organization, the row is hidden
+    // and the read would cache the default.
+    queryFn:
+      tenantId && isActiveTenantDbSynced
+        ? () => fetchMode(tenantId)
+        : skipToken,
   });
 
   // The tenant travels with the save, so switching organizations mid-save

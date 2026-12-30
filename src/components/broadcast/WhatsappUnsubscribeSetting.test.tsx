@@ -7,11 +7,15 @@ import { WhatsappUnsubscribeSetting } from "./WhatsappUnsubscribeSetting";
 
 const environment = vi.hoisted(() => ({
   isOwner: true,
+  synced: true,
   fetch: vi.fn<typeof fetch>(),
 }));
 
 vi.mock("@/hooks/useCurrentTenant", () => ({
-  useCurrentTenant: () => ({ tenantId: "tenant-1" }),
+  useCurrentTenant: () => ({
+    tenantId: "tenant-1",
+    isActiveTenantDbSynced: environment.synced,
+  }),
 }));
 vi.mock("@/hooks/useUserRole", () => ({
   useUserRole: () => ({ isOwner: environment.isOwner }),
@@ -31,6 +35,7 @@ let saved: Array<unknown>;
 beforeEach(() => {
   saved = [];
   environment.isOwner = true;
+  environment.synced = true;
   environment.fetch.mockImplementation(async (input, init) => {
     const request = new Request(input, init);
     if (request.method === "POST") {
@@ -62,6 +67,13 @@ describe("WhatsappUnsubscribeSetting", () => {
         setting_value: { mode: "reply" },
       },
     ]);
+  });
+
+  it("reads nothing until the database follows the organization", () => {
+    environment.synced = false;
+    render(withTestQuery(<WhatsappUnsubscribeSetting />));
+    expect(environment.fetch).not.toHaveBeenCalled();
+    expect(screen.getByRole("switch")).toBeDisabled();
   });
 
   it("stays locked for anyone but the owner", async () => {
