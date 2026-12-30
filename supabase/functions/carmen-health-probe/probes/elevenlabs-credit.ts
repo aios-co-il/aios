@@ -6,7 +6,7 @@ import {
 import { DAVID_TENANT } from "../config.ts";
 import { isDaytime } from "../daytime.ts";
 
-/** Percent of the cycle's credits that alerts, highest first. */
+/** Percent of the cycle's credits that is logged, highest first. */
 const THRESHOLDS = [
   { percent: 95, alertType: "credit_95" },
   { percent: 80, alertType: "credit_80" },
@@ -15,11 +15,11 @@ const THRESHOLDS = [
 const UNIQUE_VIOLATION = "23505";
 
 /**
- * Warns on WhatsApp once per billing cycle at 80% and once at 95% of the ElevenLabs credits:
- * when they run out, every live call falls back to OpenAI's weaker Hebrew voice.
+ * Logs, once per billing cycle, that 80% and then 95% of the ElevenLabs credits are used, for the
+ * intel feed. No WhatsApp: when they run out, live calls continue on OpenAI's voice.
  */
 export async function checkElevenLabsCredit(
-  supabase: Pick<SupabaseClient, "from" | "rpc">,
+  supabase: Pick<SupabaseClient, "from">,
   apiKey: string | undefined = Deno.env.get("ELEVENLABS_API_KEY")?.trim(),
   fetcher: typeof fetch = fetch,
   now: Date = new Date(),
@@ -36,49 +36,15 @@ export async function checkElevenLabsCredit(
   if (!crossed) {
     return;
   }
-  const message = creditMessage(credit, percent);
-  // The row is the claim on this cycle's alert: a unique index lets one run insert it.
-  const { data: claim, error } = await supabase
-    .from("integration_alerts_log")
-    .insert({
-      tenant_id: DAVID_TENANT,
-      provider: "elevenlabs",
-      alert_type: `${crossed.alertType}:${cycleId(credit, now)}`,
-      reason: message,
-    })
-    .select("id")
-    .single();
-  if (error) {
-    if (error.code !== UNIQUE_VIOLATION) {
-      console.error("[probe] elevenlabs alert log failed", error.message);
-    }
-    return;
-  }
-  const { error: notifyError } = await supabase.rpc("claude_notify_david", {
-    p_message: `⚠️ ${message}`,
+  // A unique index lets one run log this cycle's row.
+  const { error } = await supabase.from("integration_alerts_log").insert({
+    tenant_id: DAVID_TENANT,
+    provider: "elevenlabs",
+    alert_type: `${crossed.alertType}:${cycleId(credit, now)}`,
+    reason: creditMessage(credit, percent),
   });
-  if (notifyError) {
-    console.error("[probe] elevenlabs notify failed", notifyError.message);
-    await releaseClaim(supabase, claim.id, notifyError.code);
-  }
-}
-
-/** Lets the next run try again, only when the database refused the message, so none was queued. */
-async function releaseClaim(
-  supabase: Pick<SupabaseClient, "from">,
-  id: string,
-  code: string | undefined,
-): Promise<void> {
-  if (!code) {
-    return;
-  }
-  const { error } = await supabase
-    .from("integration_alerts_log")
-    .delete()
-    .eq("tenant_id", DAVID_TENANT)
-    .eq("id", id);
-  if (error) {
-    console.error("[probe] elevenlabs alert release failed", error.message);
+  if (error && error.code !== UNIQUE_VIOLATION) {
+    console.error("[probe] elevenlabs alert log failed", error.message);
   }
 }
 

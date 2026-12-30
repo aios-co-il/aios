@@ -7,7 +7,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_memory_read",
     description:
-      "Read live shared team memory items for the authenticated owner, optionally filtered by scope, key, or text query.",
+      "Read live shared team memory items for the authenticated owner, optionally filtered by scope, key, or text query. `omitted` counts items left out because the answer was too long: narrow it with a filter.",
     inputSchema: {
       type: "object",
       properties: {
@@ -20,7 +20,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_memory_write",
     description:
-      "Write or update a shared team memory item for the authenticated owner (short=36h, medium=30d, long=permanent; max 60 live items). Work that is open goes under the key open.<subject> with scope medium: what it is, who has it, what it waits for, a link.",
+      "Write or update a shared team memory item for the authenticated owner (short=36h, medium=30d, long=permanent). When it says the memory is full, close what is finished with team_memory_finish. Work that is open goes under the key open.<subject> with scope medium: what it is, who has it, what it waits for, a link. What is new in the last Production release goes under release.latest with scope medium, rewritten after each release. What a WhatsApp round found goes under daily.whatsapp with scope short, opened with the hour checked, also when nothing is waiting.",
     inputSchema: {
       type: "object",
       required: ["scope", "key", "content"],
@@ -53,7 +53,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_brief",
     description:
-      "Return the authenticated owner's open work, work finished in the last 36 hours, standing rules (long scope) and the latest medium and short shared memory items. Open items say where to look: check the live source before reporting one.",
+      "Return the authenticated owner's last Production release, open work, work finished in the last 36 hours, standing rules (long scope) and the latest medium and short shared memory items. Open items say where to look: check the live source before reporting one.",
     inputSchema: { type: "object", properties: {} },
   },
 ];

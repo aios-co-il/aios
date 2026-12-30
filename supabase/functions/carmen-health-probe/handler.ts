@@ -1,9 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { recallApiKey } from "../_shared/recall.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import type { CheckRow } from "./check-row.ts";
 import { corsHeaders, probeEarlyResponse } from "./caller.ts";
 import { RETENTION_DAYS } from "./config.ts";
 import { deliverDigests } from "./deliveries.ts";
+import { alertWhenAllProvidersDown } from "./probes/all-providers-down.ts";
 import { probeCursorMcpAuth } from "./probes/cursor-mcp-auth.ts";
 import { probeDatabase } from "./probes/database.ts";
 import { checkElevenLabsCredit } from "./probes/elevenlabs-credit.ts";
@@ -37,6 +39,7 @@ export async function handleProbe(req: Request): Promise<Response> {
     await probeOpenAI(supabase, rows, openaiKey);
   }
   await probeProviderCanaries(supabase, rows);
+  await alertWhenAllProvidersDown(serviceClient(), rows);
   if (recallApiKey()) {
     await probeRecall(supabase, rows);
   }

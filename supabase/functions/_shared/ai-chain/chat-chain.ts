@@ -1,6 +1,7 @@
 // Internal text work (cleaning transcripts, summaries, extraction) on OpenRouter first (the
-// owner's choice, so the work does not stop on Gemini credit) and then Gemini, never OpenAI.
-// OpenAI stays only in the onboarding and site chats.
+// owner's choice, so the work does not stop on Gemini credit), then Gemini, and OpenAI last, so
+// it goes on while any provider is in credit.
+import { resolveOpenAIKey } from "../openai/resolve-key.ts";
 import { systemGeminiKey, systemOpenRouterKey } from "./system-keys.ts";
 import { anthropicWire, openAiWire } from "./wire.ts";
 
@@ -28,6 +29,14 @@ export const CHAT_CHAIN: Array<ChatLink> = [
     model: "gemini-2.5-flash-lite",
     usdPerM: [0.1, 0.4],
     key: systemGeminiKey,
+  },
+  // Not the cheapest model: gpt-4o-mini broke names that a voice note had right.
+  {
+    provider: "openai",
+    url: "https://api.openai.com/v1/chat/completions",
+    model: "gpt-5.4-mini",
+    usdPerM: [0.75, 4.5],
+    key: async () => (await resolveOpenAIKey()) ?? "",
   },
 ];
 

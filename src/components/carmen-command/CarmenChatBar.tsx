@@ -2205,11 +2205,6 @@ export const CarmenChatBar = forwardRef<
           </div>
         </div>
       </div>
-      {brain.healthBanner && (
-        <p className="cc-channel-health" role="status">
-          {brain.healthBanner}
-        </p>
-      )}
       <TrustedSites
         conversationId={conversationId}
         active={browserPanel !== null}

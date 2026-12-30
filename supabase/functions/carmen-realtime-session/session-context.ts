@@ -1,5 +1,5 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import { callerAddressLine } from "../_shared/carmen/user-address.ts";
+import { callerSpokenAddressLine } from "../_shared/carmen/user-address.ts";
 import { loadVoiceAgent, type VoiceAgent } from "./agent-profile.ts";
 import {
   loadOrgBrief,
@@ -172,5 +172,5 @@ export function sessionGreeting(context: SessionContext): string {
  * the plural when the gender is unknown or the profile can't be read.
  */
 export function loadCallerAddress(userId: string): Promise<string> {
-  return callerAddressLine(serviceClient(), userId, null);
+  return callerSpokenAddressLine(serviceClient(), userId);
 }

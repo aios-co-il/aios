@@ -194,33 +194,6 @@ export function sendPathForRoute(
   return "channel_gateway";
 }
 
-export type ChannelHealth = {
-  ok?: boolean;
-  cursor?: { ok?: boolean; status?: number };
-  app_env?: string | null;
-  message?: string;
-  seats?: {
-    cursor?: { bill?: string; open_chat?: boolean; chats?: number };
-    codex?: { bill?: string; open_chat?: boolean; chats?: number };
-  };
-};
-
-/** Preview/Staging HUD copy when Cloud seats cannot launch. Null = hide the banner. */
-export function channelHealthBanner(
-  health: ChannelHealth | null | undefined,
-): string | null {
-  if (!health) {
-    return null;
-  }
-  if (health.cursor && health.cursor.ok === false) {
-    return "מושבי Cursor / Grok לא מחוברים בסביבת הפיתוח. הפריוויו מדבר עם Staging — צריך מפתח User תקף ב-CURSOR_API_KEY שם. כרמן הפנימית עובדת.";
-  }
-  if (health.ok && health.seats?.cursor?.open_chat === false) {
-    return "Cursor Direct לא זמין — בדוק ש-CURSOR_API_KEY מוגדר בסביבה.";
-  }
-  return null;
-}
-
 export function billingNoteForRoute(provider?: string | null): string | null {
   switch (provider) {
     case "cursor":

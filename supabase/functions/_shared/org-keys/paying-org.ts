@@ -13,15 +13,6 @@ import {
   savedKey,
 } from "./key-settings.ts";
 
-/** Joins AIOS's chain for an org whose only key may be OpenAI's. */
-const LIGHT_OPENAI: ChatLink = {
-  provider: "openai",
-  url: "https://api.openai.com/v1/chat/completions",
-  model: "gpt-4o-mini",
-  usdPerM: [0.15, 0.6],
-  key: async () => (await resolveOpenAIKey()) ?? "",
-};
-
 /** The OpenAI key for the org's work, or null when it has none. Throws on a failed read. */
 export async function openAiKeyFor(
   paidBy: string | undefined,
@@ -39,9 +30,9 @@ export async function chatLinksFor(
   return own ? ownChatLinks(own) : undefined;
 }
 
-/** Light models on the keys the org saved, the cheapest first. */
+/** AIOS's internal chain on the keys the org saved. */
 export function ownChatLinks(own: KeySettings): Array<ChatLink> {
-  return onOwnKeys([...CHAT_CHAIN, LIGHT_OPENAI], own);
+  return onOwnKeys(CHAT_CHAIN, own);
 }
 
 /** The links whose provider the org saved a key for, each on that key. */

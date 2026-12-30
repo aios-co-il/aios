@@ -1,7 +1,6 @@
 import { StoredDispatchError } from "@functions/_shared/agent-channel/dispatch-contract.ts";
 import { useCallback, useState } from "react";
 import {
-  channelHealthBanner,
   isInputLocked,
   sendPathForRoute,
   type ConversationChannelStatus,
@@ -26,7 +25,6 @@ export function useBrainChannel(tenantId: string | null) {
     selectedRef,
     noBrainAccess,
     routesReady,
-    channelHealth,
   } = useBrainRoutes(tenantId);
   const [status, setStatus] = useState<ConversationChannelStatus>("idle");
   const [externalUrl, setExternalUrl] = useState<string | null>(null);
@@ -143,8 +141,6 @@ export function useBrainChannel(tenantId: string | null) {
     cancelParliament,
     parliamentAction,
     sendPath: sendPathForRoute(selected),
-    channelHealth,
-    healthBanner: channelHealthBanner(channelHealth),
   };
 }
 

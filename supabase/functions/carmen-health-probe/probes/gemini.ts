@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import type { CheckRow } from "../check-row.ts";
-import { alertOnQuotaFlip } from "./quota-flip-alert.ts";
+import { logQuotaFlip } from "./quota-flip-alert.ts";
 
 /** Google Gemini billed canary. */
 export async function probeGemini(
@@ -34,7 +34,9 @@ export async function probeGemini(
     );
     const body = await r.text();
     const isQuota =
-      r.status === 429 || /RESOURCE_EXHAUSTED|spending cap|quota/i.test(body);
+      r.status === 429 ||
+      r.status === 402 ||
+      /RESOURCE_EXHAUSTED|spending cap|quota/i.test(body);
     row = {
       tenant_id: null,
       service: "google_quota",
@@ -50,7 +52,7 @@ export async function probeGemini(
     row.detail = e instanceof Error ? e.message : "canary failed";
   }
   rows.push(row);
-  await alertOnQuotaFlip(
+  await logQuotaFlip(
     supabase,
     "google_quota",
     "google",

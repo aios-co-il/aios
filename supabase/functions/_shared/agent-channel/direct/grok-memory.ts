@@ -1,5 +1,6 @@
 import type { DbClient } from "../../supabase-clients.ts";
 import {
+  fitSharedMemory,
   loadSharedMemory,
   type SharedMemoryItem,
 } from "../../carmen/shared-memory.ts";
@@ -16,23 +17,17 @@ export function formatGrokSharedMemory(items: Array<SharedMemoryItem>): string {
     return "";
   }
 
-  const lines: Array<string> = [HEADER];
-  let used = HEADER.length + FOOTER.length + 2;
-
-  for (const item of items) {
-    const line = `- [${item.scope}][${item.source_label}] ${item.key}: ${item.content}`;
-    if (used + line.length + 1 > MAX_GROK_MEMORY_CHARS) {
-      break;
-    }
-    lines.push(line);
-    used += line.length + 1;
+  /** One item as Grok reads it. */
+  function lineOf(item: SharedMemoryItem): string {
+    return `- [${item.scope}][${item.source_label}] ${item.key}: ${item.content}`;
   }
 
-  if (lines.length === 1) {
+  const room = MAX_GROK_MEMORY_CHARS - HEADER.length - FOOTER.length - 2;
+  const lines = fitSharedMemory(items, lineOf, room).map(lineOf);
+  if (lines.length === 0) {
     return "";
   }
-  lines.push(FOOTER);
-  return lines.join("\n");
+  return [HEADER, ...lines, FOOTER].join("\n");
 }
 
 /**

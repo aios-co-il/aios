@@ -379,14 +379,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/carmen-health-probe/probes/openai-quota-alert.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/carmen-health-probe/probes/provider-keys.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/carmen-health-probe/probes/quota-flip-alert.ts": {
     "unscoped": 1,
     "tenantList": 0
