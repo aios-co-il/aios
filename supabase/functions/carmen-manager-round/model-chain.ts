@@ -1,14 +1,14 @@
 /**
- * Carmen's chain for the manager round (AIO-594): her engine with the
- * tenant's own key for its provider, then the tenant's OpenRouter brain under
- * the rules of Carmen's last link (openRouterTail). See tenant-model.ts.
+ * Carmen's chain for the manager round (AIO-594): her engine and the models
+ * she falls back to, on the keys the tenant runs on (buildLLMChain), then the
+ * tenant's OpenRouter brain under the rules of Carmen's last link
+ * (openRouterTail). See tenant-model.ts.
  */
 import { findCarmenAgent } from "../_shared/carmen.ts";
 import { openRouterTail } from "../_shared/carmen/brain-engine/openrouter-tail.ts";
-import { llmEndpoint } from "../_shared/llm-endpoint.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { orgKeySettings, savedKey } from "../_shared/org-keys/key-settings.ts";
+import { buildLLMChain } from "../run-ai-agent/llm/chain.ts";
 
 /**
  * The tenant's chat endpoint, key and model name, and whether it takes
@@ -28,17 +28,17 @@ type FindAgent = (
   tenantId: string,
 ) => Promise<{ engine: string | null } | null>;
 
-/** Carmen's engine with the tenant's own key, then its OpenRouter brain; either may be absent. */
+/** Carmen's engine and fallbacks on the tenant's keys, then its OpenRouter brain; either may be absent. */
 export async function loadChain(
   db: DbClient,
   tenantId: string,
   reads: { findAgent?: FindAgent; readTail?: typeof openRouterTail } = {},
 ): Promise<Array<ModelTarget>> {
   const [own, tail] = await Promise.all([
-    loadTarget(db, tenantId, reads.findAgent),
+    loadKeyed(db, tenantId, reads.findAgent),
     loadTail(db, tenantId, reads.readTail ?? openRouterTail),
   ]);
-  const chain = [...(own ? [own] : []), ...tail];
+  const chain = [...own, ...tail];
   if (!chain.length) {
     logNoModel(tenantId, "no link in Carmen's chain");
   }
@@ -75,43 +75,32 @@ async function loadTail(
 }
 
 /**
- * Carmen's engine and the key the tenant runs on for its provider; null (logged)
- * when the tenant has no Carmen, her engine is Manus, or the key is missing.
+ * Carmen's engine, then her fallback models, each with the key the tenant runs
+ * on for its provider; empty (logged) when the tenant has no Carmen, her engine
+ * is Manus, or no key is saved.
  */
-export async function loadTarget(
+export async function loadKeyed(
   db: DbClient,
   tenantId: string,
   findAgent: FindAgent = findCarmenAgent,
-): Promise<ModelTarget | null> {
+): Promise<Array<ModelTarget>> {
   const agent = await findAgent(db, tenantId);
   if (!agent) {
     logNoModel(tenantId, "no active Carmen agent");
-    return null;
+    return [];
   }
   const modelId = resolveModelId(agent.engine);
   if (modelId.startsWith("manus/")) {
     logNoModel(tenantId, "Carmen's engine is not a chat model");
-    return null;
+    return [];
   }
-  const endpoint = llmEndpoint(modelId);
-  const keys = await orgKeySettings(db, tenantId).catch((error: Error) => {
-    logNoModel(tenantId, error.message);
-    return null;
-  });
-  if (!keys) {
-    return null;
-  }
-  const key = savedKey(keys.settings, endpoint.keyField);
-  if (!key) {
-    logNoModel(tenantId, `no ${endpoint.provider} key for ${modelId}`);
-    return null;
-  }
-  return {
-    url: endpoint.url,
+  const chain = await buildLLMChain(db, tenantId, modelId);
+  return chain.map(({ url, key, model, provider }) => ({
+    url,
     key,
-    model: endpoint.model,
-    jsonMode: endpoint.provider !== "anthropic",
-  };
+    model,
+    jsonMode: provider !== "anthropic",
+  }));
 }
 
 /** Says why the run has no model, so a tenant without one shows in the logs. */
