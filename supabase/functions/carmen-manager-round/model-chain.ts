@@ -8,6 +8,7 @@ import { openRouterTail } from "../_shared/carmen/brain-engine/openrouter-tail.t
 import { llmEndpoint } from "../_shared/llm-endpoint.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { orgKeySettings, savedKey } from "../_shared/org-keys/key-settings.ts";
 
 /**
  * The tenant's chat endpoint, key and model name, and whether it takes
@@ -74,7 +75,7 @@ async function loadTail(
 }
 
 /**
- * Carmen's engine and the tenant's own key for its provider; null (logged)
+ * Carmen's engine and the key the tenant runs on for its provider; null (logged)
  * when the tenant has no Carmen, her engine is Manus, or the key is missing.
  */
 export async function loadTarget(
@@ -93,28 +94,21 @@ export async function loadTarget(
     return null;
   }
   const endpoint = llmEndpoint(modelId);
-  const { data, error } = await db
-    .from("tenant_integrations")
-    .select("settings")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "llm")
-    .eq("is_active", true)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    logNoModel(tenantId, `llm integration read failed: ${error.message}`);
+  const keys = await orgKeySettings(db, tenantId).catch((error: Error) => {
+    logNoModel(tenantId, error.message);
+    return null;
+  });
+  if (!keys) {
     return null;
   }
-  const settings = (data?.settings ?? {}) as Record<string, unknown>;
-  const key = settings[endpoint.keyField];
-  if (typeof key !== "string" || !key.trim()) {
+  const key = savedKey(keys.settings, endpoint.keyField);
+  if (!key) {
     logNoModel(tenantId, `no ${endpoint.provider} key for ${modelId}`);
     return null;
   }
   return {
     url: endpoint.url,
-    key: key.trim(),
+    key,
     model: endpoint.model,
     jsonMode: endpoint.provider !== "anthropic",
   };

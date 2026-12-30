@@ -19,6 +19,7 @@ Deno.test(
         async () => {
           for (const value of [42, true, {}, [], "", "   "]) {
             const fixture = executorClient([
+              null,
               { settings: { openai_api_key: value } },
             ]);
             await assertRejects(
@@ -34,6 +35,7 @@ Deno.test(
           }
 
           const fixture = executorClient([
+            null,
             { settings: { google_api_key: "valid" } },
           ]);
           const result = await resolveLLMTarget(
@@ -113,8 +115,8 @@ Deno.test(
               ),
               [],
             );
-            // One lookup per model of the chain: Gemini (primary and first fallback) and Claude.
-            assertEquals(logs.length, 2);
+            // The keys are read once for the whole chain.
+            assertEquals(logs.length, 1);
             assertEquals(
               JSON.stringify(logs).includes("secret-database-detail"),
               false,

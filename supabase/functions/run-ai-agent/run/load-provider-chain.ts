@@ -10,8 +10,8 @@ import type { RunState } from "./state.ts";
 import type { LLMTarget } from "../llm/contracts.ts";
 import { buildLLMChain } from "../llm/chain.ts";
 import { lazyBrainTail } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { withinChatLimit } from "../llm/chat-limit.ts";
 import { openRouterBeforeGemini } from "../llm/openrouter-first.ts";
-import { withKeyTrial } from "../llm/key-trial-link.ts";
 
 /** Initializes the same internal/connected chain before round execution. */
 export async function loadProviderChain(
@@ -45,29 +45,29 @@ export async function loadProviderChain(
           : []),
       ]
     : await buildLLMChain(run.supabase, run.agent.tenant_id, isolatedChatModel);
+  const allowed =
+    !run.appChatTurn ||
+    (await withinChatLimit(run.supabase, run.agent.tenant_id, llmChain));
   // Carmen's own engine ends on the tenant's OpenRouter brain, read only once the chain
   // runs out, so a missing or refused provider key continues there instead of failing.
   if (runsInternal) {
     await openRouterBeforeGemini(llmChain, run.input.internalTail);
   }
-  const extendOwn = lazyBrainTail<LLMTarget>(
+  const extendChain = lazyBrainTail<LLMTarget>(
     llmChain,
     runsInternal ? run.input.internalTail : undefined,
   );
-  const extendChain = runsInternal
-    ? withKeyTrial(llmChain, extendOwn, {
-        appChatTurn: run.appChatTurn,
-        userId: run.callerUserId,
-        tenantId: run.agent.tenant_id,
-      })
-    : extendOwn;
 
   if (llmChain.length === 0) {
     await extendChain();
   }
 
   if (llmChain.length === 0) {
-    throw new Error("לא מוגדר אף מפתח מודל AI פעיל באינטגרציית מודלי AI");
+    throw new Error(
+      allowed
+        ? "לא מוגדר אף מפתח מודל AI פעיל באינטגרציית מודלי AI"
+        : "הארגון הגיע למכסת הצ'אט היומית. אפשר לנסות שוב מחר.",
+    );
   }
   run.turnPictures = await loadTurnPictures(
     bucketPictureStore(run.supabase, pictureBucketOf(pictureCallerOf(run))),

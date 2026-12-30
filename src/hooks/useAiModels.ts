@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { readOrgKeySource } from "@/hooks/useOrgKeySource";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 
 export interface AiModel {
@@ -35,7 +36,7 @@ export function useAiModels() {
   });
 }
 
-/** Returns which LLM providers have a key configured for the current tenant */
+/** The LLM providers the current tenant has a key for: AIOS has all three for an org on its keys. */
 export function useConnectedProviders() {
   const { tenantId } = useCurrentTenant();
   return useQuery({
@@ -66,14 +67,18 @@ export function useConnectedProviders() {
         .limit(1)
         .maybeSingle();
       const ms = (manusData?.settings ?? {}) as Record<string, string>;
+      const onAiosKeys = (await readOrgKeySource(tenantId)) === "aios";
       return {
         google:
-          typeof s.google_api_key === "string" && s.google_api_key.length > 0,
+          onAiosKeys ||
+          (typeof s.google_api_key === "string" && s.google_api_key.length > 0),
         openai:
-          typeof s.openai_api_key === "string" && s.openai_api_key.length > 0,
+          onAiosKeys ||
+          (typeof s.openai_api_key === "string" && s.openai_api_key.length > 0),
         anthropic:
-          typeof s.anthropic_api_key === "string" &&
-          s.anthropic_api_key.length > 0,
+          onAiosKeys ||
+          (typeof s.anthropic_api_key === "string" &&
+            s.anthropic_api_key.length > 0),
         manus: typeof ms.api_key === "string" && ms.api_key.length > 0,
       };
     },

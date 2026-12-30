@@ -9,8 +9,7 @@ function fakeRun(projectRoutes: Array<unknown>) {
     select: () => query,
     eq: () => query,
     or: () => query,
-    order: () => query,
-    limit: () => {
+    order: () => {
       reads.count += 1;
       return Promise.resolve({
         data: [

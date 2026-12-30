@@ -2,7 +2,11 @@
  * The owner's shared memory as a Claude project reads it with a request (aios#1710): what is
  * open, what was finished, today's picture and the lasting rules, then how to keep it true. Pure.
  */
-import { groupOf, type SharedMemoryItem } from "../carmen/shared-memory.ts";
+import {
+  fitSharedMemory,
+  groupOf,
+  type SharedMemoryItem,
+} from "../carmen/shared-memory.ts";
 
 // The project keeps every message in its session, so the memory it gets each time stays short.
 const MAX_MEMORY_CHARS = 4000;
@@ -38,17 +42,12 @@ function memoryLines(items: ReadonlyArray<SharedMemoryItem>): {
   lines: Array<string>;
   left: number;
 } {
-  const lines: Array<string> = [];
-  let used = 0;
-  for (const item of items) {
-    const line = `[${groupOf(item)} · ${item.key} · ${item.source_label}, updated ${jerusalemTime(item.updated_at)}] ${item.content}`;
-    // An item too long for what is left is skipped, so a shorter one after it still gets in.
-    if (used + line.length > MAX_MEMORY_CHARS) {
-      continue;
-    }
-    lines.push(line);
-    used += line.length;
+  /** One item as the project reads it. */
+  function lineOf(item: SharedMemoryItem): string {
+    return `[${groupOf(item)} · ${item.key} · ${item.source_label}, updated ${jerusalemTime(item.updated_at)}] ${item.content}`;
   }
+
+  const lines = fitSharedMemory(items, lineOf, MAX_MEMORY_CHARS).map(lineOf);
   return { lines, left: items.length - lines.length };
 }
 
