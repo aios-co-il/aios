@@ -82,7 +82,7 @@ async function claim(
   now: Date,
 ): Promise<boolean> {
   const at = now.toISOString();
-  const { data, error } = await db
+  const update = db
     .from("ad_account_watch_incidents")
     .update({
       pending: null,
@@ -92,11 +92,15 @@ async function claim(
     })
     .eq("tenant_id", tenantId)
     .eq("ad_account_id", incident.ad_account_id)
-    .eq("pending", incident.pending ?? "")
-    .select("ad_account_id");
+    .eq("pending", incident.pending ?? "");
+  // A problem that changed since this read is told by the read that saw it.
+  const { data, error } = await (
+    incident.problem === null
+      ? update.is("problem", null)
+      : update.eq("problem", incident.problem)
+  ).select("ad_account_id");
   if (error) {
     console.error("[ad-account-watch] claim failed", error.message);
-    return false;
   }
   return !!data?.length;
 }

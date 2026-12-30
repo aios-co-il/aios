@@ -15,7 +15,8 @@ export type AccountReading = { adAccountId: string; problem: Problem | null };
 
 /**
  * The accounts that were fully read. One that was not is logged and left out,
- * so a failed read neither alerts nor reports a recovery.
+ * so a failed read neither alerts nor reports a recovery, and a rejected token
+ * does not hide the accounts of the others.
  */
 export async function readProblems(
   fetchImpl: typeof fetch,
@@ -25,7 +26,17 @@ export async function readProblems(
   const readings: Array<AccountReading> = [];
   for (let i = 0; i < adAccountIds.length; i += ACCOUNTS_PER_BATCH) {
     const ids = adAccountIds.slice(i, i + ACCOUNTS_PER_BATCH);
-    const answers = await graphBatch(fetchImpl, token, ids.flatMap(callsFor));
+    let answers: Array<Answer>;
+    try {
+      answers = await graphBatch(fetchImpl, token, ids.flatMap(callsFor));
+    } catch (error) {
+      console.error(
+        "[ad-account-watch] batch failed",
+        ids.length,
+        error instanceof Error ? error.message : error,
+      );
+      continue;
+    }
     ids.forEach((adAccountId, index) => {
       const [account, billingAds] = answers.slice(index * 2, index * 2 + 2);
       const problem = problemOf(account.body, billingAds.body);

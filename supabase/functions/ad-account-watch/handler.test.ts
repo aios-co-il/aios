@@ -196,3 +196,75 @@ Deno.test(
     assertNotMatch(world.urls.join(" "), /meta-token/);
   },
 );
+
+Deno.test(
+  "a stop while a payment reminder waits for the morning is reported as a stop",
+  async () => {
+    const world = createWorld();
+    world.accounts.act_1 = { account_status: 9 };
+    await world.run("2026-12-27T18:00:00Z");
+    world.tables.ad_account_watch_incidents[0].notified_at =
+      "2026-12-26T19:30:00Z";
+    await world.run("2026-12-27T20:00:00Z");
+    assertStrictEquals(
+      world.tables.ad_account_watch_incidents[0].pending,
+      "reminder",
+    );
+    world.accounts.act_1 = { account_status: 3 };
+    await world.run("2026-12-27T21:00:00Z");
+    await world.run("2026-12-28T05:00:00Z");
+    assertStrictEquals(world.notified.length, 2);
+    assertMatch(world.messages()[1], /נתקע: Acme/);
+    assertNotMatch(world.messages()[1], /עדיין/);
+  },
+);
+
+Deno.test(
+  "a status that changes between two reads of one run is told as it is now",
+  async () => {
+    const world = createWorld();
+    world.tables.ad_account_watch_scopes.push({
+      ...world.tables.ad_account_watch_scopes[0],
+      id: "scope-2",
+      agency_id: "agency-2",
+    });
+    world.tables.clients.push(client("c3", "Acme", { agency_id: "agency-2" }));
+    world.tables.crm_tables.push(report("c3", "act_1"));
+    world.accounts.act_1 = { account_status: 9 };
+    world.afterBatch = () => {
+      world.accounts.act_1 = { account_status: 3 };
+    };
+    await world.run(NOON);
+    assertStrictEquals(world.notified.length, 1);
+    assertMatch(world.messages()[0], /נתקע: Acme/);
+  },
+);
+
+Deno.test(
+  "a rejected token does not hide the accounts of another connection",
+  async () => {
+    const world = createWorld();
+    world.tables.tenant_integrations.push({
+      ...world.tables.tenant_integrations[0],
+      id: "meta-2",
+      api_key: "dead-token",
+    });
+    world.tables.crm_tables[1].integration_settings = {
+      ad_account_id: "act_2",
+      integration_id: "meta-2",
+    };
+    world.rejectedTokens.add("dead-token");
+    world.accounts.act_1 = { account_status: 3 };
+    const { body } = await world.run(NOON);
+    assertEquals([body.unread, body.messages], [1, 1]);
+    assertMatch(world.messages()[0], /Acme/);
+  },
+);
+
+Deno.test("an owner taken off the report list gets nothing", async () => {
+  const world = createWorld();
+  world.accounts.act_1 = { account_status: 3 };
+  world.tables.carmen_report_recipients = [];
+  await world.run(NOON);
+  assertStrictEquals(world.notified.length, 0);
+});

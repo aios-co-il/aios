@@ -47,7 +47,8 @@ export function nextIncident(
     };
   }
   const worse = !isStopped(previous.problem) && isStopped(problem);
-  if (worse && !previous.pending) {
+  // An unsent "opened" already tells the current problem; a reminder would call it old.
+  if (worse && previous.pending !== "opened") {
     return { ...previous, problem, pending: "worse", reminded_at: null };
   }
   if (reminderDue(previous, now)) {

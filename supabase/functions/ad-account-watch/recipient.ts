@@ -5,8 +5,9 @@ import type { WatchScope } from "./scopes.ts";
 
 /**
  * The scope's recipient, only while they manage the org the clients belong to
- * and are on the sending org's report list; null (and logged) otherwise, so a
- * client's state never reaches someone outside its org.
+ * and are on the sending org's report list (not only standing in for an empty
+ * one); null (and logged) otherwise, so a client's state never reaches someone
+ * outside its org.
  */
 export async function recipientPhone(
   db: Pick<DbClient, "from" | "rpc">,
@@ -28,7 +29,9 @@ export async function recipientPhone(
     throw new Error(`report recipients read failed: ${report.error}`);
   }
   const phone = report.recipients.find(
-    (recipient) => recipient.user_id === scope.recipient_user_id,
+    (recipient) =>
+      recipient.source === "configured" &&
+      recipient.user_id === scope.recipient_user_id,
   )?.phone;
   if (!membership || !phone) {
     console.error("[ad-account-watch] recipient not allowed or unreachable", {

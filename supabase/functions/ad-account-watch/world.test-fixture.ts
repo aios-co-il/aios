@@ -55,6 +55,10 @@ export function createWorld() {
     notified: [] as Array<Row>,
     batchSizes: [] as Array<number>,
     urls: [] as Array<string>,
+    /** Tokens Graph rejects for the whole batch. */
+    rejectedTokens: new Set<string>(),
+    /** Runs after each Graph batch, to change the world mid-run. */
+    afterBatch: () => {},
     /** One cron run at `at` (ISO); returns the response body. */
     async run(at: string, token = SERVICE_KEY) {
       const handler = createAdAccountWatchHandler({
@@ -107,7 +111,10 @@ export function createWorld() {
       return Response.json(world.notifyAnswer);
     }
     world.batchSizes.push(body.batch.length);
-    return Response.json(
+    if (world.rejectedTokens.has(body.access_token)) {
+      return Response.json({ error: { message: "bad token" } });
+    }
+    const answers = Response.json(
       body.batch.map((call: { relative_url: string }) => {
         const id = call.relative_url.split(/[/?]/)[0];
         const answer = call.relative_url.includes("/ads?")
@@ -121,6 +128,8 @@ export function createWorld() {
             };
       }),
     );
+    world.afterBatch();
+    return answers;
   }
 
   return world;
