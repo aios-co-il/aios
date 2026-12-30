@@ -3,7 +3,8 @@ import { jsonResponse } from "./http.ts";
 
 export const MAX_EXECUTION_DEPTH = 10;
 export const MAX_ACTIONS_PER_RUN = 50;
-export const MAX_RUNTIME_SECONDS = 60;
+/** Includes the waits between WhatsApp messages (_shared/line-pacing/limits.ts). */
+export const MAX_RUNTIME_SECONDS = 120;
 
 /** Where this request sits in a chain of automations that trigger each other. */
 export type ExecutionContext = {

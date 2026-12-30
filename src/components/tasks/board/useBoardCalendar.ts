@@ -85,16 +85,6 @@ export function useBoardCalendar(
   };
 }
 
-/** An event as the calendar proxy returns it. */
-interface ProviderEvent {
-  id: string;
-  summary?: string;
-  start?: { dateTime?: string };
-  end?: { dateTime?: string };
-  colorId?: string;
-  calendarId?: string;
-}
-
 /**
  * Timed events of the range (all-day events are skipped). A user without a
  * connected calendar gets an empty list.
@@ -114,20 +104,24 @@ async function fetchTimedCalendarEvents(
 
     // Transform to our CalendarEvent format
     // Only include timed events (with dateTime), skip all-day events (with date only)
-    const events = (data?.events || [])
-      .filter(
-        (event: ProviderEvent) => event.start?.dateTime && event.end?.dateTime,
-      )
-      .map((event: ProviderEvent) => ({
-        id: event.id,
-        title: event.summary || "ללא כותרת",
-        start: event.start?.dateTime,
-        end: event.end?.dateTime,
-        colorId: event.colorId,
-        calendarId: event.calendarId,
-      }));
+    return (data?.events || []).flatMap((event) => {
+      const start = event.start?.dateTime;
+      const end = event.end?.dateTime;
+      if (!start || !end) {
+        return [];
+      }
 
-    return events as Array<CalendarEvent>;
+      return [
+        {
+          id: event.id,
+          title: event.summary || "ללא כותרת",
+          start,
+          end,
+          colorId: event.colorId,
+          calendarId: event.calendarId,
+        },
+      ];
+    });
   } catch {
     // User might not have connected calendar - that's ok
     return [];

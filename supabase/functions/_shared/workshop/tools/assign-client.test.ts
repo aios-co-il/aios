@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeApprovedWorkshopTool, fakeDb, project } from "./test-fakes.ts";
 
@@ -14,12 +15,12 @@ Deno.test(
       },
     };
     const db = fakeDb(project);
-    const done = (await executeApprovedWorkshopTool(
+    const done = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-1", client_id: "client-3" },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(done.success, true);
     const call = db.calls.find((c) => c.table === "rpc:workshop_assign_client");
     assertEquals(call?.value, {
@@ -45,7 +46,7 @@ Deno.test(
     );
 
     const refused = fakeDb(project);
-    const denied = (await executeApprovedWorkshopTool(
+    const denied = await executeApprovedWorkshopTool(
       refused,
       "tenant-1",
       "workshop_assign_client",
@@ -53,7 +54,7 @@ Deno.test(
       async () => {
         throw new Error("אין הרשאה ללקוח הזה");
       },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(denied.error, "אין הרשאה ללקוח הזה");
     assertStrictEquals(
       refused.calls.some((c) => c.table === "rpc:workshop_assign_client"),
@@ -80,12 +81,12 @@ Deno.test(
       ...seo,
       "rpc:workshop_assign_client:error": locked,
     });
-    const denied = (await executeApprovedWorkshopTool(
+    const denied = await executeApprovedWorkshopTool(
       refused,
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-2", client_id: "client-2" },
-    )) as Record<string, unknown>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(denied.error, locked);
 
     const db = fakeDb({
@@ -96,12 +97,12 @@ Deno.test(
         payload: { department: "copy" },
       },
     });
-    const done = (await executeApprovedWorkshopTool(
+    const done = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-2", client_id: "client-2" },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(done.success, true);
     // No workshop board, so no assets tab to fill.
     assertStrictEquals(
@@ -129,20 +130,23 @@ Deno.test(
         notes: "טון חם",
       },
     });
-    const done = (await executeApprovedWorkshopTool(
+    const done = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-1", client_id: "client-3" },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(done.client_assets, 2);
     const removed = db.calls.find(
       (c) => c.table === "workshop_assets" && c.op === "delete",
     );
     assert(removed, "old client assets are replaced");
-    const rows = db.calls.find(
-      (c) => c.table === "workshop_assets" && c.op === "insert",
-    )?.value as Array<Record<string, any>>;
+    const rows = z
+      .array(z.record(z.unknown()))
+      .parse(
+        db.calls.find((c) => c.table === "workshop_assets" && c.op === "insert")
+          ?.value,
+      );
     assertEquals(
       rows.map((r) => [r.asset_type, r.source]),
       [
@@ -152,12 +156,12 @@ Deno.test(
     );
 
     const released = fakeDb(project);
-    const away = (await executeApprovedWorkshopTool(
+    const away = await executeApprovedWorkshopTool(
       released,
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-1" },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(away.client_assets, 0);
     assertStrictEquals(
       released.calls.some(

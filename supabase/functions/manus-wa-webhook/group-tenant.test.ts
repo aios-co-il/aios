@@ -81,7 +81,7 @@ const GROUP_ORG_KEYS = {
   tenant_id: GROUP_ORG,
   integration_type: "llm",
   is_active: true,
-  settings: { speech_keys: "org", openai_api_key: "sk-group-org" },
+  settings: { openai_api_key: "sk-group-org" },
 };
 
 const VOICE_NOTE = {
@@ -100,6 +100,7 @@ async function enginesHearing(failing: Record<string, string>) {
     supabaseUrl: SUPABASE_URL,
     tables: {
       tenant_integrations: [LINE, GROUP_ORG_KEYS],
+      org_ai_keys: [{ tenant_id: GROUP_ORG, key_source: "org" }],
       whatsapp_groups: [REGISTERED],
     },
     failing,

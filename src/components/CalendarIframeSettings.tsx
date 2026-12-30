@@ -205,7 +205,7 @@ export function CalendarIframeSettings() {
       setEventStart("");
       setEventEnd("");
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast.error(error.message || "שגיאה בהוספת אירוע");
     },
   });

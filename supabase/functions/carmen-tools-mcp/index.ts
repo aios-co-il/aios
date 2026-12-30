@@ -23,6 +23,10 @@ import {
   wantsStreamableHttp,
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
+import {
+  OWNER_USER_ID,
+  ownerConnectionTenant,
+} from "../_shared/carmen/owner-connection.ts";
 import { timingSafeEqualStr } from "../_shared/timing-safe-equal.ts";
 import { callLocalTool, isLocalTool, LOCAL_TOOLS } from "./local-tools.ts";
 import {
@@ -38,7 +42,6 @@ import {
 import { SERVER_HANDSHAKE, SERVER_INFO } from "./instructions.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
-const DEFAULT_USER_ID = "ac7b2493-dcfa-47d8-80cc-b3900a406c46"; // David
 const MAX_RESULT = 60_000;
 
 Deno.serve(async (req) => {
@@ -65,10 +68,7 @@ Deno.serve(async (req) => {
     return fail(-32001, "Unauthorized", 401);
   }
 
-  const tenantId =
-    Deno.env.get("CARMEN_MCP_TENANT_ID") ||
-    Deno.env.get("CLAUDE_DEFAULT_TENANT_ID") ||
-    "";
+  const tenantId = ownerConnectionTenant();
   if (!tenantId) {
     return fail(
       -32002,
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
   const ctx: Ctx = {
     tenantId,
-    userId: (Deno.env.get("CARMEN_MCP_USER_ID") || DEFAULT_USER_ID).trim(),
+    userId: (Deno.env.get("CARMEN_MCP_USER_ID") || OWNER_USER_ID).trim(),
     caller:
       (url.searchParams.get("agent") || "agent")
         .replace(/[^a-z0-9_-]/gi, "")

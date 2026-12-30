@@ -1,8 +1,14 @@
 import { TENANT_LEADS_SCOPE } from "../../../_shared/carmen-config.ts";
 import { checkPhoneWhitelist } from "./phone-whitelist.ts";
-import { messageGroupIds, noMatch, type TriggerMatch } from "./types.ts";
+import {
+  messageGroupIds,
+  noMatch,
+  type TriggerConfig,
+  type TriggerEvent,
+  type TriggerMatch,
+} from "./types.ts";
 
-function allowedGroupIds(config: any): Array<string> {
+function allowedGroupIds(config: TriggerConfig): Array<string> {
   if (
     Array.isArray(config.carmen_allowed_group_ids) &&
     config.carmen_allowed_group_ids.length > 0
@@ -12,7 +18,10 @@ function allowedGroupIds(config: any): Array<string> {
   return config.carmen_allowed_group_id ? [config.carmen_allowed_group_id] : [];
 }
 
-function checkSpecificGroup(config: any, data: any): TriggerMatch | null {
+function checkSpecificGroup(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   const allowed = allowedGroupIds(config);
   if (allowed.length === 0) {
     console.warn(
@@ -30,7 +39,10 @@ function checkSpecificGroup(config: any, data: any): TriggerMatch | null {
   return null;
 }
 
-function checkSpecificPhone(config: any, data: any): TriggerMatch | null {
+function checkSpecificPhone(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   // A group message is never checked against a phone whitelist: group scoping
   // is a separate automation, so this one quietly does not match.
   if (data.group_id || data.group_chat_id || data.contact_type === "group") {
@@ -55,7 +67,10 @@ function checkSpecificPhone(config: any, data: any): TriggerMatch | null {
   return null;
 }
 
-function checkScopeMode(config: any, data: any): TriggerMatch | null {
+function checkScopeMode(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   const scopeMode = config.carmen_scope_mode;
   if (scopeMode === "specific_group") {
     return checkSpecificGroup(config, data);
@@ -77,7 +92,10 @@ function checkScopeMode(config: any, data: any): TriggerMatch | null {
  * Carmen's scope (group, phone, private only, connection). It runs before the
  * session bypass, so an open session never answers outside its scope.
  */
-export function checkCarmenScope(config: any, data: any): TriggerMatch | null {
+export function checkCarmenScope(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   const scopeMode = config.carmen_scope_mode;
   if (!scopeMode || scopeMode === "all") {
     return null;

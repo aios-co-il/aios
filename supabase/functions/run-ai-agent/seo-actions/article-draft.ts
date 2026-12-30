@@ -8,6 +8,7 @@ import {
   loadClientEntry,
   notApproved,
 } from "./entries.ts";
+import { orgKeySource } from "../../_shared/org-keys/key-source.ts";
 
 /**
  * generate_seo_article_draft: marketing-seo-generate-entry writes the article
@@ -100,6 +101,9 @@ async function llmProblem(
   db: SeoDb,
   entry: CalendarEntry,
 ): Promise<SeoRefusal | null> {
+  if ((await orgKeySource(db, entry.tenant_id)) === "aios") {
+    return null;
+  }
   const { data, error } = await db
     .from("tenant_integrations")
     .select("id")
