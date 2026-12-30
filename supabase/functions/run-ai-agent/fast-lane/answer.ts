@@ -1,4 +1,5 @@
 import { readStreamedCompletion } from "../stream-completion.ts";
+import { withoutSentLines } from "../../_shared/project-routes/hand-off-line.ts";
 import { FULL_BRAIN_TOOL } from "./instructions.ts";
 
 /** The fast model's OpenAI-compatible endpoint. */
@@ -25,6 +26,8 @@ export type FastAnswerRequest = {
   history: Array<ChatTurn>;
   message: string;
   onText: (delta: string) => void;
+  /** Characters held back before the answer starts to stream; HOLD_CHARS unless given. */
+  holdChars?: number;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 };
@@ -34,6 +37,8 @@ const HISTORY_TURNS = 12;
 // Text is held back until this many characters arrived, so a model that writes a few words
 // and then hands over does not leave them in the chat.
 const HOLD_CHARS = 24;
+/** Before a Claude: longer than a whole "I'm checking" sentence and short to wait for. */
+export const HOLD_CHARS_BEFORE_CLAUDE = 80;
 const TIMEOUT_MS = 15_000;
 
 const FULL_BRAIN = {
@@ -66,7 +71,7 @@ export async function answerFast(
       return onText(delta);
     }
     held += delta;
-    if (held.length >= HOLD_CHARS) {
+    if (held.length >= (request.holdChars ?? HOLD_CHARS)) {
       flowing = true;
       onText(held);
     }
@@ -127,7 +132,7 @@ function requestBody({
     model: target.model,
     messages: [
       { role: "system", content: instructions },
-      ...history.slice(-HISTORY_TURNS),
+      ...withoutSentLines(history).slice(-HISTORY_TURNS),
       { role: "user", content: message },
     ],
     tools: [FULL_BRAIN],

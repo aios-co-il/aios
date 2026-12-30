@@ -129,7 +129,11 @@ export function BrainConnectionsTab() {
       ))}
       {isSuperAdmin && <ProjectRoutesCard tenantId={tenantId} />}
       {isSuperAdmin && <OrgClaudeSwitch tenantId={tenantId} />}
-      <OrgClaudeCard tenantId={tenantId} />
+      <OrgClaudeCard
+        key={tenantId}
+        tenantId={tenantId}
+        canChooseOwner={isSuperAdmin}
+      />
       <OrgClaudeMembers tenantId={tenantId} />
       {modelDialog && (
         <ModelBrainDialog

@@ -1,5 +1,9 @@
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
-import { type DirectSendCall, directSender } from "./direct-send.ts";
+import {
+  type DirectSendCall,
+  type DirectSender,
+  directSender,
+} from "./direct-send.ts";
 import type { QueuedApproval } from "./queue-approval.ts";
 
 export const USER = "22222222-2222-4222-8222-222222222222";
@@ -73,9 +77,9 @@ export function requests(calls: Array<{ url: string; method: string }>) {
 
 /** The JSON body of a direct send's response; throws when the call was queued. */
 export async function sentBody(
-  response: Response | null,
+  response: Awaited<ReturnType<DirectSender>>,
 ): Promise<{ result: Record<string, unknown> }> {
-  if (!response) {
+  if (!(response instanceof Response)) {
     throw new Error("expected a direct send, got the queue");
   }
 

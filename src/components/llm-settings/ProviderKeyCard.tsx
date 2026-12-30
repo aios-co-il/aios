@@ -60,6 +60,10 @@ export function ProviderKeyCard({
           <Input
             id={provider.key}
             type="password"
+            // Browsers ignore "off" on this input type and still autofill it.
+            autoComplete="new-password"
+            data-1p-ignore
+            data-lpignore="true"
             dir="ltr"
             placeholder={
               last4

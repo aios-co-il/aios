@@ -87,8 +87,14 @@
             android:paddingBottom="16dp">
 
             <Button
-                android:id="@+id/vault_import"
+                android:id="@+id/vault_add"
                 style="@style/Carmen.PrimaryButton"
+                android:text="@string/vault_add" />
+
+            <Button
+                android:id="@+id/vault_import"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="8dp"
                 android:text="@string/vault_import" />
 
             <Button

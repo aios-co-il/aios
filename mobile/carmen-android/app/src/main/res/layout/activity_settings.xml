@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The settings tab: dark or light mode, listening, Carmen's voice, the account and organization, and the phone's setup and test log. -->
+<!-- The settings tab: dark or light mode, the typing sound, reminder sounds, listening, Carmen's voice, the account and organization, and the phone's setup and test log. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -44,6 +44,51 @@
                 android:id="@+id/mode_light"
                 style="@style/Carmen.Chip"
                 android:text="@string/mode_light" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Carmen.SectionTitle"
+            android:text="@string/settings_typing_sound" />
+
+        <LinearLayout
+            style="@style/Carmen.Group"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/typing_sound_on"
+                style="@style/Carmen.Chip"
+                android:text="@string/typing_sound_on" />
+
+            <Button
+                android:id="@+id/typing_sound_off"
+                style="@style/Carmen.Chip"
+                android:text="@string/typing_sound_off" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Carmen.SectionTitle"
+            android:text="@string/settings_reminder_sounds" />
+
+        <LinearLayout style="@style/Carmen.Group">
+
+            <Button
+                android:id="@+id/reminder_sound_general"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="0dp" />
+
+            <Button
+                android:id="@+id/reminder_sound_meeting"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="8dp" />
+
+            <Button
+                android:id="@+id/reminder_sound_urgent"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                style="@style/Carmen.GroupNote"
+                android:text="@string/reminder_sounds_note" />
         </LinearLayout>
 
         <TextView

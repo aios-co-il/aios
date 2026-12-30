@@ -32,4 +32,48 @@ class VaultEntriesTest {
         val new = VaultEntry("בנק", "test-2")
         assertEquals(listOf(old, new), VaultEntries.add(listOf(old), listOf(old, new)))
     }
+
+    @Test
+    fun `a user and a site are searched, notes are not`() {
+        val entries = listOf(VaultEntry("בנק", "test-1", "dana", "bank.test", "קוד 4321"))
+
+        assertEquals(entries, VaultEntries.search(entries, "dana"))
+        assertEquals(entries, VaultEntries.search(entries, "בנק bank"))
+        assertEquals(emptyList<VaultEntry>(), VaultEntries.search(entries, "4321"))
+    }
+
+    @Test
+    fun `an older saved entry gives its place to the same row imported in full`() {
+        val old = listOf(VaultEntry("site · dana", "test-1"), VaultEntry("site · dana", "test-0"), VaultEntry("בנק", "test-3"))
+        val full = listOf(VaultEntry("site", "test-1", "dana", "https://site.test"), VaultEntry("בנק", "test-3"))
+
+        val before = setOf(old[0], old[2])
+        assertEquals(setOf(old[1], old[2], full[0]), VaultEntries.add(old, full, before).toSet())
+    }
+
+    @Test
+    fun `an edited entry keeps its place, and a new one is added`() {
+        val first = VaultEntry("a", "test-1")
+        val second = VaultEntry("b", "test-2")
+        val edited = first.copy(user = "dana")
+
+        assertEquals(listOf(edited, second), VaultEntries.put(listOf(first, second), first, edited))
+        assertEquals(listOf(first, second), VaultEntries.put(listOf(first), null, second))
+    }
+
+    @Test
+    fun `an edit is kept when an import took its entry out meanwhile`() {
+        val imported = VaultEntry("b", "test-2")
+        val edited = VaultEntry("a", "test-3")
+
+        assertEquals(listOf(imported, edited), VaultEntries.put(listOf(imported), VaultEntry("a", "test-1"), edited))
+    }
+
+    @Test
+    fun `every field is stored, and a vault saved before them still opens`() {
+        val entries = listOf(VaultEntry("a", "test-1", "dana", "site.test", "שורה\nשנייה"), VaultEntry("b", "test-2"))
+
+        assertEquals(entries, VaultEntries.fromBytes(VaultEntries.toBytes(entries)))
+        assertEquals(listOf(VaultEntry("a", "test-1")), VaultEntries.fromBytes("""[{"n":"a","p":"test-1"}]""".toByteArray()))
+    }
 }

@@ -1,6 +1,6 @@
 /**
  * The chat's messages and the reply still streaming. A project's reply shows with its own
- * symbol and name, and Carmen's line handing a message to it shows as "<label> עונה…" until
+ * symbol and name, and Carmen's line handing a message to it shows as her at work until
  * the answer arrives (aios#1624).
  */
 import type { RefObject } from "react";
