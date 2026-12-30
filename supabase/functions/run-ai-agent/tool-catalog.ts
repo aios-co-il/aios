@@ -7,6 +7,8 @@ import { messagingTools } from "./tool-schemas/messaging.ts";
 import { reportScheduleTools } from "./tool-schemas/report-schedules.ts";
 import { meetingSummaryLinkTools } from "./tool-schemas/meeting-summary-link.ts";
 import { transcribeRecordingTools } from "./tool-schemas/transcribe-recording.ts";
+import { spotifyTools } from "./tool-schemas/spotify.ts";
+import { spotifyPlayerTools } from "./tool-schemas/spotify-player.ts";
 import { searchTools } from "./tool-schemas/search.ts";
 import { delegationTools } from "./tool-schemas/delegation.ts";
 import { facebookInspectionTools } from "./tool-schemas/facebook-inspection.ts";
@@ -71,6 +73,8 @@ export const ALL_TOOLS = [
   ...reportScheduleTools,
   ...meetingSummaryLinkTools,
   ...transcribeRecordingTools,
+  ...spotifyTools,
+  ...spotifyPlayerTools,
   ...searchTools,
   ...delegationTools,
   ...facebookInspectionTools,

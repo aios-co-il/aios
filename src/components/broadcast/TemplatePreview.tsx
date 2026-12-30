@@ -10,8 +10,9 @@ import {
   renderTemplate,
   type TemplateVars,
 } from "../../../supabase/functions/_shared/broadcast/template/template-vars.ts";
-import { whatsappUnsubscribeFooter } from "../../../supabase/functions/_shared/broadcast/blacklist.ts";
+import { whatsappMailingFooter } from "../../../supabase/functions/_shared/broadcast/unsubscribe-mode.ts";
 import type { TemplateDraft } from "./templateDraft";
+import { useWhatsappUnsubscribeMode } from "@/hooks/useWhatsappUnsubscribeMode";
 import { Label } from "@/components/ui/label";
 
 /** Live preview of the template rendered with sample or list-member vars. */
@@ -26,6 +27,7 @@ export function TemplatePreview({
   draft: TemplateDraft;
   previewVars: TemplateVars;
 }) {
+  const { mode } = useWhatsappUnsubscribeMode();
   const previewHtml = useMemo(() => {
     if (channel !== "email") {
       return "";
@@ -82,7 +84,7 @@ export function TemplatePreview({
             )}
             {renderTemplate(bodyText, previewVars) || "—"}
             {/* Added by broadcast-dispatch to every mailing to a contact. */}
-            {whatsappUnsubscribeFooter("https://aios.co.il/unsubscribe/…")}
+            {whatsappMailingFooter(mode, "https://aios.co.il/unsubscribe/…")}
           </div>
         </div>
       )}

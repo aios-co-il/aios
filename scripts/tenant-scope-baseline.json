@@ -379,14 +379,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/carmen-health-probe/probes/openai-quota-alert.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/carmen-health-probe/probes/provider-keys.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/carmen-health-probe/probes/quota-flip-alert.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -430,10 +422,6 @@
   "supabase/functions/carmen-phone/caller.ts": {
     "unscoped": 1,
     "tenantList": 0
-  },
-  "supabase/functions/carmen-reconcile-worker/google-connection.ts": {
-    "unscoped": 1,
-    "tenantList": 1
   },
   "supabase/functions/carmen-reconcile-worker/store.ts": {
     "unscoped": 1,
@@ -628,10 +616,6 @@
     "tenantList": 1
   },
   "supabase/functions/google-analytics-auth/index.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/google-calendar-sync/task-updates.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1031,10 +1015,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/run-ai-agent/executors/list-google-campaigns.ts": {
-    "unscoped": 0,
-    "tenantList": 1
-  },
   "supabase/functions/run-ai-agent/executors/list-integrations.ts": {
     "unscoped": 0,
     "tenantList": 1
@@ -1212,10 +1192,6 @@
     "tenantList": 0
   },
   "supabase/functions/send-meeting-notification/subscriber.ts": {
-    "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/social-gantt-generate/index.ts": {
     "unscoped": 2,
     "tenantList": 0
   },

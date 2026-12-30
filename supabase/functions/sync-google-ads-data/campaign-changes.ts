@@ -4,8 +4,13 @@
  * `last_campaign_changes` by the operational check.
  *
  * Google keeps change events for 30 days and requires a date range inside them and a LIMIT;
- * change times come in the account's time zone with no offset, so they are converted to UTC.
+ * both the range and the change times are in the account's time zone with no offset, so the
+ * range starts from the account's own date and the times are converted to UTC.
  */
+import { zonedToUtc } from "../_shared/time/zoned-to-utc.ts";
+import { ymdInTimeZone } from "../_shared/reconcile/window.ts";
+import { shiftDateString } from "../_shared/report-sync-window.ts";
+import { googleAdsErrorText } from "./google-ads-errors.ts";
 
 export type CampaignChange = { at: string; type: string | null };
 
@@ -39,30 +44,30 @@ export async function readCampaignChanges(
     );
     const timeZone =
       zoneBatches[0]?.results?.[0]?.customer?.timeZone || "Asia/Jerusalem";
-    const batches = await search(changeEventQuery(now));
+    const batches = await search(changeEventQuery(now, timeZone));
     return latestByCampaign(batches, timeZone);
   } catch (error) {
     console.error(
       "[sync-google-ads-data] change history read failed:",
-      error instanceof Error ? error.message : String(error),
+      googleAdsErrorText(error),
     );
     return null;
   }
 }
 
-/** The GAQL for the newest change events of the last 29 days. */
-export function changeEventQuery(now: Date): string {
-  const day = 86400000;
-  const start = new Date(now.getTime() - CHANGE_DAYS * day);
-  const end = new Date(now.getTime() + day);
+/** The GAQL for the newest change events of the last 29 days on the account's calendar. */
+export function changeEventQuery(now: Date, timeZone: string): string {
+  const today = ymdInTimeZone(now, timeZone);
+  const start = shiftDateString(today, -CHANGE_DAYS);
+  const end = shiftDateString(today, 1);
   return `
     SELECT
       change_event.change_date_time,
       change_event.change_resource_type,
       change_event.campaign
     FROM change_event
-    WHERE change_event.change_date_time >= '${isoDate(start)}'
-      AND change_event.change_date_time <= '${isoDate(end)}'
+    WHERE change_event.change_date_time >= '${start}'
+      AND change_event.change_date_time <= '${end}'
     ORDER BY change_event.change_date_time DESC
     LIMIT ${CHANGE_LIMIT}
   `;
@@ -88,51 +93,4 @@ export function latestByCampaign(
     }
   }
   return changes;
-}
-
-/** "2026-12-06 10:54:00.123456" in `timeZone` as an ISO UTC time, or null when unreadable. */
-export function zonedToUtc(local: string, timeZone: string): string | null {
-  const match = local.match(
-    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/,
-  );
-  if (!match) {
-    return null;
-  }
-  const [year, month, day, hour, minute, second] = match.slice(1).map(Number);
-  const asUtc = Date.UTC(year, month - 1, day, hour, minute, second);
-  // The offset at the guessed instant, then again at the corrected one, so a time next to a
-  // daylight-saving switch lands on the right side of it.
-  const first = asUtc - zoneOffsetMs(asUtc, timeZone);
-  const utc = asUtc - zoneOffsetMs(first, timeZone);
-  return new Date(utc).toISOString();
-}
-
-/** How far `timeZone` is ahead of UTC at the given instant. */
-function zoneOffsetMs(instant: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(instant));
-  const part = (type: string) =>
-    Number(parts.find((entry) => entry.type === type)?.value);
-  const wall = Date.UTC(
-    part("year"),
-    part("month") - 1,
-    part("day"),
-    part("hour"),
-    part("minute"),
-    part("second"),
-  );
-  return wall - Math.floor(instant / 1000) * 1000;
-}
-
-/** YYYY-MM-DD in UTC. */
-function isoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
 }

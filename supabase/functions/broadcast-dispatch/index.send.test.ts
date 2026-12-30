@@ -3,6 +3,7 @@
 // request is pinned in a snapshot, so a move-only refactor must leave them
 // unchanged.
 // Update with: deno test -A --no-check <this file> -- --update
+import { assertObjectMatch, assertStringIncludes } from "jsr:@std/assert@1";
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 
 import { broadcast, dispatch, queue, working } from "./index.test-fixture.ts";
@@ -47,7 +48,7 @@ async function sendTo(
   // The run's bookkeeping is pinned by index.run.test.ts; keep the send.
   return run.calls.filter(
     (call) =>
-      !/broadcasts|broadcast_recipients\?select|tenants|rpc\/(broadcast_dispatch|claim_broadcast|reserve_line)/.test(
+      !/broadcasts|broadcast_recipients\?select|tenants|tenant_settings|rpc\/(broadcast_dispatch|claim_broadcast|reserve_line)/.test(
         call.url,
       ),
   );
@@ -87,6 +88,24 @@ Deno.test("broadcast-dispatch email", async (t) => {
       );
     },
   );
+
+  await t.step("sends an automation's follow-up as written", async () => {
+    const calls = await sendTo(
+      {
+        channel: "email",
+        body_html: "<p>שלום {{name}}</p>",
+        html_mode: true,
+        origin: "automation",
+        audience_filter: {},
+      },
+      { ...CONTACT, email: "dana@example.com" },
+      [external("send-resend-email", { id: "em-1" })],
+    );
+    const send = calls.find((c) => c.url.includes("send-resend-email"));
+    const body = send?.body as Record<string, unknown>;
+    assertObjectMatch(body, { html: "<p>שלום Dana</p>" });
+    assertStringIncludes(JSON.stringify(body.headers), "List-Unsubscribe");
+  });
 });
 
 Deno.test("broadcast-dispatch groups", async (t) => {
@@ -178,6 +197,43 @@ Deno.test("broadcast-dispatch contacts", async (t) => {
       ]);
     },
   );
+
+  await t.step(
+    "asks for a reply instead of the link when the tenant chose it",
+    async () => {
+      const calls = await sendTo({ provider: "manus_wa" }, CONTACT, [
+        rest("GET", "tenant_settings", [{ setting_value: { mode: "reply" } }]),
+        external("send-manus-wa-message", { messageId: "m-1" }),
+      ]);
+      const send = calls.find((c) => c.url.includes("send-manus-wa-message"));
+      assertObjectMatch(send?.body as Record<string, unknown>, {
+        message: "שלום Dana\n\nלהסרה מרשימת הדיוור השיבו: הסר",
+      });
+    },
+  );
+
+  await t.step("keeps the link when the setting can't be read", async () => {
+    const calls = await sendTo({ provider: "manus_wa" }, CONTACT, [
+      rest("GET", "tenant_settings", new Status(500, { message: "down" })),
+      external("send-manus-wa-message", { messageId: "m-1" }),
+    ]);
+    const send = calls.find((c) => c.url.includes("send-manus-wa-message"));
+    assertStringIncludes(
+      String((send?.body as Record<string, unknown>).message),
+      "https://app.test/unsubscribe/acme?r=r1",
+    );
+  });
+
+  await t.step("sends an automation's follow-up as written", async () => {
+    const followUp = { origin: "automation", audience_filter: {} };
+    const calls = await sendTo({ provider: "manus_wa", ...followUp }, CONTACT, [
+      external("send-manus-wa-message", { messageId: "m-1" }),
+    ]);
+    const send = calls.find((c) => c.url.includes("send-manus-wa-message"));
+    assertObjectMatch(send?.body as Record<string, unknown>, {
+      message: "שלום Dana",
+    });
+  });
 
   await t.step("finds a manual recipient's client by phone", async () => {
     await assertSnapshot(

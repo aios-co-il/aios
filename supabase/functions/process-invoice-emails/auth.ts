@@ -41,7 +41,7 @@ export async function authenticate(req: Request) {
     tokenData,
     gmailTokenSaver(service),
   );
-  return { anonClient, accessToken };
+  return { anonClient, accessToken, userId: user.id };
 }
 
 /** The caller's client, which reads suppliers and stores files under RLS. */

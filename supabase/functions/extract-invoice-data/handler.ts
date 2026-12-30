@@ -1,3 +1,4 @@
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { askOpenAi } from "./ask-openai.ts";
 import { callerUserId } from "./caller.ts";
@@ -23,13 +24,12 @@ export async function handleRequest(req: Request): Promise<Response> {
       throw new Error("invoice_id required");
     }
 
-    const openaiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!openaiKey) {
-      throw new Error("OPENAI_API_KEY not configured");
-    }
-
     const admin = serviceClient();
     const { row, dataUrl } = await readInvoiceFile(admin, invoice_id, userId);
+    const openaiKey = requireKey(
+      await mediaKeys(admin, row.tenant_id),
+      "OpenAI",
+    );
     const answer = await askOpenAi(openaiKey, dataUrl);
     if (!answer.ok) {
       await markFailed(admin, invoice_id, answer.status);

@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "./useCurrentTenant";
 
-export interface TeamRole {
+export type TeamRole = {
   key: string;
   label: string;
-}
+};
 
 /**
  * ברירות מחדל לתפקידי צוות לפי סוג ארגון
@@ -159,7 +159,7 @@ export function useUpdateTeamRoles() {
       {
         tenant_id: tenantId,
         setting_key: "team_roles",
-        setting_value: roles as any,
+        setting_value: roles,
       },
       {
         onConflict: "tenant_id,setting_key",

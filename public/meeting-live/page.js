@@ -101,7 +101,7 @@ async function connect() {
   channel.onmessage = onEvent;
   await next.setLocalDescription(await next.createOffer());
   const answer = await fetch(
-    "https://api.openai.com/v1/realtime/calls?model=gpt-realtime",
+    `https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(start.model)}`,
     {
       method: "POST",
       headers: {

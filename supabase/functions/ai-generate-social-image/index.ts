@@ -1,11 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { logAiUsage, resolveOpenAIKey } from "../_shared/ai.ts";
+import { logAiUsage } from "../_shared/ai.ts";
 import {
   NANO_BANANA_PRO_IMAGE_USD,
   aspectRatioForSize,
   generateGeminiImage,
 } from "../_shared/creative/geminiImage.ts";
+import { orgKeySettings, savedKey } from "../_shared/org-keys/key-settings.ts";
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -91,25 +93,12 @@ const resolveGoogleKey = async (
   supabase: ReturnType<typeof createClient>,
   tenantId: string,
 ): Promise<string | null> => {
-  const { data } = await supabase
-    .from("tenant_integrations")
-    .select("settings,shared_from_integration_id")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "llm")
-    .eq("is_active", true)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  let settings = (data?.settings ?? {}) as Record<string, string>;
-  if (!settings.google_api_key && data?.shared_from_integration_id) {
-    const { data: source } = await supabase
-      .from("tenant_integrations")
-      .select("settings")
-      .eq("id", data.shared_from_integration_id)
-      .maybeSingle();
-    settings = (source?.settings ?? settings) as Record<string, string>;
-  }
-  return settings.google_api_key || Deno.env.get("GEMINI_API_KEY") || null;
+  const { source, settings } = await orgKeySettings(supabase, tenantId);
+  return (
+    savedKey(settings, "google_api_key") ||
+    (source !== "org" && Deno.env.get("GEMINI_API_KEY")) ||
+    null
+  );
 };
 
 const callerDenied = async (
@@ -177,13 +166,6 @@ serve(async (req) => {
       );
     }
 
-    const openaiKey = useNanoBanana ? "" : await resolveOpenAIKey();
-    if (!useNanoBanana && !openaiKey) {
-      throw new Error(
-        "OPENAI_API_KEY not configured — set the Supabase secret",
-      );
-    }
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -197,6 +179,10 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const openaiKey = useNanoBanana
+      ? ""
+      : requireKey(await mediaKeys(supabase, tenant_id), "OpenAI");
 
     const refs = uniqueUrls([
       ...(Array.isArray(reference_image_urls) ? reference_image_urls : []),

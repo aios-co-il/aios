@@ -4,6 +4,7 @@ import {
   type SharedMemoryItem,
   sharedMemoryPromptSection,
 } from "./shared-memory.ts";
+import { RELEASE_KEY } from "./shared-memory-groups.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
 const NOW = new Date("2026-12-08T20:00:00Z");
@@ -36,8 +37,7 @@ function fakeDb(result: { data: unknown; error: { message: string } | null }) {
       filters.push(filter);
       return query;
     },
-    order: () => query,
-    limit: () => Promise.resolve(result),
+    order: () => Promise.resolve(result),
   };
   const db = { from: () => query } as unknown as DbClient;
   return { db, filters };
@@ -56,7 +56,10 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
 
     assertStringIncludes(text, "קבוע (העדפות, אנשים, כללים):");
     assertStringIncludes(text, "- [לילו] שורות קצרות בוואטסאפ");
-    assertStringIncludes(text, "- [לילו] פגישה ב-10 (עודכן לפני 2 שע')");
+    assertStringIncludes(
+      text,
+      "- [לילו] פגישה ב-10 (עודכן לפני 2 שע', ב-08.12 20:30)",
+    );
     assertStringIncludes(text, "במקום להעביר לפרויקט");
   });
 
@@ -69,9 +72,15 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
       NOW,
     );
 
-    assertStringIncludes(text, "- [לילו] סבב וואטסאפ (עודכן לפני 3 ימים)");
+    assertStringIncludes(
+      text,
+      "- [לילו] סבב וואטסאפ (עודכן לפני 3 ימים, ב-05.12 22:00)",
+    );
     assertStringIncludes(text, "הסתיים ביממה וחצי האחרונות:");
-    assertStringIncludes(text, "- [לילו] PR 12 מוזג (עודכן לפני 30 דק')");
+    assertStringIncludes(
+      text,
+      "- [לילו] PR 12 מוזג (עודכן לפני 30 דק', ב-08.12 21:30)",
+    );
   });
 
   await t.step("never lets a status question rest on memory alone", () => {
@@ -88,7 +97,70 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
 
     const text = sharedMemoryPromptSection(many, NOW);
 
-    assertEquals(text.length < 7000, true);
+    assertEquals(text.length < 9200, true);
+    assertStringIncludes(text, "ועוד 12 פריטים שמורים שלא מופיעים כאן");
+  });
+
+  await t.step(
+    "keeps the lasting rules when open work fills the prompt",
+    () => {
+      const open = Array.from({ length: 30 }, (_, i) => ({
+        ...item("medium", `עבודה ${i}`.padEnd(450, "א")),
+        key: `open.work-${i}`,
+      }));
+
+      const text = sharedMemoryPromptSection(
+        [...open, { ...item("long", "לקחת יוזמה"), key: "rules.initiative" }],
+        NOW,
+      );
+
+      assertStringIncludes(text, "לקחת יוזמה");
+      assertStringIncludes(text, "עבודה 0");
+      assertEquals(text.length < 9200, true);
+    },
+  );
+
+  await t.step("always shows the last release, answered on the spot", () => {
+    const open = Array.from({ length: 30 }, (_, i) => ({
+      ...item("medium", `עבודה ${i}`.padEnd(450, "א")),
+      key: `open.work-${i}`,
+    }));
+    const release = {
+      ...item("medium", "שחרור 17: חיוג חסוי", 60 * 72),
+      key: RELEASE_KEY,
+    };
+
+    const text = sharedMemoryPromptSection([...open, release], NOW);
+
+    assertStringIncludes(text, "- [לילו] שחרור 17: חיוג חסוי (עודכן לפני 3");
+    assertStringIncludes(text, "עני מיד מפריט השחרור האחרון");
+    assertEquals(text.length < 9200, true);
+  });
+
+  await t.step("answers from a fresh WhatsApp round, past open work", () => {
+    const open = Array.from({ length: 30 }, (_, i) => ({
+      ...item("medium", `עבודה ${i}`.padEnd(450, "א")),
+      key: `open.work-${i}`,
+    }));
+    /** The prompt with a WhatsApp round saved `minutes` ago. */
+    function promptWithRound(minutes: number): string {
+      const round = {
+        ...item("short", "נבדק עד 21:20. הילה מחכה", minutes),
+        key: "daily.whatsapp",
+      };
+      return sharedMemoryPromptSection([...open, round], NOW);
+    }
+
+    assertStringIncludes(promptWithRound(40), "הילה מחכה (עודכן לפני 40 דק'");
+    assertStringIncludes(promptWithRound(40), "עני ממנו מיד");
+    assertStringIncludes(promptWithRound(180), "הילה מחכה (עודכן לפני 3 שע'");
+    assertEquals(promptWithRound(180).includes("עני ממנו מיד"), false);
+  });
+
+  await t.step("says nothing about a release when none is saved", () => {
+    const text = sharedMemoryPromptSection([item("short", "א")], NOW);
+
+    assertEquals(text.includes("פריט השחרור האחרון"), false);
   });
 });
 
@@ -100,6 +172,7 @@ Deno.test("loadSharedMemory", async (t) => {
         item("long", "ב"),
         { ...item("medium", "ג"), key: "open.x" },
         { ...item("short", "ד"), key: "done.y" },
+        { ...item("medium", "ה"), key: RELEASE_KEY },
       ],
       error: null,
     });
@@ -108,13 +181,30 @@ Deno.test("loadSharedMemory", async (t) => {
 
     assertEquals(
       items.map((i) => i.content),
-      ["ג", "ד", "ב", "א"],
+      ["ה", "ג", "ד", "ב", "א"],
     );
     assertEquals(filters, [
       "tenant_id=t1",
       "user_id=u1",
       `expires_at.is.null,expires_at.gt.${NOW.toISOString()}`,
     ]);
+  });
+
+  await t.step("puts rules and people before other lasting notes", async () => {
+    const { db } = fakeDb({
+      data: [
+        { ...item("long", "מחקר"), key: "research.video" },
+        { ...item("long", "כלל"), key: "rules.initiative" },
+      ],
+      error: null,
+    });
+
+    const items = await loadSharedMemory(db, "t1", "u1", NOW);
+
+    assertEquals(
+      items.map((i) => i.content),
+      ["כלל", "מחקר"],
+    );
   });
 
   await t.step("returns nothing when the read fails", async () => {

@@ -66,3 +66,43 @@ Deno.test("withRecentTurns adds the chat's last six turns, cut short", () => {
   assertEquals(text.includes("x".repeat(801)), false);
   assertEquals(text.endsWith("ההודעה החדשה:\nומה עכשיו?"), true);
 });
+
+Deno.test(
+  "Lilo's wake word still reaches the own Claude; Carmen's name does not",
+  async () => {
+    const fires: Array<Record<string, unknown>> = [];
+    const db = fakeDb();
+    function turn(message: string): RunState {
+      return {
+        command_text: message,
+        conversation_id: "conv-a",
+        resolvedTenantId: "tenant-a",
+        callerName: "שם מהאפליקציה",
+        agent: { name: "זומי" },
+        input: {},
+        supabase: {
+          ...db,
+          rpc: (_name: string, args: Record<string, unknown>) => {
+            fires.push(args);
+            return db.rpc();
+          },
+        },
+        dependencies: { corsHeaders: {} },
+      } as unknown as RunState;
+    }
+    const caller = { channel: "app", userId: "user-a" } as ProjectCaller;
+
+    assertEquals(
+      await routeRunToOrgClaude(turn("כרמן, מה ביומן?"), caller),
+      undefined,
+    );
+    assertEquals(fires.length, 0);
+
+    await routeRunToOrgClaude(turn("לילו מה ביומן?"), caller);
+    assertEquals(fires.length, 1);
+    assertEquals(fires[0].p_user_id, "user-a");
+    assertEquals(fires[0].p_tenant_id, "tenant-a");
+    // The database names the sender from the signed-in user, not from a name the app sent.
+    assertEquals("p_sender_name" in fires[0], false);
+  },
+);

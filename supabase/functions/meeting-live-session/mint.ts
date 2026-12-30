@@ -1,8 +1,9 @@
 // An OpenAI Realtime key for the meeting page: no tools, the org's policy for unknown callers,
 // and the page decides when the bot speaks (the model never answers on its own).
-import { resolveOpenAIKey } from "../_shared/ai.ts";
+import { payingOpenAiKey } from "../_shared/org-keys/key-settings.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import { chooseRealtimeVoice } from "../_shared/carmen/voices/voice-choice.ts";
-import { REALTIME_MODEL } from "../carmen-realtime-session/realtime-config.ts";
+import { REALTIME } from "../carmen-realtime-session/realtime-config.ts";
 import { callerPolicyFor } from "../_shared/carmen/caller-policy/policy.ts";
 import { meetingRules } from "../meeting-voice-webhook/brain.ts";
 import type { loadMeetingOrg } from "../meeting-voice-webhook/org.ts";
@@ -20,11 +21,13 @@ const TURN_DETECTION = {
 };
 
 export async function mintLiveKey(input: {
+  db: DbClient;
+  tenantId: string;
   org: Org;
   assistantName: string;
   agentVoice: string | null;
 }): Promise<string | null> {
-  const key = await resolveOpenAIKey();
+  const key = await payingOpenAiKey(input.db, input.tenantId);
   if (!key) {
     return null;
   }
@@ -46,7 +49,7 @@ export async function mintLiveKey(input: {
       expires_after: { anchor: "created_at", seconds: 600 },
       session: {
         type: "realtime",
-        model: REALTIME_MODEL,
+        ...REALTIME,
         instructions,
         audio: {
           input: {

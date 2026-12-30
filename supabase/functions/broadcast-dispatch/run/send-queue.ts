@@ -3,7 +3,12 @@
 import { isOptedOut } from "../../_shared/broadcast/audience/reachability.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { sendOne } from "../send/send-one.ts";
-import type { Broadcast, Recipient, SendOutcome } from "../types.ts";
+import type {
+  Broadcast,
+  Recipient,
+  SendOutcome,
+  UnsubscribeOffer,
+} from "../types.ts";
 import { lineOf, paceNextSend, waitForLine } from "./pacing.ts";
 
 export const MAX_RUN_MS = 90_000; // stay well under the edge function execution limit
@@ -12,7 +17,7 @@ export const MAX_RUN_MS = 90_000; // stay well under the edge function execution
 export async function sendQueue(
   db: DbClient,
   b: Broadcast,
-  tenantSlug: string,
+  offer: UnsubscribeOffer,
   startedAt: number,
   cap: number,
 ): Promise<number> {
@@ -37,7 +42,7 @@ export async function sendQueue(
       continue;
     }
 
-    const result = await sendOne(db, b, r, tenantSlug);
+    const result = await sendOne(db, b, r, offer);
     await recordOutcome(db, r, result);
     if (result.ok) {
       sentThisRun++;

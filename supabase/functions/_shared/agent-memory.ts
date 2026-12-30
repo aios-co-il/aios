@@ -1,7 +1,5 @@
 // Per-agent automatic memory: summarize + embed + store after each non-Carmen run.
-import { aiChatJSON, aiEmbed, hasAiKey } from "./ai.ts";
-
-const embed = aiEmbed;
+import { aiChatJSON, aiEmbed } from "./ai.ts";
 
 export async function summarizeAndStoreAgentMemory(opts: {
   supabase: any;
@@ -12,9 +10,6 @@ export async function summarizeAndStoreAgentMemory(opts: {
   tools_used: Array<string>;
 }) {
   try {
-    if (!(await hasAiKey())) {
-      return;
-    }
     const {
       supabase,
       tenant_id,
@@ -32,12 +27,13 @@ export async function summarizeAndStoreAgentMemory(opts: {
 סוכן: ${assistant_output.slice(0, 2000)}
 כלים: ${tools_used.join(", ") || "ללא"}`;
 
-    const parsed: any = await aiChatJSON(prompt);
+    const paidBy = tenant_id;
+    const parsed: any = await aiChatJSON(prompt, undefined, { paidBy });
     if (!parsed || !parsed.title || !parsed.summary) {
       return;
     }
 
-    const emb = await embed(`${parsed.title}\n${parsed.summary}`);
+    const emb = await aiEmbed(`${parsed.title}\n${parsed.summary}`, { paidBy });
 
     await supabase.from("agent_memory").insert({
       tenant_id,
@@ -56,17 +52,17 @@ export async function summarizeAndStoreAgentMemory(opts: {
 
 export async function recallAgentMemory(
   supabase: any,
-  agent_id: string,
+  agent: { tenantId: string; agentId: string },
   query_text: string,
   limit = 6,
 ): Promise<Array<{ title: string; summary: string; category: string }>> {
   try {
-    const emb = await embed(query_text);
+    const emb = await aiEmbed(query_text, { paidBy: agent.tenantId });
     if (!emb) {
       return [];
     }
     const { data } = await supabase.rpc("match_agent_memory", {
-      p_agent_id: agent_id,
+      p_agent_id: agent.agentId,
       p_query_embedding: emb,
       p_limit: limit,
     });
@@ -164,7 +160,8 @@ export async function saveAgentMemory(opts: {
     const category = opts.category || "fact";
     const title = String(opts.title || opts.category).slice(0, 200);
     const summary = String(opts.summary).slice(0, 2000);
-    const emb = await embed(`${title}\n${summary}`);
+    const paidBy = opts.tenant_id;
+    const emb = await aiEmbed(`${title}\n${summary}`, { paidBy });
     const row = {
       tenant_id: opts.tenant_id,
       agent_id: opts.agent_id,

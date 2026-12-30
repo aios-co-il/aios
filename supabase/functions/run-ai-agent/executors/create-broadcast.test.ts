@@ -7,6 +7,7 @@ Deno.test(
   async () => {
     const f = executorClient([
       { id: "line", integration_type: "green_api" },
+      { settings: {} },
       { id: "bc", name: "draft", status: "draft" },
     ]);
     const result = await executeCreateBroadcast(
@@ -19,7 +20,7 @@ Deno.test(
       },
       f.context,
     );
-    assertEquals(f.calls[1].body, {
+    assertEquals(f.calls[2].body, {
       tenant_id: "t1",
       created_by: null,
       name: "draft",

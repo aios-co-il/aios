@@ -47,8 +47,15 @@ function db(r: () => number, log: Array<unknown>): DbClient {
     eq: (...a: Array<unknown>) => (log.push(["eq", a]), query),
     maybeSingle: () => Promise.resolve({ data: row, error }),
   };
+  // No org chose its keys, so each runs on the platform key.
+  const noChoice = {
+    select: () => noChoice,
+    eq: () => noChoice,
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
+  };
   return {
-    from: (t: string) => (log.push(["from", t]), query),
+    from: (t: string) =>
+      t === "org_ai_keys" ? noChoice : (log.push(["from", t]), query),
   } as unknown as DbClient;
 }
 

@@ -4,6 +4,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { getCaller } from "../_shared/userKey.ts";
 import { callerTenant } from "../_shared/voice/live-correction/caller-tenant.ts";
 import { correctText } from "../_shared/voice/live-correction/correct-text.ts";
+import { correctionLinks } from "../_shared/voice/live-correction/correction-chain.ts";
 import { liveCorrectionOn } from "../_shared/voice/live-correction/enabled.ts";
 import { voiceNoteHints } from "../_shared/voice/voice-note-hints.ts";
 import { withinDailyLimit } from "./daily-limit.ts";
@@ -27,11 +28,11 @@ Deno.serve(async (request) => {
       withinDailyLimit: (tenantId) => withinDailyLimit(supabase, tenantId),
       correct: async (text, tenantId) => {
         const { knownNames } = await voiceNoteHints(supabase, tenantId);
-        return await correctText(text, {
-          source: "typed",
-          knownNames,
-          tenantId,
-        });
+        return await correctText(
+          text,
+          { source: "typed", knownNames, tenantId },
+          { links: await correctionLinks(supabase, tenantId) },
+        );
       },
     });
   } catch (e) {

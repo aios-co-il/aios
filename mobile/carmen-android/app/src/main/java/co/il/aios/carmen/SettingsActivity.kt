@@ -21,7 +21,7 @@ import androidx.core.net.toUri
 import kotlin.concurrent.thread
 
 /**
- * The settings tab: dark or light mode, the typing sound, listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
+ * The settings tab: dark or light mode, the typing sound, reminder sounds, listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
  * Command Center, the password vault, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
@@ -35,6 +35,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var voiceButton: Button
     private lateinit var voicePreference: VoicePreference
     private lateinit var organizationPicker: OrganizationPicker
+    private val reminderSounds = ReminderSoundSection(this)
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -91,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        reminderSounds.bind()
         WakeWordService.resumeIfEnabled(this)
         accountSection.render()
         organizationPicker.render()
@@ -104,6 +106,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onPause() {
         handler.removeCallbacks(refresh)
+        reminderSounds.stop()
         super.onPause()
     }
 

@@ -6,7 +6,7 @@ import {
 } from "../_shared/carmen/remember-for-owner.ts";
 import type { SharedMemoryItem } from "../_shared/carmen/shared-memory.ts";
 import { loadProjectRoutes } from "../_shared/project-routes/route.ts";
-import { jerusalemTime } from "../_shared/project-routes/prompt-memory.ts";
+import { jerusalemTime } from "../_shared/carmen/shared-memory-time.ts";
 
 /** A conversation, and when its last message was written. */
 export type SharedConversation = { id: string; endedAt: string };

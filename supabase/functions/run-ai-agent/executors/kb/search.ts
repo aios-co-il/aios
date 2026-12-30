@@ -18,7 +18,7 @@ export async function executeKbSearch(
 
   // Try semantic via embedding; fall back to text ILIKE on title/summary
   try {
-    const vec = await embed(input.query);
+    const vec = await embed(input.query, { paidBy: tenantId });
     if (vec) {
       const { data, error } = await supabase.rpc("kb_match_pointers", {
         p_tenant_id: tenantId,

@@ -119,10 +119,11 @@ export function deps(w: World): PersonaImageDeps {
     db: db as unknown as DbClient,
     asCaller: asCaller as unknown as DbClient,
     userId: USER,
-    makeImage: (prompt) => {
-      w.images.push(prompt);
-      return Promise.resolve(new Uint8Array([137, 80, 78, 71]));
-    },
+    imageMaker: () =>
+      Promise.resolve((prompt) => {
+        w.images.push(prompt);
+        return Promise.resolve(new Uint8Array([137, 80, 78, 71]));
+      }),
     background: (task) => w.background.push(task),
   };
 }

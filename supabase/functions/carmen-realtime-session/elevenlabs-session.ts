@@ -41,10 +41,7 @@ export function elevenLabsConfig(
   return apiKey && agentId ? { apiKey, agentId } : null;
 }
 
-/**
- * This environment's agent and key when ElevenLabs can take a call now, else why not. Asked
- * before the call is counted, so one that goes to OpenAI is counted there alone.
- */
+/** This environment's agent and key when ElevenLabs can take a call now, else why not. */
 export async function readyElevenLabs(
   config: ElevenLabsConfig | null,
   fetcher: typeof fetch = fetch,

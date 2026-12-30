@@ -2,6 +2,7 @@ import {
   type DiarizedSegment,
   wordsToSegments,
 } from "../openai/scribe-diarize.ts";
+import { type MediaKeys, requireKey } from "../org-keys/media-keys.ts";
 import { ENGINE_MODELS } from "./engines.ts";
 
 const SCRIBE_URL = "https://api.elevenlabs.io/v1/speech-to-text";
@@ -10,16 +11,14 @@ export interface EngineRequest {
   audioUrl: string;
   hints: Array<string>;
   signal: AbortSignal;
+  keys: MediaKeys;
 }
 
 /** Transcribes Hebrew audio with ElevenLabs Scribe, which reads it from the address itself. */
 export async function transcribeWithScribe(
   request: EngineRequest,
 ): Promise<{ segments: Array<DiarizedSegment>; seconds: number }> {
-  const key = Deno.env.get("ELEVENLABS_API_KEY");
-  if (!key) {
-    throw new Error("ELEVENLABS_API_KEY is not configured");
-  }
+  const key = requireKey(request.keys, "ElevenLabs");
   const form = new FormData();
   form.append("model_id", ENGINE_MODELS.elevenlabs);
   form.append("source_url", request.audioUrl);

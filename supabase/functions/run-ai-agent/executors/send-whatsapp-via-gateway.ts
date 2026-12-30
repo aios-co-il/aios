@@ -9,6 +9,7 @@ import {
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { waitForDirectSend } from "./direct-send-turn.ts";
 import { defaultGatewayLine } from "../whatsapp-lines.ts";
+import { singleSendRefusal } from "./single-sends-line.ts";
 
 type SendWhatsappViaGatewayArgs = {
   integrationId?: string;
@@ -25,6 +26,10 @@ export async function executeSendWhatsappViaGateway(
   const line = await gatewayLineFor(args.integrationId, context);
   if ("error" in line) {
     return line;
+  }
+  const refusal = await singleSendRefusal(context, line.integrationId);
+  if (refusal) {
+    return { error: refusal };
   }
   const kept = await keepEveryFile(
     () => projectFileStore(context.supabase),

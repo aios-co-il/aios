@@ -140,6 +140,11 @@ enabled = false
 entrypoint = "./functions/public-table/entry.ts"
 verify_jwt = false
 
+# Cron only: the gateway verifies the JWT, the function requires the service role.
+[functions.ad-account-watch]
+entrypoint = "./functions/ad-account-watch/entry.ts"
+verify_jwt = true
+
 # Share links call it without a session; the JWT or share token is checked in code.
 [functions.ad-preview]
 entrypoint = "./functions/ad-preview/entry.ts"
@@ -432,6 +437,10 @@ verify_jwt = false
 
 [functions.google-calendar-auth]
 entrypoint = "./functions/google-calendar-auth/entry.ts"
+verify_jwt = false
+
+[functions.spotify-auth]
+entrypoint = "./functions/spotify-auth/entry.ts"
 verify_jwt = false
 
 [functions.google-calendar-webhook]

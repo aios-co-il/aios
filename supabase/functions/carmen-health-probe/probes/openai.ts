@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import type { CheckRow } from "../check-row.ts";
 import { timedFetch } from "../timed-fetch.ts";
+import { logQuotaFlip } from "./quota-flip-alert.ts";
 import { checkOpenAIBudget } from "./openai-budget.ts";
-import { alertOnOpenAIQuotaFlip } from "./openai-quota-alert.ts";
 
 /** 3. OpenAI API reachability, then 3b. its billed credit canary and 3c. the budget guard. */
 export async function probeOpenAI(
@@ -63,6 +63,13 @@ export async function probeOpenAI(
   }
   rows.push(quota);
 
-  await alertOnOpenAIQuotaFlip(supabase, quota);
+  await logQuotaFlip(
+    supabase,
+    "openai_quota",
+    "openai",
+    quota,
+    "בדיקת קנרית מחויבת נכשלה — הקרדיט ב-OpenAI נגמר",
+    "הקרדיט ב-OpenAI חזר לפעול",
+  );
   await checkOpenAIBudget(supabase);
 }

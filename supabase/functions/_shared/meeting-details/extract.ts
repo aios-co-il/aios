@@ -12,6 +12,8 @@ const MAX_SUMMARY_CHARS = 24_000;
 
 export interface MeetingDetailsKeys {
   openRouterKey: string;
+  /** The org the meeting belongs to, whose keys the fallback model runs on. */
+  tenantId: string;
 }
 
 /** The model's meeting name and client for a summary; a client not in the list is dropped. */
@@ -24,7 +26,9 @@ export async function extractMeetingDetails(
   const prompt = buildDetailsPrompt(summary, clients);
   const raw = keys.openRouterKey
     ? await openRouterJson(prompt, keys.openRouterKey, fetchImpl)
-    : await aiChatJSON<Record<string, unknown>>(prompt);
+    : await aiChatJSON<Record<string, unknown>>(prompt, undefined, {
+        paidBy: keys.tenantId,
+      });
   return parseMeetingDetails(raw, clients);
 }
 

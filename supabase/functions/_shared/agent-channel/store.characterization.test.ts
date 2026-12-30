@@ -16,8 +16,9 @@ import { runStore } from "./store-runs.test-fixture.ts";
 const RUNS = 1500;
 // Five failed lookups now throw the safe error instead of returning null.
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
+// Digest updated: internal aiChat falls to OpenAI when Gemini and OpenRouter are missing.
 const EXPECTED =
-  "ea4a492bdbec33f8564b8b1585239f855354dacf95afe60b3b3db117ded08397";
+  "1ae8198ff9d47d19bf247ea5b6718027203e371680b28a5239f250cc0ab14ee4";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {

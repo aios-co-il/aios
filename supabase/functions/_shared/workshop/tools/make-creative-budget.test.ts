@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assert, assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeWorkshopTool } from "../../workshop-tools.ts";
 import { fakeDb, project } from "./test-fakes.ts";
@@ -29,12 +30,7 @@ Deno.test(
         async () => {},
         null,
         deps(turn, userText),
-      ) as Promise<Record<string, any>>;
-    const lastPayload = (db: ReturnType<typeof fakeDb>) =>
-      db.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .map((c) => (c.value as any).payload)
-        .pop();
+      ).then(z.record(z.unknown()).parse);
     const withPayload = (payload: unknown) => ({
       "marketing_work_items:select": {
         ...project["marketing_work_items:select"],
@@ -47,8 +43,11 @@ Deno.test(
     assertStrictEquals(asked.needs_budget, true);
     assertStrictEquals(asked.refused, "no_budget");
     assertStrictEquals(asked.approval_token, "token-turn-1");
-    assertMatch(asked.approval_prompt, /מאשר תקציב \$1 · URN1/);
-    assertMatch(asked.say_to_user, /מאשר תקציב \$1 · URN1/);
+    assertMatch(
+      z.string().parse(asked.approval_prompt),
+      /מאשר תקציב \$1 · URN1/,
+    );
+    assertMatch(z.string().parse(asked.say_to_user), /מאשר תקציב \$1 · URN1/);
     assertStrictEquals("message" in asked, false);
     assertStrictEquals(generated, 0);
     const pending = lastPayload(askDb);
@@ -79,7 +78,13 @@ Deno.test(
     );
     assertStrictEquals(approved.success, true);
     assertStrictEquals(generated, 2);
-    const budget = lastPayload(approveDb).workshop_budget;
+    const budget = z
+      .object({
+        cap_usd: z.number(),
+        spent_usd: z.number(),
+        request: z.unknown(),
+      })
+      .parse(lastPayload(approveDb).workshop_budget);
     assert(budget.cap_usd > 0);
     assert(budget.spent_usd > 0);
     assertStrictEquals(budget.request, undefined);
@@ -108,12 +113,7 @@ Deno.test(
         async () => {},
         null,
         deps(turn),
-      ) as Promise<Record<string, any>>;
-    const requestOf = (db: ReturnType<typeof fakeDb>) =>
-      db.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .map((c) => (c.value as any).payload)
-        .pop()?.workshop_budget?.request;
+      ).then(z.record(z.unknown()).parse);
 
     const askDb = fakeDb(project);
     await call(askDb, "turn-1");
@@ -122,7 +122,7 @@ Deno.test(
       "marketing_work_items:select": {
         ...project["marketing_work_items:select"],
         payload: {
-          ...(project["marketing_work_items:select"] as any).payload,
+          ...project["marketing_work_items:select"].payload,
           workshop_budget: { cap_usd: 0, spent_usd: 0, request },
         },
       },
@@ -132,3 +132,18 @@ Deno.test(
     assertStrictEquals(requestOf(again)?.turn_id ?? "turn-1", "turn-1");
   },
 );
+
+/** Read the most recent project write with all pending approval fields intact. */
+function lastPayload(db: ReturnType<typeof fakeDb>) {
+  const update = db.calls
+    .filter((c) => c.table === "marketing_work_items" && c.op === "update")
+    .pop();
+  return z.object({ payload: z.record(z.unknown()) }).parse(update?.value)
+    .payload;
+}
+
+/** Keep the whole approval request so it can be replayed on the next turn. */
+function requestOf(db: ReturnType<typeof fakeDb>) {
+  const budget = z.object({ request: z.record(z.unknown()).optional() });
+  return budget.parse(lastPayload(db).workshop_budget).request;
+}

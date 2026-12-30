@@ -35,7 +35,10 @@ export async function nameMeetingFromSummary(
         renameMeeting,
         guessedCampaignerIds: opts.guessedCampaignerIds,
       },
-      keys: { openRouterKey: await tenantSummaryKey(admin, tenantId) },
+      keys: {
+        openRouterKey: await tenantSummaryKey(admin, tenantId),
+        tenantId,
+      },
     });
     console.log("[meeting-summary] meeting details", recordingId, outcome);
   } catch (err) {

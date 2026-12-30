@@ -6,6 +6,7 @@ import {
   syncTrackedKeywords,
 } from "../_shared/seo-geo-materialize.ts";
 import { buildSkillsBlockBySlug } from "../_shared/skills/registry.ts";
+import { orgKeySettings } from "../_shared/org-keys/key-settings.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -119,23 +120,7 @@ serve(async (req) => {
       actions.push(`materialized:${stats.entries}`);
     }
 
-    const { data: integration } = await admin
-      .from("tenant_integrations")
-      .select("settings,shared_from_integration_id")
-      .eq("tenant_id", item.tenant_id)
-      .eq("integration_type", "llm")
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle();
-    let settings = (integration?.settings ?? {}) as Record<string, string>;
-    if (integration?.shared_from_integration_id && !settings.openai_api_key) {
-      const { data: source } = await admin
-        .from("tenant_integrations")
-        .select("settings")
-        .eq("id", integration.shared_from_integration_id)
-        .maybeSingle();
-      settings = (source?.settings ?? settings) as Record<string, string>;
-    }
+    const { settings } = await orgKeySettings(admin, item.tenant_id);
     const skinBlock = await buildSkillsBlockBySlug(["seo"], item.tenant_id);
 
     let reply = actions.length

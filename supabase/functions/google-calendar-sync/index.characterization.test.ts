@@ -4,7 +4,7 @@
  * gcal-google.test-fixture.ts): every kind of caller, missing and expiring
  * tokens, refresh failures, expired sync tokens, paged and failed event
  * lists, and the tasks each event moves, renames or completes. The digest
- * was taken on index.ts before it was split.
+ * was taken again when linked tasks were first read in batches (#2706).
  */
 import { assertEquals } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
@@ -12,7 +12,7 @@ import { stdServedHandler } from "../create-org-for-client/std-served-handler.te
 import { world } from "./gcal-world.test-fixture.ts";
 
 const DIGEST =
-  "a904703d63b2c1df89481ac529e966ce525a549d35e74664c0217ce5e60af743";
+  "123c5fbc39cea5f80802722519ed6e460e3fd8fd0698f9bbefc258724a7db3ee";
 const RUNS = 400;
 
 type Handler = (req: Request) => Promise<Response>;
@@ -95,7 +95,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
 }
 
 Deno.test({
-  name: "google-calendar-sync behaves as before the split",
+  name: "google-calendar-sync behaves as recorded",
   // supabase-js starts an unref'd auth refresh timer per client.
   sanitizeOps: false,
   sanitizeResources: false,

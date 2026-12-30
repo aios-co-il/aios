@@ -94,7 +94,13 @@ export async function handleTranscribe(req: Request): Promise<Response> {
         recording.tenant_id,
         source,
         "channel_parts",
-        () => respondWithChannelParts(supabase, recording_id, audioParts),
+        () =>
+          respondWithChannelParts(
+            supabase,
+            recording_id,
+            recording.tenant_id,
+            audioParts,
+          ),
       );
     }
     return await logTranscribeResponse(

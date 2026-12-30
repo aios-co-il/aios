@@ -6,6 +6,7 @@
 // Each channel's parts are consecutive slices of the same timeline; Whisper's
 // verbose_json gives per-segment timings which we shift by the cumulative
 // duration of earlier parts, then interleave channels into a speaker timeline.
+import type { MediaKeys } from "../_shared/org-keys/media-keys.ts";
 import { groupChannels, transcribeParts } from "./part-transcripts.ts";
 import { touchProcessing } from "./recording-status.ts";
 import {
@@ -19,6 +20,7 @@ export async function transcribeChannelParts(
   supabase: any,
   recordingId: string,
   paths: Array<string>,
+  keys: MediaKeys,
 ): Promise<string> {
   const sysFullPath = paths.find((p) => /_sys_full\.\w+$/.test(p));
   const labelOverrides = new Map<string, string>();
@@ -29,11 +31,12 @@ export async function transcribeChannelParts(
       recordingId,
       sysFullPath,
       labelOverrides,
+      keys,
     );
   }
 
   const channels = groupChannels(paths, sysFullPath, !!diarized);
-  const results = await transcribeParts(supabase, channels);
+  const results = await transcribeParts(supabase, channels, keys);
   await touchProcessing(supabase, recordingId);
 
   const timeline = buildTimeline(channels, results, diarized);

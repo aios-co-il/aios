@@ -12,7 +12,7 @@ export async function reviewMessage(
   messageId: string,
   accessToken: string,
   suppliers: Array<Supplier>,
-  openAiKey: string | undefined,
+  openAiKey: string | null,
 ): Promise<Array<ReviewRow>> {
   const msgRes = await fetch(
     `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`,
@@ -67,7 +67,7 @@ async function reviewAttachments(
   attachments: Array<InvoiceAttachment>,
   accessToken: string,
   suppliers: Array<Supplier>,
-  openAiKey: string | undefined,
+  openAiKey: string | null,
 ): Promise<Array<ReviewRow>> {
   const rows: Array<ReviewRow> = [];
   let matchedSupplier = supplierByEmail(suppliers, info.fromEmail);

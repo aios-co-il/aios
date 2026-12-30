@@ -15,7 +15,10 @@ export function withoutOpenAI(inner: typeof fetch): typeof fetch {
     if (url.startsWith("https://api.openai.com/")) {
       return Promise.resolve(new Response("down", { status: 500 }));
     }
-    if (url.includes("integration_type=eq.llm")) {
+    if (
+      url.includes("integration_type=eq.llm") ||
+      url.includes("/org_ai_keys?")
+    ) {
       return Promise.resolve(new Response("[]", { status: 200 }));
     }
     return inner(input, init);

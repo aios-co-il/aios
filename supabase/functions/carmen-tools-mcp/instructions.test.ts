@@ -1,6 +1,7 @@
 import { assertStringIncludes } from "jsr:@std/assert@1";
 import { SERVER_INSTRUCTIONS } from "./instructions.ts";
 import { TEAM_MEMORY_TOOLS } from "./team-memory-tools.ts";
+import { metaAdsTools } from "../run-ai-agent/tool-schemas/meta-ads.ts";
 import { messagingTools } from "../run-ai-agent/tool-schemas/messaging.ts";
 
 Deno.test("the instructions name tools that exist", () => {
@@ -46,6 +47,20 @@ Deno.test(
   },
 );
 
+Deno.test("the instructions name the Spotify episode tool", async () => {
+  const { spotifyTools } =
+    await import("../run-ai-agent/tool-schemas/spotify.ts");
+  assertStringIncludes(SERVER_INSTRUCTIONS, spotifyTools[0].name);
+});
+
+Deno.test("the instructions name the Spotify player tools", async () => {
+  const { spotifyPlayerTools } =
+    await import("../run-ai-agent/tool-schemas/spotify-player.ts");
+  for (const tool of spotifyPlayerTools) {
+    assertStringIncludes(SERVER_INSTRUCTIONS, tool.name);
+  }
+});
+
 Deno.test(
   "the instructions name the shared memory tools and the live check",
   () => {
@@ -61,3 +76,11 @@ Deno.test(
     assertStringIncludes(SERVER_INSTRUCTIONS, "בודקים את המקור החי");
   },
 );
+
+Deno.test("the instructions name the ad tools that need a yes first", () => {
+  const names = metaAdsTools.map((tool) => tool.name).join(",");
+  for (const name of ["fb_create_ad", "fb_resume"]) {
+    assertStringIncludes(names, name);
+    assertStringIncludes(SERVER_INSTRUCTIONS, name);
+  }
+});

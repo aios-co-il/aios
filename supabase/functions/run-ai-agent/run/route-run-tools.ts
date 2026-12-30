@@ -72,6 +72,7 @@ export async function routeRunTools(
       String(run.command_text || ""),
       run.filteredTools,
       {
+        tenantId: run.resolvedTenantId,
         lazy: run.tokenOptimize,
         priorityTools: PRIORITY_TOOLS,
         legacyCoreTools: run.dependencies.CORE_TOOLS,

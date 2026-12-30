@@ -6,6 +6,8 @@ export const TENANT_TABLES: Record<
   string,
   { agencyId: boolean; clientId: boolean }
 > = {
+  ad_account_watch_incidents: { agencyId: false, clientId: false },
+  ad_account_watch_scopes: { agencyId: true, clientId: false },
   agencies: { agencyId: false, clientId: false },
   agent_action_log: { agencyId: false, clientId: false },
   agent_approval_queue: { agencyId: false, clientId: false },
@@ -205,6 +207,7 @@ export const TENANT_TABLES: Record<
   onboarding_messages: { agencyId: false, clientId: false },
   onboarding_question_sets: { agencyId: false, clientId: false },
   one_time_incomes: { agencyId: false, clientId: true },
+  org_ai_keys: { agencyId: false, clientId: false },
   org_key_trial_usage: { agencyId: false, clientId: false },
   org_key_trials: { agencyId: false, clientId: false },
   org_voice_note_usage: { agencyId: false, clientId: false },

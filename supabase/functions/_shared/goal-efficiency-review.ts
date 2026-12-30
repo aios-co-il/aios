@@ -3,6 +3,7 @@
  */
 
 import { dispatchToGoalCursor } from "./goal-cursor-dispatch.ts";
+import { efficiencyPrompt } from "./goal-efficiency-prompt.ts";
 import { modelRouterJSON } from "./model-router.ts";
 import { buildEfficiencyReviewBrainPrompt } from "./goal-brain-apply.ts";
 import {
@@ -109,27 +110,14 @@ export type EfficiencyReviewResult = {
 export async function reviewIterationEfficiency(
   metrics: GoalResourceMetrics,
   goalTitle: string,
+  tenantId: string,
 ): Promise<EfficiencyReviewResult> {
-  const prompt = `You are Carmen's resource-efficiency reviewer for an autonomous goal loop.
-Analyze these metrics after one iteration and reply JSON only:
-{
-  "efficient": boolean,
-  "score": 0-100,
-  "issues": ["..."],
-  "optimizations": ["..."],
-  "send_to_cursor": boolean,
-  "cursor_instruction": "optional concrete instruction to Cursor to refactor/optimize code or workflow — only if technical optimization is needed"
-}
-Rules:
-- send_to_cursor=true only when a concrete code/tooling change would materially reduce waste (duplicate agents, redundant calls, batching opportunities).
-- cursor_instruction must be self-contained and actionable.
-- Prefer batching, reuse, fewer round-trips, shared utilities.
-Goal: ${goalTitle}
-Metrics: ${JSON.stringify(metrics, null, 2)}`;
+  const prompt = efficiencyPrompt(metrics, goalTitle);
 
   const result = await modelRouterJSON<EfficiencyReviewResult>(
     "FAST_REASON",
     prompt,
+    tenantId,
   );
   if (!result.ok || !result.data) {
     return {
@@ -216,7 +204,11 @@ export async function runPostIterationEfficiencyReview(
     return { metrics, cursor_dispatched: false };
   }
 
-  const review = await reviewIterationEfficiency(metrics, args.goalTitle);
+  const review = await reviewIterationEfficiency(
+    metrics,
+    args.goalTitle,
+    args.tenantId,
+  );
   await supabase
     .from("goal_loop_iterations")
     .update({

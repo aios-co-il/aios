@@ -1,14 +1,16 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { keysDb } from "../org-keys/keys-db.test-fixture.ts";
+import { OrgKeyMissingError } from "../org-keys/missing-key.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { SYSTEM_AI_TENANT_ID } from "../openai/resolve-key.ts";
 import { transcribeDictation } from "./transcribe-dictation.ts";
 
 const audio = new Blob([new Uint8Array(2048)], { type: "audio/ogg" });
 
-/** A client that knows one name in every table it is asked for, and the org's LLM settings. */
-function fakeDb(settings: Record<string, string> = {}): DbClient {
+/** A client that knows one name in every table it is asked for, of an org nobody chose keys for. */
+function fakeDb(): DbClient {
   const query: Record<string, unknown> = {
-    maybeSingle: () => Promise.resolve({ data: { settings }, error: null }),
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
     then: (done: (v: unknown) => unknown) =>
       Promise.resolve({ data: [{ name: "וילאסון" }] }).then(done),
   };
@@ -22,7 +24,7 @@ async function withEngines<T>(
   fixed: string,
   work: (
     forms: Array<FormData>,
-    whisperKeys: Array<string | null>,
+    openAiKeys: Array<string | null>,
   ) => Promise<T>,
 ): Promise<T> {
   const env = {
@@ -34,7 +36,7 @@ async function withEngines<T>(
   const before = Object.keys(env).map((k) => [k, Deno.env.get(k)] as const);
   const realFetch = globalThis.fetch;
   const forms: Array<FormData> = [];
-  const whisperKeys: Array<string | null> = [];
+  const openAiKeys: Array<string | null> = [];
   Object.entries(env).forEach(([k, v]) => Deno.env.set(k, v));
   globalThis.fetch = (input, init) => {
     const url = String(input);
@@ -42,8 +44,14 @@ async function withEngines<T>(
       forms.push(init?.body as FormData);
       return Promise.resolve(Response.json({ text: heard, words: [] }));
     }
+    if (url === "https://api.openai.com/v1/chat/completions") {
+      openAiKeys.push(new Headers(init?.headers).get("authorization"));
+      return Promise.resolve(
+        Response.json({ choices: [{ message: { content: fixed } }] }),
+      );
+    }
     if (url.includes("api.openai.com")) {
-      whisperKeys.push(new Headers(init?.headers).get("authorization"));
+      openAiKeys.push(new Headers(init?.headers).get("authorization"));
       return Promise.resolve(Response.json({ text: heard }));
     }
     if (url.includes("googleapis")) {
@@ -54,7 +62,7 @@ async function withEngines<T>(
     return Promise.resolve(new Response("[]", { status: 404 }));
   };
   try {
-    return await work(forms, whisperKeys);
+    return await work(forms, openAiKeys);
   } finally {
     globalThis.fetch = realFetch;
     for (const [k, v] of before) {
@@ -114,34 +122,34 @@ Deno.test("transcribeDictation", async (t) => {
   );
 
   await t.step(
-    "an org on its own keys: its OpenAI key alone, uncorrected, and none without one",
+    "an org on its own keys: heard and corrected on its OpenAI key alone, and an error without one",
     async () => {
-      await withEngines("שלום", "תוקן", async (forms, whisperKeys) => {
-        const source = { filename: "a.ogg", tenantId: SYSTEM_AI_TENANT_ID };
-        const own = { speech_keys: "org", openai_api_key: "sk-org" };
-        assertEquals(
-          await transcribeDictation(audio, {
-            ...source,
-            supabase: fakeDb(own),
-          }),
-          { text: "שלום", original: "שלום" },
-        );
-        assertEquals([whisperKeys, forms.length], [["Bearer sk-org"], 0]);
-
-        const missing = fakeDb({ speech_keys: "org" });
-        assertEquals(
-          await transcribeDictation(audio, { ...source, supabase: missing }),
-          null,
-        );
-        assertEquals([whisperKeys.length, forms.length], [1, 0]);
-
-        await transcribeDictation(audio, {
-          ...source,
-          supabase: fakeDb(own),
-          inApp: true,
-        });
-        assertEquals([whisperKeys.length, forms.length], [1, 1]);
-      });
+      await withEngines(
+        "שלום זומי",
+        "שלום, זומי",
+        async (forms, openAiKeys) => {
+          const source = { filename: "a.ogg", tenantId: SYSTEM_AI_TENANT_ID };
+          function heardWith(settings: Record<string, unknown>) {
+            const { db } = keysDb({
+              [SYSTEM_AI_TENANT_ID]: { source: "org", settings },
+            });
+            return transcribeDictation(audio, { ...source, supabase: db });
+          }
+          assertEquals(await heardWith({ openai_api_key: "sk-org" }), {
+            text: "שלום, זומי",
+            original: "שלום זומי",
+          });
+          await assertRejects(
+            () => heardWith({}),
+            OrgKeyMissingError,
+            "OpenAI",
+          );
+          assertEquals(
+            [openAiKeys, forms.length],
+            [["Bearer sk-org", "Bearer sk-org"], 0],
+          );
+        },
+      );
     },
   );
 

@@ -1,35 +1,27 @@
-/** The image engines a tenant connected in its LLM settings, and their keys. */
+/** The image engines a tenant can use on the keys it runs on, and those keys. */
 import { higgsfieldCredential } from "../workshop/higgsfield-credential.ts";
 import { connectedProviders } from "../workshop/capabilities.ts";
 import type { ImageKeys } from "../workshop/image-providers.ts";
+import { orgKeySettings, savedKey } from "../org-keys/key-settings.ts";
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
 
 export async function tenantImageKeys(supabase: Db, tenantId: string) {
-  const { data: llmRow } = await supabase
-    .from("tenant_integrations")
-    .select("settings")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "llm")
-    .eq("is_active", true)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const envOpenAi = Deno.env.get("OPENAI_API_KEY") ?? undefined;
-  const connected = connectedProviders(
-    (llmRow?.settings || {}) as Record<string, unknown>,
-    { openai: envOpenAi },
-  );
-  const stored = (llmRow?.settings || {}) as Record<string, string>;
+  const { source, settings } = await orgKeySettings(supabase, tenantId);
+  const envOpenAi =
+    source === "org"
+      ? undefined
+      : (Deno.env.get("OPENAI_API_KEY") ?? undefined);
+  const connected = connectedProviders(settings, { openai: envOpenAi });
   const keys: ImageKeys = {
-    openai: (stored.openai_api_key || "").trim() || envOpenAi,
-    google: (stored.google_api_key || "").trim() || undefined,
-    elevenlabs: (stored.elevenlabs_api_key || "").trim() || undefined,
+    openai: savedKey(settings, "openai_api_key") || envOpenAi,
+    google: savedKey(settings, "google_api_key") || undefined,
+    elevenlabs: savedKey(settings, "elevenlabs_api_key") || undefined,
     higgsfield:
       higgsfieldCredential(
-        stored.higgsfield_api_key_id,
-        stored.higgsfield_api_key_secret,
+        settings.higgsfield_api_key_id,
+        settings.higgsfield_api_key_secret,
       ) || undefined,
   };
   return { connected, keys };

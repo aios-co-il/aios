@@ -90,7 +90,7 @@
         "body": null
       },
       {
-        "url": "https://example.supabase.co/rest/v1/tenant_integrations?select=settings&tenant_id=eq.t1&integration_type=eq.llm&is_active=eq.true&order=updated_at.desc&limit=1",
+        "url": "https://example.supabase.co/rest/v1/org_ai_keys?select=key_source&tenant_id=eq.t1",
         "method": "GET",
         "body": null
       },
@@ -141,7 +141,7 @@
           "duration_ms": 0,
           "tokens_in": 10,
           "tokens_out": 5,
-          "cost_usd": 0.000003
+          "cost_usd": 3e-6
         }
       }
     ]
@@ -227,7 +227,7 @@
         "body": null
       },
       {
-        "url": "https://example.supabase.co/rest/v1/tenant_integrations?select=settings&tenant_id=eq.t1&integration_type=eq.llm&is_active=eq.true&order=updated_at.desc&limit=1",
+        "url": "https://example.supabase.co/rest/v1/org_ai_keys?select=key_source&tenant_id=eq.t1",
         "method": "GET",
         "body": null
       },
@@ -278,7 +278,7 @@
           "duration_ms": 0,
           "tokens_in": 10,
           "tokens_out": 5,
-          "cost_usd": 0.000003
+          "cost_usd": 3e-6
         }
       }
     ]

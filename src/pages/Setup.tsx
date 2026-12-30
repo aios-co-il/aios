@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -110,12 +111,10 @@ export default function Setup() {
 
       toast.success("הארגון והמשתמש נוצרו בהצלחה!");
 
-      setTimeout(() => {
-        navigate("/");
-      }, 1500);
-    } catch (error: any) {
+      setTimeout(() => navigate("/"), 1500);
+    } catch (error) {
       console.error("Error during setup:", error);
-      toast.error("שגיאה ביצירת הארגון: " + error.message);
+      toast.error("שגיאה ביצירת הארגון: " + getErrorMessage(error));
     } finally {
       setLoading(false);
     }
