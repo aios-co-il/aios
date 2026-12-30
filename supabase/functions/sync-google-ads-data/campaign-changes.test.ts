@@ -1,4 +1,5 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { describe, it } from "jsr:@std/testing@1/bdd";
 import {
   changeEventQuery,
   latestByCampaign,
@@ -90,18 +91,19 @@ Deno.test("the account's own time zone is used", async () => {
 /** Reads the changes at `now` and returns the change-event query that was sent. */
 async function sentChangeQuery(now: string, timeZone: string) {
   const asked: Array<string> = [];
+
   await readCampaignChanges((query) => {
     asked.push(query);
     return Promise.resolve(
       asked.length === 1 ? [{ results: [{ customer: { timeZone } }] }] : [],
     );
   }, new Date(now));
+
   return asked[1];
 }
 
-Deno.test(
-  "after midnight in Israel the range follows Israel's date",
-  async () => {
+describe("changeEventQuery range", () => {
+  it("after midnight in Israel the range follows Israel's date", async () => {
     const query = await sentChangeQuery(
       "2026-12-23T22:25:00Z",
       "Asia/Jerusalem",
@@ -115,17 +117,23 @@ Deno.test(
       query,
       "change_event.change_date_time <= '2026-12-25'",
     );
-  },
-);
+  });
 
-Deno.test("an account behind UTC keeps its own date", async () => {
-  const query = await sentChangeQuery(
-    "2026-12-24T02:25:00Z",
-    "America/New_York",
-  );
+  it("an account behind UTC keeps its own date", async () => {
+    const query = await sentChangeQuery(
+      "2026-12-24T02:25:00Z",
+      "America/New_York",
+    );
 
-  assertStringIncludes(query, "change_event.change_date_time >= '2026-11-24'");
-  assertStringIncludes(query, "change_event.change_date_time <= '2026-12-24'");
+    assertStringIncludes(
+      query,
+      "change_event.change_date_time >= '2026-11-24'",
+    );
+    assertStringIncludes(
+      query,
+      "change_event.change_date_time <= '2026-12-24'",
+    );
+  });
 });
 
 Deno.test("a refused read logs Google's own reason", async () => {
@@ -143,9 +151,11 @@ Deno.test("a refused read logs Google's own reason", async () => {
       },
     ],
   };
+
   const lines: Array<string> = [];
   const original = console.error;
   console.error = (...parts: Array<unknown>) => lines.push(parts.join(" "));
+
   try {
     assertEquals(
       await readCampaignChanges(() => Promise.reject(refusal)),
