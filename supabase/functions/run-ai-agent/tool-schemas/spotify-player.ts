@@ -3,13 +3,22 @@ export const spotifyPlayerTools = [
   {
     name: "connect_spotify",
     description:
-      "קישור אישי להתחברות לספוטיפיי של המשתמש שמדבר איתך (פעם אחת), כדי שאפשר יהיה לנגן אצלו. בתוקף 15 דקות. נותנים את הקישור רק למשתמש עצמו. לא שולח כלום.",
-    parameters: { type: "object", properties: {} },
+      "קישור אישי להתחברות לספוטיפיי של המשתמש שמדבר איתך (פעם אחת), כדי שאפשר יהיה לנגן אצלו. רק אחרי ש-spotify_player אמר שהוא לא מחובר, או כשהמשתמש ביקש להתחבר. בתוקף 15 דקות. נותנים את הקישור רק למשתמש עצמו. לא שולח כלום.",
+    parameters: {
+      type: "object",
+      properties: {
+        reconnect: {
+          type: "boolean",
+          description:
+            "true רק כשהמשתמש ביקש להתחבר מחדש, או כשהחיבור הקיים נדחה",
+        },
+      },
+    },
   },
   {
     name: "spotify_player",
     description:
-      "ניגון בספוטיפיי של המשתמש שמדבר איתך, אחרי connect_spotify. action=play עם link (מ-find_spotify_episode) מנגן במכשיר הפעיל או ב-device שנבחר; action=pause עוצר; action=devices מחזיר את המכשירים. צריך Premium וספוטיפיי פתוח באחד המכשירים.",
+      "ניגון בספוטיפיי של המשתמש שמדבר איתך. מפעילים ישר, בלי connect_spotify קודם: אם הוא לא מחובר, הכלי אומר זאת. action=play עם link (מ-find_spotify_episode) מנגן במכשיר הפעיל או ב-device שנבחר; action=pause עוצר; action=devices מחזיר את המכשירים. צריך Premium וספוטיפיי פתוח באחד המכשירים.",
     parameters: {
       type: "object",
       properties: {
