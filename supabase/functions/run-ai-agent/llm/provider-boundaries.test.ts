@@ -10,7 +10,7 @@ Deno.test(
   "provider chain keeps the primary first, deduplicates it, and skips missing keys",
   async () => {
     const settings = { google_api_key: "google", openai_api_key: "openai" };
-    const fixture = executorClient(Array(3).fill({ settings }));
+    const fixture = executorClient([null, { settings }]);
     const chain = await buildLLMChain(
       fixture.context.supabase,
       "t1",
@@ -23,13 +23,13 @@ Deno.test(
         ["google", "google"],
       ],
     );
-    assertEquals(fixture.calls.length, 3);
-    for (const call of fixture.calls) {
-      const query = new URL(call.url).searchParams;
-      assertEquals(query.get("tenant_id"), "eq.t1");
-      assertEquals(query.get("is_active"), "eq.true");
-      assertEquals(query.get("order"), "updated_at.desc");
-    }
+    const [choice, keys] = fixture.calls.map((call) => new URL(call.url));
+    assertEquals(fixture.calls.length, 2);
+    assertEquals(choice.pathname, "/rest/v1/org_ai_keys");
+    assertEquals(choice.searchParams.get("tenant_id"), "eq.t1");
+    assertEquals(keys.searchParams.get("tenant_id"), "eq.t1");
+    assertEquals(keys.searchParams.get("is_active"), "eq.true");
+    assertEquals(keys.searchParams.get("order"), "updated_at.desc");
   },
 );
 

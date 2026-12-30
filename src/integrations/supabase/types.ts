@@ -12641,6 +12641,41 @@ export type Database = {
           },
         ]
       }
+      org_ai_keys: {
+        Row: {
+          chats_per_day: number | null
+          created_at: string
+          key_source: string
+          read_alouds_per_day: number | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          chats_per_day?: number | null
+          created_at?: string
+          key_source: string
+          read_alouds_per_day?: number | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          chats_per_day?: number | null
+          created_at?: string
+          key_source?: string
+          read_alouds_per_day?: number | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_ai_keys_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_key_trial_usage: {
         Row: {
           tenant_id: string
@@ -18694,6 +18729,21 @@ export type Database = {
           },
         ]
       }
+      unofficial_line_pacing: {
+        Row: {
+          line_key: string
+          next_send_at: string
+        }
+        Insert: {
+          line_key: string
+          next_send_at: string
+        }
+        Update: {
+          line_key?: string
+          next_send_at?: string
+        }
+        Relationships: []
+      }
       user_active_tenant: {
         Row: {
           created_at: string
@@ -21139,6 +21189,10 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      claim_org_ai_key_use: {
+        Args: { p_tenant_id: string; p_use: string }
+        Returns: boolean
+      }
       claim_org_key_trial: {
         Args: { p_tenant_id?: string; p_use: string; p_user_id: string }
         Returns: string
@@ -22597,6 +22651,10 @@ export type Database = {
           p_max_wait_ms: number
           p_min_gap_seconds: number
         }
+        Returns: number
+      }
+      reserve_unofficial_line_send: {
+        Args: { p_line_key: string; p_max_wait_ms: number }
         Returns: number
       }
       resolve_managed_agencies_tenant: {

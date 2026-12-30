@@ -1199,10 +1199,6 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/social-gantt-generate/index.ts": {
-    "unscoped": 2,
-    "tenantList": 0
-  },
   "supabase/functions/social-media-publish/index.ts": {
     "unscoped": 1,
     "tenantList": 0

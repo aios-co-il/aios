@@ -5,6 +5,7 @@ import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { buildSkillsBlockBySlug } from "../_shared/skills/registry.ts";
 import { formatApprovedConceptsFromPayload } from "../_shared/copy-concepts.ts";
 import { postManusWaSend } from "../_shared/whatsapp/manus-send.ts";
+import { orgKeySettings, savedKey } from "../_shared/org-keys/key-settings.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,34 +55,14 @@ serve(async (req) => {
       });
     }
 
-    // Get OpenAI API key from tenant_integrations (same as run-ai-agent)
+    // The OpenAI key the tenant runs on (same as run-ai-agent)
     const getOpenAIKey = async (tenantId: string): Promise<string> => {
-      const { data } = await admin
-        .from("tenant_integrations")
-        .select("settings, shared_from_integration_id")
-        .eq("tenant_id", tenantId)
-        .eq("integration_type", "llm")
-        .eq("is_active", true)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      let settings = (data?.settings || {}) as Record<string, string>;
-      // If shared, load from source
-      if (data?.shared_from_integration_id && !settings.openai_api_key) {
-        const { data: src } = await admin
-          .from("tenant_integrations")
-          .select("settings")
-          .eq("id", data.shared_from_integration_id)
-          .maybeSingle();
-        if (src?.settings) {
-          settings = src.settings as Record<string, string>;
-        }
-      }
-      const key = settings.openai_api_key;
+      const { source, settings } = await orgKeySettings(admin, tenantId);
+      const key = savedKey(settings, "openai_api_key");
       if (key) {
         return key;
       }
-      const fallback = await resolveOpenAIKey();
+      const fallback = source === "org" ? null : await resolveOpenAIKey();
       if (fallback) {
         return fallback;
       }

@@ -1,13 +1,8 @@
 import { useParams } from "react-router-dom";
-import {
-  FileText,
-  ListChecks,
-  Loader2,
-  MessageSquareText,
-  Sparkles,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
-import { ReportSection } from "@/components/report-ui/ReportSection";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SUMMARY_PROSE_CLASS } from "@/components/recordings/SummaryViewerDialog";
 import { AddTaskForm } from "@/components/SharedMeetingSummary/AddTaskForm";
 import { SharedTaskList } from "@/components/SharedMeetingSummary/SharedTaskList";
@@ -17,10 +12,15 @@ import {
 } from "@/components/SharedMeetingSummary/useSharedMeetingSummary";
 import { whatsAppTextToMarkdown } from "@/components/SharedMeetingSummary/whatsAppTextToMarkdown";
 import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
+import { cn } from "@/lib/utils";
+
+const CARD_CLASS = "rounded-2xl p-5";
+/** Four tabs fit a phone only with the side padding cut down. */
+const TAB_CLASS = "flex-1 px-1 sm:px-3";
 
 /**
- * Public meeting summary, opened by a share link: the short summary, tasks, full summary and (when
- * shared) transcript, all open in one scroll like a shared dashboard.
+ * Public meeting summary, opened by a share link without signing in: short, full, tasks and (when
+ * shared) transcript tabs, each on a card like a shared dashboard.
  */
 export default function SharedMeetingSummary() {
   const { shareToken } = useParams<{ shareToken: string }>();
@@ -66,53 +66,78 @@ export default function SharedMeetingSummary() {
         </p>
       </header>
 
-      {data.summary_short && (
-        <ReportSection icon={Sparkles} title="סיכום קצר">
-          <div className={SUMMARY_PROSE_CLASS}>
-            <ReplyMarkdown>
-              {whatsAppTextToMarkdown(
-                stripPlaybackFromSummary(data.summary_short),
+      <Tabs defaultValue={data.summary_short ? "short" : "full"} dir="rtl">
+        <TabsList className="flex w-full">
+          {data.summary_short && (
+            <TabsTrigger value="short" className={TAB_CLASS}>
+              סיכום קצר
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="full" className={TAB_CLASS}>
+            סיכום מלא
+          </TabsTrigger>
+          <TabsTrigger value="tasks" className={TAB_CLASS}>
+            משימות ({openCount})
+          </TabsTrigger>
+          {data.transcript && (
+            <TabsTrigger value="transcript" className={TAB_CLASS}>
+              תמלול
+            </TabsTrigger>
+          )}
+        </TabsList>
+
+        {data.summary_short && (
+          <TabsContent value="short">
+            <SummaryCard text={data.summary_short} />
+          </TabsContent>
+        )}
+
+        <TabsContent value="full">
+          <SummaryCard text={data.summary_md || "אין סיכום לפגישה הזו."} />
+        </TabsContent>
+
+        <TabsContent value="tasks">
+          <Card className={cn(CARD_CLASS, "space-y-3")}>
+            <SharedTaskList
+              tasks={data.tasks}
+              pending={taskAction.isPending}
+              onToggle={(taskId, done) =>
+                taskAction.mutate({ action: "set_done", task_id: taskId, done })
+              }
+            />
+            <AddTaskForm
+              pending={taskAction.isPending}
+              onAdd={(task) =>
+                taskAction.mutate({ action: "add_task", ...task })
+              }
+            />
+          </Card>
+        </TabsContent>
+
+        {data.transcript && (
+          <TabsContent value="transcript">
+            <Card
+              className={cn(
+                CARD_CLASS,
+                "whitespace-pre-wrap text-right text-sm leading-7",
               )}
-            </ReplyMarkdown>
-          </div>
-        </ReportSection>
-      )}
-
-      <ReportSection icon={ListChecks} title={`משימות (${openCount})`}>
-        <div className="space-y-3">
-          <SharedTaskList
-            tasks={data.tasks}
-            pending={taskAction.isPending}
-            onToggle={(taskId, done) =>
-              taskAction.mutate({ action: "set_done", task_id: taskId, done })
-            }
-          />
-          <AddTaskForm
-            pending={taskAction.isPending}
-            onAdd={(task) => taskAction.mutate({ action: "add_task", ...task })}
-          />
-        </div>
-      </ReportSection>
-
-      <ReportSection icon={FileText} title="סיכום מלא">
-        <div className={SUMMARY_PROSE_CLASS}>
-          <ReplyMarkdown>
-            {data.summary_md
-              ? whatsAppTextToMarkdown(
-                  stripPlaybackFromSummary(data.summary_md),
-                )
-              : "אין סיכום לפגישה הזו."}
-          </ReplyMarkdown>
-        </div>
-      </ReportSection>
-
-      {data.transcript && (
-        <ReportSection icon={MessageSquareText} title="תמלול">
-          <p className="whitespace-pre-wrap text-sm leading-7">
-            {data.transcript}
-          </p>
-        </ReportSection>
-      )}
+            >
+              {data.transcript}
+            </Card>
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
+  );
+}
+
+/** One summary on a card, rendered from the stored Markdown or WhatsApp-style text. */
+function SummaryCard({ text }: { text: string }) {
+  return (
+    <Card className={cn(CARD_CLASS, SUMMARY_PROSE_CLASS)}>
+      <ReplyMarkdown>
+        {whatsAppTextToMarkdown(stripPlaybackFromSummary(text))}
+      </ReplyMarkdown>
+    </Card>
   );
 }

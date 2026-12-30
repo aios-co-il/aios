@@ -1,5 +1,6 @@
 // The upload to Green API's sendFileByUpload, bounded by the upstream timeout.
 import { fetchGreenApi } from "../../_shared/green-api/fetch.ts";
+import { MAX_LINE_WAIT_MS } from "../../_shared/line-pacing/limits.ts";
 import {
   GREEN_API_UPSTREAM_TIMEOUT_MS,
   withTimeout,
@@ -9,6 +10,9 @@ import { lineSetting } from "../../_shared/report-sender/line-access.ts";
 import type { SenderLine } from "../../_shared/report-sender/line-store.ts";
 import type { BufferedFile } from "../request/read-upload.ts";
 import { greenUploadForm } from "./upload-form.ts";
+
+/** The upstream limit, after the wait for the line's turn. */
+const SEND_TIMEOUT_MS = MAX_LINE_WAIT_MS + GREEN_API_UPSTREAM_TIMEOUT_MS;
 
 /** Green API's answer to an accepted upload. */
 export type GreenAnswer = {
@@ -55,7 +59,7 @@ async function postBounded(
     // Without AbortSignal.timeout the race still bounds the wait.
     return await withTimeout(
       fetchGreenApi(endpoint, { method: "POST", body }),
-      GREEN_API_UPSTREAM_TIMEOUT_MS,
+      SEND_TIMEOUT_MS,
       "green_api_upstream",
     );
   } catch (err) {
@@ -66,9 +70,7 @@ async function postBounded(
       name === "AbortError" ||
       msg.includes("timeout")
     ) {
-      throw new Error(
-        `Green API timeout after ${GREEN_API_UPSTREAM_TIMEOUT_MS}ms`,
-      );
+      throw new Error(`Green API timeout after ${SEND_TIMEOUT_MS}ms`);
     }
     throw err;
   }
@@ -81,7 +83,7 @@ function timeoutSignal(): AbortSignal | undefined {
       typeof AbortSignal !== "undefined" &&
       typeof AbortSignal.timeout === "function"
     ) {
-      return AbortSignal.timeout(GREEN_API_UPSTREAM_TIMEOUT_MS);
+      return AbortSignal.timeout(SEND_TIMEOUT_MS);
     }
   } catch {
     // Fall back to the race.

@@ -1,5 +1,5 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { refuseUnlessChannelAdmin } from "./access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,7 +7,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -18,19 +18,27 @@ serve(async (req) => {
       throw new Error("OPENAI_API_KEY is not configured");
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = serviceClient();
 
     const { prompt, channelId, tenantId } = await req.json();
-    if (!prompt || !channelId) {
+    if (!prompt || !channelId || !tenantId) {
       return new Response(
-        JSON.stringify({ error: "Missing prompt or channelId" }),
+        JSON.stringify({ error: "Missing prompt, channelId or tenantId" }),
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );
+    }
+
+    const refused = await refuseUnlessChannelAdmin(
+      req,
+      supabase,
+      { channelId, tenantId },
+      corsHeaders,
+    );
+    if (refused) {
+      return refused;
     }
 
     // Generate image using OpenAI Images
@@ -123,7 +131,8 @@ serve(async (req) => {
     const { error: updateError } = await supabase
       .from("team_channels")
       .update({ avatar_url: urlData.publicUrl })
-      .eq("id", channelId);
+      .eq("id", channelId)
+      .eq("tenant_id", tenantId);
 
     if (updateError) {
       console.error("Channel update error:", updateError);
