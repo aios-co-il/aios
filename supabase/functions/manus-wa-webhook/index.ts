@@ -5,7 +5,7 @@ import { checkWebhookSecret, recordSecretCheck } from "./webhook-secret.ts";
 // redeploy trigger: session identity is chat JID only — never newest session / speaker phone (2026-08-27)
 // redeploy trigger: refuse Carmen turns without a canonical chat_id (2026-08-27b)
 import { manusLineRole } from "../_shared/carmen-connection-role.ts";
-import type { Database, Json } from "../_shared/database.types.ts";
+import type { Json } from "../_shared/database.types.ts";
 import { serviceClient } from "../_shared/agent-channel/store.ts";
 import {
   findCarmenSessionAutomation,
@@ -52,6 +52,7 @@ import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
+import { recordSendEvent } from "./send-event.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -653,34 +654,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       tenantId,
     };
 
-    // ===== Message ACK (delivery receipt) =====
-    if (event === "message_ack") {
-      const messageId = payload.messageId;
-      const ack = Number(payload.ack);
-      if (!messageId) {
-        return ok({ received: true });
-      }
-
-      const { data: msg } = await supabase
-        .from("chat_messages")
-        .select("id, read_at")
-        .eq("tenant_id", tenantId)
-        .eq("provider", "manus_wa")
-        .eq("raw_provider_data->>messageId", String(messageId))
-        .maybeSingle();
-
-      if (msg) {
-        const update: Database["public"]["Tables"]["chat_messages"]["Update"] =
-          {};
-        if (ack >= 3 && !msg.read_at) {
-          update.read_at = new Date().toISOString();
-        }
-        if (Object.keys(update).length > 0) {
-          await supabase.from("chat_messages").update(update).eq("id", msg.id);
-        }
-      }
-
-      return ok({ received: true });
+    // ===== What became of a message we sent =====
+    const outcome = await recordSendEvent(supabase, tenantId, payload);
+    if (outcome) {
+      return ok(outcome.body, outcome.status);
     }
 
     // ===== Incoming message =====

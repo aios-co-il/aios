@@ -44,6 +44,8 @@ BEGIN
     (v_own, v_admin, 'admin'),
     (v_own, v_second_admin, 'admin'),
     (v_own, v_member, 'member');
+  INSERT INTO public.tenant_member_phones (tenant_id, user_id, phone) VALUES
+    (v_own, v_admin, '972501234567'), (v_own, v_second_admin, '972509999999');
   -- Two lines of one org: org-level rows are unique per type, so the second belongs to a user.
   INSERT INTO public.tenant_integrations (tenant_id, integration_type, is_active)
   VALUES (v_own, 'manus_wa', true) RETURNING id INTO v_own_line;
@@ -127,8 +129,8 @@ BEGIN
   -- Signed-in users cannot fire or reply.
   IF has_function_privilege('authenticated', 'public.tenant_claude_whatsapp_fire(uuid, uuid, text, text, text)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.tenant_claude_request_reply(uuid, uuid, uuid, text)', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.tenant_claude_link_save(uuid, text, text, uuid)', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.tenant_claude_route_save(uuid, text, text[], uuid)', 'EXECUTE') THEN
+    OR has_function_privilege('anon', 'public.tenant_claude_link_save(uuid, text, text, uuid, uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.tenant_claude_route_save(uuid, text, text[], uuid, uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'only the service role may fire or reply; anon may not save';
   END IF;
 
@@ -236,12 +238,13 @@ BEGIN
 
   -- A second admin may use the same word on the same line for their own phone, but not for a
   -- phone that already wakes the first admin's routine; the first admin's route is untouched.
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972509999999'] WHERE id = v_second_route;
   PERFORM pg_temp.qa_sign_in(v_second_admin);
   SET LOCAL ROLE authenticated;
   PERFORM public.tenant_claude_link_save(v_own, v_url, repeat('u', 40), v_second_line);
   v_failed := false;
   BEGIN
-    PERFORM public.tenant_claude_route_save(v_own, 'כרמן', ARRAY['0501234567'], v_second_line);
+    PERFORM public.tenant_claude_route_save(v_own, 'כרמן', ARRAY['0509999999'], v_second_line);
   EXCEPTION WHEN raise_exception THEN
     v_failed := SQLERRM LIKE '%already wake another Claude%';
   END;
@@ -249,6 +252,9 @@ BEGIN
     RESET ROLE;
     RAISE EXCEPTION 'one phone and word must not wake two routines on a line';
   END IF;
+  RESET ROLE;
+  UPDATE public.tenant_claude_routes SET allowed_phones = ARRAY['972501234567'] WHERE id = v_second_route;
+  SET LOCAL ROLE authenticated;
   PERFORM public.tenant_claude_route_save(v_own, 'כרמן', ARRAY['972509999999'], v_second_line);
   RESET ROLE;
   IF NOT EXISTS (

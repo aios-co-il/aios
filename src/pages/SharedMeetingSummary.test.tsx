@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
@@ -53,29 +54,41 @@ describe("SharedMeetingSummary", () => {
     invoke.mockReset();
   });
 
-  it("shows every part open at once, with the short summary as a list", async () => {
+  it("opens on the short summary as a list and moves between the tabs", async () => {
+    const user = userEvent.setup();
     openSharedPage(ANSWER);
 
     expect(await screen.findByText("החלטה ראשונה")).toHaveProperty(
       "tagName",
       "LI",
     );
-    expect(screen.getByText("משימה לדוגמה")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "סיכום מלא" }));
     expect(screen.getByText("הסיכום המלא")).toBeInTheDocument();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByText("החלטה ראשונה")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "משימות (1)" }));
+    expect(screen.getByText("משימה לדוגמה")).toBeInTheDocument();
   });
 
-  it("shows the transcript only when the link shares it", async () => {
+  it("has a transcript tab only when the link shares it", async () => {
+    const user = userEvent.setup();
     openSharedPage({ ...ANSWER, transcript: "דובר: שלום" });
 
-    expect(await screen.findByText("דובר: שלום")).toBeInTheDocument();
+    await user.click(await screen.findByRole("tab", { name: "תמלול" }));
+
+    expect(screen.getByText("דובר: שלום")).toBeInTheDocument();
   });
 
-  it("leaves out the short summary and transcript cards when there are none", async () => {
+  it("opens on the full summary when there is no short one", async () => {
     openSharedPage({ ...ANSWER, summary_short: null });
 
     expect(await screen.findByText("הסיכום המלא")).toBeInTheDocument();
-    expect(screen.queryByText("סיכום קצר")).not.toBeInTheDocument();
-    expect(screen.queryByText("תמלול")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "סיכום קצר" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "תמלול" }),
+    ).not.toBeInTheDocument();
   });
 });

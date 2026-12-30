@@ -1,23 +1,18 @@
 import { capabilityReport } from "../capabilities.ts";
 import { type ToolContext } from "../tool-context.ts";
+import { orgKeySettings } from "../../org-keys/key-settings.ts";
 
 export async function workshopCheckConnections(ctx: ToolContext) {
   const { supabase, tenantId, deps } = ctx;
-  const { data, error } = await supabase
-    .from("tenant_integrations")
-    .select("settings")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "llm")
-    .eq("is_active", true)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    return { error: error.message };
+  const keys = await orgKeySettings(supabase, tenantId).catch(
+    (error: Error) => error,
+  );
+  if (keys instanceof Error) {
+    return { error: keys.message };
   }
   const report = capabilityReport(
-    (data?.settings ?? {}) as Record<string, unknown>,
-    { openai: deps.envOpenAiKey },
+    keys.settings,
+    { openai: keys.source === "org" ? undefined : deps.envOpenAiKey },
     deps.videoConnections ? await deps.videoConnections() : {},
   );
   return {

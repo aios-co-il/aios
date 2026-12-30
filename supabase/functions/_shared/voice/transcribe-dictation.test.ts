@@ -1,14 +1,16 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { keysDb } from "../org-keys/keys-db.test-fixture.ts";
+import { OrgKeyMissingError } from "../org-keys/missing-key.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { SYSTEM_AI_TENANT_ID } from "../openai/resolve-key.ts";
 import { transcribeDictation } from "./transcribe-dictation.ts";
 
 const audio = new Blob([new Uint8Array(2048)], { type: "audio/ogg" });
 
-/** A client that knows one name in every table it is asked for, and the org's LLM settings. */
-function fakeDb(settings: Record<string, string> = {}): DbClient {
+/** A client that knows one name in every table it is asked for, of an org nobody chose keys for. */
+function fakeDb(): DbClient {
   const query: Record<string, unknown> = {
-    maybeSingle: () => Promise.resolve({ data: { settings }, error: null }),
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
     then: (done: (v: unknown) => unknown) =>
       Promise.resolve({ data: [{ name: "וילאסון" }] }).then(done),
   };
@@ -114,33 +116,22 @@ Deno.test("transcribeDictation", async (t) => {
   );
 
   await t.step(
-    "an org on its own keys: its OpenAI key alone, uncorrected, and none without one",
+    "an org on its own keys: its OpenAI key alone, uncorrected, and an error without one",
     async () => {
       await withEngines("שלום", "תוקן", async (forms, whisperKeys) => {
         const source = { filename: "a.ogg", tenantId: SYSTEM_AI_TENANT_ID };
-        const own = { speech_keys: "org", openai_api_key: "sk-org" };
-        assertEquals(
-          await transcribeDictation(audio, {
-            ...source,
-            supabase: fakeDb(own),
-          }),
-          { text: "שלום", original: "שלום" },
-        );
-        assertEquals([whisperKeys, forms.length], [["Bearer sk-org"], 0]);
-
-        const missing = fakeDb({ speech_keys: "org" });
-        assertEquals(
-          await transcribeDictation(audio, { ...source, supabase: missing }),
-          null,
-        );
-        assertEquals([whisperKeys.length, forms.length], [1, 0]);
-
-        await transcribeDictation(audio, {
-          ...source,
-          supabase: fakeDb(own),
-          inApp: true,
+        function heardWith(settings: Record<string, unknown>) {
+          const { db } = keysDb({
+            [SYSTEM_AI_TENANT_ID]: { source: "org", settings },
+          });
+          return transcribeDictation(audio, { ...source, supabase: db });
+        }
+        assertEquals(await heardWith({ openai_api_key: "sk-org" }), {
+          text: "שלום",
+          original: "שלום",
         });
-        assertEquals([whisperKeys.length, forms.length], [1, 1]);
+        await assertRejects(() => heardWith({}), OrgKeyMissingError, "OpenAI");
+        assertEquals([whisperKeys, forms.length], [["Bearer sk-org"], 0]);
       });
     },
   );

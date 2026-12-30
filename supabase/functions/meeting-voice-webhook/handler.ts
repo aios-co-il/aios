@@ -9,6 +9,7 @@ import { answerInMeeting } from "./brain.ts";
 import { sendRecallAudio } from "./play-audio.ts";
 import { decideVoiceAction } from "./decide.ts";
 import { speakMp3, toBase64 } from "./speak.ts";
+import { orgSpeechKeys } from "../_shared/voice/speech-keys.ts";
 
 const LOG = "[meeting-voice-webhook]";
 const ok = () =>
@@ -139,7 +140,11 @@ export async function handleMeetingVoice(req: Request): Promise<Response> {
     const agent = await loadCarmenAgent(db, session.tenant_id, {
       activeOnly: false,
     }).catch(() => null);
-    const mp3 = await speakMp3(answer, agent?.voice ?? null);
+    const mp3 = await speakMp3(
+      answer,
+      agent?.voice ?? null,
+      await orgSpeechKeys(db, session.tenant_id),
+    );
     if (mp3) {
       await sendRecallAudio(botId, toBase64(mp3));
     }
