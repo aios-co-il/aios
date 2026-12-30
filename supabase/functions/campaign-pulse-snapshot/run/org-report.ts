@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { loadCarmenReportRecipients } from "../../_shared/carmen-report-recipients/load.ts";
+import { isWatchedAccountIssue } from "../../_shared/pulse/account-watch-overlap.ts";
 import { loadOpenIntegrationDisconnects } from "../../_shared/pulse/connection-disconnects.ts";
 import { queuePulseWhatsApp } from "../delivery/queue-whatsapp.ts";
 import type { OffReportSpend } from "../../_shared/pulse/report-off-spending.ts";
 import { gatedInstantAlerts, noInstantAlerts } from "../instant-alerts-gate.ts";
+import { loadAccountWatchers } from "../tenant/account-watchers.ts";
 
 /** The org's slug, report recipients and WhatsApp queue for its messages. */
 export async function loadOrgReport(supabase: any, tenantId: string) {
@@ -40,6 +42,7 @@ export async function runInstantAlerts(input: {
   setting: any;
   body: any;
   org: Awaited<ReturnType<typeof loadOrgReport>>;
+  campaignClients: Array<any>;
   snapshots: Array<any>;
   offReportSpendByClient: Map<string, Array<OffReportSpend>>;
   criticalIssues: Array<any>;
@@ -53,6 +56,17 @@ export async function runInstantAlerts(input: {
   let instantAlerts = noInstantAlerts();
   if (snapshots.length || openDisconnects.disconnects.length) {
     try {
+      const stoppedAccountClients = new Set(
+        input.criticalIssues
+          .filter(isWatchedAccountIssue)
+          .map((issue) => issue.clientId),
+      );
+      const watchers = await loadAccountWatchers(
+        supabase,
+        input.campaignClients.filter((client) =>
+          stoppedAccountClients.has(client.id),
+        ),
+      );
       instantAlerts = await gatedInstantAlerts(input.setting, input.body, {
         supabase,
         tenantId,
@@ -64,6 +78,7 @@ export async function runInstantAlerts(input: {
           off_report_spend: input.offReportSpendByClient.get(
             snapshot.client_id,
           ),
+          account_watcher_ids: watchers.get(snapshot.client_id),
         })),
         criticalIssues: input.criticalIssues,
         disconnects: openDisconnects.disconnects,

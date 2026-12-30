@@ -86,11 +86,11 @@ Deno.test("resolveInstantAlertRecipients", async (t) => {
       );
 
       assertEquals(recipients, [
-        { phone: "972500000011", label: "Felix" },
-        { phone: "972500000012", label: "David" },
-        { phone: "972500000023", label: "Owner" },
-        { phone: "972500000025", label: "Agency Owner" },
-        { phone: "972500000021", label: "Manager One" },
+        { phone: "972500000011", label: "Felix", user_id: undefined },
+        { phone: "972500000012", label: "David", user_id: undefined },
+        { phone: "972500000023", label: "Owner", user_id: "o-1" },
+        { phone: "972500000025", label: "Agency Owner", user_id: "o-2" },
+        { phone: "972500000021", label: "Manager One", user_id: "m-1" },
       ]);
     },
   );
@@ -121,9 +121,9 @@ Deno.test("resolveInstantAlertRecipients", async (t) => {
     );
 
     assertEquals(recipients, [
-      { phone: "972500000023", label: "Owner (report)" },
-      { phone: "972500000025", label: "Agency Owner" },
-      { phone: "972500000022", label: "Manager Two" },
+      { phone: "972500000023", label: "Owner (report)", user_id: "o-1" },
+      { phone: "972500000025", label: "Agency Owner", user_id: "o-2" },
+      { phone: "972500000022", label: "Manager Two", user_id: "m-2" },
     ]);
   });
 
@@ -168,9 +168,9 @@ Deno.test("resolveInstantAlertRecipients", async (t) => {
       );
 
       assertEquals(recipients, [
-        { phone: "972500000021", label: "Manager (report)" },
-        { phone: "972500000023", label: "Owner" },
-        { phone: "972500000025", label: "Agency Owner" },
+        { phone: "972500000021", label: "Manager (report)", user_id: "m-1" },
+        { phone: "972500000023", label: "Owner", user_id: "o-1" },
+        { phone: "972500000025", label: "Agency Owner", user_id: "o-2" },
       ]);
     },
   );
