@@ -10,7 +10,8 @@ import type { DbClient } from "../supabase-clients.ts";
 
 /**
  * Report recipients first, then the owners and the agency's team managers
- * with a campaigner phone. One entry per phone; the first label wins.
+ * with a campaigner phone. One entry per phone; the first label wins, and a
+ * listed extra phone that is a staff member's gets their user id.
  */
 export async function resolveInstantAlertRecipients(
   supabase: Pick<DbClient, "from">,
@@ -18,26 +19,33 @@ export async function resolveInstantAlertRecipients(
   agencyId: string | null | undefined,
   reportRecipients: Array<CarmenReportRecipient>,
   tenantSlug?: string | null,
-): Promise<Array<{ phone: string; label: string }>> {
+): Promise<Array<InstantAlertRecipient>> {
   const staff = await ownerAndManagerPhones(supabase, tenantId, agencyId);
-  const recipients = new Map<string, string>();
-  for (const { phone, name } of [...reportRecipients, ...staff]) {
+  const recipients = new Map<string, InstantAlertRecipient>();
+  for (const { phone, name, user_id } of [...reportRecipients, ...staff]) {
     const normalized = normalizeNotifyPhone(phone);
     if (!normalized || isPulseDeliveryExcludedPhone(normalized, tenantSlug)) {
       continue;
     }
-    if (!recipients.has(normalized)) {
-      recipients.set(normalized, name);
-    }
+    const listed = recipients.get(normalized);
+    recipients.set(normalized, {
+      phone: normalized,
+      label: listed?.label ?? name,
+      user_id: listed?.user_id ?? user_id,
+    });
   }
 
-  return Array.from(recipients.entries()).map(([phone, label]) => ({
-    phone,
-    label,
-  }));
+  return [...recipients.values()];
 }
 
-type StaffPhone = { phone: string | null; name: string };
+type InstantAlertRecipient = {
+  phone: string;
+  label: string;
+  /** Unset for an extra phone that is no staff member's. */
+  user_id?: string;
+};
+
+type StaffPhone = { phone: string | null; name: string; user_id: string };
 
 /** Owners and agency owners of the tenant, then this agency's team managers. */
 async function ownerAndManagerPhones(
@@ -133,6 +141,7 @@ async function staffPhones(
           {
             phone: profile.campaigners?.phone ?? null,
             name: profile.full_name || "manager",
+            user_id: id,
           },
         ]
       : [];

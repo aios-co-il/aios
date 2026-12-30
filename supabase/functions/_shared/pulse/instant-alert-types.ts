@@ -21,6 +21,8 @@ export type PulseInstantAlertCandidate = {
    * back to then, so it is sent once however long it lasts.
    */
   open_since?: string | null;
+  /** The user ids the alert is only for, or for everyone but; unset is everyone. */
+  audience?: { only: Array<string> } | { except: Array<string> };
 };
 
 export type PulseSnapshotAlertInput = {
@@ -57,6 +59,8 @@ export type PulseSnapshotAlertInput = {
   }> | null;
   /** Switched-off report tables that spent in the last 3 full days (AIO-501). */
   off_report_spend?: Array<OffReportSpend> | null;
+  /** User ids ad-account-watch already tells when the client's ad account stops. */
+  account_watcher_ids?: Array<string> | null;
 };
 
 export type CriticalIssueLike = {

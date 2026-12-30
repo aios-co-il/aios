@@ -87,7 +87,7 @@ Deno.test("minimePackMainUrl", () => {
   assertEquals(minimePackMainUrl(CLASSIC_MINIME_PACK), null);
 });
 
-Deno.test("every זומי skin and his meeting tile show him", () => {
+Deno.test("every זומי skin and her meeting tile show her", () => {
   assertEquals(
     minimePackPortraitUrl(ZUMI_MINIME_PACK, "seo"),
     "/brand/minime-packs/zumi/zumi.webp",

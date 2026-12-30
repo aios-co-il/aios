@@ -3,7 +3,7 @@ import { assert } from "jsr:@std/assert@1";
 const ROOT = new URL("../../../../", import.meta.url);
 const PACKS = new URL("public/brand/minime-packs/", ROOT);
 const ANDROID = new URL("mobile/carmen-android/app/src/", ROOT);
-/** Zumi in the Android app: his picture, and the one on the sign-in screen of his own app. */
+/** Zumi in the Android app: her picture, and the one on the sign-in screen of her own app. */
 const ANDROID_ZUMI = [
   new URL("main/res/drawable-nodpi/carmen_zumi.webp", ANDROID),
   new URL("zumi/res/drawable-nodpi/sign_in_character.webp", ANDROID),

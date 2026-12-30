@@ -66,6 +66,33 @@ describe("loadPersonaSpeaker", () => {
     assertEquals(speaker?.gender, "female");
   });
 
+  it("keeps זומי feminine in a user's male Mini Me set", async () => {
+    const db = fakeSupabase({
+      carmen_persona_choices: [
+        { tenant_id: "t1", user_id: USER, persona_key: "zumi" },
+      ],
+      profiles: [{ id: USER, minime_gender: "male", gender: "male" }],
+    });
+
+    const speaker = await loadPersonaSpeaker(db, "t1", {
+      kind: "user",
+      userId: USER,
+    });
+
+    assertEquals(speaker?.persona, BUILTIN_PERSONAS.zumi);
+    assertEquals(speaker?.gender, "female");
+  });
+
+  it("keeps a WhatsApp line that speaks as זומי feminine, with no user", async () => {
+    const speaker = await loadPersonaSpeaker(fakeSupabase({}), "t1", {
+      kind: "line",
+      key: "zumi",
+    });
+
+    assertEquals(speaker?.persona.displayName, "זומי");
+    assertEquals(speaker?.gender, "female");
+  });
+
   it("keeps a picture of Carmen feminine without reading the profile", async () => {
     const db = fakeSupabase({
       carmen_persona_choices: [

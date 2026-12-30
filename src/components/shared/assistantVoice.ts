@@ -16,7 +16,7 @@ export interface AssistantVoice {
 /**
  * The assistant the signed-in user sees on loading screens: the character
  * they picked names it, else the Mini Me under the Mini Me style, else Carmen.
- * Only the Mini Me has a male set; every other look, and לילו, is addressed as female.
+ * Only the Mini Me has a male set; every other look, and לילו and זומי, are addressed as female.
  */
 export function useAssistantVoice(): AssistantVoice {
   const style = useKnownCarmenAvatarStyle();
