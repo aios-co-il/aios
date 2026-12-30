@@ -9,11 +9,25 @@ export type MemberPhone = {
   email: string | null;
   /** The WhatsApp phone an admin set for them; null when none is set. */
   phone: string | null;
+  /** While none is set: the phone AIOS already holds for them in this org, to be approved. */
+  known_phone: string | null;
+  /** Where it is from: "staff" (the org's staff records) or "profile" (typed by the member). */
+  known_source: string | null;
+  is_owner: boolean;
+  is_admin: boolean;
 };
 
-/** Every member of the org with the phone an admin set. Refused for anyone but an org admin. */
-export function useMemberPhones(tenantId: string) {
+/** What an admin should know before approving a phone that nobody approved yet. */
+export function knownPhoneNote(member: Pick<MemberPhone, "known_source">) {
+  return member.known_source === "profile"
+    ? "מהפרופיל האישי, המשתמש הקליד בעצמו. עוד לא אושר"
+    : "מרשימת הצוות של הארגון. עוד לא אושר";
+}
+
+/** Every member of the org, owners first. Refused for anyone but an org admin. */
+export function useMemberPhones(tenantId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["tenant-member-phones", tenantId],
     // Another admin may have changed the list.
     refetchOnMount: "always",
@@ -48,9 +62,12 @@ export function useSetMemberPhone(tenantId: string) {
     },
     onSuccess: (_, { phone }) => {
       toast.success(phone === null ? "המספר נמחק" : "המספר נשמר");
-      return queryClient.invalidateQueries({
-        queryKey: ["tenant-member-phones", tenantId],
-      });
+      // Clearing or changing a phone also closes the earlier one on the saved connections.
+      return Promise.all(
+        ["tenant-member-phones", "tenant-claude-settings"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key, tenantId] }),
+        ),
+      );
     },
     onError: (e: Error) => toast.error(`השמירה נכשלה: ${e.message}`),
   });
