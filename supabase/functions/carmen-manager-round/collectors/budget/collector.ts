@@ -26,8 +26,11 @@ import type { AccountHistory, BudgetAccount } from "./types.ts";
 /** Israel days before today still checked, so a change before Shabbat waits for Sunday. */
 const WINDOW_DAYS = 3;
 
-/** How far back the histories are read to learn who works for us; Google keeps 30 days. */
-const HISTORY_DAYS = 29;
+/**
+ * How far back the histories are read to learn who works for us. Google refuses a start 30
+ * days before the account's own date, which can be a day ahead of UTC.
+ */
+const HISTORY_DAYS = 28;
 
 const DAY_MS = 86_400_000;
 

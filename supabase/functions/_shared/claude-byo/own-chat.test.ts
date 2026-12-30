@@ -55,6 +55,29 @@ describe("ownClaudeChat", () => {
     });
   });
 
+  it("is not the connection's only phone when it is another member's", async () => {
+    const chat = await daniChat((t) => {
+      t.tenant_member_phones.push({
+        tenant_id: "org-1",
+        user_id: "raya",
+        phone: "972500000001",
+      });
+    });
+
+    assertEquals(chat, null);
+  });
+
+  it("is the connection's only phone when an admin set it for the person", async () => {
+    const chat = await daniChat((t) => {
+      t.tenant_member_phones.push(
+        { tenant_id: "org-1", user_id: "dani", phone: "972500000001" },
+        { tenant_id: "org-2", user_id: "raya", phone: "972500000001" },
+      );
+    });
+
+    assertEquals(chat?.phone, "972500000001");
+  });
+
   it("never follows a request to a phone the route no longer allows", async () => {
     const chat = await daniChat((t) =>
       t.tenant_claude_requests.push(
