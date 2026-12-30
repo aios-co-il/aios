@@ -66,10 +66,11 @@ Deno.test(
 );
 
 Deno.test(
-  "a query searches episodes in Israel and returns their links",
+  "a query searches episodes in Israel and returns their links with the show's name",
   async () => {
     const { ports, asked } = spotify({
       "/search#episode": { episodes: { items: [episode("a"), null] } },
+      "/episodes/a": { show: { name: "פודקאסט" } },
     });
     const result = await executeFindSpotifyEpisode(
       { query: "שיווק", limit: 50 },
@@ -80,7 +81,7 @@ Deno.test(
       episodes: [
         {
           name: "a",
-          show: null,
+          show: "פודקאסט",
           release_date: "2026-12-20",
           duration_minutes: 30,
           description: "",
@@ -90,6 +91,21 @@ Deno.test(
       ],
     });
     assertMatch(asked[1], /type=episode&market=IL&limit=10$/);
+    assertEquals(asked[2], "/v1/episodes/a?market=IL");
+  },
+);
+
+Deno.test(
+  "an episode whose show cannot be read is still returned",
+  async () => {
+    const { ports } = spotify({
+      "/search#episode": { episodes: { items: [episode("b")] } },
+    });
+    const result = await executeFindSpotifyEpisode({ query: "x" }, {}, ports);
+    const episodes = (result as { episodes: Array<{ show: unknown }> })
+      .episodes;
+    assertEquals(episodes.length, 1);
+    assertEquals(episodes[0].show, null);
   },
 );
 
