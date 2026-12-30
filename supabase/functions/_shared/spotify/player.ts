@@ -20,7 +20,20 @@ export function toSpotifyUri(link: string): string | null {
   return match ? `spotify:${match[1]}:${match[2]}` : null;
 }
 
-/** Calls the player API; Spotify's error message is thrown with its status. */
+/** Spotify's JSON body, or {} for an empty or plain-text one. */
+function readJson(text: string): Json {
+  try {
+    return text ? (JSON.parse(text) as Json) : {};
+  } catch (error) {
+    console.warn("[spotify] answer is not JSON", (error as Error).message);
+    return {};
+  }
+}
+
+/**
+ * Calls the player API; Spotify's error message is thrown with its status. Play and pause can
+ * succeed with a plain-text id instead of JSON, so only a read (GET) needs a JSON answer.
+ */
 async function call(
   method: string,
   path: string,
@@ -38,14 +51,13 @@ async function call(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const text = await response.text();
-  const parsed = (text ? JSON.parse(text) : {}) as Json;
   if (!response.ok) {
-    const error = (parsed.error ?? {}) as Json;
+    const error = (readJson(text).error ?? {}) as Json;
     throw new Error(
       `Spotify ${response.status}: ${String(error.reason ?? error.message ?? "")}`,
     );
   }
-  return parsed;
+  return method === "GET" ? (JSON.parse(text) as Json) : {};
 }
 
 export async function listDevices(token: string, fetcher: typeof fetch) {
