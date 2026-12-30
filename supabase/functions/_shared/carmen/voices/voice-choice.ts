@@ -49,7 +49,7 @@ export function chooseRealtimeVoice(
 }
 
 /**
- * The voices OpenAI text-to-speech (`aiSpeak`, gpt-4o-mini-tts) speaks: every Realtime
+ * The voices OpenAI text-to-speech (`aiSpeak`) speaks: every Realtime
  * voice plus the TTS-only ones. `carmen-speak` and WhatsApp voice notes read this set.
  */
 export const SPEECH_VOICES = new Set<string>([

@@ -7,6 +7,7 @@ import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assista
 import { loadMeetingOrg } from "../meeting-voice-webhook/org.ts";
 import { authorizeLive } from "./auth.ts";
 import { mintLiveKey } from "./mint.ts";
+import { REALTIME } from "../carmen-realtime-session/realtime-config.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -93,6 +94,7 @@ export async function handleMeetingLive(req: Request): Promise<Response> {
   }
   return json({
     client_secret: secret,
+    model: REALTIME.model,
     assistant_name: assistantName,
     muted: session.voice_muted,
   });
