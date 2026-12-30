@@ -27,7 +27,10 @@ export type TeamMemoryItem = {
 
 export type TeamMemoryReadResult = {
   items: Array<TeamMemoryItem>;
+  /** Every item that matched, the omitted ones included. */
   count: number;
+  /** Items left out because the answer was too long. */
+  omitted: number;
 };
 
 export type TeamMemoryWriteResult = {
@@ -51,7 +54,10 @@ export type TeamBriefResult = {
   standing_rules: Array<TeamMemoryItem>;
   medium: Array<TeamMemoryItem>;
   short: Array<TeamMemoryItem>;
+  /** Every live item, the omitted ones included. */
   count: number;
+  /** Items left out because the answer was too long. */
+  omitted: number;
   generated_at: string;
 };
 
@@ -64,8 +70,6 @@ export type TeamMemoryToolDefinition = {
   description: string;
   inputSchema: Record<string, unknown>;
 };
-
-export const MAX_ITEMS_PER_OWNER = 60;
 
 const MAX_CONTENT_CHARS = 1000;
 const KEY_PATTERN = /^[a-z0-9_./-]{1,64}$/;

@@ -3,14 +3,15 @@ import {
   buildTeamBrief,
   executeTeamMemoryTool,
   finishTeamMemory,
-  MAX_ITEMS_PER_OWNER,
   readTeamMemory,
   resolveSourceTag,
   type TeamMemoryContext,
   writeTeamMemory,
 } from "./team-memory.ts";
+import { MAX_ANSWER_CHARS } from "./team-memory-fit.ts";
 import {
   createFakeMemoryDb,
+  FAKE_MAX_ITEMS,
   type StoredMemoryRow,
 } from "./team-memory.test-fixture.ts";
 
@@ -60,10 +61,10 @@ Deno.test(
 );
 
 Deno.test(
-  "limit of 60 items per owner: blocks 61st key, allows updates and purges expired",
+  "a full memory refuses a new key by name, allows updates and purges expired",
   async () => {
     const initial: Array<StoredMemoryRow> = [];
-    for (let i = 0; i < MAX_ITEMS_PER_OWNER; i++) {
+    for (let i = 0; i < FAKE_MAX_ITEMS; i++) {
       initial.push({
         id: `row-${i}`,
         tenant_id: TENANT_A_CTX.tenantId,
@@ -87,7 +88,7 @@ Deno.test(
           content: "Too many",
         }),
       Error,
-      `already has ${MAX_ITEMS_PER_OWNER} items`,
+      `already has ${FAKE_MAX_ITEMS} items`,
     );
 
     const updated = await writeTeamMemory(db, TENANT_A_CTX, {
@@ -96,7 +97,7 @@ Deno.test(
       content: "Updated content 0",
     });
     assertEquals(updated.saved, true);
-    assertEquals(rows.length, MAX_ITEMS_PER_OWNER);
+    assertEquals(rows.length, FAKE_MAX_ITEMS);
 
     rows[1].expires_at = "2026-12-15T11:00:00.000Z";
     const inserted = await writeTeamMemory(db, TENANT_A_CTX, {
@@ -105,7 +106,7 @@ Deno.test(
       content: "Fresh item",
     });
     assertEquals(inserted.saved, true);
-    assertEquals(rows.length, MAX_ITEMS_PER_OWNER);
+    assertEquals(rows.length, FAKE_MAX_ITEMS);
   },
 );
 
@@ -229,3 +230,33 @@ Deno.test("team_memory_finish refuses a missing outcome by name", async () => {
   );
   assertEquals(rows.length, 0);
 });
+
+Deno.test(
+  "a memory longer than one answer stays valid JSON and says what is left out",
+  async () => {
+    const rows = Array.from({ length: 150 }, (_, i): StoredMemoryRow => ({
+      id: `row-${i}`,
+      tenant_id: TENANT_A_CTX.tenantId,
+      user_id: TENANT_A_CTX.userId,
+      scope: i === 149 ? "long" : "medium",
+      key: i === 149 ? "rules.oldest" : `open.item-${i}`,
+      content: "א".repeat(i === 149 ? 50 : 900),
+      source_label: "lilo",
+      source_route_id: null,
+      expires_at: null,
+      // The rule is the oldest item, so a plain cut would drop it first.
+      updated_at: new Date(NOW.getTime() - i * 1000).toISOString(),
+    }));
+    const { db } = createFakeMemoryDb(rows, NOW);
+
+    const brief = await buildTeamBrief(db, TENANT_A_CTX, NOW);
+    const read = await readTeamMemory(db, TENANT_A_CTX, {});
+
+    assertEquals(brief.standing_rules.length, 1);
+    assertEquals(brief.count, 150);
+    assertEquals(brief.open.length + 1 + brief.omitted, 150);
+    assertEquals(JSON.stringify(brief).length <= MAX_ANSWER_CHARS, true);
+    assertEquals(read.items.length + read.omitted, 150);
+    assertEquals(JSON.stringify(read).length <= MAX_ANSWER_CHARS, true);
+  },
+);

@@ -1,5 +1,5 @@
 -- Rollback test for 20261223060000_shared_memory_finish: finishing removes the owner's open item,
--- keeps the outcome for 36 hours, never touches another org or user, works at the 60-item cap,
+-- keeps the outcome for 36 hours, never touches another org or user, works at the item cap,
 -- refuses bad input by name, and is callable by the service role only.
 BEGIN;
 
@@ -54,7 +54,7 @@ BEGIN
   END IF;
 
   -- A full memory never blocks a finish.
-  FOR v_rows IN 1..59 LOOP
+  FOR v_rows IN 1..public.carmen_shared_memory_max_items() LOOP
     PERFORM public.team_memory_write(v_tenant_a, v_owner, 'medium', 'item.' || v_rows, 'v', 'cto');
   END LOOP;
   PERFORM public.team_memory_finish(v_tenant_a, v_owner, 'late', 'הסתיים', 'cto');
