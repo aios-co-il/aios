@@ -73,6 +73,44 @@ Deno.test("a call to the full brain hands over and shows nothing", async () => {
   assertEquals(shown, "");
 });
 
+Deno.test(
+  "a Spotify call escalates by its own name, when offered",
+  async () => {
+    const bodies: Array<{ tools: Array<{ function: { name: string } }> }> = [];
+    const call = {
+      index: 0,
+      id: "c1",
+      function: { name: "spotify_request", arguments: "{}" },
+    };
+    const stream = streaming([
+      { choices: [{ delta: { tool_calls: [call] } }] },
+    ]);
+    for (const spotify of [true, false]) {
+      const answer = await answerFast({
+        target,
+        instructions: "sys",
+        history: [],
+        message: "תנגני לי את הפרק האחרון",
+        onText: () => {},
+        spotify,
+        fetchImpl: (url, init) => {
+          bodies.push(JSON.parse(String(init?.body)));
+          return stream(url, init);
+        },
+      });
+      assertEquals(answer, {
+        kind: "escalate",
+        reason: "spotify_request",
+        shown: false,
+      });
+    }
+    assertEquals(
+      bodies.map((body) => body.tools.map((tool) => tool.function.name)),
+      [["full_brain", "spotify_request"], ["full_brain"]],
+    );
+  },
+);
+
 Deno.test("a failed request hands over", async () => {
   const { answer } = await run(streaming([], 429));
   assertEquals(answer, { kind: "escalate", reason: "http_429", shown: false });

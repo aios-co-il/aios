@@ -3,6 +3,7 @@ import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
 import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
 import type { PersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
 import type * as types from "./contracts.ts";
+import type { ConversationTurn } from "./conversation-history.ts";
 import type { McpLoaded } from "../../_shared/mcp-tools.ts";
 
 type SharedAgency = {
@@ -94,10 +95,9 @@ export class RunState {
   declare projectRoutes: Array<ProjectRoute>;
   /** The fast lane's answer while it runs beside the setup; null when the turn did not try it. */
   declare fastLaneReply: Promise<Response | null> | null;
-  declare serverConversationHistory: Array<{
-    role: "user" | "assistant";
-    content: string;
-  }>;
+  /** The fast lane kept this message from the owner's Claude, as a Spotify request. */
+  declare spotifyTurn: boolean | undefined;
+  declare serverConversationHistory: Array<ConversationTurn>;
   declare instructionCaptured: string | null;
   declare agenciesRes: QueryResult<Array<AgencyRow>>;
   declare statsRes: [LeadCountResult, CountResult, CountResult];
