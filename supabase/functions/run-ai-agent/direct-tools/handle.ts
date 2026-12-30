@@ -18,6 +18,7 @@ import {
   directToolPool,
 } from "../../_shared/carmen-direct-tools.mjs";
 import { clientCardSendRefusal, runsAsCarmen } from "./peer-caller.ts";
+import { runChatApprovedAd } from "./chat-approved-ads.ts";
 import { ownClaudeNotify } from "./own-claude-reminder.ts";
 import { ownClaudeSends } from "./own-claude-send.ts";
 import { isMemberClaude, memberScopeOf, memberTools } from "./member-caller.ts";
@@ -109,7 +110,7 @@ export async function handleDirectTool(
   }
 
   const agentId = agent.id;
-  const ownCall = { caller, name, tenantId, userId };
+  const ownCall = { caller, name, tenantId, userId, asCarmen };
   async function runTool() {
     return dependencies.executeTool({
       name,
@@ -168,7 +169,10 @@ export async function handleDirectTool(
   }
 
   try {
-    const result = await runTool();
+    const answer = await runTool();
+    // The approval David gave in his Claude chat is the only one his ads need.
+    const { runApproval } = dependencies;
+    const result = await runChatApprovedAd(ownCall, answer, runApproval);
 
     return json({ result });
   } catch (e) {

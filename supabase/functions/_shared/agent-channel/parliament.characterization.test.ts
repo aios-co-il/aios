@@ -16,8 +16,9 @@ const RUNS = 1200;
 // Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 // Digest updated: internal aiChat falls to OpenAI when Gemini and OpenRouter are missing.
+// Digest updated: the shared memory read of Grok turns no longer sends limit=60; nothing else differs.
 const EXPECTED =
-  "0d48f0ea12c9d1d1af4e7155f6d44777f128a6b96ad343e27e7c51248f309c67";
+  "5e4635ac2f57263413b6068b4d8ffc958ef5a683e1accc2ed675e411418b902f";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

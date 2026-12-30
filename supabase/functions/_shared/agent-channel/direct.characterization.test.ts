@@ -15,8 +15,9 @@ const RUNS = 1500;
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
 // Digest updated: 8 runs with a follow-up left queued now ask claude_session_worker_busy before cancelling it.
 // Digest updated: internal aiChat falls to OpenAI when Gemini and OpenRouter are missing.
+// Digest updated: the shared memory read of Grok turns no longer sends limit=60; nothing else differs.
 const EXPECTED =
-  "98582d3450697a667c38668941a4b85afc8eade4875f69a18a82542700593d74";
+  "051c6a0f9e408b897726daabe16b8ae2fb1f47b6486ad1f4f5c8fbda3a53dd2f";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
