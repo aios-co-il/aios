@@ -7,7 +7,7 @@ import { fetchChainLink } from "../llm/link-fetch.ts";
 import type { RunState } from "./state.ts";
 import { movesToNextLink } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { alertNoWorkingAi } from "../../_shared/ai-outage/alert.ts";
-import { isDeadKey } from "../../_shared/ai-outage/dead-key.ts";
+import { isDeadKey } from "../llm/dead-key.ts";
 import { recordProviderFailover } from "../llm/failover.ts";
 import { failoverReason } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
 import { connectedBrainHint } from "../llm/connection-hint.ts";
