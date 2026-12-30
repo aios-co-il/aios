@@ -2,6 +2,8 @@ package co.il.aios.carmen
 
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CarmenLookTest {
@@ -36,6 +38,14 @@ class CarmenLookTest {
         assertEquals(CarmenLook.ZUMI, CarmenLook.shownStyle(CarmenLook.ZUMI, CarmenLook.LILO))
         assertEquals(CarmenLook.LILO, CarmenLook.shownStyle("", CarmenLook.LILO))
         assertEquals(CarmenLook.LILO, CarmenLook.shownStyle("", null))
+    }
+
+    @Test
+    fun onlyAMiniMeInItsMaleSetIsAddressedAsMale() {
+        assertTrue(CarmenLook.isMale(CarmenLook.MINIME) { MiniMeSet.MALE })
+        assertFalse(CarmenLook.isMale(CarmenLook.MINIME) { MiniMeSet.FEMALE })
+        assertFalse(CarmenLook.isMale(CarmenLook.ZUMI) { MiniMeSet.MALE })
+        assertFalse(CarmenLook.isMale(CarmenLook.LILO) { MiniMeSet.MALE })
     }
 
     @Test
