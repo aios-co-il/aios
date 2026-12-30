@@ -26,7 +26,7 @@ export const SEND_MANUS_FN = "send-manus-wa-message";
  * HTTP statuses after which the message may already have left: Manus' own
  * 202, the edge gateway's 504 timeout and the runtime's 546 worker limit.
  */
-const MAY_HAVE_LEFT_STATUSES = [202, 504, 546];
+export const MAY_HAVE_LEFT_STATUSES = [202, 504, 546];
 
 export type WaSendStatus =
   | "sent"

@@ -34,6 +34,105 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_account_watch_incidents: {
+        Row: {
+          ad_account_id: string
+          closed_at: string | null
+          notified_at: string | null
+          opened_at: string | null
+          pending: string | null
+          problem: string | null
+          reminded_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          ad_account_id: string
+          closed_at?: string | null
+          notified_at?: string | null
+          opened_at?: string | null
+          pending?: string | null
+          problem?: string | null
+          reminded_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad_account_id?: string
+          closed_at?: string | null
+          notified_at?: string | null
+          opened_at?: string | null
+          pending?: string | null
+          problem?: string | null
+          reminded_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_account_watch_incidents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_account_watch_scopes: {
+        Row: {
+          agency_id: string
+          created_at: string
+          daytime_only: boolean
+          enabled: boolean
+          id: string
+          recipient_user_id: string
+          send_tenant_id: string
+          tenant_id: string
+        }
+        Insert: {
+          agency_id: string
+          created_at?: string
+          daytime_only?: boolean
+          enabled?: boolean
+          id?: string
+          recipient_user_id: string
+          send_tenant_id: string
+          tenant_id: string
+        }
+        Update: {
+          agency_id?: string
+          created_at?: string
+          daytime_only?: boolean
+          enabled?: boolean
+          id?: string
+          recipient_user_id?: string
+          send_tenant_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_account_watch_scopes_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_account_watch_scopes_send_tenant_id_fkey"
+            columns: ["send_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_account_watch_scopes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agencies: {
         Row: {
           contact_name: string | null
