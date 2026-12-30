@@ -42,7 +42,7 @@ async function persistConversation(run: RunState): Promise<void> {
       tenantId: run.resolvedTenantId,
       userId: run.callerUserId,
       conversationId: run.serverConversationId,
-      history: run.serverConversationHistory,
+      history: run.storedConversationHistory ?? run.serverConversationHistory,
       message: run.deviceTurn.continuing ? null : String(run.command_text),
       answer: String(run.finalOutput || ""),
     });

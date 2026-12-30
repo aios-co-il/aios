@@ -36,14 +36,20 @@ const NOT_CONNECTED =
 const NO_USER =
   "החיבור לספוטיפיי אישי, וצריך משתמש מחובר ב-AIOS כדי להשתמש בו.";
 
+const ALREADY_CONNECTED =
+  "הספוטיפיי של המשתמש כבר מחובר, אז אין צורך בקישור. לנגן או לעצור: spotify_player. קישור חדש רק עם reconnect=true.";
+
 const defaultPorts: SpotifyPorts = {
   env: (name) => Deno.env.get(name),
   fetch: (input, init) => fetch(input, init),
 };
 
-/** A one-time sign-in link for the caller's own Spotify, valid for 15 minutes. Sends nothing. */
+/**
+ * A one-time sign-in link for the caller's own Spotify, valid for 15 minutes. Sends nothing.
+ * A connected user gets no link unless reconnect is true, so a play request never asks for one.
+ */
 export async function executeConnectSpotify(
-  _args: unknown,
+  args: { reconnect?: boolean },
   context: Context,
   ports: SpotifyPorts = defaultPorts,
 ) {
@@ -51,12 +57,17 @@ export async function executeConnectSpotify(
   if (!keys) {
     return { error: NOT_CONNECTED };
   }
-  if (!context.actorUserId) {
+  const { supabase, tenantId, actorUserId: userId } = context;
+  if (!userId) {
     return { error: NO_USER };
   }
-  const owner = { userId: context.actorUserId, tenantId: context.tenantId };
+  const connected = await loadSpotifyRefreshToken(supabase, tenantId, userId);
+  if (connected && args.reconnect !== true) {
+    return { already_connected: true, message: ALREADY_CONNECTED };
+  }
+  const owner = { userId, tenantId };
   const nonce = crypto.randomUUID();
-  await saveSpotifyStateNonce(context.supabase, owner, nonce);
+  await saveSpotifyStateNonce(supabase, owner, nonce);
   const state = await signState(keys.clientSecret, { ...owner, nonce });
   return {
     link: authorizeUrl(keys, spotifyRedirectUri(ports.env), state),

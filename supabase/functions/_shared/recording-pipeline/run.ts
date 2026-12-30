@@ -68,10 +68,7 @@ export async function runRecordingPipeline(
     return;
   }
 
-  const { openai: openaiKey, ownKeys } = await mediaKeys(
-    admin,
-    recording.tenant_id,
-  );
+  const { openai: openaiKey } = await mediaKeys(admin, recording.tenant_id);
   const scope = await assignRecordingScope(admin, {
     recording,
     recordingId: recording_id,
@@ -116,6 +113,5 @@ export async function runRecordingPipeline(
     unrecognized: scope.unrecognized,
     guessedCampaignerIds: scope.guessedCampaignerIds,
     openaiKey,
-    ownKeys,
   });
 }

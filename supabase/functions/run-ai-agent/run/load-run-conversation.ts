@@ -45,9 +45,11 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
 
       if (existingConversation) {
         run.serverConversationId = existingConversation.id;
-        run.serverConversationHistory = readConversationTurns(
+        run.storedConversationHistory = readConversationTurns(
           existingConversation.messages,
-        ).slice(-24);
+        );
+        run.serverConversationHistory =
+          run.storedConversationHistory.slice(-24);
       }
     }
 
@@ -93,6 +95,10 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
  */
 function startConversationFastLane(run: RunState): void {
   run.fastLaneReply = null;
+  if (run.spotifyTurn) {
+    // The fast lane already handed this turn over (route-run-to-project.ts).
+    return;
+  }
   // A quick model answers small talk and what the org brief already covers before the full
   // setup (memory, skills, tools) runs; anything else falls through unchanged (fast-lane/).
   const origin = run.wa_notify ?? run.input.bodyJson.wa_chat_scope;
