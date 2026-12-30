@@ -11,9 +11,9 @@ export async function reviewMessages(
   accessToken: string,
   tenantId: string,
   messageIds: Array<string>,
+  openAiKey: string | null,
 ): Promise<Array<ReviewRow>> {
   const suppliers = await readSuppliers(anonClient, tenantId);
-  const openAiKey = Deno.env.get("OPENAI_API_KEY");
   const results: Array<ReviewRow> = [];
 
   for (const messageId of messageIds) {

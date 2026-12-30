@@ -1,27 +1,20 @@
 // Meeting recording transcription uses Whisper with the Hebrew code-switch prompt.
-import {
-  logAiUsage,
-  resolveOpenAIKey,
-  type TranscriptSegment,
-} from "../_shared/ai.ts";
+import { logAiUsage, type TranscriptSegment } from "../_shared/ai.ts";
+import { type MediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 import { requestWhisper } from "../_shared/openai/whisper.ts";
-
-const meetingWhisperOpts = { meetingCodeSwitch: true } as const;
 
 export async function meetingWhisperTranscribe(
   audio: Blob,
   filename: string,
+  keys: MediaKeys,
 ): Promise<string> {
-  const key = await resolveOpenAIKey();
-  if (!key) {
-    throw new Error("Whisper unavailable (no OpenAI key)");
-  }
+  const key = requireKey(keys, "OpenAI");
   const j = await requestWhisper(
     key,
     audio,
     filename,
     { model: "whisper-1", language: "he" },
-    meetingWhisperOpts,
+    { meetingCodeSwitch: true, callersKey: keys.ownKeys },
   );
   if (!j?.text?.trim()) {
     throw new Error("Whisper returned empty transcription");
@@ -39,15 +32,13 @@ export async function meetingWhisperTranscribe(
 export async function meetingWhisperVerbose(
   audio: Blob,
   filename: string,
+  keys: MediaKeys,
 ): Promise<{
   text: string;
   segments: Array<TranscriptSegment>;
   duration: number;
 }> {
-  const key = await resolveOpenAIKey();
-  if (!key) {
-    throw new Error("Whisper unavailable (no OpenAI key)");
-  }
+  const key = requireKey(keys, "OpenAI");
   const j = await requestWhisper(
     key,
     audio,
@@ -57,7 +48,7 @@ export async function meetingWhisperVerbose(
       language: "he",
       response_format: "verbose_json",
     },
-    meetingWhisperOpts,
+    { meetingCodeSwitch: true, callersKey: keys.ownKeys },
   );
   if (!j) {
     throw new Error("Whisper failed on segment");

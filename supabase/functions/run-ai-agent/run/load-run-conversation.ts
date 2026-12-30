@@ -73,6 +73,7 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
         run.serverConversationId = createdConversation.id;
         run.serverConversationHistory = clientHistory;
         nameChatTopicLater(run.supabase, {
+          tenantId: run.resolvedTenantId,
           conversationId: createdConversation.id,
           firstMessage: String(run.command_text),
           provisional: String(run.command_text).slice(0, 60),

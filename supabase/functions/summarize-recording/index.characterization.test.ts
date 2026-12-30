@@ -11,9 +11,10 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
+// Retaken when it began reading whose keys the org runs on (org_ai_keys); nothing else differed.
 // Digest updated: internal aiChat falls to OpenAI when Gemini and OpenRouter are missing.
 const DIGEST =
-  "25ffdd61fdae86dcf4848b8759adef0b8f81116dd3e10e1924b918b8d601bfb9";
+  "cd441c109fb9a88b70d5b50f97ad300cecfbb729dcbcd0c5274c45cfef8f2160";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

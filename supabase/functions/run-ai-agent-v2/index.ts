@@ -10,7 +10,7 @@ import type {
 import { corsHeaders, json } from "../_shared/http/cors-json.ts";
 import { executeTool } from "./execute-tool.ts";
 import { finalizeRun } from "./finalize.ts";
-import { callLLM } from "./llm.ts";
+import { orgModel, type RunMessage } from "./llm.ts";
 import { InvalidModelResponseError } from "./llm-response.ts";
 import { loadTools, buildOpenAITools } from "./tools.ts";
 import { logStep } from "./log-step.ts";
@@ -25,7 +25,6 @@ import {
   readMcpTool,
   readToolInput,
 } from "./tool-contracts.ts";
-import type { RunMessage } from "./llm.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
 import { internalBrainDenied } from "../_shared/carmen/brain-guard.ts";
@@ -221,15 +220,12 @@ Deno.serve(async (req) => {
     let totalOut = run.total_tokens_out;
 
     activeRun = { supabase, run };
+    const ask = await orgModel(supabase, run.tenant_id, model);
 
     // Run loop
     while (step < run.max_steps) {
       step++;
-      const { choice, usage, duration_ms } = await callLLM(
-        model,
-        messages,
-        openaiTools,
-      );
+      const { choice, usage, duration_ms } = await ask(messages, openaiTools);
       const message = choice?.message;
       const tokens_in = usage.prompt_tokens ?? 0;
       const tokens_out = usage.completion_tokens ?? 0;

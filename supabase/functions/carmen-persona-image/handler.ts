@@ -32,10 +32,14 @@ export interface PersonaImageDeps {
   /** The caller's own client (RLS): which character they may see, and signed links. */
   asCaller: DbClient;
   userId: string;
-  makeImage: MakeImage;
+  /** The picture model on the keys the org runs on, or null when it has none. */
+  imageMaker: (tenantId: string) => Promise<MakeImage | null>;
   /** Keeps the function alive for work that outlives the response. */
   background: (task: Promise<unknown>) => void;
 }
+
+/** A request let through, with the org's picture model. */
+type PersonaImageRun = PersonaImageDeps & { makeImage: MakeImage };
 
 export interface Reply {
   status: number;
@@ -60,19 +64,23 @@ export async function handlePersonaImage(
     console.warn("[carmen-persona-image] refused: not a member of the org");
     return fail(403, "Forbidden");
   }
+  if (input.action !== "draft" && input.action !== "skins") {
+    return fail(400, "Unknown action");
+  }
+  const makeImage = await deps.imageMaker(tenantId);
+  if (!makeImage) {
+    return fail(503, "מנוע יצירת התמונות אינו מוגדר");
+  }
   if (input.action === "draft") {
-    return await draft(tenantId, input.description, deps);
+    return await draft(tenantId, input.description, { ...deps, makeImage });
   }
-  if (input.action === "skins") {
-    return await skins(tenantId, input.personaId, deps);
-  }
-  return fail(400, "Unknown action");
+  return await skins(tenantId, input.personaId, { ...deps, makeImage });
 }
 
 async function draft(
   tenantId: string,
   description: unknown,
-  deps: PersonaImageDeps,
+  deps: PersonaImageRun,
 ): Promise<Reply> {
   const text = typeof description === "string" ? description.trim() : "";
   if (!text || text.length > 1000) {
@@ -101,7 +109,7 @@ async function draft(
 async function storeDraft(
   tenantId: string,
   prompt: string,
-  deps: PersonaImageDeps,
+  deps: PersonaImageRun,
 ) {
   const bytes = await deps.makeImage(prompt);
   const path = draftPicturePath(tenantId);
@@ -125,7 +133,7 @@ async function storeDraft(
 async function skins(
   tenantId: string,
   personaId: unknown,
-  deps: PersonaImageDeps,
+  deps: PersonaImageRun,
 ): Promise<Reply> {
   const id = asUuidOrNull(personaId);
   if (!id) {

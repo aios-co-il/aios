@@ -3,7 +3,7 @@
 // model, in the background for a recording (AIO-581) and inline for pasted notes.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { dispatchMeetingSummary } from "../_shared/meeting-summary/dispatch.ts";
-import { resolveOpenAIKey } from "../_shared/ai.ts";
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { callerMayUseTenant } from "./caller-access.ts";
 import { cursorSummaryResponse } from "./cursor-outcome.ts";
@@ -110,12 +110,11 @@ async function summarize(req: Request): Promise<Response> {
     return cursorResponse;
   }
 
-  const OPENAI_API_KEY = await resolveOpenAIKey();
-  if (!OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY not configured");
-  }
+  // The caller's place in the tenant was checked above.
+  const keys = await mediaKeys(admin, tenant_id);
   return await writeOnModel({
-    openaiKey: OPENAI_API_KEY,
+    openaiKey: requireKey(keys, "OpenAI"),
+    ownKeys: keys.ownKeys,
     tenantId: tenant_id,
     userId: user.id,
     recordingId: recording_id ?? null,

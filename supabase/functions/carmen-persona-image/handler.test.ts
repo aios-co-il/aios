@@ -91,7 +91,8 @@ Deno.test(
     const kept = `${TENANT}/agent-avatars/personas/${PERSONA}/cfo-old.png`;
     const w = world({ currentSkins: { cfo: kept, extra: "x" } });
     const failing = deps(w);
-    failing.makeImage = () => Promise.reject(new Error("model down"));
+    failing.imageMaker = () =>
+      Promise.resolve(() => Promise.reject(new Error("model down")));
     await handlePersonaImage(skins, failing);
     await Promise.all(w.background);
     assertEquals(w.currentSkins, { cfo: kept, extra: "x" });

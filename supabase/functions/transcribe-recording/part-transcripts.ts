@@ -1,5 +1,6 @@
 // Groups the pre-segmented parts per channel and transcribes them with
 // Whisper's verbose output (per-segment timings).
+import type { MediaKeys } from "../_shared/org-keys/media-keys.ts";
 import { meetingWhisperVerbose } from "./meeting-whisper.ts";
 import { WHISPER_MAX_BYTES } from "./audio-format.ts";
 
@@ -53,6 +54,7 @@ export function groupChannels(
 export function transcribeParts(
   supabase: any,
   channels: ChannelParts,
+  keys: MediaKeys,
 ): Promise<Array<PartResult>> {
   const jobs: Array<Promise<PartResult>> = [];
   for (const [channel, list] of channels.entries()) {
@@ -73,7 +75,7 @@ export function transcribeParts(
           console.log(
             `🎙️ Transcribing ${channel} part ${part} (${(blob.size / 1024 / 1024).toFixed(1)}MB)`,
           );
-          const verbose = await meetingWhisperVerbose(blob, "part.webm");
+          const verbose = await meetingWhisperVerbose(blob, "part.webm", keys);
           return {
             channel,
             part,

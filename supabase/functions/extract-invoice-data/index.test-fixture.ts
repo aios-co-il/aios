@@ -86,6 +86,9 @@ function answer(url: URL, method: string, scenario: Scenario): Response {
       ? json({ code: "23514", message: "check violated" }, 400)
       : new Response(null, { status: 204 });
   }
+  if (url.pathname === "/rest/v1/org_ai_keys") {
+    return json([]);
+  }
   if (url.pathname === "/rest/v1/suppliers") {
     return json(scenario.suppliers);
   }

@@ -5,13 +5,14 @@
 // The digest was taken on the handler before it was split into topic files;
 // a refactor that keeps it keeps the behaviour. It was retaken when a single
 // file went to Scribe v3 by address first, with the download path as fallback.
+// Retaken when the handler began reading whose keys the org runs on (org_ai_keys); nothing else differed.
 import { assertEquals } from "jsr:@std/assert@1";
 import { stdServedHandler } from "../create-org-for-client/std-served-handler.test-fixture.ts";
 import { recordWorld } from "./handler-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "f38d531094655e7bcfb570043391af3f3f46036d311ffac697c31f2dfaee724b";
+  "87d2c9b04b342e1cc259827acfc8780ec2e13553c4baeb80ba34ceeaa0fddc5e";
 
 type Handler = (req: Request) => Promise<Response>;
 

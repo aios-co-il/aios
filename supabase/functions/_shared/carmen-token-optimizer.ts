@@ -194,8 +194,9 @@ export async function matchToolNamesSemantic(
   supabase: any,
   queryText: string,
   matchCount: number,
+  tenantId: string,
 ): Promise<Array<string>> {
-  const qvec = await aiEmbed(queryText);
+  const qvec = await aiEmbed(queryText, { paidBy: tenantId });
   if (!qvec) {
     return [];
   }
@@ -212,6 +213,7 @@ export async function hybridMatchToolNames(
   queryText: string,
   toolDefs: Array<ToolDef>,
   matchCount: number,
+  tenantId: string,
 ): Promise<Array<string>> {
   const pool = Math.max(matchCount * 2, 24);
   const keywordRanked = keywordRankToolNames(queryText, toolDefs, pool);
@@ -220,6 +222,7 @@ export async function hybridMatchToolNames(
     supabase,
     queryText,
     pool,
+    tenantId,
   );
   if (!keywordRanked.length && !semanticRanked.length) {
     return [];
@@ -355,6 +358,7 @@ export async function selectRelevantToolsForMessage(
   userText: string,
   toolDefs: Array<ToolDef>,
   opts: {
+    tenantId: string;
     lazy: boolean;
     priorityTools: Set<string>;
     legacyCoreTools?: Set<string>;
@@ -377,6 +381,7 @@ export async function selectRelevantToolsForMessage(
       userText,
       toolDefs,
       matchCount,
+      opts.tenantId,
     );
     if (!matched.length) {
       return allFull(toolDefs);
@@ -478,64 +483,25 @@ export async function searchToolsFromIndex(
   supabase: any,
   query: string,
   toolDefs: Array<ToolDef>,
+  tenantId: string,
   limit = 12,
 ): Promise<Array<ToolDef>> {
   const q = String(query || "").trim();
   if (!q) {
     return [];
   }
-  const names = await hybridMatchToolNames(supabase, q, toolDefs, limit);
+  const names = await hybridMatchToolNames(
+    supabase,
+    q,
+    toolDefs,
+    limit,
+    tenantId,
+  );
   const picked = new Set(names);
   for (const c of LAZY_BOOTSTRAP_TOOLS) {
     picked.add(c);
   }
   return toolDefs.filter((t) => picked.has(t.name));
-}
-
-export interface MemoryPointerHit {
-  label: string;
-  text: string;
-}
-
-/** Semantic pointer recall — replaces bulk 80+50 row scans. */
-export async function fetchRelevantMemoryPointers(
-  supabase: any,
-  tenantIds: Array<string>,
-  queryText: string,
-  limit = 8,
-): Promise<Array<MemoryPointerHit>> {
-  const q = String(queryText || "").trim();
-  if (!q || !tenantIds.length) {
-    return [];
-  }
-  try {
-    const vec = await aiEmbed(q);
-    if (!vec) {
-      return [];
-    }
-    const primaryTenant = tenantIds[0];
-    const { data, error } = await supabase.rpc("kb_match_pointers", {
-      p_tenant_id: primaryTenant,
-      p_query_embedding: vec,
-      p_category: null,
-      p_since_days: null,
-      p_limit: limit,
-    });
-    if (error || !data?.length) {
-      return [];
-    }
-    return data
-      .map((row: any) => ({
-        label:
-          [row.category, row.subcategory].filter(Boolean).join("/") ||
-          "pointer",
-        text: [row.title, row.summary].filter(Boolean).join(": "),
-      }))
-      .filter((item: MemoryPointerHit) => item.text);
-  } catch (e: any) {
-    console.warn("[AGENT] semantic memory fetch failed:", e?.message);
-    return [];
-  }
 }
 
 const MCP_KEYWORD_HINTS: Record<string, RegExp> = {

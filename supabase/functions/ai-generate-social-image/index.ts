@@ -1,12 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { logAiUsage, resolveOpenAIKey } from "../_shared/ai.ts";
+import { logAiUsage } from "../_shared/ai.ts";
 import {
   NANO_BANANA_PRO_IMAGE_USD,
   aspectRatioForSize,
   generateGeminiImage,
 } from "../_shared/creative/geminiImage.ts";
 import { orgKeySettings, savedKey } from "../_shared/org-keys/key-settings.ts";
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -165,13 +166,6 @@ serve(async (req) => {
       );
     }
 
-    const openaiKey = useNanoBanana ? "" : await resolveOpenAIKey();
-    if (!useNanoBanana && !openaiKey) {
-      throw new Error(
-        "OPENAI_API_KEY not configured — set the Supabase secret",
-      );
-    }
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -185,6 +179,10 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const openaiKey = useNanoBanana
+      ? ""
+      : requireKey(await mediaKeys(supabase, tenant_id), "OpenAI");
 
     const refs = uniqueUrls([
       ...(Array.isArray(reference_image_urls) ? reference_image_urls : []),

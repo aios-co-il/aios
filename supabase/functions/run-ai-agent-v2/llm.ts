@@ -1,13 +1,22 @@
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   readChatCompletion,
   InvalidModelResponseError,
 } from "./llm-response.ts";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
+/** The model on the OpenAI key the run's org runs on. `tenantId` comes from the run's row. */
+export async function orgModel(db: DbClient, tenantId: string, model: string) {
+  const key = requireKey(await mediaKeys(db, tenantId), "OpenAI");
+  return (messages: Array<RunMessage>, tools: Array<OpenAITool>) =>
+    callLLM(key, model, messages, tools);
+}
+
 /** Request the next ReAct choice and token usage from the model. */
-export async function callLLM(
+async function callLLM(
+  key: string,
   model: string,
   messages: Array<RunMessage>,
   openaiTools: Array<OpenAITool>,
@@ -16,7 +25,7 @@ export async function callLLM(
   const resp = await fetch(AI_GATEWAY_URL, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
+      Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
