@@ -1,7 +1,11 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { handOffReply } from "./hand-off-reply.ts";
 import { SESSION_REFUSED } from "./route.ts";
-import { sentLineProject } from "./hand-off-line.ts";
+import {
+  ownClaudeSentLine,
+  sentLineProject,
+  withoutSentLines,
+} from "./hand-off-line.ts";
 
 const PA = { label: "PA", emoji: null };
 const CTO = { label: "CTO", emoji: "🛠️" };
@@ -29,7 +33,7 @@ Deno.test("handOffReply for a parked message", () => {
   const reply = handOffReply(PA, "parked", SESSION_REFUSED);
 
   assert(reply.startsWith("הסוכן PA עדיין לא קיבל"));
-  assert(reply.includes("תישלח ברגע שהחיבור לפרויקט יחזור"));
+  assert(reply.includes("ואנסה שוב בשעה הקרובה"));
   // A signed-out worker refuses too: the reply blames no session.
   assert(!reply.includes("התחלף"));
 
@@ -78,4 +82,35 @@ Deno.test("handOffReply on WhatsApp says only that she is checking", () => {
     sentLineProject(handOffReply({ label: "לילו", emoji: "🐙" }, "sent")),
     { label: "לילו", emoji: "🐙" },
   );
+});
+
+Deno.test("sentLineProject reads a line that follows other words", () => {
+  // Seen in Production: the fast lane's "on it" and the line in one answer.
+  assertEquals(
+    sentLineProject("רגע, אני על זה.\n\nהעברתי ל-לילו 🐙 התשובה תגיע לכאן."),
+    { label: "לילו", emoji: "🐙" },
+  );
+  assertEquals(sentLineProject("בוצע.\n\nהעברתי ל-CTO את הבקשה."), null);
+});
+
+Deno.test("sentLineProject reads the member's own Claude line", () => {
+  assertEquals(sentLineProject(ownClaudeSentLine("קלוד שלי")), {
+    label: "קלוד שלי",
+    emoji: "",
+  });
+});
+
+Deno.test("withoutSentLines keeps every real turn", () => {
+  const user = { role: "user", content: "מה בלוז?" };
+  const answer = { role: "assistant", content: "פנוי" };
+  const sent = {
+    role: "assistant",
+    content: handOffReply({ label: "לילו", emoji: null }, "sent"),
+  };
+  const quoted = { role: "user", content: `מה זה אומר?\n\n${sent.content}` };
+  assertEquals(withoutSentLines([user, sent, answer, quoted]), [
+    user,
+    answer,
+    quoted,
+  ]);
 });

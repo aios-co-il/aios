@@ -1,7 +1,7 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { loadCarmenAgent } from "../../_shared/carmen/load-carmen-agent.ts";
 import { executeApprovedDirectTool } from "./execute-approved.ts";
-import { queueDirectToolApproval } from "./queue-approval.ts";
+import { queueDirectToolApproval, type QueueReason } from "./queue-approval.ts";
 import { whatsAppApprovalNotifier } from "./approval-message.ts";
 import { directSender, isDirectSendTool } from "./direct-send.ts";
 import { json } from "./response.ts";
@@ -141,10 +141,10 @@ export async function handleDirectTool(
     name,
     args: args as Record<string, unknown>,
   };
-  function queue() {
+  function queue(reason: QueueReason | null = null) {
     return queueDirectToolApproval(
       supabase,
-      queued,
+      { ...queued, reason },
       dependencies.notifyApproval,
     );
   }
@@ -164,7 +164,8 @@ export async function handleDirectTool(
   const ownClaude = ownSends.has(name);
   if (ownClaude || (dependencies.directSend && isDirectSendTool(name))) {
     const call = { ...queued, ownClaude, run: runTool };
-    return (await dependencies.directSend?.(supabase, call)) ?? queue();
+    const sent = await dependencies.directSend?.(supabase, call);
+    return sent instanceof Response ? sent : queue(sent);
   }
 
   try {

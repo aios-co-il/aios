@@ -105,8 +105,8 @@ class AiosAccount(context: Context) {
     }
 
     enum class GoogleTarget(val redirect: String) {
-        APP("${BuildConfig.AUTH_SCHEME}://auth/app"),
-        WEB("${BuildConfig.AUTH_SCHEME}://auth/web"),
+        APP("${BuildConfig.AUTH_SCHEME}://auth/${BuildConfig.AUTH_PATH}app"),
+        WEB("${BuildConfig.AUTH_SCHEME}://auth/${BuildConfig.AUTH_PATH}web"),
     }
 
     /** Stores the app's session and its first organization ([AppOrganization.signInTenant]). */

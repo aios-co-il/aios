@@ -1,10 +1,7 @@
 import { assert, assertStrictEquals } from "jsr:@std/assert@1";
-import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-} from "./test-fakes.ts";
+import { fakeDb, videoProject, scene } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
+import { runProduction } from "./produce-video.test-fixture.ts";
 
 Deno.test(
   "a production that fails at once leaves no spinning film page",
@@ -14,15 +11,11 @@ Deno.test(
       "marketing_video_scenes:select": [scene("s-1", { still_asset_id: "a" })],
       "rpc:produce_video": { status: "failed", error: "narration missing" },
     });
-    const failed = (await executeApprovedWorkshopTool(
+    const failed = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       { defaultEngine: async () => "mock" as const },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(failed.success, false);
     assertStrictEquals(failed.error, "narration missing");
     assertStrictEquals(
@@ -30,7 +23,7 @@ Deno.test(
         (c) =>
           c.table === "workshop_artifacts" &&
           c.op === "insert" &&
-          (c.value as Record<string, any>)?.kind === "film",
+          z.object({ kind: z.literal("film") }).safeParse(c.value).success,
       ),
       false,
     );
@@ -38,19 +31,25 @@ Deno.test(
 );
 
 /** fakeDb whose work item keeps the payload last written to it, as the database would. */
-function savingDb(script: Record<string, any>) {
+function savingDb(script: Record<string, unknown>) {
   const db = fakeDb(script);
   const from = db.from;
   db.from = (table: string) => {
-    const builder = from(table) as Record<string, any>;
+    const builder = from(table);
     if (table !== "marketing_work_items") {
       return builder;
     }
-    const update = builder.update as (value: unknown) => unknown;
-    builder.update = (value: Record<string, any>) => {
-      if (value?.payload) {
+    const update = builder.update;
+    assert(typeof update === "function");
+    builder.update = (value: unknown) => {
+      if (
+        value &&
+        typeof value === "object" &&
+        "payload" in value &&
+        value.payload
+      ) {
         script["marketing_work_items:select"] = {
-          ...script["marketing_work_items:select"],
+          ...z.record(z.unknown()).parse(script["marketing_work_items:select"]),
           payload: value.payload,
         };
       }
@@ -65,28 +64,30 @@ Deno.test(
   "a production that never started gives its quote back to the budget",
   async () => {
     const produce = async (answer: Record<string, unknown>) => {
-      const script: Record<string, any> = {
+      const script: Record<string, unknown> = {
         ...videoProject(),
         "marketing_video_scenes:select": [
           scene("s-1", { still_asset_id: "a" }),
         ],
         ...answer,
       };
-      script["marketing_work_items:select"].payload.workshop_budget = {
+      const item = z.object({ payload: z.record(z.unknown()) }).passthrough();
+      const current = item.parse(script["marketing_work_items:select"]);
+      script["marketing_work_items:select"] = current;
+      current.payload.workshop_budget = {
         cap_usd: 20,
         spent_usd: 1,
         unit_usd: {},
       };
-      await executeApprovedWorkshopTool(
+      await runProduction(
         savingDb(script),
-        "tenant-1",
-        "workshop_produce_video",
         { item_id: "item-1" },
-        async () => {},
-        null,
         { defaultEngine: async () => "elevenlabs" as const },
       );
-      return script["marketing_work_items:select"].payload.workshop_budget;
+      const saved = item.parse(script["marketing_work_items:select"]);
+      return z
+        .object({ spent_usd: z.number() })
+        .parse(saved.payload.workshop_budget);
     };
     for (const answer of [
       { "rpc:produce_video:error": "stage missing" },

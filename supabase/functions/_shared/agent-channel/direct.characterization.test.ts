@@ -13,8 +13,9 @@ import { scenario } from "./direct-scenarios.test-fixture.ts";
 const RUNS = 1500;
 // Digest updated for shared WhatsApp outbound formatting (AIO incident fix) and the default assistant name Lilo (AIO-592).
 // Digest updated: internal aiChat runs on Gemini, then OpenRouter, not OpenAI (OpenAI exit).
+// Digest updated: 8 runs with a follow-up left queued now ask claude_session_worker_busy before cancelling it.
 const EXPECTED =
-  "a71718ea4c1e5eca79001b3fce21135c58ce4ec7f0d3214b2edb7e8bd3c22db0";
+  "a23a906625eae140407624713271c9cce24690fe7dff5aa1b68cbfa93755e2f3";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

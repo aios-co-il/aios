@@ -19,7 +19,20 @@ import { handOffReply } from "./hand-off-reply.ts";
 export type HandOffOutcome = {
   status: ProjectSendStatus;
   reply: string;
+  /** The chat was already told of this failure: ❌ on the message is enough (needsWords). */
+  alreadyTold?: boolean;
 };
+
+/**
+ * Whether the chat gets the outcome in words, given whether the message took its reaction. ✅
+ * says it all for a sent message, and ❌ for one more message of a failure already told.
+ */
+export function needsWords(outcome: HandOffOutcome, reacted: boolean): boolean {
+  if (!reacted) {
+    return true;
+  }
+  return outcome.status !== "sent" && outcome.alreadyTold !== true;
+}
 
 /** Sends the message and returns the line Carmen tells the user. */
 export async function handOffToProject(
@@ -130,5 +143,6 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
       result.error,
       args.replyWhatsapp !== null,
     ),
+    alreadyTold: result.alreadyTold,
   };
 }

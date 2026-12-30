@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- AIOS palette, softened for the app: matte pastel tones on a soft slate ground, no shine. -->
-    <color name="carmen_primary">#8CCBB9</color>
-    <color name="carmen_accent">#B8A9D9</color>
-    <color name="carmen_alert">#E3C38A</color>
-    <color name="carmen_background">#161D26</color>
-    <color name="carmen_card">#1F2833</color>
-    <color name="carmen_text">#E3E7EB</color>
-    <color name="carmen_muted">#98A3AE</color>
-    <color name="carmen_line">#2B3542</color>
-    <style name="Theme.Carmen" parent="Theme.AppCompat.NoActionBar">
+    <!-- The colours are in values/colors.xml (light) and values-night/colors.xml (dark), picked by AppColorMode. -->
+    <style name="Theme.Carmen" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorPrimary">@color/carmen_primary</item>
-        <item name="colorAccent">@color/carmen_primary</item>
+        <item name="colorAccent">@color/carmen_link</item>
         <item name="android:windowBackground">@color/carmen_background</item>
         <item name="android:statusBarColor">@color/carmen_background</item>
         <item name="android:navigationBarColor">@color/carmen_background</item>
+        <item name="android:windowLightStatusBar">@bool/carmen_dark_bar_icons</item>
+        <item name="android:windowLightNavigationBar">@bool/carmen_dark_bar_icons</item>
+    </style>
+
+    <!-- The full call screen: a picture with white text over it, dark in both modes. -->
+    <style name="Theme.Carmen.Call">
+        <item name="android:windowBackground">@color/call_background</item>
+        <item name="android:statusBarColor">@color/call_background</item>
+        <item name="android:navigationBarColor">@color/call_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Carmen.Label" parent="">
@@ -39,7 +42,7 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">48dp</item>
         <item name="android:background">@drawable/primary_button</item>
-        <item name="android:textColor">@color/carmen_background</item>
+        <item name="android:textColor">@color/carmen_on_primary</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
         <item name="textAllCaps">false</item>

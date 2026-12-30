@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   executeApprovedWorkshopTool,
@@ -7,6 +8,19 @@ import {
   bareProject,
 } from "./test-fakes.ts";
 import { afterReading } from "./test-briefing.ts";
+
+const briefUpdate = z.object({
+  payload: z
+    .object({
+      workshop_brief: z
+        .object({
+          asked: z.boolean().optional(),
+          answers: z.record(z.string()).optional(),
+        })
+        .passthrough(),
+    })
+    .passthrough(),
+});
 
 Deno.test(
   "without a defined style Carmen gets questions instead of pictures, storyboard included",
@@ -41,7 +55,7 @@ Deno.test(
       const updates = db.calls.filter((c) => c.op === "update");
       assertStrictEquals(updates.length, 1);
       assertStrictEquals(
-        (updates[0].value as any).payload.workshop_brief.asked,
+        briefUpdate.parse(updates[0].value).payload.workshop_brief.asked,
         true,
       );
     }
@@ -149,7 +163,9 @@ Deno.test(
     ].map((match: RegExpMatchArray) => match[1]);
     // Each topic once: look, music and ending were answered under Carmen's own names.
     assertEquals(labels, ["דמות", "צבעים", "קצב", "קול"]);
-    const saved = first.calls.find((c) => c.op === "update")?.value as any;
+    const saved = briefUpdate.parse(
+      first.calls.find((c) => c.op === "update")?.value,
+    );
     assertEquals(saved.payload.workshop_brief.answers, {
       "סגנון חזותי": "קולנועי ריאליסטי",
       מוזיקה: "אקוסטית חמה",
@@ -167,7 +183,7 @@ Deno.test(
         payload: saved.payload,
       },
     });
-    const written = (await executeApprovedWorkshopTool(
+    const written = await executeApprovedWorkshopTool(
       second,
       "tenant-1",
       "workshop_storyboard",
@@ -179,7 +195,7 @@ Deno.test(
           "דמות: דמות אחת קבועה\nצבעים: חם ומזמין\nקצב: רגוע ורגשי\nקול: קריינית\nקונספט: יום אחד",
         lastAssistant: asked.say_to_user,
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(written.needs_input, undefined);
     assertStrictEquals(written.success, true);
     assert(second.calls.some((c) => c.table === "rpc:save_video_storyboard"));

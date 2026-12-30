@@ -1,12 +1,8 @@
 import { assert, assertStrictEquals } from "jsr:@std/assert@1";
 import { shouldNudgeSilentTurn } from "../reply.ts";
-import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-  silentFilm,
-} from "./test-fakes.ts";
+import { fakeDb, videoProject, scene, silentFilm } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
+import { runProduction } from "./produce-video.test-fixture.ts";
 
 Deno.test(
   "producing needs stills, a client, then one approval with the engine the tenant can use",
@@ -16,15 +12,13 @@ Deno.test(
       scene("s-2", { still_asset_id: "b", voiceover_text: "" }),
     ];
 
-    const missing = (await executeApprovedWorkshopTool(
+    const missing = await runProduction(
       fakeDb({
         ...videoProject(),
         "marketing_video_scenes:select": [scene("s-1")],
       }),
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1" },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(missing.missing_stills, 1);
 
     const noClientDb = fakeDb({
@@ -34,24 +28,23 @@ Deno.test(
         { pipeline_id: "pipe-general", stage_id: "stage-general" },
       ],
     });
-    const noClient = (await executeApprovedWorkshopTool(
-      noClientDb,
-      "tenant-1",
-      "workshop_produce_video",
-      { item_id: "item-1" },
-    )) as Record<string, any>;
+    const noClient = await runProduction(noClientDb, { item_id: "item-1" });
     assertStrictEquals(noClient.needs_budget, true);
     assertStrictEquals(noClient.needs_client, undefined);
     const stageCall = noClientDb.calls.find(
       (c) => c.table === "rpc:workshop_creative_stage",
     );
     assertStrictEquals(
-      (stageCall?.value as Record<string, unknown>).p_client_id,
+      z.record(z.unknown()).parse(stageCall?.value).p_client_id,
       null,
     );
-    const linked = noClientDb.calls.find(
-      (c) => c.table === "marketing_work_items" && c.op === "update",
-    )?.value as Record<string, unknown>;
+    const linked = z
+      .record(z.unknown())
+      .parse(
+        noClientDb.calls.find(
+          (c) => c.table === "marketing_work_items" && c.op === "update",
+        )?.value,
+      );
     assertStrictEquals(linked.pipeline_id, "pipe-general");
     assertStrictEquals(linked.current_stage_id, "stage-general");
     assertStrictEquals(linked.client_id, undefined);
@@ -61,33 +54,25 @@ Deno.test(
       "marketing_video_scenes:select": allStilled,
     };
     const deps = { defaultEngine: async () => "elevenlabs" as const };
-    const asked = (await executeApprovedWorkshopTool(
+    const asked = await runProduction(
       fakeDb(script),
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1" },
-      async () => {},
-      null,
       deps,
-    )) as Record<string, any>;
+    );
     assertStrictEquals(asked.needs_budget, true);
     assertStrictEquals(asked.engine, "elevenlabs");
     assertStrictEquals(asked.with_voice, true);
-    assert(asked.estimated_usd > 0);
+    assert(z.number().parse(asked.estimated_usd) > 0);
 
     const db = fakeDb({
       ...script,
       "rpc:produce_video": { status: "running", clips: 2 },
     });
-    const started = (await executeApprovedWorkshopTool(
+    const started = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       deps,
-    )) as Record<string, any>;
+    );
     assertStrictEquals(started.success, true);
     // A started film is progress: a silent model is not nudged into producing again.
     assertStrictEquals(started.started, true);
@@ -97,14 +82,16 @@ Deno.test(
       ]),
       false,
     );
-    const rpc = db.calls.find((c) => c.table === "rpc:produce_video")
-      ?.value as Record<string, any>;
+    const rpc = z
+      .object({ p_options: z.record(z.unknown()) })
+      .parse(db.calls.find((c) => c.table === "rpc:produce_video")?.value);
     assertStrictEquals(rpc.p_options.provider, "elevenlabs");
     assertStrictEquals(rpc.p_options.aspect, "9:16");
     assertStrictEquals(rpc.p_options.stage_id, "stage-1");
     assertStrictEquals(rpc.p_options.with_voice, true);
-    const film = db.calls.find((c) => c.table === "workshop_artifacts")
-      ?.value as Record<string, any>;
+    const film = z
+      .record(z.unknown())
+      .parse(db.calls.find((c) => c.table === "workshop_artifacts")?.value);
     assertStrictEquals(film.kind, "film");
     assertStrictEquals(film.status, "pending");
   },
@@ -125,17 +112,13 @@ Deno.test(
         status: "pending",
       },
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", confirmed: true },
-      async () => {},
-      null,
       { defaultEngine: async () => "elevenlabs" as const },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(result.already_running, true);
-    assertStrictEquals(result.artifact.id, "film-1");
+    assertStrictEquals(result.artifact?.id, "film-1");
     assertStrictEquals(
       db.calls.some(
         (c) =>
@@ -151,10 +134,7 @@ Deno.test(
 Deno.test(
   "producing again while the film renders neither quotes nor charges the budget",
   async () => {
-    const base = videoProject()["marketing_work_items:select"] as Record<
-      string,
-      any
-    >;
+    const base = videoProject()["marketing_work_items:select"];
     const db = fakeDb({
       "marketing_work_items:select": {
         ...base,
@@ -174,18 +154,14 @@ Deno.test(
       "marketing_video_scenes:select": silentFilm({ still_asset_id: "a" }),
       "workshop_artifacts:select": { id: "film-1", kind: "film" },
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await runProduction(
       db,
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1" },
-      async () => {},
-      null,
       { defaultEngine: async () => "openrouter" as const },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(result.already_running, true);
     assertStrictEquals(result.needs_budget, undefined);
-    assertStrictEquals(result.artifact.id, "film-1");
+    assertStrictEquals(result.artifact?.id, "film-1");
     assertStrictEquals(
       db.calls.some((c) => c.table === "rpc:produce_video"),
       false,

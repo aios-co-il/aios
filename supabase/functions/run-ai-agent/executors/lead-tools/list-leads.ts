@@ -13,12 +13,19 @@ import { notRelevantStatusKeys } from "../../../_shared/leads/not-relevant.ts";
 /** Lists leads within the resolved tenant scope. */
 export async function executeListLeads(
   args: ListLeadsArgs,
-  context: Pick<ToolExecutionContext, "supabase" | "accessibleTenantIds">,
+  context: Pick<
+    ToolExecutionContext,
+    "supabase" | "tenantId" | "accessibleTenantIds"
+  >,
 ) {
-  const { supabase, accessibleTenantIds } = context;
+  const { supabase, tenantId, accessibleTenantIds } = context;
   const input = listLeadsInputSchema.parse(args);
 
-  return listLeads(supabase, accessibleTenantIds, { ...args, ...input });
+  return listLeads(
+    supabase,
+    { tenantId, tenantIds: accessibleTenantIds },
+    { ...args, ...input },
+  );
 }
 
 const listLeadsInputSchema = toolInputObjectSchema.pipe(
@@ -33,20 +40,24 @@ export type ListLeadsArgs = {
   response_status?: string;
   include_not_relevant?: boolean;
   follow_up?: "today" | "overdue";
+  with_recording?: boolean;
   limit?: number;
 };
 
 const LEAD_COLUMNS =
   "id, company_name, contact_name, phone, status, response_status, follow_up_date, source, created_at";
 
+const LEAD_WITH_RECORDINGS_COLUMNS = `${LEAD_COLUMNS}, recordings:zoom_recordings!inner(id, meeting_topic, start_time, summary_short)`;
+
 /**
  * list_leads: the newest leads of the caller's tenants. Like the leads screen,
  * it hides "not relevant" leads unless asked for them (include_not_relevant)
- * or for one response status by name.
+ * or for one response status by name. with_recording keeps only leads that have a meeting
+ * recording in the caller's own org, each with its recordings.
  */
 export async function listLeads(
   supabase: Pick<DbClient, "from">,
-  tenantIds: Array<string>,
+  { tenantId, tenantIds }: { tenantId: string; tenantIds: Array<string> },
   args: ListLeadsArgs,
 ) {
   const hidden =
@@ -57,10 +68,14 @@ export async function listLeads(
   // tenant-scope: accessibleTenantIds, the caller's tenant plus agencies shared with it (as before).
   let query = supabase
     .from("leads")
-    .select(LEAD_COLUMNS)
+    .select(args.with_recording ? LEAD_WITH_RECORDINGS_COLUMNS : LEAD_COLUMNS)
     .in("tenant_id", tenantIds)
     .order("created_at", { ascending: false })
     .limit(Math.min(args.limit ?? 20, 100));
+  if (args.with_recording) {
+    // Members see only their own org's recordings, also when an agency's leads are shared.
+    query = query.eq("recordings.tenant_id", tenantId);
+  }
   if (args.status) {
     query = query.eq("status", args.status);
   }

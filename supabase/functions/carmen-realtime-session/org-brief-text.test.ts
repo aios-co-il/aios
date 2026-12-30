@@ -60,3 +60,33 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "a hidden call is dialed with the #31# prefix, only on request",
+  () => {
+    const text = orgBriefInstructions(brief);
+    assertStringIncludes(text, "קראי ל-call_phone עם #31# לפני המספר");
+    assertStringIncludes(text, "בלי בקשה כזו אל תוסיפי את הקידומת");
+  },
+);
+
+Deno.test("a reminder rings on the phone when the app has the tool", () => {
+  assertStringIncludes(
+    orgBriefInstructions(brief),
+    "כשיש לך הכלי set_reminder, קבעי איתו כל תזכורת",
+  );
+});
+
+Deno.test(
+  "a call recording is prepared on the phone when the app has the tool",
+  () => {
+    assertStringIncludes(
+      orgBriefInstructions(brief),
+      "כשיש לך הכלי share_call_recording",
+    );
+  },
+);
+
+Deno.test("an app is opened on the phone when the app has the tool", () => {
+  assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי open_app");
+});

@@ -26,7 +26,7 @@ export const leadCreationTools = [
         status: { type: "string", description: "שלב בפייפליין (status)" },
         response_status: {
           type: "string",
-          description: "סטטוס תגובה (מפתח מ-lead_statuses)",
+          description: "סטטוס תגובה (מפתח מ-list_lead_statuses)",
         },
         include_not_relevant: {
           type: "boolean",
@@ -37,17 +37,33 @@ export const leadCreationTools = [
           enum: ["today", "overdue"],
           description: "פולואפ להיום, או פולואפ שהתאריך שלו עבר (שעון ישראל)",
         },
+        with_recording: {
+          type: "boolean",
+          description:
+            "רק לידים שיש להם הקלטת פגישה, עם ההקלטות של כל ליד (נושא, מועד ותקציר קצר)",
+        },
         limit: { type: "integer", description: "עד 100, ברירת מחדל 20" },
       },
     },
   },
   {
+    name: "list_lead_statuses",
+    description:
+      "השלבים (stages) וסטטוסי התגובה (response_statuses) של לידים בארגון, מפתח ושם לכל אחד. מתרגם גם את המפתחות שמחזיר list_leads.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
     name: "update_lead_status",
-    description: "עדכון סטטוס ליד",
+    description:
+      'עדכון שלב הליד (status), סטטוס התגובה שלו (response_status), או שניהם. "סטטוס" בפי המשתמש הוא לרוב סטטוס תגובה, כמו "לא רלוונטי" או "אין מענה 1". אפשר להעביר שם או מפתח מ-list_lead_statuses. שם שלא קיים בארגון לא משנה כלום ומחזיר את האפשרויות.',
     parameters: {
       type: "object",
-      properties: { lead_id: { type: "string" }, status: { type: "string" } },
-      required: ["lead_id", "status"],
+      properties: {
+        lead_id: { type: "string" },
+        status: { type: "string", description: "שלב בפייפליין" },
+        response_status: { type: "string", description: "סטטוס תגובה" },
+      },
+      required: ["lead_id"],
     },
   },
   {

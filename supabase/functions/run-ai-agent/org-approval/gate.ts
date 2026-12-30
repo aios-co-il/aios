@@ -26,7 +26,7 @@ export async function orgApprovalAnswer(
 
   const action = await describeOutboundAction(args, context);
   if ("error" in action) {
-    return { success: false, error: action.error };
+    return { success: false, ...action };
   }
   return await queueOrgApproval(action, context);
 }

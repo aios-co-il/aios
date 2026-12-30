@@ -138,6 +138,9 @@ class BrainStream {
     private val tokens = StringBuilder()
     private var status = ""
     private var error: String? = null
+
+    /** The hand-off line in the app's own words once the server said a Claude has the message. */
+    private var handOff: String? = null
     var conversationId: String? = null
         private set
 
@@ -148,6 +151,8 @@ class BrainStream {
         if (payload == "[DONE]") return false
         val event = runCatching { JSONObject(payload) }.getOrNull() ?: return false
         when (event.optString("type")) {
+            // HandOffEvent (hand-off-line.ts): the words that come with it are for older apps.
+            "handoff" -> event.text("label")?.let { handOff = ChatHandOff.line(it, own = event.optBoolean("own")) }
             "token" -> {
                 tokens.append(event.optString("content"))
                 return true
@@ -169,10 +174,12 @@ class BrainStream {
         return false
     }
 
-    /** What to show while it streams: the answer so far, else the latest progress line. */
-    fun partial(): String = tokens.toString().trim().ifEmpty { status }
+    /** What to show while it streams: the answer so far, else the latest progress line; nothing once a Claude has it. */
+    fun partial(): String = if (handOff != null) "" else tokens.toString().trim().ifEmpty { status }
 
+    /** The whole answer, or the line [ChatHandOff] reads when a Claude answers later. */
     fun answer(): String {
+        handOff?.let { return it }
         val text = tokens.toString().trim()
         val failure = error?.take(200)
         return when {

@@ -1,9 +1,18 @@
 import { isAddressedTo } from "./addressed-to.ts";
 import { normalizePhone } from "./phone-whitelist.ts";
-import { messageGroupIds, noMatch, type TriggerMatch } from "./types.ts";
+import {
+  messageGroupIds,
+  noMatch,
+  type TriggerConfig,
+  type TriggerEvent,
+  type TriggerMatch,
+} from "./types.ts";
 
 /** Facebook form, group and connection pinned on the trigger step. */
-export function checkPinnedSource(config: any, data: any): TriggerMatch | null {
+export function checkPinnedSource(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   if (
     config.facebook_form_id &&
     config.facebook_form_id !== data.facebook_form_id
@@ -31,8 +40,8 @@ function commaList(value: unknown): Array<string> {
 
 /** Comma-separated keywords; the message must contain one of them. */
 export function checkKeyword(
-  keywordConfig: any,
-  data: any,
+  keywordConfig: string | undefined,
+  data: TriggerEvent,
 ): TriggerMatch | null {
   if (!keywordConfig) {
     return null;
@@ -54,15 +63,15 @@ export function checkKeyword(
  * sent from those numbers never match.
  */
 export function checkAddressed(
-  config: { keyword?: string; mention_phones?: string },
-  data: { message_text?: string; sender_phone?: string | null },
+  config: TriggerConfig,
+  data: TriggerEvent,
 ): TriggerMatch | null {
   const phones = commaList(config.mention_phones);
   const names = commaList(config.keyword);
   if (!data.message_text) {
     return noMatch("keyword_no_message");
   }
-  const sender = normalizePhone(data.sender_phone ?? "");
+  const sender = normalizePhone(data.sender_phone || data.phone || "");
   if (sender && phones.some((phone) => normalizePhone(phone) === sender)) {
     return noMatch("addressed_own_message");
   }
@@ -71,7 +80,10 @@ export function checkAddressed(
     : noMatch("not_addressed");
 }
 
-function checkGroupLists(config: any, data: any): TriggerMatch | null {
+function checkGroupLists(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   const groupCandidates = messageGroupIds(data);
   if (config.source_filter === "all_groups_except") {
     if (groupCandidates.length === 0) {
@@ -101,7 +113,10 @@ function checkGroupLists(config: any, data: any): TriggerMatch | null {
 }
 
 /** The step's `source_filter` for groups and private chats. */
-export function checkSourceFilter(config: any, data: any): TriggerMatch | null {
+export function checkSourceFilter(
+  config: TriggerConfig,
+  data: TriggerEvent,
+): TriggerMatch | null {
   if (config.source_filter === "group" && !data.group_id) {
     return noMatch("source_filter_group");
   }

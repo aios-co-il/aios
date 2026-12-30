@@ -18,6 +18,17 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Reminders ring at their exact minute (PhoneReminders). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+
+    <!-- Finds the last phone call's recording (ShareCallRecording); asked for on its first use. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
 
     <!-- The phone's speech recognizer, for the words shown while dictating (LiveDictationPreview),
          and the WhatsApp apps a saved password is handed to (WhatsAppShare). -->
@@ -27,9 +38,20 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- The mail app a call recording is handed to (ShareCallRecording). -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <!-- The apps on the phone, opened by name in a call (OpenApp). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
+        android:name=".CarmenApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -76,6 +98,12 @@
         </activity>
 
         <activity
+            android:name=".AudioPermissionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".CommandCenterActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
@@ -102,7 +130,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="${authScheme}" android:host="auth" />
+                <data android:scheme="${authScheme}" android:host="auth" android:path="/${authPath}app" />
+                <data android:path="/${authPath}web" />
             </intent-filter>
         </activity>
 
@@ -117,7 +146,8 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:showWhenLocked="true"
-            android:taskAffinity="co.il.aios.carmen.session"
+            android:taskAffinity="${applicationId}.session"
+            android:theme="@style/Theme.Carmen.Call"
             android:turnScreenOn="true" />
 
         <service
@@ -135,8 +165,15 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false" />
+
         <!-- Hands a recording's file to a player or the share sheet (RecordingMenu). -->
         <provider
             android:name="androidx.core.content.FileProvider"

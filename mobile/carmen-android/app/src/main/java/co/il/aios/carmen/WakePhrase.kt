@@ -5,56 +5,104 @@ data class RecognizedWord(val word: String, val confidence: Double, val start: D
 
 /**
  * A wake name: its words as the recognizer spells them, and the project word a call it opens
- * starts every question with (null: Carmen herself answers).
+ * starts every question with (null: Carmen herself answers). [closing] must follow the name.
  */
-data class WakeName(val words: List<String>, val projectWord: String? = null)
+data class WakeName(
+    val words: List<String>,
+    val projectWord: String? = null,
+    val closing: List<String> = emptyList(),
+) {
+    val phrase: List<String> get() = words + closing
+}
 
 /**
  * Decides whether a final recognition result is a wake phrase: "היי כרמן" ("hey Carmen"),
- * "היי מיני מי" ("hey Mini Me"), "היי זומי" ("hey Zumi") or "היי לילו" ("hey Lilo"), each after "hey" or "hi", with every
- * word at [minConfidence]. The phrase must open the speech: right after other speech or noise it
+ * "היי מיני מי" ("hey Mini Me"), "היי זומי" ("hey Zumi") or the whole "היי לילו שומעת", each after
+ * "hey" or "hi", with every word at [minConfidence]. The phrase must open the speech: right after other speech or noise it
  * is part of a sentence, not a call to her, so it wakes only after [MIN_SILENCE_BEFORE_S], and
  * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. Carmen, Mini Me and Zumi wake
  * whichever character the organization uses; Lilo opens a call whose questions go to the user's Claude project named "לילו" (aios#1671).
  *
- * The recognizer runs an English model restricted to [GRAMMAR]. The phrases sound the same in
+ * זומי's own app wakes only to the whole "היי זומי שומע" ([ZUMI_APP_NAMES]): like Lilo's, his name
+ * is also said when talking to him elsewhere.
+ *
+ * The recognizer runs an English model restricted to [grammar]. The phrases sound the same in
  * Hebrew and English, and the look-alike words (Carmel, Karen, many, mommy, Mimi…) give similar
  * speech somewhere to land other than a wake name, which cuts false activations.
  */
-class WakePhraseMatcher(private val minConfidence: Double = DEFAULT_MIN_CONFIDENCE) {
+class WakePhraseMatcher(
+    private val minConfidence: Double = DEFAULT_MIN_CONFIDENCE,
+    private val names: List<WakeName> = WAKE_NAMES,
+) {
 
     fun matches(words: List<RecognizedWord>): Boolean = match(words) != null
 
     /** The wake name the result says, or null when it holds no wake phrase. */
     fun match(words: List<RecognizedWord>): WakeName? =
         words.indices.filter { opensSpeech(words, it) }.firstNotNullOfOrNull { start ->
-            WAKE_NAMES.firstOrNull { name -> startsWithPhrase(words.subList(start, words.size), name.words) }
+            names.firstOrNull { name -> startsWithPhrase(words.subList(start, words.size), name) }
         }
 
     private fun opensSpeech(words: List<RecognizedWord>, start: Int): Boolean =
         start == 0 || words[start].start - words[start - 1].end >= MIN_SILENCE_BEFORE_S
 
-    private fun startsWithPhrase(words: List<RecognizedWord>, name: List<String>): Boolean {
-        val phrase = words.take(name.size + 1)
+    private fun startsWithPhrase(words: List<RecognizedWord>, name: WakeName): Boolean {
+        val phrase = words.take(name.phrase.size + 1)
+        // The name and the first word after it need the full confidence. So does the greeting of a
+        // name with no closing; in a whole phrase it may be split between "hey" and "hi".
+        val sureWords = name.words.size + 2
+        val greetingMin = if (name.closing.isEmpty()) minConfidence else CLOSING_MIN_CONFIDENCE
 
-        return phrase.size == name.size + 1 &&
-            phrase.first().word in GREETINGS &&
-            phrase.drop(1).map { it.word } == name &&
-            phrase.all { it.confidence >= minConfidence } &&
-            phrase.zipWithNext().all { (word, next) -> next.start - word.end <= MAX_PAUSE_INSIDE_S }
+        return phrase.size == name.phrase.size + 1 &&
+            phrase.first().word in GREETINGS && phrase.first().confidence >= greetingMin &&
+            phrase.drop(1).map { it.word } == name.phrase &&
+            phrase.take(sureWords).drop(1).all { it.confidence >= minConfidence } &&
+            phrase.drop(sureWords).all { it.confidence >= CLOSING_MIN_CONFIDENCE } &&
+            phrase.zipWithNext().all { (word, next) -> next.start - word.end <= MAX_PAUSE_INSIDE_S } &&
+            (name.closing.isEmpty() || endsSpeech(words, phrase.size))
     }
+
+    /** "היי זומי, שמעת אותי?" starts like the whole phrase and goes on; the phrase stands alone. */
+    private fun endsSpeech(words: List<RecognizedWord>, end: Int): Boolean =
+        end == words.size || words[end].start - words[end - 1].end >= MIN_SILENCE_AFTER_S
+
+    /** Each word alone too, so a phrase heard only in part does not land on a wake phrase. */
+    private val singleWords = (GREETINGS + names.flatMap { it.phrase } + DECOYS).distinct()
+
+    private val wakePhrases = GREETINGS.flatMap { greeting ->
+        names.map { name -> (listOf(greeting) + name.phrase).joinToString(" ") }
+    }
+
+    /** Vosk grammar (JSON array). "[unk]" absorbs every other sound. */
+    val grammar: String =
+        (wakePhrases + nameOnlyPhrases() + singleWords + "[unk]").joinToString(", ", "[", "]") { "\"$it\"" }
+
+    /** The start of a phrase that needs a [WakeName.closing], so the name alone is heard as just that. */
+    private fun nameOnlyPhrases(): List<String> = GREETINGS.flatMap { greeting ->
+        names.filter { it.closing.isNotEmpty() }.map { (listOf(greeting) + it.words).joinToString(" ") }
+    }.distinct()
 
     companion object {
         const val DEFAULT_MIN_CONFIDENCE = 0.9
+
+        /**
+         * Lower than for the name: the recognizer splits its confidence between "hey" and "hi", and
+         * between the endings of [SHOMEA], which spells one sound several ways.
+         */
+        private const val CLOSING_MIN_CONFIDENCE = 0.5
         private const val MIN_SILENCE_BEFORE_S = 0.3
+        private const val MIN_SILENCE_AFTER_S = 0.3
         private const val MAX_PAUSE_INSIDE_S = 0.5
         private val GREETINGS = setOf("hey", "hi")
 
         /**
-         * The project word of a "היי לילו" call: the server routes a question that opens with it
+         * The project word of a "היי לילו שומעת" call: the server routes a question that opens with it
          * to the user's project whose trigger word or alias it is (parseProjectTrigger).
          */
         const val LILO_PROJECT_WORD = "לילו"
+
+        /** "שומעת" in the words of the small English model, which has no Hebrew. */
+        private val SHOMAAT = listOf("show", "matt")
 
         /**
          * "lilo" may be missing from the small English model's vocabulary (Vosk then drops it
@@ -63,29 +111,34 @@ class WakePhraseMatcher(private val minConfidence: Double = DEFAULT_MIN_CONFIDEN
         val WAKE_NAMES = listOf(
             WakeName(listOf("carmen")),
             WakeName(listOf("mini", "me")),
-            WakeName(listOf("lilo"), LILO_PROJECT_WORD),
-            WakeName(listOf("lee", "low"), LILO_PROJECT_WORD),
+            WakeName(listOf("lilo"), LILO_PROJECT_WORD, SHOMAAT),
+            WakeName(listOf("lee", "low"), LILO_PROJECT_WORD, SHOMAAT),
             // זומי, the assistant of organizations that pick him, answers himself like Carmen.
             // "zoomie" may be missing from the small model too, so "zoo me" wakes him as well.
             WakeName(listOf("zoomie")),
             WakeName(listOf("zoo", "me")),
         )
 
+        /** "שומע" in the words of the small English model, which has no Hebrew. */
+        private val SHOMEA = listOf(
+            listOf("show", "me", "a"),
+            listOf("show", "may", "a"),
+            listOf("show", "maya"),
+            listOf("show", "mia"),
+        )
+
+        /** The only wake phrase of זומי's own app: "היי זומי שומע". */
+        val ZUMI_APP_NAMES = listOf(listOf("zoomie"), listOf("zoo", "me")).flatMap { name ->
+            SHOMEA.map { WakeName(name, closing = it) }
+        }
+
+        /** The wake names of this app: [appLook] is the one character it was built as, or empty. */
+        fun namesFor(appLook: String): List<WakeName> = if (appLook == CarmenLook.ZUMI) ZUMI_APP_NAMES else WAKE_NAMES
+
         /** Look-alikes of the wake names, so similar speech lands somewhere other than a wake phrase. */
         private val DECOYS = listOf(
             "carmel", "karen", "many", "mommy", "money", "mimi", "meanie", "him",
             "hello", "lily", "below", "lola", "zoom", "zombie", "sumi",
         )
-
-        /** Each word alone too, so a phrase heard only in part does not land on a wake phrase. */
-        private val SINGLE_WORDS = (GREETINGS + WAKE_NAMES.flatMap { it.words } + DECOYS).distinct()
-
-        private val WAKE_PHRASES = GREETINGS.flatMap { greeting ->
-            WAKE_NAMES.map { name -> (listOf(greeting) + name.words).joinToString(" ") }
-        }
-
-        /** Vosk grammar (JSON array). "[unk]" absorbs every other sound. */
-        val GRAMMAR: String =
-            (WAKE_PHRASES + SINGLE_WORDS + "[unk]").joinToString(", ", "[", "]") { "\"$it\"" }
     }
 }

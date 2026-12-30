@@ -43,7 +43,8 @@ class PhoneTools(private val context: Context) {
         tool(
             CALL_PHONE,
             "חיוג מהטלפון של המשתמש. קראי רק אחרי שאמרת בקול למי ולאיזה מספר את מתקשרת והמשתמש אישר במפורש. " +
-                "אם יש כמה התאמות, שאלי קודם למי. השיחה איתך תסתיים כדי שהחיוג יתחיל.",
+                "אם יש כמה התאמות, שאלי קודם למי. השיחה איתך תסתיים כדי שהחיוג יתחיל. " +
+                "כשהמשתמש מבקש חיוג חסוי, הוסיפי ${PhoneNumber.HIDDEN_PREFIX} לפני המספר.",
             JSONObject()
                 .put("phone_number", stringProp("המספר לחיוג, כפי שהחזיר find_contact או שהמשתמש הכתיב"))
                 .put("contact_name", stringProp("שם איש הקשר, אם ידוע"))
@@ -74,7 +75,7 @@ class PhoneTools(private val context: Context) {
 
     private fun findContacts(query: String): String {
         if (query.isBlank()) return "לא נאמר שם או מספר לחיפוש."
-        if (!granted(Manifest.permission.READ_CONTACTS)) return NO_CONTACTS_PERMISSION
+        if (!granted(Manifest.permission.READ_CONTACTS)) return noContactsPermission()
         val found = ContactSearch.find(loadContacts(), query.trim(), MAX_MATCHES)
         if (found.total == 0) {
             return if (ContactSearch.isNumber(query)) "המספר $query לא שמור באנשי הקשר." else "לא נמצא איש קשר בשם \"$query\"."
@@ -115,7 +116,7 @@ class PhoneTools(private val context: Context) {
             return Result("עוד לא חייגתי: קודם אמרי למי ולאיזה מספר, וחכי לאישור של המשתמש.")
         }
         if (!PhoneNumber.isDialable(number)) return Result("המספר \"$number\" לא תקין לחיוג.")
-        if (!granted(Manifest.permission.CALL_PHONE)) return Result(NO_CALL_PERMISSION)
+        if (!granted(Manifest.permission.CALL_PHONE)) return Result(noCallPermission())
         val who = args.optString("contact_name").ifBlank { number }
         return Result("מתקשרת עכשיו ל$who. אמרי משפט קצר אחד, השיחה איתך מסתיימת והחיוג מתחיל.") {
             placeCall(PhoneNumber.normalize(number))
@@ -152,13 +153,14 @@ class PhoneTools(private val context: Context) {
     private fun granted(permission: String) =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun tool(name: String, description: String, properties: JSONObject, required: List<String>) =
-        JSONObject().put("type", "function").put("name", name).put("description", description).put(
-            "parameters",
-            JSONObject().put("type", "object").put("properties", properties).put("required", JSONArray(required)),
-        )
-
     private fun stringProp(description: String) = JSONObject().put("type", "string").put("description", description)
+
+    private fun noContactsPermission() = "אין לי הרשאה לאנשי הקשר. ${howToAllow()}"
+
+    private fun noCallPermission() = "אין לי הרשאה לחייג. ${howToAllow()}"
+
+    private fun howToAllow() =
+        "אפשר לאשר במסך הבית של האפליקציה או בהגדרות הטלפון ← אפליקציות ← ${context.getString(R.string.app_name)} ← הרשאות."
 
     companion object {
         const val FIND_CONTACT = "find_contact"
@@ -166,10 +168,13 @@ class PhoneTools(private val context: Context) {
         const val MEDIA_CONTROL = "media_control"
         private val NAMES = setOf(FIND_CONTACT, CALL_PHONE, MEDIA_CONTROL)
         private const val MAX_MATCHES = 8
-        private const val NO_CONTACTS_PERMISSION =
-            "אין לי הרשאה לאנשי הקשר. אפשר לאשר במסך הבית של האפליקציה או בהגדרות הטלפון ← אפליקציות ← Carmen ← הרשאות."
-        private const val NO_CALL_PERMISSION =
-            "אין לי הרשאה לחייג. אפשר לאשר במסך הבית של האפליקציה או בהגדרות הטלפון ← אפליקציות ← Carmen ← הרשאות."
+
+        /** A Realtime function definition. */
+        fun tool(name: String, description: String, properties: JSONObject, required: List<String>): JSONObject =
+            JSONObject().put("type", "function").put("name", name).put("description", description).put(
+                "parameters",
+                JSONObject().put("type", "object").put("properties", properties).put("required", JSONArray(required)),
+            )
     }
 }
 
@@ -190,11 +195,24 @@ enum class MediaAction(val apiName: String, val keyCode: Int, val done: String) 
 
 /** Phone numbers as the voice model passes them: digits with spaces, dashes or a leading +. */
 object PhoneNumber {
+    /** Dialed before a number, it hides the caller's own number for that one call. */
+    const val HIDDEN_PREFIX = "#31#"
+
     fun normalize(raw: String): String = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
 
-    /** A number Android can dial: 3 to 15 digits, + only at the start. */
+    /** Digits with the country code, as WhatsApp names a chat; a number without one is Israeli. */
+    fun international(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("00") -> digits.drop(2)
+            digits.startsWith("0") -> "972" + digits.drop(1)
+            else -> digits
+        }
+    }
+
+    /** A number Android can dial: 3 to 15 digits, + only at the start, with or without [HIDDEN_PREFIX]. */
     fun isDialable(raw: String): Boolean {
-        val number = normalize(raw)
+        val number = normalize(raw).removePrefix(HIDDEN_PREFIX)
         val digits = number.count { it.isDigit() }
         return digits in 3..15 && number.lastIndexOf('+') <= 0
     }

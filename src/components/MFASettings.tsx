@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,10 +39,10 @@ export function MFASettings() {
         throw error;
       }
 
-      setIsEnrolled(
-        data?.currentLevel === "aal2" || data?.nextLevel === "aal2",
-      );
-    } catch (error: any) {
+      const enrolled =
+        data?.currentLevel === "aal2" || data?.nextLevel === "aal2";
+      setIsEnrolled(enrolled);
+    } catch (error) {
       console.error("Error checking MFA status:", error);
     } finally {
       setIsLoading(false);
@@ -58,8 +59,7 @@ export function MFASettings() {
       }
 
       // Remove any existing unverified factors
-      const unverifiedFactors = existingFactors.data?.totp || [];
-      for (const factor of unverifiedFactors) {
+      for (const factor of existingFactors.data?.totp || []) {
         try {
           await supabase.auth.mfa.unenroll({ factorId: factor.id });
         } catch (e) {
@@ -81,10 +81,11 @@ export function MFASettings() {
         setSecret(data.totp.secret);
         setFactorId(data.id);
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "שגיאה",
-        description: error.message || "אירעה שגיאה בהפעלת אימות דו-שלבי",
+        description:
+          getErrorMessage(error, "") || "אירעה שגיאה בהפעלת אימות דו-שלבי",
         variant: "destructive",
       });
     } finally {
@@ -135,16 +136,12 @@ export function MFASettings() {
       });
 
       setIsEnrolled(true);
-      setQrCode(null);
-      setSecret(null);
-      setFactorId(null);
-      setVerifyCode("");
-      setIsEnrolling(false);
+      resetEnrollment();
       await checkMFAStatus();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "שגיאה",
-        description: error.message || "הקוד שגוי, נסה שוב",
+        description: getErrorMessage(error, "") || "הקוד שגוי, נסה שוב",
         variant: "destructive",
       });
     }
@@ -177,10 +174,11 @@ export function MFASettings() {
 
       setIsEnrolled(false);
       checkMFAStatus();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "שגיאה",
-        description: error.message || "אירעה שגיאה בביטול אימות דו-שלבי",
+        description:
+          getErrorMessage(error, "") || "אירעה שגיאה בביטול אימות דו-שלבי",
         variant: "destructive",
       });
     }
@@ -196,13 +194,14 @@ export function MFASettings() {
     }
   };
 
-  const cancelEnrollment = () => {
+  /** Discard setup state on completion or cancellation. */
+  function resetEnrollment() {
     setQrCode(null);
     setSecret(null);
     setFactorId(null);
     setVerifyCode("");
     setIsEnrolling(false);
-  };
+  }
 
   if (isLoading) {
     return (
@@ -310,7 +309,7 @@ export function MFASettings() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={cancelEnrollment}
+                    onClick={resetEnrollment}
                   >
                     ביטול
                   </Button>

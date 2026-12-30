@@ -27,6 +27,7 @@ const SWITCH_ON: Rows = {
     { stage_key: "new", label: "חדש" },
     { stage_key: "won", label: "נסגר" },
   ],
+  lead_statuses: [{ status_key: "not_relevant", label: "לא רלוונטי" }],
   agent_approval_queue: [],
 };
 

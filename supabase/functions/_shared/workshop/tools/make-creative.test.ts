@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeApprovedWorkshopTool, fakeDb, project } from "./test-fakes.ts";
 
@@ -6,7 +7,7 @@ Deno.test(
   async () => {
     let generated = 0;
     const db = fakeDb(project);
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -19,7 +20,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.needs_budget, true);
     assertEquals(result.formats, ["9:16", "4:5"]);
     assertStrictEquals(result.estimated_usd, 0.5);
@@ -35,7 +36,7 @@ Deno.test(
   "after approval each format becomes a page and a failure is reported, not hidden",
   async () => {
     const db = fakeDb(project);
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -48,7 +49,7 @@ Deno.test(
             ? { image_url: "https://x/story.png" }
             : { error: "billing hard limit" },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.success, true);
     assertStrictEquals(result.created, 1);
     assertEquals(result.failed, [
@@ -61,7 +62,7 @@ Deno.test(
         !Array.isArray(c.value),
     );
     assertStrictEquals(written.length, 1);
-    const row = written[0].value as Record<string, any>;
+    const row = z.record(z.unknown()).parse(written[0].value);
     assertStrictEquals(row.kind, "image");
     assertStrictEquals(row.folder, "images");
     assertStrictEquals(row.url, "https://x/story.png");
@@ -79,7 +80,7 @@ Deno.test(
         status: "ready",
       },
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -92,24 +93,28 @@ Deno.test(
             ? { image_url: "https://x/story.png" }
             : { error: "billing hard limit" },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     const opened = db.calls.find(
       (c) =>
         c.table === "workshop_artifacts" &&
         c.op === "insert" &&
         Array.isArray(c.value),
     );
-    const rows = opened?.value as Array<Record<string, any>>;
+    const rows = z
+      .array(z.object({ status: z.string(), meta: z.record(z.unknown()) }))
+      .parse(opened?.value);
     assertStrictEquals(rows.length, 2);
     assert(rows.every((row) => row.status === "pending"));
     assert(rows.every((row) => row.meta.placeholder === true));
     const updates = db.calls
       .filter((c) => c.table === "workshop_artifacts" && c.op === "update")
-      .map((c) => c.value as Record<string, any>);
+      .map((c) => z.record(z.unknown()).parse(c.value));
     assert(updates.some((u) => u.status === "ready" && u.url));
     assert(
       updates.some(
-        (u) => u.status === "failed" && u.meta.text === "billing hard limit",
+        (u) =>
+          u.status === "failed" &&
+          z.record(z.unknown()).parse(u.meta).text === "billing hard limit",
       ),
     );
     assertStrictEquals(result.created, 1);
@@ -145,9 +150,12 @@ Deno.test(
       null,
       { generateImage: async () => ({ image_url: "https://x/a.png" }) },
     );
-    const rows = db.calls.find(
-      (c) => c.table === "workshop_assets" && c.op === "insert",
-    )?.value as Array<Record<string, any>>;
+    const rows = z
+      .array(z.record(z.unknown()))
+      .parse(
+        db.calls.find((c) => c.table === "workshop_assets" && c.op === "insert")
+          ?.value,
+      );
     assertEquals(
       rows.map((r) => r.url),
       ["https://x/new.png"],
@@ -163,7 +171,7 @@ Deno.test(
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const background: Array<Promise<unknown>> = [];
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_make_creative",
@@ -177,7 +185,7 @@ Deno.test(
           return { image_url: "https://x/a.png" };
         },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.started, true);
     assertStrictEquals(result.pages, 2);
     assertStrictEquals(
@@ -185,7 +193,7 @@ Deno.test(
         (c) =>
           c.table === "workshop_artifacts" &&
           c.op === "update" &&
-          (c.value as Record<string, unknown>).status === "ready",
+          z.record(z.unknown()).parse(c.value).status === "ready",
       ),
       false,
       "nothing is settled before the pictures exist",
@@ -196,7 +204,7 @@ Deno.test(
       (c) =>
         c.table === "workshop_artifacts" &&
         c.op === "update" &&
-        (c.value as Record<string, unknown>).status === "ready",
+        z.record(z.unknown()).parse(c.value).status === "ready",
     );
     assertStrictEquals(ready.length, 2);
   },

@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.ApplicationProductFlavor
 import java.util.Properties
 
 plugins {
@@ -5,11 +6,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Two variants, installable side by side:
+// Three variants, installable side by side:
 // - staging: AIOS Staging, from local.properties (carmen.supabaseUrl / carmen.supabaseKey /
 //   carmen.webUrl) or CARMEN_SUPABASE_* env vars in CI; debug-signed for private testing.
 // - production: AIOS Production, from the web app's tracked .env (its public URL and
 //   publishable key, one source for both apps); signed with the release key, never the debug one.
+// - zumi: the Production app as זומי's own: his name, icon and picture from the first screen on,
+//   whatever character the organization picked (src/zumi and ASSISTANT_LOOK).
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -100,6 +103,17 @@ val releaseStoreFile = backendSetting("carmen.release.storeFile", "CARMEN_RELEAS
 /** Default assistant display name (matches ASSISTANT_DEFAULT_NAME / assistant-name.ts). */
 val assistantDefaultName = backendSetting("carmen.assistantDefaultName", "ASSISTANT_DEFAULT_NAME", "לילו")
 
+/** AIOS Production's addresses and release signing, shared by the production and zumi variants. */
+fun ApplicationProductFlavor.useProduction() {
+    signingConfig = android.signingConfigs.getByName("release")
+    manifestPlaceholders["authScheme"] = "carmen-aios"
+    buildConfigField("String", "AUTH_SCHEME", "\"carmen-aios\"")
+    buildConfigField("String", "SUPABASE_URL", "\"${webEnvValue("VITE_SUPABASE_URL")}\"")
+    buildConfigField("String", "SUPABASE_KEY", "\"${webEnvValue("VITE_SUPABASE_PUBLISHABLE_KEY")}\"")
+    buildConfigField("String", "WEB_URL", "\"https://aios.co.il\"")
+    buildConfigField("String", "APP_ENV", "\"production\"")
+}
+
 android {
     namespace = "co.il.aios.carmen"
     compileSdk = 35
@@ -108,9 +122,14 @@ android {
         applicationId = "co.il.aios.carmen"
         minSdk = 30
         targetSdk = 35
-        versionCode = 60
-        versionName = "0.9.45"
+        versionCode = 71
+        versionName = "0.9.56"
         resValue("string", "carmen_name", assistantDefaultName)
+        // The one character this app is (CarmenLook); empty: the user's or organization's pick.
+        buildConfigField("String", "ASSISTANT_LOOK", "\"\"")
+        // Before `app` and `web` in the Google return address, so two apps on one scheme never clash.
+        manifestPlaceholders["authPath"] = ""
+        buildConfigField("String", "AUTH_PATH", "\"\"")
         // 64-bit phones only: keeps the APK small enough to download reliably to a phone.
         ndk { abiFilters += listOf("arm64-v8a") }
         // Chat pictures (ChatPictures.kt): the site's limits and bucket, never a copy.
@@ -158,13 +177,17 @@ android {
         create("production") {
             dimension = "env"
             resValue("string", "app_name", assistantDefaultName)
-            signingConfig = signingConfigs.getByName("release")
-            manifestPlaceholders["authScheme"] = "carmen-aios"
-            buildConfigField("String", "AUTH_SCHEME", "\"carmen-aios\"")
-            buildConfigField("String", "SUPABASE_URL", "\"${webEnvValue("VITE_SUPABASE_URL")}\"")
-            buildConfigField("String", "SUPABASE_KEY", "\"${webEnvValue("VITE_SUPABASE_PUBLISHABLE_KEY")}\"")
-            buildConfigField("String", "WEB_URL", "\"https://aios.co.il\"")
-            buildConfigField("String", "APP_ENV", "\"production\"")
+            useProduction()
+        }
+        create("zumi") {
+            dimension = "env"
+            applicationId = "co.il.aios.zumi"
+            resValue("string", "app_name", "זומי")
+            resValue("string", "carmen_name", "זומי")
+            useProduction()
+            buildConfigField("String", "ASSISTANT_LOOK", "\"zumi\"")
+            manifestPlaceholders["authPath"] = "zumi-"
+            buildConfigField("String", "AUTH_PATH", "\"zumi-\"")
         }
     }
 
@@ -174,7 +197,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signing comes from the flavor: staging is debug-signed, production uses the release key.
+            // Signing comes from the flavor: staging is debug-signed, production and zumi use the release key.
         }
     }
 
@@ -206,7 +229,7 @@ androidComponents {
 
 // Fail loudly instead of producing an unsigned or debug-signed Production APK.
 gradle.taskGraph.whenReady {
-    val buildsProduction = allTasks.any { it.name.contains("ProductionRelease") && it.name.startsWith("assemble") }
+    val buildsProduction = allTasks.any { it.name == "assembleProductionRelease" || it.name == "assembleZumiRelease" }
     if (buildsProduction && releaseStoreFile.isEmpty()) {
         throw GradleException(
             "The Production APK needs the release key: set CARMEN_RELEASE_STORE_FILE, CARMEN_RELEASE_STORE_PASSWORD, " +

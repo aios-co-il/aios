@@ -18,8 +18,9 @@ export type ClaudeMember = {
 };
 
 /** Everyone an org admin can let connect their own Claude. Refused for anyone else. */
-export function useClaudeMembers(tenantId: string) {
+export function useClaudeMembers(tenantId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["tenant-claude-members", tenantId],
     // Another admin may have changed the list.
     refetchOnMount: "always",

@@ -5,6 +5,7 @@ import { ALL_FINDINGS } from "./test-fixtures.ts";
 import {
   connectionLostFingerprint,
   cplSpikeFingerprint,
+  lostIssueKeys,
   noContactFingerprint,
 } from "./instant-alert-fingerprint.ts";
 
@@ -20,7 +21,10 @@ Deno.test("evaluatePulseInstantAlerts", async (t) => {
       rows.map((row) => [row.rule_type, row.fingerprint]),
     );
     assertStrictEquals(byRule.no_contact, "no_contact:c1:missing");
-    assertStrictEquals(byRule.connection_lost, "connection_lost:c1:open");
+    assertStrictEquals(
+      byRule.connection_lost,
+      "connection_lost:c1:open:source",
+    );
     const again = evaluatePulseInstantAlerts(
       [ACME],
       [],
@@ -51,12 +55,29 @@ Deno.test("noContactFingerprint", async (t) => {
   );
 });
 
-Deno.test("cplSpikeFingerprint and connectionLostFingerprint", async (t) => {
-  await t.step("one finding per client, whatever the detail", () => {
-    assertStrictEquals(cplSpikeFingerprint("c1"), "cpl_spike:c1:spike");
-    assertStrictEquals(
-      connectionLostFingerprint("c1"),
+Deno.test("cplSpikeFingerprint", () => {
+  assertStrictEquals(cplSpikeFingerprint("c1"), "cpl_spike:c1:spike");
+});
+
+Deno.test("connectionLostFingerprint", async (t) => {
+  await t.step("holds each issue once, in any order of reading", () => {
+    const fingerprint = connectionLostFingerprint("c1", ["b=2", "a=1", "b=2"]);
+    assertStrictEquals(fingerprint, "connection_lost:c1:open:a=1,b=2");
+    assertEquals(lostIssueKeys(fingerprint), ["a=1", "b=2"]);
+  });
+
+  await t.step("a comma in a campaign name does not split its key", () => {
+    const fingerprint = connectionLostFingerprint("c1", ["ad=one, two"]);
+    assertEquals(lostIssueKeys(fingerprint)?.length, 1);
+  });
+
+  await t.step("other findings hold no issue keys", () => {
+    for (const other of [
+      null,
+      "cpl_spike:c1:spike",
       "connection_lost:c1:open",
-    );
+    ]) {
+      assertStrictEquals(lostIssueKeys(other), null);
+    }
   });
 });

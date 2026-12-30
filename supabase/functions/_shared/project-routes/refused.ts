@@ -28,16 +28,20 @@ export async function currentSession(
   return data?.cloud_session_id ?? null;
 }
 
+/** What became of a refused message: kept or not, and whether this failure is a new one. */
+type Parked = { kept: false } | { kept: true; firstFailure: boolean };
+
 /**
  * Keeps the refused message on the request, to be sent when the route moves to a live session,
- * and alerts the owner on WhatsApp the first time the route fails. False when it was not kept.
+ * and alerts the owner on WhatsApp the first time the route fails. A later message of the same
+ * failure is kept with firstFailure false, so its chat is not told again.
  */
 export async function parkRequest(
   sb: DbClient,
   send: ProjectSend,
   requestId: string,
   prompt: string,
-): Promise<boolean> {
+): Promise<Parked> {
   const { data: alert, error } = await sb.rpc("carmen_project_park_request", {
     p_tenant_id: send.tenantId,
     p_request_id: requestId,
@@ -48,10 +52,32 @@ export async function parkRequest(
     console.error(
       `[project-routes] request ${requestId} not parked: ${error.message}`,
     );
-    return false;
+    return { kept: false };
   }
   if (alert === true) {
     await alertOwnerParked(sb, send);
   }
-  return true;
+  return { kept: true, firstFailure: alert === true };
+}
+
+/**
+ * Ends the route's failure once its session took a message that was sent after it, so the next
+ * failure is told again. A failure marked while this message was on its way stays.
+ */
+export async function clearSessionFailure(
+  sb: DbClient,
+  route: ProjectRoute,
+  sentAfter: Date,
+): Promise<void> {
+  const { error } = await sb
+    .from("carmen_project_routes")
+    .update({ session_failed_at: null })
+    .eq("tenant_id", route.tenant_id)
+    .eq("id", route.id)
+    .lt("session_failed_at", sentAfter.toISOString());
+  if (error) {
+    console.error(
+      `[project-routes] ${route.label}: failure mark not cleared: ${error.message}`,
+    );
+  }
 }

@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import {
   assert,
   assertEquals,
@@ -14,7 +15,7 @@ Deno.test(
   "concepts become one page each and need nothing from the user",
   async () => {
     const db = fakeDb(videoProject());
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_save_concepts",
@@ -25,10 +26,15 @@ Deno.test(
           { title: "", idea: "בלי כותרת" },
         ],
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.saved, 1);
-    const row = db.calls.find((c) => c.table === "workshop_artifacts")
-      ?.value as Record<string, any>;
+    const row = z
+      .object({
+        kind: z.string(),
+        folder: z.string(),
+        meta: z.object({ text: z.string() }),
+      })
+      .parse(db.calls.find((c) => c.table === "workshop_artifacts")?.value);
     assertStrictEquals(row.kind, "concept");
     assertStrictEquals(row.folder, "copy");
     assertMatch(row.meta.text, /ויזואל: אור בוקר/);
@@ -124,7 +130,7 @@ Deno.test(
       { userText: "סרטון לחג", lastAssistant: "" },
     );
     assertEquals(result.missing, ["concept"]);
-    assertMatch(result.say_to_user, /איזה קונספט מאשרים/);
+    assertMatch(z.string().parse(result.say_to_user), /איזה קונספט מאשרים/);
     assertEquals(savedAnswers(db).קונספט, undefined);
   },
 );

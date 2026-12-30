@@ -4,12 +4,12 @@ import {
   assertStrictEquals,
 } from "jsr:@std/assert@1";
 import { executeWorkshopTool } from "../../workshop-tools.ts";
+import { fakeDb, videoProject, scene } from "./test-fakes.ts";
+import { z } from "npm:zod@3.25.76";
 import {
-  executeApprovedWorkshopTool,
-  fakeDb,
-  videoProject,
-  scene,
-} from "./test-fakes.ts";
+  runProduction,
+  writtenPayloads,
+} from "./produce-video.test-fixture.ts";
 
 Deno.test(
   "a trailer brief reaches the music prompt and turns on the render's sound design",
@@ -30,22 +30,31 @@ Deno.test(
         ],
         "rpc:produce_video": { status: "running", clips: 1 },
       });
-      const result = (await executeApprovedWorkshopTool(
+      const result = await runProduction(
         db,
-        "tenant-1",
-        "workshop_produce_video",
         { item_id: "item-1", confirmed: true, ...args },
-        async () => {},
-        null,
         { defaultEngine: async () => "elevenlabs" as const },
-      )) as Record<string, any>;
-      const rpc = db.calls.find((c) => c.table === "rpc:produce_video")
-        ?.value as Record<string, any>;
-      const payload = db.calls
-        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-        .map((c) => (c.value as Record<string, any>).payload)
-        .filter((saved) => saved?.video)
-        .pop();
+      );
+      const rpc = z
+        .object({
+          p_options: z.object({
+            music_prompt: z.string(),
+            estimate: z.object({
+              sound_effects: z.object({ usd: z.number() }),
+            }),
+          }),
+        })
+        .parse(db.calls.find((c) => c.table === "rpc:produce_video")?.value);
+      const payload = z
+        .object({
+          cta_text: z.string().nullish(),
+          video: z.object({ sound_design: z.boolean() }),
+        })
+        .parse(
+          writtenPayloads(db)
+            .filter((saved) => saved?.video)
+            .pop(),
+        );
       return { result, rpc, saved: payload.video, payload };
     };
     const waitlist =
@@ -80,7 +89,7 @@ Deno.test("narration waits for a voice the user heard and chose", async () => {
   const samples: Array<string> = [];
   const db = fakeDb({
     "marketing_work_items:select": {
-      ...(videoProject()["marketing_work_items:select"] as any),
+      ...videoProject()["marketing_work_items:select"],
       payload: {
         format: "9:16",
         project_type: "video",
@@ -93,37 +102,39 @@ Deno.test("narration waits for a voice the user heard and chose", async () => {
       scene("s-1", { still_asset_id: "a", voiceover_text: "שלום" }),
     ],
   });
-  const asked = (await executeApprovedWorkshopTool(
+  const asked = await runProduction(
     db,
-    "tenant-1",
-    "workshop_produce_video",
     { item_id: "item-1" },
-    async () => {},
-    null,
     {
       voiceSample: async (id: string) => {
         samples.push(id);
         return { path: `tenant-1/voices/${id}.mp3` };
       },
     },
-  )) as Record<string, any>;
+  );
   assertEquals(asked.missing, ["voice"]);
-  assertMatch(asked.say_to_user, /\[\[בחירה: קריינית \| יעל/);
+  assertMatch(z.string().parse(asked.say_to_user), /\[\[בחירה: קריינית \| יעל/);
   assertStrictEquals(samples.length, 8);
 
   const chosenDb = fakeDb(videoProject());
-  const chosen = (await executeWorkshopTool(
-    chosenDb,
-    "tenant-1",
-    "workshop_choose_voice",
-    { item_id: "item-1", voice: "נמרוד" },
-    async () => {},
-  )) as Record<string, any>;
+  const chosen = z
+    .object({ voice_id: z.string() })
+    .parse(
+      await executeWorkshopTool(
+        chosenDb,
+        "tenant-1",
+        "workshop_choose_voice",
+        { item_id: "item-1", voice: "נמרוד" },
+        async () => {},
+      ),
+    );
   assertStrictEquals(chosen.voice_id, "ZiofZHcEBTn5sRySe5h8");
-  const saved = chosenDb.calls
-    .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-    .map((c) => (c.value as any).payload)
-    .pop();
+  const saved = z
+    .object({
+      video: z.object({ voice_id: z.string() }),
+      workshop_brief: z.object({ answers: z.record(z.string()) }),
+    })
+    .parse(writtenPayloads(chosenDb).pop());
   assertStrictEquals(saved.video.voice_id, "ZiofZHcEBTn5sRySe5h8");
   assertStrictEquals(saved.workshop_brief.answers["קול קריינות"], "נמרוד");
 });
@@ -135,29 +146,31 @@ Deno.test(
       scene("s-1", { clip_asset_id: "own-video-1", status: "clip_ready" }),
       scene("s-2", { still_asset_id: "own-photo" }),
     ];
-    const produced = (await executeApprovedWorkshopTool(
+    const produced = await runProduction(
       fakeDb({
         ...videoProject(),
         "marketing_video_scenes:select": ownClips,
       }),
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1" },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(produced.missing_stills, undefined);
 
-    const stills = (await executeApprovedWorkshopTool(
-      fakeDb({
-        ...videoProject(),
-        "marketing_video_scenes:select": ownClips,
-      }),
-      "tenant-1",
-      "workshop_make_stills",
-      { item_id: "item-1" },
-      undefined,
-      undefined,
-      { generateImage: async () => ({ image_url: "https://x/p.png" }) },
-    )) as Record<string, any>;
+    const stills = z
+      .object({ created: z.number(), remaining: z.number() })
+      .parse(
+        await executeWorkshopTool(
+          fakeDb({
+            ...videoProject(),
+            "marketing_video_scenes:select": ownClips,
+          }),
+          "tenant-1",
+          "workshop_make_stills",
+          { item_id: "item-1" },
+          undefined,
+          undefined,
+          { generateImage: async () => ({ image_url: "https://x/p.png" }) },
+        ),
+      );
     assertStrictEquals(stills.created, 0);
     assertStrictEquals(stills.remaining, 0);
   },
@@ -168,7 +181,7 @@ Deno.test(
   async () => {
     // Nothing is animated, but produce_video narrates the whole script and makes a music bed.
     const line = "א".repeat(500);
-    const asked = (await executeApprovedWorkshopTool(
+    const asked = await runProduction(
       fakeDb({
         ...videoProject(),
         "marketing_video_scenes:select": [
@@ -176,13 +189,9 @@ Deno.test(
           scene("s-2", { clip_asset_id: "own-2", voiceover_text: line }),
         ],
       }),
-      "tenant-1",
-      "workshop_produce_video",
       { item_id: "item-1", sound_design: false },
-      async () => {},
-      null,
       { defaultEngine: async () => "elevenlabs" as const },
-    )) as Record<string, any>;
+    );
     assertStrictEquals(asked.needs_budget, true);
     // 1000 Hebrew characters at $0.12 per 1000 (ElevenLabs does not bill the nikud it is sent),
     // and a bed for 6 s planned (15.4 s with headroom) at $0.50 a minute.
@@ -207,21 +216,20 @@ Deno.test(
         ],
         "rpc:produce_video": { status: "working", clips: 1 },
       });
-      await executeApprovedWorkshopTool(
+      await runProduction(
         db,
-        "tenant-1",
-        "workshop_produce_video",
         { item_id: "item-1", confirmed: true, sound_design: false, ...args },
-        async () => {},
-        null,
         { defaultEngine: async () => "elevenlabs" as const },
       );
-      return (
-        db.calls.find((c) => c.table === "rpc:produce_video")?.value as Record<
-          string,
-          any
-        >
-      ).p_options.estimate;
+      const cost = z.object({ usd: z.number() });
+      return z
+        .object({
+          p_options: z.object({
+            estimate: z.object({ clips: cost, voice: cost, music: cost }),
+          }),
+        })
+        .parse(db.calls.find((c) => c.table === "rpc:produce_video")?.value)
+        .p_options.estimate;
     };
     const again = await produce();
     // Scene 2's 3 s become a 4 s ElevenLabs clip at $0.15 a second.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The white his picture stands on, so the icon has no edge around it. -->
+    <color name="zumi_icon_background">#FEFEFE</color>
+</resources>

@@ -92,6 +92,7 @@ export function fakeDb(routes: Array<unknown>, { workerSends = false } = {}) {
         return chain;
       },
       in: () => chain,
+      lt: () => chain,
       or: () => chain,
       upsert: (row: {
         chat_key: string;
@@ -149,8 +150,12 @@ export function fakeDb(routes: Array<unknown>, { workerSends = false } = {}) {
         }),
     }),
   };
+  /** No worker is at work, and nothing is parked. */
+  function rpc() {
+    return Promise.resolve({ data: null, error: null });
+  }
   return {
-    db: { from: builder, storage } as unknown as DbClient,
+    db: { from: builder, storage, rpc } as unknown as DbClient,
     writes,
     rows,
     uploads,

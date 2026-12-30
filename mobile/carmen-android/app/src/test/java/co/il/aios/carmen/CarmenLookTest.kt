@@ -31,6 +31,14 @@ class CarmenLookTest {
     }
 
     @Test
+    fun anAppBuiltAsOneCharacterShowsItWhateverWasPicked() {
+        assertEquals(CarmenLook.ZUMI, CarmenLook.shownStyle(CarmenLook.ZUMI, null))
+        assertEquals(CarmenLook.ZUMI, CarmenLook.shownStyle(CarmenLook.ZUMI, CarmenLook.LILO))
+        assertEquals(CarmenLook.LILO, CarmenLook.shownStyle("", CarmenLook.LILO))
+        assertEquals(CarmenLook.LILO, CarmenLook.shownStyle("", null))
+    }
+
+    @Test
     fun anOrgDefaultBuiltInWithItsOwnPictureWinsOverItsStyle() {
         assertEquals(
             CarmenLook.ZUMI,

@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -88,14 +89,13 @@ export default function LeadsArchive() {
     setBusy(true);
     try {
       const n = await restoreArchivedLeads(ids);
-      toast.success(
-        n === 1 ? "הליד שוחזר ל-Pipeline" : `${n} לידים שוחזרו ל-Pipeline`,
-      );
+      const restored = n === 1 ? "הליד שוחזר" : `${n} לידים שוחזרו`;
+      toast.success(`${restored} ל-Pipeline`);
       setSelected(new Set());
       invalidate();
       await refetch();
-    } catch (error: any) {
-      toast.error(error.message || "שגיאה בשחזור");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "") || "שגיאה בשחזור");
     } finally {
       setBusy(false);
     }
@@ -110,8 +110,8 @@ export default function LeadsArchive() {
       setDeleteIds(null);
       invalidate();
       await refetch();
-    } catch (error: any) {
-      toast.error(error.message || "שגיאה במחיקה לצמיתות");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "") || "שגיאה במחיקה לצמיתות");
     } finally {
       setBusy(false);
     }

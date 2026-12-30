@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState } from "react";
 import {
   Dialog,
@@ -44,65 +45,65 @@ export function AhrefsProjectPicker({
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["ahrefs-projects"],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "list-ahrefs-projects",
-      );
+      const { data, error } = await supabase.functions.invoke<{
+        error?: string;
+        projects: Array<AhrefsProject>;
+      }>("list-ahrefs-projects");
       if (error) {
         throw error;
       }
-      if ((data as any)?.error) {
-        throw new Error((data as any).error);
+      if (data?.error) {
+        throw new Error(data.error);
       }
-      return (data as any)?.projects as Array<AhrefsProject>;
+      return data?.projects;
     },
     enabled: open,
     staleTime: 5 * 60 * 1000,
   });
 
   const projects = data || [];
-  const filtered = projects.filter((p) => {
-    if (!search.trim()) {
-      return true;
-    }
-    const q = search.toLowerCase();
-    return (
+  const q = search.toLowerCase();
+  const filtered = projects.filter(
+    (p) =>
+      !search.trim() ||
       p.project_name.toLowerCase().includes(q) ||
       p.domain.toLowerCase().includes(q) ||
-      p.url.toLowerCase().includes(q)
-    );
-  });
+      p.url.toLowerCase().includes(q),
+  );
 
+  /** Sync the selected project before closing the picker. */
   async function handleSync(project: AhrefsProject) {
     setSyncingId(project.project_id);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        "fetch-ahrefs-snapshot",
-        {
-          body: {
-            clientId,
-            domain: project.domain,
-            mode: project.mode,
-            protocol: project.protocol,
-            projectId: project.project_id,
-          },
+      const { data, error } = await supabase.functions.invoke<{
+        error?: string;
+        tracked_count?: number;
+        keywords_count?: number;
+      }>("fetch-ahrefs-snapshot", {
+        body: {
+          clientId,
+          domain: project.domain,
+          mode: project.mode,
+          protocol: project.protocol,
+          projectId: project.project_id,
         },
-      );
+      });
       if (error) {
         throw error;
       }
-      if ((data as any)?.error) {
-        throw new Error((data as any).error);
+      if (data?.error) {
+        throw new Error(data.error);
       }
-      const organic = (data as any)?.keywords_count ?? 0;
-      const tracked = (data as any)?.tracked_count ?? 0;
+      const organic = data?.keywords_count ?? 0;
+      const tracked = data?.tracked_count ?? 0;
       toast.success(
         `הדוח של ${project.project_name} נטען בהצלחה (${organic} אורגניים, ${tracked} במעקב)`,
       );
       onSyncComplete?.();
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err) {
       console.error("sync from project picker failed:", err);
-      toast.error(err?.message || "סנכרון נכשל");
+      toast.error(getErrorMessage(err, "") || "סנכרון נכשל");
     } finally {
       setSyncingId(null);
     }
@@ -149,7 +150,7 @@ export function AhrefsProjectPicker({
             </div>
           ) : error ? (
             <div className="text-center text-destructive py-8 text-sm">
-              שגיאה בטעינת פרויקטים: {(error as Error).message}
+              שגיאה בטעינת פרויקטים: {error.message}
             </div>
           ) : filtered.length === 0 ? (
             <div className="text-center text-muted-foreground py-8 text-sm">
