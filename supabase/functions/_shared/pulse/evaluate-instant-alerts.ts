@@ -1,3 +1,4 @@
+import { withoutWatchedRepeats } from "./account-watch-overlap.ts";
 import { criticalOnlyRules, parsePulseAlertRules } from "./alert-rules.ts";
 import { campaignExceptionCandidates } from "./campaign-exception-alerts.ts";
 import {
@@ -86,15 +87,19 @@ export function evaluatePulseInstantAlerts(
     }
 
     if (rules.disconnected_enabled) {
-      const connection = clientConnectionCandidate(
-        snapshot,
-        clientName,
-        criticalByClient.get(snapshot.client_id) || [],
-        rules.instant_wa_critical_only === true,
+      candidates.push(
+        ...withoutWatchedRepeats(
+          criticalByClient.get(snapshot.client_id) || [],
+          snapshot.account_watcher_ids ?? [],
+          (issues) =>
+            clientConnectionCandidate(
+              snapshot,
+              clientName,
+              issues,
+              rules.instant_wa_critical_only === true,
+            ),
+        ),
       );
-      if (connection) {
-        candidates.push(connection);
-      }
     }
   }
 
