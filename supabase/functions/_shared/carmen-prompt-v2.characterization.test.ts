@@ -9,7 +9,7 @@ import * as prompt from "./carmen-prompt-v2.ts";
 import { promptContexts } from "./carmen-prompt-v2.characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "19d0f55ff19bfe5619d2bd38fe4a5ba1a99d1f263609a26688a5d136f4c91ec7";
+  "34bbfc8315af22e41c49d3a5ee79c2ef5e536b838772bd37d5094fa7d7926b4f";
 
 function call(fn: () => unknown): string {
   try {
