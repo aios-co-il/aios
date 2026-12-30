@@ -38,6 +38,8 @@ import {
 } from "@/components/broadcast/wizard/WizardTemplatePicker";
 import { TemplateFieldPicker } from "@/components/broadcast/BroadcastTemplates";
 import { WizardEmailBody } from "@/components/broadcast/wizard/WizardEmailBody";
+import { DEFAULT_SEND_GAP } from "@/components/broadcast/wizard/sendGaps";
+import { WizardSendGap } from "@/components/broadcast/wizard/WizardSendGap";
 import { WizardTestSend } from "@/components/broadcast/wizard/WizardTestSend";
 import {
   emailBodyHasContent,
@@ -171,6 +173,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
   const [previewing, setPreviewing] = useState(false);
   const [sendMode, setSendMode] = useState<"now" | "schedule">("now");
   const [scheduledAt, setScheduledAt] = useState<string>("");
+  const [gap, setGap] = useState(DEFAULT_SEND_GAP);
   const [submitting, setSubmitting] = useState(false);
 
   // Reset when reopened
@@ -213,6 +216,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
       setAudienceCount(null);
       setSendMode("now");
       setScheduledAt("");
+      setGap(DEFAULT_SEND_GAP);
     }
   }, [open]);
 
@@ -537,6 +541,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
         template_id: templateId,
         media_url: channel === "email" ? null : templateMediaUrl,
         audience_filter: buildFilter(),
+        ...gap,
       });
 
       // 2) upload media if present → public bucket
@@ -1159,7 +1164,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
               <p className="text-xs text-muted-foreground">
                 {channel === "email"
                   ? "קישור הסרה מהרשימה (unsubscribe) יתווסף אוטומטית לתחתית כל אימייל — נדרש על פי חוק."
-                  : 'מומלץ להוסיף בסוף ההודעה אפשרות הסרה (למשל: "להסרה השב הסר") — נדרש על פי חוק.'}
+                  : "שורת הסרה מהרשימה מתווספת אוטומטית לסוף כל הודעה — נדרש על פי חוק."}
               </p>
             )}
           </div>
@@ -1194,6 +1199,9 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                 />
               </div>
             )}
+            {channel !== "email" && (
+              <WizardSendGap gap={gap} onChange={setGap} />
+            )}
             <div className="rounded-lg bg-muted p-3 text-sm space-y-1">
               <div>
                 ערוץ:{" "}
@@ -1213,18 +1221,10 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                   </div>
                 </div>
               ) : (
-                <>
-                  <div>
-                    נמענים:{" "}
-                    <Badge variant="secondary">{audienceCount ?? 0}</Badge>
-                  </div>
-                  {channel !== "email" && (
-                    <div className="text-xs text-muted-foreground">
-                      שליחה בקצב מבוקר (12–20 שניות בין הודעות) כדי להימנע
-                      מחסימה.
-                    </div>
-                  )}
-                </>
+                <div>
+                  נמענים:{" "}
+                  <Badge variant="secondary">{audienceCount ?? 0}</Badge>
+                </div>
               )}
             </div>
           </div>
