@@ -1,9 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { loadRunConversation } from "./load-run-conversation.ts";
+import { persistRunCompletion } from "./persist-run-completion.ts";
 import { originRun } from "./origin-context.test-fixture.ts";
 import { routeRunToProject } from "./route-run-to-project.ts";
 import { promoteSpotifyTools, spotifyOffered } from "./spotify-turn.ts";
 import type { FastLaneRequest } from "../fast-lane/request.ts";
+import type { ConversationTurn } from "./conversation-history.ts";
 import type { RunState } from "./state.ts";
 
 const defaultRoute = {
@@ -20,10 +22,13 @@ const defaultRoute = {
 };
 
 /** Answers reads by table and records every table and function the turn touched. */
-function fakeDb(touched: Array<string>) {
+function fakeDb(
+  touched: Array<string>,
+  messages: Array<ConversationTurn> = [],
+) {
   const rows: Record<string, unknown> = {
     carmen_project_routes: [defaultRoute],
-    ai_conversations: { id: "conv-a", messages: [] },
+    ai_conversations: { id: "conv-a", messages },
   };
   return {
     from: (table: string) => {
@@ -130,3 +135,30 @@ Deno.test("the fast lane is not asked twice about a Spotify turn", async () => {
     assertEquals(asked, spotifyTurn ? 0 : 1);
   }
 });
+
+Deno.test(
+  "a Spotify turn in a long chat keeps its older messages",
+  async () => {
+    const stored = Array.from({ length: 40 }, (_, at): ConversationTurn => ({
+      role: at % 2 ? "assistant" : "user",
+      content: `message ${at}`,
+    }));
+    const saved: Array<Array<ConversationTurn>> = [];
+    const { run } = spotifyRun();
+    Object.assign(run, {
+      supabase: fakeDb([], stored),
+      toolLog: [],
+      llm: { label: "test" },
+      finalOutput: "עצרתי",
+    });
+    run.dependencies.saveConversationTurn = (_db, turn) => {
+      saved.push(turn.history);
+      return Promise.resolve();
+    };
+    await routeRunToProject(run);
+    await loadRunConversation(run);
+    assertEquals(run.serverConversationHistory, stored.slice(-24));
+    await persistRunCompletion(run);
+    assertEquals(saved, [stored]);
+  },
+);

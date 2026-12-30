@@ -98,6 +98,8 @@ export class RunState {
   /** The fast lane kept this message from the owner's Claude, as a Spotify request. */
   declare spotifyTurn: boolean | undefined;
   declare serverConversationHistory: Array<ConversationTurn>;
+  /** The loaded chat before the model's trim: the answer is saved over it. */
+  declare storedConversationHistory?: Array<ConversationTurn>;
   declare instructionCaptured: string | null;
   declare agenciesRes: QueryResult<Array<AgencyRow>>;
   declare statsRes: [LeadCountResult, CountResult, CountResult];

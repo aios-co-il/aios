@@ -45,9 +45,11 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
 
       if (existingConversation) {
         run.serverConversationId = existingConversation.id;
-        run.serverConversationHistory = readConversationTurns(
+        run.storedConversationHistory = readConversationTurns(
           existingConversation.messages,
-        ).slice(-24);
+        );
+        run.serverConversationHistory =
+          run.storedConversationHistory.slice(-24);
       }
     }
 
