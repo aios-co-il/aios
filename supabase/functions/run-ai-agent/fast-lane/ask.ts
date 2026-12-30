@@ -71,6 +71,7 @@ function ask(
     history: turn.history,
     message: turn.message,
     onText: (content) => emit?.({ type: "token", content }),
+    spotify: Boolean(turn.onSpotify),
     holdChars: turn.beforeClaude ? HOLD_CHARS_BEFORE_CLAUDE : undefined,
   });
 }

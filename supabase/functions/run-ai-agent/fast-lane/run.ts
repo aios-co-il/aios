@@ -12,7 +12,7 @@ import {
 } from "../../_shared/carmen/shared-memory.ts";
 import { callerAddressLine } from "../../_shared/carmen/user-address.ts";
 import { askInOrder, handOverWords } from "./ask.ts";
-import { fastLaneInstructions } from "./instructions.ts";
+import { fastLaneInstructions, SPOTIFY_TOOL } from "./instructions.ts";
 import { saveConversationTurn } from "../run/save-conversation-turn.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
 import { corsHeaders } from "../runtime.ts";
@@ -52,6 +52,7 @@ export async function tryFastLane(
       : addressLine,
     brief,
     sharedMemory: sharedMemoryPromptSection(sharedMemory),
+    spotify: Boolean(turn.onSpotify),
     now: new Date(),
   });
   const { target, answer } = await askInOrder(
@@ -66,6 +67,10 @@ export async function tryFastLane(
     console.log(
       `[AGENT] fast lane handed over (${answer.reason}) after ${durationMs}ms`,
     );
+
+    if (answer.reason === SPOTIFY_TOOL) {
+      turn.onSpotify?.();
+    }
 
     const words = handOverWords(answer, turn.beforeClaude);
     if (words) {

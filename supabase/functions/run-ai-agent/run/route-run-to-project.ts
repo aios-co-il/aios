@@ -28,7 +28,8 @@ import { answerFastFirst, fastFirstTarget } from "./fast-answer-first.ts";
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
  * straight to that Claude project, without Carmen's model (aios#1624), and so do the chat's next
  * messages until one names Carmen (focus.ts). In the app, a message for the owner's default route,
- * named or not, gets the fast lane first (fast-answer-first.ts); one with no route goes to the
+ * named or not, gets the fast lane first (fast-answer-first.ts), and a Spotify request stays with
+ * Carmen's own brain, whose tools are always the released ones; one with no route goes to the
  * member's own Claude (route-run-to-org-claude.ts). Loads the caller's routes for contact_project either way.
  */
 export async function routeRunToProject(
@@ -70,6 +71,11 @@ export async function routeRunToProject(
       : null;
   if (fast) {
     return fast;
+  }
+  if (run.spotifyTurn && conversation) {
+    // Carmen's own brain answers in the chat this turn already opened.
+    run.conversation_id = conversation.id;
+    return;
   }
   if (newChat) {
     await focusOn(
