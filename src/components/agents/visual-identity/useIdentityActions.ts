@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { cutOutCharacter } from "@/lib/characterPicture/cutOutCharacter";
 import type { AgentIdentity } from "../../../../supabase/functions/_shared/carmen/agent-identity.ts";
 import {
   isAllowedAvatarFile,
@@ -34,7 +35,9 @@ export function useIdentityActions(
     }
     setBusy(true);
     try {
-      const imageData = file ? await readFileAsDataUrl(file) : undefined;
+      const imageData = file
+        ? await readFileAsDataUrl(await cutOutCharacter(file))
+        : undefined;
       const { data, error } = await supabase.functions.invoke(
         "agent-profile-avatar",
         {

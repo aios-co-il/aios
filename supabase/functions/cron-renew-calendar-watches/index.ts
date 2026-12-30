@@ -53,8 +53,15 @@ serve(async (_req) => {
           },
         );
         const body = await r.json().catch(() => ({}));
+        // google-calendar-watch answers 200 with ok: false when Google refuses.
+        if (!r.ok || body?.ok !== true) {
+          console.error(
+            `calendar watch not renewed for ${t.user_id}: ${r.status} ${body?.reason ?? body?.error ?? "unknown"}`,
+          );
+        }
         results.push({ user_id: t.user_id, ok: r.ok, body });
       } catch (e) {
+        console.error(`calendar watch not renewed for ${t.user_id}:`, e);
         results.push({ user_id: t.user_id, ok: false, error: String(e) });
       }
     }
