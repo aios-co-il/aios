@@ -25,8 +25,9 @@ export async function requestModelRound(
   round: number,
 ): Promise<Response> {
   let res: Response;
+  let forceTool = true;
   while (true) {
-    const payload = buildRoundPayload(run, round);
+    const payload = buildRoundPayload(run, round, forceTool);
     console.log(
       `[AGENT] Round ${round + 1}/${run.maxRounds}, provider=${run.llm.label}`,
     );
@@ -62,6 +63,12 @@ export async function requestModelRound(
       `[AGENT] AI error ${res.status} on ${run.llm.label}:`,
       err.substring(0, 200),
     );
+
+    // Not every model takes a forced tool, so the same one is asked again without it.
+    if (res.status === 400 && payload.tool_choice === "required") {
+      forceTool = false;
+      continue;
+    }
 
     const deadKey = !malformed && isDeadKey(res.status, err);
     chain.workingKey ||= !deadKey;

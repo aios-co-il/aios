@@ -4,7 +4,7 @@
  */
 import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
-import { readConversationTurns } from "./conversation-history.ts";
+import { turnsBeforeMessage } from "./conversation-history.ts";
 
 /**
  * The turn's app conversation id when it is the caller's own in this tenant, so a turn naming
@@ -37,7 +37,7 @@ export async function appConversation(
   caller: ProjectCaller,
 ): Promise<{
   id: string;
-  history: ReturnType<typeof readConversationTurns>;
+  history: ReturnType<typeof turnsBeforeMessage>;
 } | null> {
   if (caller.channel !== "app" || !caller.userId) {
     return null;
@@ -55,7 +55,10 @@ export async function appConversation(
     }
     if (data) {
       run.input.emit?.({ type: "conversation_id", id: data.id });
-      return { id: data.id, history: readConversationTurns(data.messages) };
+      return {
+        id: data.id,
+        history: turnsBeforeMessage(run, data.messages),
+      };
     }
   }
 

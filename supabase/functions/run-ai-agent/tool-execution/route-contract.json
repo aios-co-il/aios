@@ -209,6 +209,7 @@
   "create_meeting_summary_link": "executeCreateMeetingSummaryLink",
   "transcribe_recording": "executeTranscribeRecording",
   "find_spotify_episode": "executeFindSpotifyEpisode",
+  "find_spotify_music": "executeFindSpotifyMusic",
   "connect_spotify": "executeConnectSpotify",
   "spotify_player": "executeSpotifyPlayer",
   "get_openai_billing_status": "executeGetOpenaiBillingStatus",

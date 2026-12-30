@@ -147,6 +147,25 @@ Deno.test("sessionInstructions", async (t) => {
       );
     },
   );
+
+  await t.step(
+    "a caller with their own Claude is not offered campaigns, and hears of a contact only from a search",
+    () => {
+      // Seen in Production: the contact search was cut off, the voice said it found and did not
+      // find the contact without searching again, then offered to check campaigns nobody asked for.
+      const connected = sessionInstructions(
+        { ...withMiniMe(null), ownClaude: true },
+        "",
+      );
+      assertStringIncludes(connected, "אל תציעי מיוזמתך לבדוק קמפיינים");
+      assertStringIncludes(connected, "חיפוש שנקטע או לא החזיר תשובה");
+      assertStringIncludes(connected, '"מצאתי" או "לא מצאתי"');
+      assertNotMatch(
+        sessionInstructions(withMiniMe(null), ""),
+        /אל תציעי מיוזמתך לבדוק קמפיינים/,
+      );
+    },
+  );
 });
 
 /** A session with nothing loaded but the Mini Me in `gender`, or Carmen for null. */

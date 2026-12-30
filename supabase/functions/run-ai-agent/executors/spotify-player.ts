@@ -94,7 +94,7 @@ export async function executeSpotifyPlayer(
   if (action === "play" && !uri) {
     return {
       error:
-        "צריך link של פרק, שיר, תוכנית או פלייליסט בספוטיפיי (מ-find_spotify_episode)",
+        "צריך link בספוטיפיי: שיר, אמן, אלבום או פלייליסט מ-find_spotify_music, או פרק מ-find_spotify_episode",
     };
   }
   const owner = { tenantId: context.tenantId, userId: context.actorUserId };
