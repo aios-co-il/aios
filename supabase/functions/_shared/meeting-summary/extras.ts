@@ -1,5 +1,6 @@
 // Loads meeting extras for a saved summary (short + tasks).
 import { jerusalemYmd } from "../calendarTimeZone.ts";
+import { resolveOpenAIKey } from "../openai/resolve-key.ts";
 import { ownKeySettings, savedKey } from "../org-keys/key-settings.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { buildExtrasFromSummaryMarkdown } from "./extras-markdown.ts";
@@ -27,12 +28,11 @@ export async function summaryExtrasForRecording(
   tenantId: string,
   recordingId: string,
   summary: string,
+  aiosKey: () => Promise<string | null> = resolveOpenAIKey,
 ): Promise<SummaryExtras | null> {
   try {
     const own = await ownKeySettings(admin, tenantId);
-    const apiKey = own
-      ? savedKey(own, "openai_api_key")
-      : Deno.env.get("OPENAI_API_KEY");
+    const apiKey = own ? savedKey(own, "openai_api_key") : await aiosKey();
     if (!apiKey) {
       console.error("[meeting-summary-extras] no OpenAI key", {
         ownKeys: own !== null,

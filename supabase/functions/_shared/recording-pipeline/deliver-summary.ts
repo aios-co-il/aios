@@ -29,8 +29,6 @@ export async function deliverRecordingSummary(
     unrecognized: boolean;
     guessedCampaignerIds: Array<string>;
     openaiKey: string | null;
-    /** `openaiKey` is the org's own. */
-    ownKeys: boolean;
   },
 ): Promise<void> {
   const {
@@ -104,7 +102,6 @@ export async function deliverRecordingSummary(
   const { markdown: summary, model } = await generateMeetingSummary(
     {
       openaiKey,
-      ownKeys: opts.ownKeys,
       openRouterKey: await tenantSummaryKey(admin, recording.tenant_id),
       tenantId: recording.tenant_id,
     },

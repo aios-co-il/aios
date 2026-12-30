@@ -1,4 +1,4 @@
-// Meeting summaries on the platform OpenAI key (aios#1769). A long-context
+// Meeting summaries on the strong OpenAI model (aios#1769). A long-context
 // model reads the whole transcript in one pass, so it needs no Claude credits
 // and no chunked extraction first.
 import { logAiUsage } from "../ai.ts";

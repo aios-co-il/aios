@@ -7,8 +7,9 @@ import { pick, rng } from "../testing/seeded.ts";
 import * as generate from "./generate.ts";
 
 const RUNS = 300;
+// Retaken when the strong OpenAI model began to run on the key it is given, whatever the secret holds.
 const DIGEST =
-  "0e24e29a93c63409569f0481904d93bef370a931fb83b54635c2e4ed9b3956e2";
+  "b66080d06dede94195da3ac9c400b1a1b23d8387f56d3d8840c31565d26462b1";
 
 async function sha(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -59,17 +60,11 @@ async function trace(seed: number): Promise<string> {
     log.push([String(url), init?.headers, init?.body]);
     return Promise.resolve(answer(r, log.length));
   };
-  const platform = r() < 0.7 ? "platform-" + seed : undefined;
-  if (platform) {
-    Deno.env.set("OPENAI_API_KEY", platform);
-  } else {
-    Deno.env.delete("OPENAI_API_KEY");
-  }
   try {
     const result = await generate
       .generateMeetingSummary(
         {
-          openaiKey: "tenant-oa-" + seed,
+          openaiKey: "oa-" + seed,
           openRouterKey: r() < 0.5 ? "or-" + seed : "",
           tenantId: "tenant-" + (seed % 4),
         },
@@ -89,11 +84,7 @@ async function trace(seed: number): Promise<string> {
 }
 
 /** Env keys the summary models read; cleared for the test and put back after it. */
-const MODEL_ENV = [
-  "OPENAI_API_KEY",
-  "MEETING_SUMMARY_MODEL",
-  "MEETING_SUMMARY_OPENAI_MODEL",
-];
+const MODEL_ENV = ["MEETING_SUMMARY_MODEL", "MEETING_SUMMARY_OPENAI_MODEL"];
 
 function isolateEnv(): Map<string, string | undefined> {
   const saved = new Map(MODEL_ENV.map((k) => [k, Deno.env.get(k)]));
