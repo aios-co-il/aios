@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAuth } from "../_shared/security.ts";
 import { buildSkillsBlockBySlug } from "../_shared/skills/registry.ts";
 import { renderSeoGeoArticleHtml } from "../_shared/seo-geo-article-render.ts";
+import { orgKeySettings } from "../_shared/org-keys/key-settings.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -98,24 +99,7 @@ serve(async (req) => {
       ),
     ]);
 
-    const { data: integration } = await admin
-      .from("tenant_integrations")
-      .select("settings,shared_from_integration_id")
-      .eq("tenant_id", entry.tenant_id)
-      .eq("integration_type", "llm")
-      .eq("is_active", true)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    let settings = (integration?.settings ?? {}) as Record<string, string>;
-    if (integration?.shared_from_integration_id && !settings.openai_api_key) {
-      const { data: source } = await admin
-        .from("tenant_integrations")
-        .select("settings")
-        .eq("id", integration.shared_from_integration_id)
-        .maybeSingle();
-      settings = (source?.settings ?? settings) as Record<string, string>;
-    }
+    const { settings } = await orgKeySettings(admin, entry.tenant_id);
     if (!settings.openai_api_key) {
       throw new Error("OpenAI API key missing");
     }

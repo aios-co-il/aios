@@ -205,6 +205,7 @@ export const TENANT_TABLES: Record<
   onboarding_messages: { agencyId: false, clientId: false },
   onboarding_question_sets: { agencyId: false, clientId: false },
   one_time_incomes: { agencyId: false, clientId: true },
+  org_ai_keys: { agencyId: false, clientId: false },
   org_key_trial_usage: { agencyId: false, clientId: false },
   org_key_trials: { agencyId: false, clientId: false },
   org_voice_note_usage: { agencyId: false, clientId: false },

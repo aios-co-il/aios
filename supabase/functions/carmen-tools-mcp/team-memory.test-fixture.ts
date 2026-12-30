@@ -1,5 +1,7 @@
-import { MAX_ITEMS_PER_OWNER } from "./team-memory-schema.ts";
 import type { TeamMemoryRpcClient } from "./team-memory-store.ts";
+
+/** A small stand-in for the database cap (carmen_shared_memory_max_items). */
+export const FAKE_MAX_ITEMS = 5;
 
 export type StoredMemoryRow = {
   id: string;
@@ -44,7 +46,6 @@ export function createFakeMemoryDb(
               (key === null || r.key === key),
           )
           .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-          .slice(0, MAX_ITEMS_PER_OWNER)
           .map((r) => ({
             scope: r.scope,
             key: r.key,
@@ -83,11 +84,11 @@ export function createFakeMemoryDb(
             r.key !== key &&
             (r.expires_at === null || r.expires_at > nowIso),
         ).length;
-        if (otherLive >= MAX_ITEMS_PER_OWNER) {
+        if (otherLive >= FAKE_MAX_ITEMS) {
           return {
             data: null,
             error: {
-              message: `team_memory_write: owner already has ${MAX_ITEMS_PER_OWNER} items; forget some first`,
+              message: `team_memory_write: owner already has ${FAKE_MAX_ITEMS} items; finish or forget some first`,
             },
           };
         }

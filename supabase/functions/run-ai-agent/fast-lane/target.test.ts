@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { executorClient } from "../executors/executor-client.test-fixture.ts";
 import { fastLaneTargets } from "./target.ts";
 
 const ROUTER = {
@@ -67,5 +68,18 @@ Deno.test(
       targets.map((t) => t.label),
       ["google/gemini-3-flash-preview"],
     );
+  },
+);
+
+Deno.test(
+  "an org with a daily chat limit gets no uncounted answer on AIOS's keys",
+  async () => {
+    const { context } = executorClient([
+      { key_source: "aios", chats_per_day: 100 },
+    ]);
+    const targets = await fastLaneTargets(context.supabase, "tenant", () =>
+      Promise.resolve([ROUTER]),
+    );
+    assertEquals(targets, [ROUTER]);
   },
 );

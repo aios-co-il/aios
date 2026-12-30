@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const lookup = await readGadsAuth(serviceClient(), tenant_id);
+    const lookup = await readGadsAuth(serviceClient(), tenant_id, customer_id);
     if (!lookup.ok) {
       return err("gads_lookup_failed", 500);
     }
@@ -112,10 +112,7 @@ Deno.serve(async (req) => {
       "developer-token": auth.developer_token,
     };
     if (auth.login_customer_id) {
-      headers["login-customer-id"] = String(auth.login_customer_id).replace(
-        /-/g,
-        "",
-      );
+      headers["login-customer-id"] = auth.login_customer_id;
     }
 
     const cleanCustomer = String(customer_id).trim().replace(/-/g, "");

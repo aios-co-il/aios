@@ -12,7 +12,9 @@ const META_KEYS = new Set([
  * notes (`fb_key: value`, or any other `key: value` line) into
  * `payloadData` as `fb_*` keys, without overwriting keys already there.
  */
-export function addFacebookFieldsFromNotes(payloadData: any): void {
+export function addFacebookFieldsFromNotes(
+  payloadData: Record<string, unknown>,
+): void {
   if (!(payloadData.test && payloadData.notes)) {
     return;
   }

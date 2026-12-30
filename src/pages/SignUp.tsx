@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -97,11 +98,7 @@ export default function SignUp() {
 
       const goToHome = async (userId: string) => {
         const homePath = await resolveAppHomePath(userId);
-        if (homePath) {
-          navigate(homePath, { replace: true });
-          return;
-        }
-        navigate("/auth", { replace: true });
+        navigate(homePath || "/auth", { replace: true });
       };
 
       const {
@@ -129,9 +126,9 @@ export default function SignUp() {
       } else {
         navigate("/auth", { replace: true });
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Signup error:", error);
-      toast.error(error.message || "שגיאה ביצירת החשבון");
+      toast.error(getErrorMessage(error, "") || "שגיאה ביצירת החשבון");
     } finally {
       setIsLoading(false);
     }

@@ -7,7 +7,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_memory_read",
     description:
-      "Read live shared team memory items for the authenticated owner, optionally filtered by scope, key, or text query.",
+      "Read live shared team memory items for the authenticated owner, optionally filtered by scope, key, or text query. `omitted` counts items left out because the answer was too long: narrow it with a filter.",
     inputSchema: {
       type: "object",
       properties: {
@@ -20,7 +20,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_memory_write",
     description:
-      "Write or update a shared team memory item for the authenticated owner (short=36h, medium=30d, long=permanent; max 60 live items). Work that is open goes under the key open.<subject> with scope medium: what it is, who has it, what it waits for, a link.",
+      "Write or update a shared team memory item for the authenticated owner (short=36h, medium=30d, long=permanent). When it says the memory is full, close what is finished with team_memory_finish. Work that is open goes under the key open.<subject> with scope medium: what it is, who has it, what it waits for, a link.",
     inputSchema: {
       type: "object",
       required: ["scope", "key", "content"],

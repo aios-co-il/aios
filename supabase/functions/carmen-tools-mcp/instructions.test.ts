@@ -1,6 +1,7 @@
 import { assertStringIncludes } from "jsr:@std/assert@1";
 import { SERVER_INSTRUCTIONS } from "./instructions.ts";
 import { TEAM_MEMORY_TOOLS } from "./team-memory-tools.ts";
+import { metaAdsTools } from "../run-ai-agent/tool-schemas/meta-ads.ts";
 import { messagingTools } from "../run-ai-agent/tool-schemas/messaging.ts";
 
 Deno.test("the instructions name tools that exist", () => {
@@ -75,3 +76,11 @@ Deno.test(
     assertStringIncludes(SERVER_INSTRUCTIONS, "בודקים את המקור החי");
   },
 );
+
+Deno.test("the instructions name the ad tools that need a yes first", () => {
+  const names = metaAdsTools.map((tool) => tool.name).join(",");
+  for (const name of ["fb_create_ad", "fb_resume"]) {
+    assertStringIncludes(names, name);
+    assertStringIncludes(SERVER_INSTRUCTIONS, name);
+  }
+});
