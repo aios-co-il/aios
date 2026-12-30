@@ -109,6 +109,7 @@ Deno.test("sendQueued", async (t) => {
       assertEquals(stub.calls[0].body.phoneNumber, undefined);
       assertEquals(stub.calls[1].name, "send-manus-wa-file");
       assertEquals(stub.calls[1].body.filename, "report.pdf");
+      assertEquals(stub.calls[1].body.mimeType, "application/pdf");
     },
   );
 
@@ -174,6 +175,27 @@ Deno.test("sendQueued", async (t) => {
 
       assertEquals(outcome.status, "unknown");
       assertEquals(stub.calls.length, 1);
+    },
+  );
+
+  await t.step(
+    "a sender that never answers leaves the send unknown",
+    async () => {
+      let calls = 0;
+      const outcome = await sendQueued(
+        { ...queued, files: ["https://files.test/a.png"] },
+        gatewayLine,
+        () =>
+          calls++
+            ? Promise.reject(new Error("timed out"))
+            : Promise.resolve({ status: 200, body: { messageId: "m1" } }),
+      );
+
+      assertEquals(outcome, {
+        status: "unknown",
+        providerMessageId: "m1",
+        error: "0 of 1 files went out, then: timed out",
+      });
     },
   );
 

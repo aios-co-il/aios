@@ -3,6 +3,7 @@ import { FunctionsHttpError } from "https://esm.sh/@supabase/supabase-js@2.75.0"
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { sendTargetFor } from "../chat-scope/send-target.ts";
 import { executeSendAsDavid } from "./send-as-david.ts";
+import { sendMessageFiles } from "./send-message-files.ts";
 
 /** Preserves the existing send_message executor and side-effect order. */
 export async function executeSendMessage(
@@ -17,6 +18,11 @@ export async function executeSendMessage(
       { ...args, contact_type: args.contact_type },
       context,
     );
+  }
+
+  const files = await sendMessageFiles(supabase, tenantId, args);
+  if ("error" in files) {
+    return { success: false, error: files.error };
   }
 
   const {
@@ -66,4 +72,6 @@ type SendMessageArgs = {
   contact_type: "lead" | "client" | "group" | "phone";
   contact_id: string;
   message_text: string;
+  /** Paths from get_file_upload_links, sent after the text; group and phone only. */
+  files?: unknown;
 };

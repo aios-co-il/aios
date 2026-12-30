@@ -1,3 +1,5 @@
+import { MAX_SEND_FILES } from "../../_shared/agent-uploads/store.ts";
+
 export const messagingTools = [
   {
     name: "send_message",
@@ -14,6 +16,13 @@ export const messagingTools = [
         },
         contact_id: { type: "string" },
         message_text: { type: "string" },
+        files: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: MAX_SEND_FILES,
+          description:
+            "רק ל-group ול-phone, דרך כלי ה-MCP: עד 6 תמונות, סרטוני mp4 או PDF שיישלחו אחרי הטקסט, לפי הסדר. כל ערך הוא path שהחזיר get_file_upload_links, אחרי שהקובץ הועלה. לפני השליחה מראים למשתמש גם את הקבצים ומחכים לאישור.",
+        },
       },
       required: ["contact_type", "contact_id", "message_text"],
     },

@@ -46,7 +46,16 @@ function fakeDb(tables: Record<string, Array<Row>>) {
     };
     return builder;
   };
-  return { db: { from } as never, updates };
+  const storage = {
+    from: (bucket: string) => ({
+      createSignedUrl: (path: string) =>
+        Promise.resolve({
+          data: { signedUrl: `https://files.test/${bucket}/${path}?token=t` },
+          error: null,
+        }),
+    }),
+  };
+  return { db: { from, storage } as never, updates };
 }
 
 function tables(): Record<string, Array<Row>> {
@@ -123,6 +132,38 @@ Deno.test("claude-send-as handler", async (t) => {
     assertEquals(calls, ["send-manus-wa-message"]);
     assertEquals(data.claude_send_as_log[0].status, "sent");
     assertEquals(data.claude_send_as_log[0].provider_message_id, "m1");
+  });
+
+  await t.step("opens only the tenant's own uploads for the line", async () => {
+    const data = tables();
+    function upload(tenant: string): string {
+      return `agent-uploads/${tenant}/${LOG_ID}/a.png`;
+    }
+    const base = "https://p.supabase.co/storage/v1/object/carmen-media";
+    const foreign = `${base}/${upload("tenant-2")}`;
+    data.claude_send_as_log[0].files = [
+      `${base}/${upload("tenant-1")}`,
+      foreign,
+    ];
+    const urls: Array<unknown> = [];
+    const handle = createClaudeSendAsHandler({
+      serviceRoleKey: "service",
+      bearerSecret: "shared-secret",
+      db: fakeDb(data).db,
+      callFunction: (_name, body) => {
+        urls.push(body.fileUrl);
+        return Promise.resolve({ status: 200, body: { success: true } });
+      },
+      logger: quiet,
+    });
+
+    await handle(request({ log_id: LOG_ID }));
+
+    assertEquals(urls, [
+      undefined,
+      `https://files.test/carmen-media/${upload("tenant-1")}?token=t`,
+      foreign,
+    ]);
   });
 
   await t.step("refuses a caller without the shared secret", async () => {
