@@ -5,6 +5,8 @@ export interface ProviderChainState {
   llmChain: Array<LLMTarget>;
   activeIdx: number;
   extendChain(): Promise<boolean>;
+  /** An earlier link was only over its rate limit: it is a working connection. */
+  rateLimited?: boolean;
 }
 
 export interface ModelToolExecution {

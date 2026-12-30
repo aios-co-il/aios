@@ -743,17 +743,6 @@ html:has(.cc-root) body {
   animation: cc-pulse-dot 2.2s ease-in-out infinite;
 }
 
-.cc-channel-health {
-  margin: 0 10px 8px;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  background: rgba(251, 191, 36, 0.12);
-  color: var(--cc-warn);
-  border-radius: 0.5rem;
-  padding: 0.45rem 0.7rem;
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-
 @keyframes cc-mic-ring {
   0%,
   100% {
