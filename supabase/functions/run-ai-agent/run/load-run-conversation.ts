@@ -1,4 +1,7 @@
-import { readConversationTurns } from "./conversation-history.ts";
+import {
+  readConversationTurns,
+  turnsBeforeMessage,
+} from "./conversation-history.ts";
 import { openRunDeviceTurn } from "./open-run-device-turn.ts";
 import { asksForPictures } from "../attachments/turn-pictures.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
@@ -45,11 +48,9 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
 
       if (existingConversation) {
         run.serverConversationId = existingConversation.id;
-        run.storedConversationHistory = readConversationTurns(
-          existingConversation.messages,
-        );
-        run.serverConversationHistory =
-          run.storedConversationHistory.slice(-24);
+        const stored = turnsBeforeMessage(run, existingConversation.messages);
+        run.storedConversationHistory = stored;
+        run.serverConversationHistory = stored.slice(-24);
       }
     }
 

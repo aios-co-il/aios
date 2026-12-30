@@ -30,20 +30,24 @@ export async function saveCarmenReply(
     return;
   }
   if (args.content.trim()) {
-    await insertMessage(sb, {
-      tenant_id: conv.tenant_id,
-      conversation_id: args.conversationId,
-      role: "assistant",
-      speaker: "carmen",
-      channel: "internal",
-      content: args.content,
-      idempotency_key: args.replyKey,
-      metadata: {
-        origin: "internal",
-        delivery_mode: "text",
-        saved_by: "server",
+    await insertMessage(
+      sb,
+      {
+        tenant_id: conv.tenant_id,
+        conversation_id: args.conversationId,
+        role: "assistant",
+        speaker: "carmen",
+        channel: "internal",
+        content: args.content,
+        idempotency_key: args.replyKey,
+        metadata: {
+          origin: "internal",
+          delivery_mode: "text",
+          saved_by: "server",
+        },
       },
-    });
+      { answerMayBeSaved: true },
+    );
   }
   await setConversationStatus(sb, args.conversationId, "idle");
 }

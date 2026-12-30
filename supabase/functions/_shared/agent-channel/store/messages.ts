@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { readStoredDispatch } from "./dispatch-result.ts";
 import type { ConversationMessageRow } from "../types.ts";
+import { holdsTurnAnswer } from "./turn-answer.ts";
 
 export async function insertMessage(
   sb: SupabaseClient,
@@ -17,6 +18,8 @@ export async function insertMessage(
     idempotency_key?: string | null;
     metadata?: Record<string, unknown>;
   },
+  /** For the answer of a run that may have written its whole turn to `messages` itself. */
+  options: { answerMayBeSaved?: boolean } = {},
 ): Promise<{ row: ConversationMessageRow; duplicate: boolean }> {
   const payload = {
     tenant_id: row.tenant_id,
@@ -56,14 +59,21 @@ export async function insertMessage(
     }
     throw new Error(`insert message failed: ${error.message}`);
   }
-  await appendJsonbMessage(sb, row.conversation_id, {
-    role: row.role,
-    content: row.content,
-    speaker: row.speaker,
-    channel: row.channel,
-    input_mode: (row.metadata as any)?.input_mode,
-    delivery_mode: (row.metadata as any)?.delivery_mode,
-  });
+  await appendJsonbMessage(
+    sb,
+    row.conversation_id,
+    {
+      role: row.role,
+      content: row.content,
+      speaker: row.speaker,
+      channel: row.channel,
+      input_mode: row.metadata?.input_mode,
+      delivery_mode: row.metadata?.delivery_mode,
+    },
+    options.answerMayBeSaved
+      ? (current) => holdsTurnAnswer(current, row.content)
+      : undefined,
+  );
   return { row: data as ConversationMessageRow, duplicate: false };
 }
 
@@ -71,6 +81,7 @@ async function appendJsonbMessage(
   sb: SupabaseClient,
   conversationId: string,
   msg: Record<string, unknown>,
+  alreadyHeld?: (current: Array<unknown>) => boolean,
 ): Promise<void> {
   const { data } = await sb
     .from("ai_conversations")
@@ -78,6 +89,9 @@ async function appendJsonbMessage(
     .eq("id", conversationId)
     .maybeSingle();
   const current = Array.isArray(data?.messages) ? data!.messages : [];
+  if (alreadyHeld?.(current)) {
+    return;
+  }
   await sb
     .from("ai_conversations")
     .update({
