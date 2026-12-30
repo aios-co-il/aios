@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { resolveOpenAIKey } from "../_shared/ai.ts";
+import { openAiKeyFor } from "../_shared/org-keys/paying-org.ts";
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
           400,
         );
       }
-      const key = await resolveOpenAIKey();
+      const key = await openAiKeyFor(tenantId);
       if (!key) {
         return reply({ error: "מנוע יצירת התמונות אינו מוגדר" }, 503);
       }

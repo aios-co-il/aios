@@ -1,4 +1,5 @@
 // Whisper transcription of one file, split into chunks when it is too large.
+import type { MediaKeys } from "../_shared/org-keys/media-keys.ts";
 import { meetingWhisperTranscribe } from "./meeting-whisper.ts";
 import { geminiAudioFormat, WHISPER_MAX_BYTES } from "./audio-format.ts";
 import { touchProcessing } from "./recording-status.ts";
@@ -7,6 +8,7 @@ import { splitOversizedBlob } from "./split-audio.ts";
 async function whisperTranscribe(
   audioBlob: Blob,
   contentType: string,
+  keys: MediaKeys,
 ): Promise<string> {
   const sizeMB = audioBlob.size / (1024 * 1024);
   if (audioBlob.size > WHISPER_MAX_BYTES) {
@@ -18,7 +20,7 @@ async function whisperTranscribe(
   console.log(
     `🎙️ Transcribing ${audioBlob.size} bytes via Whisper (ext=${ext})`,
   );
-  return await meetingWhisperTranscribe(audioBlob, `recording.${ext}`);
+  return await meetingWhisperTranscribe(audioBlob, `recording.${ext}`, keys);
 }
 
 /** Transcribes with Whisper, splitting oversized files into chunks when the format allows. */
@@ -27,9 +29,10 @@ export async function transcribeBlob(
   recordingId: string,
   audioBlob: Blob,
   contentType: string,
+  keys: MediaKeys,
 ): Promise<string> {
   if (audioBlob.size <= WHISPER_MAX_BYTES) {
-    return await whisperTranscribe(audioBlob, contentType);
+    return await whisperTranscribe(audioBlob, contentType, keys);
   }
 
   const chunks = await splitOversizedBlob(audioBlob, contentType);
@@ -49,7 +52,7 @@ export async function transcribeBlob(
     console.log(
       `🎙️ Transcribing chunk ${i + 1}/${chunks.length} (${(chunks[i].size / 1024 / 1024).toFixed(1)}MB)`,
     );
-    pieces.push(await whisperTranscribe(chunks[i], contentType));
+    pieces.push(await whisperTranscribe(chunks[i], contentType, keys));
     await touchProcessing(supabase, recordingId);
   }
   return pieces.join("\n\n");

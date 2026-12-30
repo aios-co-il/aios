@@ -1,6 +1,7 @@
 import { logAiUsage } from "../ai.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { formatDiarizedTranscript } from "../../transcribe-recording/diarized-transcript.ts";
+import { mediaKeys } from "../org-keys/media-keys.ts";
 import { type AudioEngine, ENGINE_MODELS, engineCostUsd } from "./engines.ts";
 import { loadNameHints } from "./hints.ts";
 import { nameSpeakers } from "./name-speakers.ts";
@@ -38,6 +39,7 @@ export async function runTranscriptionEngine(
   const request = {
     audioUrl: input.audioUrl,
     hints: await loadNameHints(admin, input.recording, input.reference),
+    keys: await mediaKeys(admin, input.recording.tenant_id),
     signal: AbortSignal.timeout(input.timeoutMs ?? ENGINE_TIMEOUT_MS),
   };
 

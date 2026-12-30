@@ -13,6 +13,8 @@ export { AiHttpError } from "./chunked-summary.ts";
 
 export interface MeetingSummaryKeys {
   openaiKey: string;
+  /** `openaiKey` is the org's own, and AIOS's never stands in. */
+  ownKeys: boolean;
   /** The tenant's OpenRouter key, or "" when the tenant has none. */
   openRouterKey: string;
   tenantId: string;
@@ -60,8 +62,10 @@ export async function generateMeetingSummary(
       );
     }
   }
-  // The strong model runs only on the platform key, never on a tenant's integration key.
-  const platformKey = Deno.env.get("OPENAI_API_KEY") ?? "";
+  // The strong model runs on the platform key, or on the key of an org that pays for itself.
+  const platformKey = keys.ownKeys
+    ? keys.openaiKey
+    : (Deno.env.get("OPENAI_API_KEY") ?? "");
   if (!platformKey) {
     console.warn(
       `[meeting-summary] no platform OPENAI_API_KEY; using ${FALLBACK_SUMMARY_MODEL}`,

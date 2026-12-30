@@ -1,6 +1,7 @@
 import { authenticate } from "./auth.ts";
 import { corsHeaders, jsonResponse } from "./http.ts";
 import { invoiceRequestSchema } from "./request.ts";
+import { invoiceReaderKey } from "./review/reader-key.ts";
 import { reviewMessages } from "./review/review-messages.ts";
 import { storeInvoiceFiles } from "./store-files.ts";
 
@@ -14,7 +15,7 @@ export async function handleRequest(req: Request): Promise<Response> {
   }
 
   try {
-    const { anonClient, accessToken } = await authenticate(req);
+    const { anonClient, accessToken, userId } = await authenticate(req);
     const request = await readRequest(req);
     const { tenantId } = request;
 
@@ -35,6 +36,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       accessToken,
       tenantId,
       request.messageIds,
+      await invoiceReaderKey(tenantId, userId),
     );
     return jsonResponse({ results });
   } catch (e) {

@@ -11,6 +11,7 @@ export async function discoverAgentTools(
       run.supabase,
       String(toolArgs.query || run.command_text || ""),
       run.toolPoolBeforeRouting,
+      run.resolvedTenantId,
       typeof toolArgs.limit === "number" ? toolArgs.limit : 12,
     )
   ).filter((tool) => run.workshopToolAllowed(tool.name));

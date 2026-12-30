@@ -37,6 +37,7 @@ export async function handleBackfillMeetingDetails(
     const { recordings, rowCount } = await summarizedMeetings(admin, params);
     const keys = {
       openRouterKey: await tenantSummaryKey(admin, params.tenantId),
+      tenantId: params.tenantId,
     };
     const { results, kept } = await backfillMeetings(
       recordings,

@@ -4,6 +4,8 @@ import {
   authorizeTenantPublisher,
   publishAccessLookups,
 } from "../_shared/tenant-publish-access.ts";
+import { analyzeMention } from "./analyze-mention.ts";
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,11 +42,10 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-    if (!OPENAI_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       throw new Error("Missing environment variables");
     }
 
@@ -70,6 +71,11 @@ Deno.serve(async (req: Request) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const openAiKey = requireKey(
+      await mediaKeys(supabase, tenant_id),
+      "OpenAI",
+    );
 
     // Get brand config
     const { data: brand, error: brandError } = await supabase
@@ -130,7 +136,7 @@ Deno.serve(async (req: Request) => {
           const aiResponse = await fetch(AI_GATEWAY_URL, {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${OPENAI_API_KEY}`,
+              Authorization: `Bearer ${openAiKey}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -173,7 +179,7 @@ Deno.serve(async (req: Request) => {
 
           if (brandMentioned) {
             const analysis = await analyzeMention(
-              OPENAI_API_KEY,
+              openAiKey,
               responseText,
               brandData.brand_name,
               brandData.keywords,
@@ -353,61 +359,4 @@ function extractUrls(text: string): Array<string> {
   const urlRegex = /https?:\/\/[^\s)]+/g;
   const matches = text.match(urlRegex);
   return matches ? [...new Set(matches)] : [];
-}
-
-async function analyzeMention(
-  apiKey: string,
-  responseText: string,
-  brandName: string,
-  keywords: Array<string>,
-): Promise<{ sentiment: string; position: number | null; snippet: string }> {
-  try {
-    const analysisResponse = await fetch(AI_GATEWAY_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: `Analyze how the brand "${brandName}" (keywords: ${keywords.join(", ")}) is mentioned in the following AI response. Return JSON only: {"sentiment": "positive"|"neutral"|"negative", "position": <number or null - position in list if applicable>, "snippet": "<relevant 1-2 sentence excerpt>"}`,
-          },
-          { role: "user", content: responseText },
-        ],
-      }),
-    });
-
-    if (!analysisResponse.ok) {
-      return {
-        sentiment: "neutral",
-        position: null,
-        snippet: responseText.substring(0, 200),
-      };
-    }
-
-    const data = await analysisResponse.json();
-    const content = data.choices?.[0]?.message?.content || "";
-
-    // Extract JSON from response
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      return {
-        sentiment: parsed.sentiment || "neutral",
-        position: parsed.position || null,
-        snippet: parsed.snippet || responseText.substring(0, 200),
-      };
-    }
-  } catch (e) {
-    console.error("Analysis error:", e);
-  }
-
-  return {
-    sentiment: "neutral",
-    position: null,
-    snippet: responseText.substring(0, 200),
-  };
 }

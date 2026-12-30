@@ -46,7 +46,11 @@ export type BrainDeps = {
 
 const defaultDeps: BrainDeps = {
   chat: (prompt, tenantId) =>
-    aiChat(prompt, { tenantId, source: "meeting-voice" }),
+    aiChat(prompt, {
+      tenantId,
+      paidBy: tenantId,
+      source: "meeting-voice",
+    }),
 };
 
 /** A short spoken answer, or null when the model gave none. */

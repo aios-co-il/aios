@@ -3,8 +3,8 @@ import {
   AI_CHAT_MODEL,
   estimateOpenAICostUSD,
   logAiUsage,
-  resolveOpenAIKey,
 } from "../_shared/ai.ts";
+import { openAiKeyFor } from "../_shared/org-keys/paying-org.ts";
 import { parseExtraction } from "./parse-extraction.ts";
 
 /** What the model read from one invoice. Every field may be missing. */
@@ -51,7 +51,7 @@ export async function extractInvoice(
   source: InvoiceSource,
   context: { subject: string; from: string; tenantId: string },
 ): Promise<ExtractedInvoice | null> {
-  const key = await resolveOpenAIKey();
+  const key = await openAiKeyFor(context.tenantId);
   if (!key) {
     return null;
   }

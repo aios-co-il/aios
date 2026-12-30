@@ -10,7 +10,7 @@ import type { MessageInfo, ReviewRow, Supplier } from "./types.ts";
 type AttachmentContext = {
   accessToken: string;
   suppliers: Array<Supplier>;
-  openAiKey: string | undefined;
+  openAiKey: string | null;
   /** The supplier matched so far for this message. */
   matchedSupplier: Supplier | null;
 };

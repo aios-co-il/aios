@@ -6,7 +6,7 @@ import {
   upsertPointer,
   shortText,
 } from "../_shared/carmen-memory.ts";
-import { resolveOpenAIKey } from "../_shared/ai.ts";
+import { payingOpenAiKey } from "../_shared/org-keys/key-settings.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { analysisKey } from "./analysis-key.ts";
 import { normalizeTaskType } from "./task-type.ts";
@@ -288,7 +288,7 @@ Deno.serve(async (req) => {
         session.user_id ?? null,
         // The project key, else the org's AI integration key: Production keeps it there, so
         // reading only OPENAI_API_KEY failed every analysis (AIO-505).
-        await resolveOpenAIKey(),
+        await payingOpenAiKey(serviceClient(), session.tenant_id),
       ),
     );
     if (!insight) {
@@ -325,7 +325,7 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .join("\n");
 
-    const emb = await embed(summaryFull);
+    const emb = await embed(summaryFull, { paidBy: tenant_id });
     const tags: Array<string> = [];
     if (insight.what_worked.length) {
       tags.push("worked");

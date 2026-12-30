@@ -1,5 +1,5 @@
 import type { RunState } from "./state.ts";
-import { fetchRelevantMemoryPointers } from "../../_shared/carmen-token-optimizer.ts";
+import { fetchRelevantMemoryPointers } from "../../_shared/carmen/memory-pointers.ts";
 
 export async function loadRunMemory(
   run: RunState,

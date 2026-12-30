@@ -1,10 +1,10 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { RunRow } from "./rows.ts";
+import { mediaKeys, requireKey } from "../_shared/org-keys/media-keys.ts";
 import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { readChatCompletion } from "./llm-response.ts";
 import { logStep } from "./log-step.ts";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
 /** Record optional reflection and terminal run state. */
@@ -18,10 +18,14 @@ export async function finalizeRun(
   // Reflection: ask the model to summarize and write episodic memory.
   try {
     if (status === "completed") {
+      const key = requireKey(
+        await mediaKeys(supabase, run.tenant_id),
+        "OpenAI",
+      );
       const reflectResp = await fetch(AI_GATEWAY_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          Authorization: `Bearer ${key}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

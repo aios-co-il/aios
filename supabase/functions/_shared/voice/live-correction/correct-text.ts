@@ -2,9 +2,9 @@ import {
   chainChat,
   type ChainAnswer,
   type ChainOptions,
+  type ChatLink,
 } from "../../ai-chain/chat-chain.ts";
 import { logAiUsage } from "../../ai-usage-log.ts";
-import { CORRECTION_CHAIN } from "./correction-chain.ts";
 import {
   type CorrectionContext,
   correctionPrompt,
@@ -30,8 +30,8 @@ type TextContext = CorrectionContext & { tenantId?: string };
  */
 export async function correctText(
   written: string,
-  context: TextContext = {},
-  opts: Pick<ChainOptions, "links" | "fetchImpl"> = {},
+  context: TextContext,
+  opts: Pick<ChainOptions, "fetchImpl"> & { links: Array<ChatLink> },
 ): Promise<string> {
   const text = written.trim();
   if (text.length < 2) {
@@ -41,7 +41,7 @@ export async function correctText(
   const knownNames = knownWords(context.knownNames);
   const answer = await chainChat(
     correctionPrompt(text, { ...context, knownNames }),
-    { links: CORRECTION_CHAIN, linkTimeoutMs: LINK_TIMEOUT_MS, ...opts },
+    { linkTimeoutMs: LINK_TIMEOUT_MS, ...opts },
   );
   if (!answer) {
     console.error("[live-correction] no provider answered, text kept");

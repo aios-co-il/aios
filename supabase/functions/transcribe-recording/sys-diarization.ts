@@ -3,6 +3,7 @@
 // minute 5 is the same person in minute 80). When diarization succeeds, the
 // segmented sys parts are skipped (they exist as a crash-safe fallback).
 import { aiDiarizeTranscribe } from "../_shared/ai.ts";
+import type { MediaKeys } from "../_shared/org-keys/media-keys.ts";
 import { touchProcessing } from "./recording-status.ts";
 import { resolveSpeakerNames } from "./speaker-names.ts";
 import type { TimedSegment } from "./speaker-timeline.ts";
@@ -12,6 +13,7 @@ export async function diarizeSystemChannel(
   recordingId: string,
   sysFullPath: string,
   labelOverrides: Map<string, string>,
+  keys: MediaKeys,
 ): Promise<Array<TimedSegment> | null> {
   const { data: fullBlob, error: fullErr } = await supabase.storage
     .from("recordings")
@@ -23,6 +25,7 @@ export async function diarizeSystemChannel(
     `🗣️ Diarizing system channel (${(fullBlob.size / 1024 / 1024).toFixed(1)}MB) via Scribe`,
   );
   const segs = await aiDiarizeTranscribe(fullBlob, {
+    key: keys.elevenLabs,
     filename: "sys_full.webm",
   });
   if (!segs) {
@@ -55,6 +58,7 @@ export async function diarizeSystemChannel(
       segs,
       speakerOrder,
       labelOverrides,
+      keys,
     );
   } catch (nameErr) {
     console.error("🖼️ Speaker naming failed (non-fatal):", nameErr);

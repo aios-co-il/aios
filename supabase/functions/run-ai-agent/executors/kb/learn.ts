@@ -20,7 +20,9 @@ export async function executeKbLearn(
   // Generate embedding (best-effort)
   let embedding: Array<number> | null = null;
   try {
-    embedding = await aiEmbed(`${input.topic}\n\n${input.summary}`);
+    embedding = await aiEmbed(`${input.topic}\n\n${input.summary}`, {
+      paidBy: tenantId,
+    });
   } catch (error) {
     console.error("[kb-learn] best-effort operation failed", error);
   }

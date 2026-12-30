@@ -1,6 +1,6 @@
-import { resolveOpenAIKey } from "../ai.ts";
 import type { DiarizedSegment } from "../openai/scribe-diarize.ts";
 import { requestWhisper } from "../openai/whisper.ts";
+import { requireKey } from "../org-keys/media-keys.ts";
 import { placeTextOnReference } from "./align-words.ts";
 import { ENGINE_MODELS } from "./engines.ts";
 import { type Mp3Info, readMp3Info, readMp3Part } from "./mp3-parts.ts";
@@ -23,7 +23,7 @@ type OpenAIRequest = EngineRequest & {
 export async function transcribeWithOpenAI(
   request: OpenAIRequest,
 ): Promise<{ segments: Array<DiarizedSegment>; seconds: number }> {
-  const key = await requireOpenAIKey();
+  const key = requireKey(request.keys, "OpenAI");
   const mp3 = await readMp3Info(request.audioUrl, request.signal);
   const seconds = request.seconds || mp3.estimatedSeconds;
   const partCount = Math.max(1, Math.ceil(seconds / PART_SECONDS));
@@ -46,14 +46,6 @@ export async function transcribeWithOpenAI(
   return { segments: parts.flat(), seconds };
 }
 
-async function requireOpenAIKey(): Promise<string> {
-  const key = await resolveOpenAIKey();
-  if (!key) {
-    throw new Error("OPENAI_API_KEY is not configured");
-  }
-  return key;
-}
-
 async function transcribePart(
   key: string,
   request: OpenAIRequest,
@@ -70,6 +62,7 @@ async function transcribePart(
       languages: ["he"],
       keywords: request.hints,
       signal: request.signal,
+      callersKey: request.keys.ownKeys,
     },
   );
   if (!answer) {

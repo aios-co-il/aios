@@ -79,7 +79,24 @@ snapshot[`review: each message becomes rows, skips or errors 1`] = `
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.<uuid>",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.22222222-2222-4222-8222-222222222222&user_id=eq.<uuid>&limit=1",
+    },
+    {
+      body: {
+        _user_id: "<uuid>",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/org_ai_keys?select=key_source&tenant_id=eq.22222222-2222-4222-8222-222222222222",
     },
     {
       body: null,
@@ -382,7 +399,29 @@ snapshot[`review without an OpenAI key keeps the email's own values 1`] = `
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.<uuid>",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.22222222-2222-4222-8222-222222222222&user_id=eq.<uuid>&limit=1",
+    },
+    {
+      body: {
+        _user_id: "<uuid>",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/org_ai_keys?select=key_source&tenant_id=eq.22222222-2222-4222-8222-222222222222",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_integrations?tenant_id=eq.<uuid>&integration_type=eq.llm&is_active=eq.true&select=settings",
     },
     {
       body: null,
@@ -435,7 +474,7 @@ snapshot[`store: saved rows' attachments are uploaded as the user 1`] = `
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.<uuid>",
     },
     {
       body: null,
@@ -473,7 +512,7 @@ snapshot[`refusals: preflight, no auth header, bad request 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.<uuid>",
       },
     ],
     status: 500,

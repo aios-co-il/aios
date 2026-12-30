@@ -45,7 +45,9 @@ export async function upsertPointer(
     metadata: p.metadata ?? {},
   };
   if (p.withEmbedding && p.summary) {
-    const e = await embed(`${p.title}\n${p.summary}`);
+    const e = await embed(`${p.title}\n${p.summary}`, {
+      paidBy: p.tenant_id,
+    });
     if (e) {
       row.summary_embedding = e as any;
     }

@@ -26,7 +26,10 @@ export async function appendV1RecallAndLead(run: RunState): Promise<void> {
           })
         : await recallAgentMemory(
             run.supabase,
-            run.agent_id as string,
+            {
+              tenantId: run.resolvedTenantId,
+              agentId: run.agent_id as string,
+            },
             run.command_text,
             6,
           );

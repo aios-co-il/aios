@@ -1,4 +1,5 @@
 import { aiVisionJSON } from "../_shared/ai.ts";
+import type { MediaKeys } from "../_shared/org-keys/media-keys.ts";
 
 // ── Speaker naming from sampled screen frames ─────────────────────────
 // The extension uploads a screenshot every ~60s ({ts}_frame_{sec}.jpg). For
@@ -12,6 +13,7 @@ export async function resolveSpeakerNames(
   segs: Array<{ start: number; end: number; speaker: string; text: string }>,
   speakerOrder: Map<string, number>,
   overrides: Map<string, string>,
+  keys: MediaKeys,
 ): Promise<void> {
   const pathMatch = sysFullPath.match(/^(.+)\/(\d+)_sys_full\.\w+$/);
   if (!pathMatch) {
@@ -81,6 +83,7 @@ export async function resolveSpeakerNames(
     const result = await aiVisionJSON(
       `בצילומי המסך האלה מפגישת וידאו (Zoom/Google Meet/Teams), אותו משתתף מדבר בכל התמונות — הוא מסומן כדובר הפעיל (מסגרת צבעונית סביב האריח שלו, או אינדיקציית קול לצד שמו). קרא את תווית השם המוצגת על האריח של הדובר הפעיל. אם לא רואים רשת משתתפים, או שאי אפשר לקבוע בוודאות מי הדובר, החזר null. החזר JSON בלבד: {"name": string | null}`,
       blobs,
+      { key: keys.openai },
     );
     const name = typeof result?.name === "string" ? result.name.trim() : "";
     if (name && name.length <= 60) {

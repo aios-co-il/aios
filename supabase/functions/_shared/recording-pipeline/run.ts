@@ -1,5 +1,5 @@
 // Shared post-recording pipeline: transcribe → match client → summary → brief.
-import { resolveOpenAIKey } from "../ai.ts";
+import { mediaKeys } from "../org-keys/media-keys.ts";
 import { logRecordingPipeline } from "../meeting-pipeline-log.ts";
 import { enrichRecordingFromCalendar } from "../calendar-recording-match.ts";
 import { assignRecordingScope } from "./assign-scope.ts";
@@ -68,7 +68,10 @@ export async function runRecordingPipeline(
     return;
   }
 
-  const openaiKey = await resolveOpenAIKey();
+  const { openai: openaiKey, ownKeys } = await mediaKeys(
+    admin,
+    recording.tenant_id,
+  );
   const scope = await assignRecordingScope(admin, {
     recording,
     recordingId: recording_id,
@@ -113,5 +116,6 @@ export async function runRecordingPipeline(
     unrecognized: scope.unrecognized,
     guessedCampaignerIds: scope.guessedCampaignerIds,
     openaiKey,
+    ownKeys,
   });
 }

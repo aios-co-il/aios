@@ -1,6 +1,7 @@
 /** A fake network for the handler: Supabase auth and REST, Gmail and OpenAI, with every request recorded. */
 
 export const TENANT = "22222222-2222-4222-8222-222222222222";
+const USER = "33333333-3333-4333-8333-333333333333";
 export const SUPABASE_URL = "https://project.supabase.test";
 
 /** One request the handler made, with a readable body. */
@@ -79,15 +80,24 @@ function json(body: unknown, status = 200) {
 /** Answers one request the way each outside service would. */
 function answer(url: URL, body: unknown): Response {
   if (url.pathname === "/auth/v1/user") {
-    return json({ id: "user-1", aud: "authenticated", role: "authenticated" });
+    return json({ id: USER, aud: "authenticated", role: "authenticated" });
   }
   if (url.pathname === "/rest/v1/gmail_tokens") {
     return json({
-      user_id: "user-1",
+      user_id: USER,
       access_token: "gmail-token",
       refresh_token: "refresh",
       expires_at: "2099-01-01T00:00:00Z",
     });
+  }
+  if (url.pathname === "/rest/v1/tenant_users") {
+    return json([{ user_id: USER }]);
+  }
+  if (url.pathname === "/rest/v1/rpc/is_super_admin") {
+    return json(false);
+  }
+  if (url.pathname === "/rest/v1/org_ai_keys") {
+    return json([]);
   }
   if (url.pathname === "/rest/v1/suppliers") {
     return json([
