@@ -46,6 +46,7 @@ export async function performSync(
   }
   const { updated, completed } = await applyEventsToTasks(
     serviceClient,
+    userId,
     changes.events,
   );
   await serviceClient

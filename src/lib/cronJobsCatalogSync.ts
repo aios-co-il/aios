@@ -72,4 +72,14 @@ export const SYNC_CRON_JOBS: Record<string, CronJobMeta> = {
     sends: "none",
     sendsNote: AFTER_SYNC_AUTOMATIONS,
   },
+  "cron-renew-calendar-watches": {
+    label: "חידוש החיבור ליומני Google",
+    description:
+      "כל שעה: מחדש את ההאזנה לשינויים ביומן Google לכל מי שחיבר יומן וההאזנה שלו פגה תוך 48 שעות, כדי ששינויים ביומן ימשיכו להגיע למשימות.",
+    category: "sync",
+    icon: "📅",
+    sends: "none",
+    sendsNote:
+      "אחרי חידוש רץ סנכרון יומן; משימה שהוזזה או הושלמה ביומן שולחת את ההתראה הרגילה שלה.",
+  },
 };

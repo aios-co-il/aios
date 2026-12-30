@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import {
   assertEquals,
   assertMatch,
@@ -17,7 +18,12 @@ Deno.test(
   async () => {
     const imported: Array<string> = [];
     const db = fakeDb(project);
-    const result = (await executeApprovedWorkshopTool(
+    const addedAssets = z.object({
+      success: z.boolean(),
+      added: z.array(z.object({ type: z.string() })),
+      failed: z.array(z.unknown()),
+    });
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_add_assets",
@@ -30,7 +36,11 @@ Deno.test(
             use_as_reference: true,
           },
           { kind: "image", url: "https://garden.example.com/broken.jpg" },
-          { kind: "link", url: "https://docs.google.com/d/1", title: "בריף" },
+          {
+            kind: "link",
+            url: "https://docs.google.com/d/1",
+            title: "בריף",
+          },
           { kind: "text", text: "טון חם ופשוט", title: "הנחיות" },
           { kind: "image", url: "ftp://x/y.png" },
         ],
@@ -48,16 +58,16 @@ Deno.test(
               };
         },
       },
-    )) as Record<string, any>;
+    ).then(addedAssets.parse);
     assertStrictEquals(result.success, true);
     assertEquals(
-      result.added.map((a: any) => a.type),
+      result.added.map((a) => a.type),
       ["image", "link", "text"],
     );
     assertStrictEquals(result.failed.length, 2);
     const rows = db.calls
       .filter((c) => c.table === "workshop_assets" && c.op === "insert")
-      .map((c) => c.value as Record<string, any>);
+      .map((c) => z.record(z.unknown()).parse(c.value));
     const image = rows.find((r) => r.asset_type === "image");
     assertStrictEquals(image?.url, "https://files.test/hero.jpg");
     assertStrictEquals(image?.use_as_reference, true);
@@ -207,7 +217,7 @@ Deno.test(
         },
       ],
     });
-    const result = (await executeApprovedWorkshopTool(
+    const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
       "workshop_add_assets",
@@ -228,12 +238,15 @@ Deno.test(
           throw new Error("an uploaded picture is not imported again");
         },
       },
-    )) as Record<string, any>;
+    ).then(z.record(z.unknown()).parse);
     assertStrictEquals(result.logo_url, "https://files.test/wordmark.png");
-    assertMatch(result.message, /הלוגו נשמר לפרויקט/);
+    assertMatch(z.string().parse(result.message), /הלוגו נשמר לפרויקט/);
     const saved = db.calls
       .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map((c) => (c.value as Record<string, any>).payload);
+      .map(
+        (c) =>
+          z.object({ payload: z.record(z.unknown()) }).parse(c.value).payload,
+      );
     assertStrictEquals(
       saved[saved.length - 1].logo_url,
       "https://files.test/wordmark.png",

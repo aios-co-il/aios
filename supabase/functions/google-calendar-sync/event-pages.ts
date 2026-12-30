@@ -4,7 +4,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0
 const BASE_URL =
   "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 
-/** At most this many list requests per sync. */
+/** At most this many list requests per sync token, and again for the window. */
 const MAX_ATTEMPTS = 20;
 
 /** A Google Calendar event, as far as the sync reads it. */
@@ -50,8 +50,9 @@ function listUrl(syncToken: string | null, pageToken?: string): string {
 }
 
 /**
- * Every changed event, page by page. An expired sync token (410) starts over
- * with the window; any other error is saved on the token row and returned.
+ * Every changed event, page by page. An expired sync token (410), or one with
+ * more changes than MAX_ATTEMPTS pages, starts over with the window, which
+ * ends in a new token; any other error is saved on the token row and returned.
  */
 export async function listChangedEvents(
   serviceClient: SupabaseClient,
@@ -93,5 +94,20 @@ export async function listChangedEvents(
     }
     return { ok: true, events, nextSyncToken: data.nextSyncToken || null };
   }
-  return { ok: true, events, nextSyncToken: null };
+  if (!syncToken) {
+    console.error("calendar sync: the event window did not end, no sync token");
+    return { ok: true, events, nextSyncToken: null };
+  }
+  console.warn(
+    "calendar sync: too many changes, starting over with the window",
+  );
+  const window = await listChangedEvents(
+    serviceClient,
+    userId,
+    accessToken,
+    null,
+  );
+  return window.ok
+    ? { ...window, events: [...events, ...window.events] }
+    : window;
 }

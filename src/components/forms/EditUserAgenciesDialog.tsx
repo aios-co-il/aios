@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+
 interface EditUserAgenciesDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,8 +48,7 @@ export function EditUserAgenciesDialog({
         .select("role")
         .eq("user_id", currentUserId);
 
-      const roles = userRoles?.map((r) => r.role) || [];
-      const isOwnerRole = roles.includes("owner");
+      const isOwnerRole = userRoles?.some((r) => r.role === "owner");
 
       if (isOwnerRole) {
         // Get owned agencies
@@ -74,7 +75,7 @@ export function EditUserAgenciesDialog({
         const uniqueMap = new Map<string, { id: string; name: string }>();
         [...(owned || []), ...sharedAgencies].forEach((a) => {
           if (a && a.id) {
-            uniqueMap.set(a.id, a as { id: string; name: string });
+            uniqueMap.set(a.id, a);
           }
         });
         return Array.from(uniqueMap.values()).sort((a, b) =>
@@ -234,8 +235,8 @@ export function EditUserAgenciesDialog({
         // Use the edge function for campaigners
         updateAgenciesMutation.mutate(selectedAgencies);
       }
-    } catch (error: any) {
-      toast.error("שגיאה בעדכון סוכנויות: " + error.message);
+    } catch (error) {
+      toast.error("שגיאה בעדכון סוכנויות: " + getErrorMessage(error));
     }
   }
 

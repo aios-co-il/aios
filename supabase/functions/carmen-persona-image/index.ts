@@ -47,6 +47,7 @@ Deno.serve(async (req) => {
             "1:1",
             fetch,
             reference ? [{ bytes: reference, mime: "image/png" }] : [],
+            "transparent",
           )
         ).bytes,
       background: (task) => {
