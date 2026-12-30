@@ -1,6 +1,6 @@
 // What agent-channel-send answers for a tenant with no active Carmen agent.
-// Carmen's chat bar loads its brains and channel health on every page, so for
-// such a tenant those reads must answer "nothing to show", not fail with 400.
+// Carmen's chat bar loads its brains on every page, so for such a tenant that
+// read, and the health probe, must answer "nothing to show", not fail with 400.
 
 /** A status and JSON body for the function to send. */
 export interface ChannelReply {
@@ -10,7 +10,7 @@ export interface ChannelReply {
 
 /**
  * list_routes: no brains, restricted, so the chat bar shows "no brain access"
- * and selects none. channel_health: not ok, without seats, so no banner. Any
+ * and selects none. channel_health: not ok. Any
  * other action needs Carmen and stays a 400.
  */
 export function noCarmenReply(action: string): ChannelReply {

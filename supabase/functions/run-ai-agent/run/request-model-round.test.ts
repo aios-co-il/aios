@@ -1,4 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { messagesToDavid } from "./messages-to-david.test-fixture.ts";
 import { runFixture } from "./orchestrate.test-fixture.ts";
 
 Deno.test(
@@ -169,59 +170,69 @@ Deno.test(
   },
 );
 
-const NO_CREDIT = { status: 402, body: { error: "credits are depleted" } };
-const REFUSED = { status: 401, body: { error: "invalid key" } };
-const ALL_KEYS = {
-  google_api_key: "fake-google",
-  anthropic_api_key: "fake-anthropic",
-  openai_api_key: "fake-openai",
-};
+Deno.test("a turn whose every connection failed", async (t) => {
+  const refused = { status: 401, body: { error: "invalid key" } };
+  const noCredit = {
+    status: 429,
+    body: { error: { code: "insufficient_quota" } },
+  };
+  const rateLimited = { status: 429, body: { error: "slow down" } };
 
-Deno.test("an org whose Gemini and Claude are out of credit", async (t) => {
-  await t.step("is answered by its OpenAI key, with no alert", async () => {
-    const { result, calls } = await runFixture({
-      settings: ALL_KEYS,
-      maxRounds: 1,
-      modelResponses: [NO_CREDIT, NO_CREDIT],
-    });
-    assert(result instanceof Response);
-    assertEquals((await result.json()).output, "Test response");
-    assertEquals(
-      calls
-        .filter((call) => call.url.includes("/chat/completions"))
-        .map((call) => new URL(call.url).hostname),
-      [
-        "generativelanguage.googleapis.com",
-        "api.anthropic.com",
-        "api.openai.com",
-      ],
-    );
-    assertEquals(messagesToDavid(calls), []);
-  });
+  const bothKeys = {
+    google_api_key: "fake-google",
+    openai_api_key: "fake-openai",
+  };
 
-  await t.step("alerts once when OpenAI is refused too", async () => {
-    const { calls } = await runFixture({
-      settings: ALL_KEYS,
-      maxRounds: 1,
-      modelResponses: Array.from({ length: 6 }, () => REFUSED),
-    });
-    assertEquals(messagesToDavid(calls).length, 1);
-  });
+  await t.step(
+    "is told there is no active connection, not which key failed",
+    async () => {
+      for (const failure of [refused, noCredit]) {
+        assertEquals(await turnError(failure), "אין שום חיבור פעיל");
+      }
+    },
+  );
 
-  await t.step("stays quiet when a provider was only busy", async () => {
-    const { calls } = await runFixture({
-      settings: ALL_KEYS,
-      maxRounds: 1,
-      modelResponses: [
-        { status: 429, body: { error: "slow down" } },
-        ...Array.from({ length: 5 }, () => REFUSED),
+  await t.step(
+    "is told to retry when a connection works but is over its rate",
+    async () => {
+      assertEquals(await turnError(rateLimited), "מגבלת קצב. נסה שוב.");
+    },
+  );
+
+  await t.step("names the brain the user picked by itself", async () => {
+    const error = await turnError(refused, {
+      kind: "connections",
+      slug: "mine",
+      fallbackInternal: false,
+      targets: [
+        {
+          url: "https://mine.example/chat/completions",
+          key: "fake-key",
+          model: "test-model",
+          label: "mine",
+          provider: "openai",
+          connectionId: "mine",
+        },
       ],
     });
-    assertEquals(messagesToDavid(calls), []);
+    assert(error.startsWith("mine: 401"), error);
   });
+
+  /** What the chat gets when every model call answers `failure`. */
+  async function turnError(
+    failure: { status: number; body: unknown },
+    brainEngine?: NonNullable<Parameters<typeof runFixture>[0]>["brainEngine"],
+  ): Promise<string> {
+    const { result } = await runFixture({
+      settings: bothKeys,
+      maxRounds: 1,
+      brainEngine,
+      modelResponses: Array.from({ length: 12 }, () => failure),
+    });
+    return result instanceof Response
+      ? String((await result.json()).error)
+      : result instanceof Error
+        ? result.message
+        : String(result);
+  }
 });
-
-/** The WhatsApp messages to David among a run's calls. */
-function messagesToDavid(calls: Array<{ url: string }>) {
-  return calls.filter((call) => call.url.endsWith("/claude_notify_david"));
-}

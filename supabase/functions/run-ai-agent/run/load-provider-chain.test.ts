@@ -1,69 +1,56 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
+import { keysDb } from "../../_shared/org-keys/keys-db.test-fixture.ts";
 import { withRuntime } from "../../_shared/testing/served-handler.ts";
 import type { RunState } from "./state.ts";
 
-// AIOS's OpenAI secret is read when its module loads.
-const AIOS_ENV = {
-  OPENAI_API_KEY: "aios-openai",
-  GEMINI_API_KEY: "aios-gemini",
+const RUNTIME = {
+  env: { OPENAI_API_KEY: "aios-openai", GEMINI_API_KEY: "aios-gemini" },
+  fetch,
 };
-const { loadProviderChain } = await withRuntime(
-  { env: AIOS_ENV, fetch },
-  () => import("./load-provider-chain.ts"),
-);
 const NOON = new Date("2027-01-20T10:00:00Z");
 
-Deno.test("an org with no provider at all alerts David", async () => {
-  const { run, sent } = appChatTurn("org");
-  await assertRejects(() => load(run), Error, "לא מוגדר אף מפתח");
-  assertEquals(sent.length, 1);
-});
+// AIOS's OpenAI secret is read when its module loads.
+const { loadProviderChain } = await withRuntime(
+  RUNTIME,
+  () => import("./load-provider-chain.ts"),
+);
 
-Deno.test("an org past its daily chat limit alerts nobody", async () => {
-  const { run, sent } = appChatTurn("aios");
-  await assertRejects(() => load(run), Error, "מכסת הצ'אט היומית");
-  assertEquals(sent, []);
-});
-
-async function load(run: RunState) {
-  const time = new FakeTime(NOON);
-  try {
-    await withRuntime({ env: AIOS_ENV, fetch }, () => loadProviderChain(run));
-  } finally {
-    time.restore();
-  }
-}
-
-/** An app chat turn of an org with no keys of its own and no chat uses left, recording alerts. */
-function appChatTurn(keySource: "org" | "aios") {
-  const sent: Array<unknown> = [];
+/**
+ * The parts of an app chat turn the chain reads. The org's daily limit is used up.
+ * `alerts` collects what David is sent.
+ */
+function chatTurn(
+  source: "aios" | "org",
+  alerts: Array<unknown> = [],
+): RunState {
+  const { db: keys } = keysDb({ t1: { source, settings: {} } });
   const db = {
     from: (table: string) =>
-      answering(table === "org_ai_keys" ? { key_source: keySource } : null),
-    rpc: (name: string, args: unknown) => {
-      if (name === "claude_notify_david") {
-        sent.push(args);
-      }
-      return Promise.resolve({ data: false, error: null });
-    },
+      table === "integration_alerts_log" ? emptyLog() : keys.from(table),
   };
-  const run = {
+  return {
     input: {},
-    supabase: db,
-    agent: { tenant_id: "org" },
+    supabase: Object.assign(db, {
+      rpc: (name: string, args: unknown) => {
+        if (name === "claude_notify_david") {
+          alerts.push(args);
+        }
+        return Promise.resolve({ data: false, error: null });
+      },
+    }),
+    agent: { tenant_id: "t1" },
     model: "google/gemini-2.5-flash",
     appChatTurn: true,
   } as unknown as RunState;
-  return { run, sent };
 }
 
-/** A query whose single row is `row` and whose list is empty; an insert returns its id. */
-function answering(row: unknown) {
+/** An alert log with nothing in it, whose insert returns an id. */
+function emptyLog() {
   const query: Record<string, unknown> = {
-    maybeSingle: () => Promise.resolve({ data: row, error: null }),
     single: () => Promise.resolve({ data: { id: "row" }, error: null }),
-    then: (done: (answer: unknown) => unknown) =>
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
+    then: (done: (rows: unknown) => unknown) =>
       Promise.resolve({ data: [], error: null }).then(done),
   };
   for (const step of ["select", "eq", "gte", "order", "limit", "insert"]) {
@@ -71,3 +58,46 @@ function answering(row: unknown) {
   }
   return query;
 }
+
+Deno.test("an org with no key is told that no connection is active", () =>
+  withRuntime(RUNTIME, async () => {
+    await assertRejects(
+      () => loadProviderChain(chatTurn("org")),
+      Error,
+      "אין שום חיבור פעיל",
+    );
+  }),
+);
+
+Deno.test("an org past its daily limit is told about the limit", () =>
+  withRuntime(RUNTIME, async () => {
+    await assertRejects(
+      () => loadProviderChain(chatTurn("aios")),
+      Error,
+      "מכסת הצ'אט היומית",
+    );
+  }),
+);
+
+Deno.test(
+  "David is alerted about a missing connection, not about the limit",
+  async () => {
+    const time = new FakeTime(NOON);
+    try {
+      await withRuntime(RUNTIME, async () => {
+        for (const [source, expected] of [
+          ["org", 1],
+          ["aios", 0],
+        ] as const) {
+          const alerts: Array<unknown> = [];
+          await assertRejects(() =>
+            loadProviderChain(chatTurn(source, alerts)),
+          );
+          assertEquals(alerts.length, expected);
+        }
+      });
+    } finally {
+      time.restore();
+    }
+  },
+);

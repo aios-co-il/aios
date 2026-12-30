@@ -6,7 +6,6 @@ import { chatRoutes } from "../../../supabase/functions/_shared/carmen/main-chat
 import {
   FALLBACK_BRAIN_ROUTES,
   type BrainRoute,
-  type ChannelHealth,
   type ConversationChannelStatus,
 } from "@/lib/agentChannelRouting";
 import type { ScreenContextMetadata } from "@/lib/systemFixContext";
@@ -115,20 +114,6 @@ async function previewBrainRoutes(
     ? (data as Array<BrainRoute>)
     : FALLBACK_BRAIN_ROUTES;
   return { list: chatRoutes(allowedRoutes(all, row)), restricted: !!row };
-}
-
-/** Advisory channel health; null when unavailable. Throws on network/auth. */
-export async function fetchChannelHealth(
-  tenantId: string,
-): Promise<ChannelHealth | null> {
-  const res = await postChannel({
-    action: "channel_health",
-    tenant_id: tenantId,
-  });
-  if (!res.ok || typeof res.json.ok !== "boolean") {
-    return null;
-  }
-  return res.json as unknown as ChannelHealth;
 }
 
 export type ChannelSendArgs = {

@@ -10,9 +10,13 @@ import { alertNoWorkingAi } from "../../_shared/ai-outage/alert.ts";
 import { isDeadKey } from "../llm/dead-key.ts";
 import { recordProviderFailover } from "../llm/failover.ts";
 import { failoverReason } from "../../_shared/carmen/brain-engine/openrouter-tail.ts";
+import { NO_ACTIVE_CONNECTION } from "../llm/no-active-connection.ts";
 import { connectedBrainHint } from "../llm/connection-hint.ts";
 import { buildRoundPayload } from "./model-round-payload.ts";
 import type { ProviderChainState } from "./loop-contracts.ts";
+
+/** A connection that works, but not this minute. */
+const RATE_LIMITED = "מגבלת קצב. נסה שוב.";
 
 /** Retries the same round on the next allowed provider before consuming another round. */
 export async function requestModelRound(
@@ -21,8 +25,6 @@ export async function requestModelRound(
   round: number,
 ): Promise<Response> {
   let res: Response;
-  // Whether each link this round tried is refused or out of credit, not just busy.
-  let allDead = true;
   while (true) {
     const payload = buildRoundPayload(run, round);
     console.log(
@@ -61,7 +63,8 @@ export async function requestModelRound(
       err.substring(0, 200),
     );
 
-    allDead &&= !malformed && isDeadKey(res.status, err);
+    const deadKey = !malformed && isDeadKey(res.status, err);
+    chain.workingKey ||= !deadKey;
 
     // A 429, a refused key (401/402/403), a body signalling exhausted balance/quota or a
     // model the endpoint cannot serve (not a chat model / model_not_found) triggers
@@ -73,6 +76,7 @@ export async function requestModelRound(
         (await chain.extendChain()))
     ) {
       const from = run.llm.label;
+      chain.rateLimited ||= res.status === 429 && !deadKey;
       chain.activeIdx++;
       run.llm = chain.llmChain[chain.activeIdx];
       recordProviderFailover(
@@ -83,10 +87,6 @@ export async function requestModelRound(
         malformed ? "תגובה לא תקינה" : failoverReason(res.status, err),
       ).catch(() => {});
       continue; // retry the same round on the next provider
-    }
-    // A brain picked with no fallback says nothing about the org's other providers.
-    if (allDead && (run.input.brainEngine?.fallbackInternal ?? true)) {
-      await alertNoWorkingAi(run.supabase, run.agent.tenant_id);
     }
     if (
       providerRefusedPictures(
@@ -103,6 +103,17 @@ export async function requestModelRound(
       continue;
     }
 
+    // The chain ended on a key that cannot be used, so nothing here can answer. A brain the
+    // user picked, with no fallback, is named instead: the org's other keys were not tried.
+    const pickedOnly =
+      !!run.input.brainEngine && !run.input.brainEngine.fallbackInternal;
+    if (!pickedOnly && deadKey) {
+      if (!chain.workingKey) {
+        await alertNoWorkingAi(run.supabase, run.agent.tenant_id);
+      }
+      throw new Error(chain.rateLimited ? RATE_LIMITED : NO_ACTIVE_CONNECTION);
+    }
+
     if (run.llm.connectionId) {
       throw new Error(
         `${run.llm.label}: ${res.status} ${connectedBrainHint(res.status, err)}`,
@@ -110,7 +121,7 @@ export async function requestModelRound(
     }
 
     if (res.status === 429) {
-      throw new Error("מגבלת קצב. נסה שוב.");
+      throw new Error(RATE_LIMITED);
     }
 
     throw new Error(`AI error: ${res.status} ${err}`);

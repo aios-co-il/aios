@@ -7,7 +7,7 @@ export function isDeadKey(status: number, body: string): boolean {
     status === 401 ||
     status === 402 ||
     status === 403 ||
-    /insufficient_quota|exceeded your current quota|credit balance|credits are depleted|spending cap/i.test(
+    /insufficient_quota|no credits|exceeded your current quota|credit balance|credits are depleted|spending cap/i.test(
       body,
     )
   );

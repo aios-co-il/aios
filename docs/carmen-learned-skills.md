@@ -158,7 +158,7 @@ MarketingCaptain (slug `marketingcaptain`) and
 
 - **Skin slug:** `staging_agents_need_cursor_key` (tenant: `2dcdaac6-41bf-42cc-86bf-9a0b4b2e6019`)
 - **What Carmen can now do:** Preview talks to Staging. Carmen internal works from the cloned DB (`tenant_integrations`). Cloud seats use Edge Function secrets — not Postgres. Copy them with `copy-edge-secrets-to-staging`; do not ask David to re-enter keys.
-- **How:** Gated Production function reads allowlisted `Deno.env` names and POSTs them to Staging. Management API only returns hashes (verified MATCH after copy). HUD `channel_health` banners on 401. Never copy WhatsApp/Meta. Never point Preview at Production.
+- **How:** Gated Production function reads allowlisted `Deno.env` names and POSTs them to Staging. Management API only returns hashes (verified MATCH after copy). `channel_health` reports a 401; the chat shows no banner. Never copy WhatsApp/Meta. Never point Preview at Production.
 - **Origin:** David — "למה אני צריך להכניס שוב מפתחות הכל בדאטבייס אתה לא יכול להעביר לסטייג'ינג?"
 
 ### 2026-08-28 — פרסום דף נחיתה לאתר PBN קיים (מגזין site-01..site-10)
