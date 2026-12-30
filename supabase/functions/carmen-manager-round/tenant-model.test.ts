@@ -172,6 +172,26 @@ Deno.test("tenantModelAsker chain", async (t) => {
     );
   });
 
+  await t.step("a key Gemini refuses with a 400 moves on too", async () => {
+    const { d, requests } = deps([GEMINI, tail], (call) =>
+      call === 0
+        ? Promise.resolve(
+            new Response("API key not valid. Please pass a valid API key.", {
+              status: 400,
+            }),
+          )
+        : ok('```json\n{"ok":true}\n```')(),
+    );
+    const ask = tenantModelAsker(
+      fakeDb({}),
+      "t1",
+      { source: "s", timeoutMs: 1_000 },
+      d,
+    );
+    assertEquals((await ask("p")).text, '{"ok":true}');
+    assertEquals(requests.length, 2);
+  });
+
   await t.step(
     "a server error ends the call, even naming a quota",
     async () => {

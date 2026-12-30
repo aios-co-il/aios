@@ -1,6 +1,6 @@
 import { readStreamedCompletion } from "../stream-completion.ts";
 import { withoutSentLines } from "../../_shared/project-routes/hand-off-line.ts";
-import { FULL_BRAIN_TOOL } from "./instructions.ts";
+import { FULL_BRAIN_TOOL, SPOTIFY_TOOL } from "./instructions.ts";
 
 /** The fast model's OpenAI-compatible endpoint. */
 export type FastTarget = { url: string; key: string; model: string };
@@ -26,6 +26,8 @@ export type FastAnswerRequest = {
   history: Array<ChatTurn>;
   message: string;
   onText: (delta: string) => void;
+  /** Also offers SPOTIFY_TOOL; a call to it escalates with that name as the reason. */
+  spotify?: boolean;
   /** Characters held back before the answer starts to stream; HOLD_CHARS unless given. */
   holdChars?: number;
   fetchImpl?: typeof fetch;
@@ -47,6 +49,16 @@ const FULL_BRAIN = {
     name: FULL_BRAIN_TOOL,
     description:
       "מעביר את ההודעה למוח המלא של כרמן: זיכרון, נתוני המערכת וכל הכלים.",
+    parameters: { type: "object", properties: {} },
+  },
+};
+
+const SPOTIFY = {
+  type: "function",
+  function: {
+    name: SPOTIFY_TOOL,
+    description:
+      "מטפל בבקשה לספוטיפיי של המשתמש: חיבור החשבון, חיפוש פרק, ניגון, עצירה ומכשירים.",
     parameters: { type: "object", properties: {} },
   },
 };
@@ -92,7 +104,10 @@ export async function answerFast(
     }
     const { message, usage } = await readStreamedCompletion(res.body, show);
     if (message.tool_calls?.length) {
-      return escalate("handed_over");
+      const spotify = message.tool_calls.some(
+        (call) => call.function.name === SPOTIFY_TOOL,
+      );
+      return escalate(spotify ? SPOTIFY_TOOL : "handed_over");
     }
     const text = message.content.trim();
     if (!text) {
@@ -121,12 +136,13 @@ export function chatTurns(raw: unknown): Array<ChatTurn> {
   );
 }
 
-/** The streamed Chat Completions request: instructions, recent history, the message, one tool. */
+/** The streamed Chat Completions request: instructions, recent history, the message, the tools. */
 function requestBody({
   target,
   instructions,
   history,
   message,
+  spotify,
 }: FastAnswerRequest) {
   return {
     model: target.model,
@@ -135,7 +151,7 @@ function requestBody({
       ...withoutSentLines(history).slice(-HISTORY_TURNS),
       { role: "user", content: message },
     ],
-    tools: [FULL_BRAIN],
+    tools: spotify ? [FULL_BRAIN, SPOTIFY] : [FULL_BRAIN],
     stream: true,
     stream_options: { include_usage: true },
   };

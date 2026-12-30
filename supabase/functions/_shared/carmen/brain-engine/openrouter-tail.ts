@@ -54,7 +54,7 @@ export function lazyBrainTail<T extends { connectionId?: string }>(
 
 /**
  * A provider answer that moves Carmen's loop to the next link: a connected brain's failure,
- * a rate limit or exhausted balance, a key the provider refused (401/402/403), or a model this
+ * a rate limit or exhausted balance, a key the provider refused (isRefusedKey), or a model this
  * endpoint cannot serve (for example a Responses-only OpenAI model on Chat Completions).
  */
 export function movesToNextLink(
@@ -65,7 +65,7 @@ export function movesToNextLink(
   if (connected) {
     return true;
   }
-  if (status === 401 || status === 402 || status === 403 || status === 429) {
+  if (isRefusedKey(status, body) || status === 402 || status === 429) {
     return true;
   }
   return (
@@ -81,13 +81,22 @@ export function failoverReason(status: number, body: string): string {
   if (status === 429) {
     return "מגבלת קצב/קרדיט";
   }
-  if (status === 401 || status === 403) {
+  if (isRefusedKey(status, body)) {
     return "המפתח נדחה";
   }
   if (isModelUnavailable(status, body)) {
     return "המודל לא זמין";
   }
   return "קרדיט נגמר";
+}
+
+/** The provider refused the key itself; Gemini says so with a 400 instead of a 401. */
+export function isRefusedKey(status: number, body: string): boolean {
+  return (
+    status === 401 ||
+    status === 403 ||
+    (status === 400 && /API key not valid|API_KEY_INVALID/i.test(body))
+  );
 }
 
 /** OpenAI cannot run this model on Chat Completions: it is unknown, or not a chat model. */

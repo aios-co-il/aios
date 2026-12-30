@@ -6,6 +6,7 @@ import { isExplicitApprovalPhrase } from "../../_shared/wa-approval-flow.ts";
 import { isExplicitRejectionPhrase } from "../../_shared/wa-approval-flow.ts";
 import { extractMeetingUrl } from "../../_shared/meeting-url.ts";
 import { promoteFindingDraftTool } from "../finding-draft/tool.ts";
+import { promoteSpotifyTools } from "./spotify-turn.ts";
 import { promoteCardDraftTool } from "../card-draft-approval/tool.ts";
 
 export async function routeRunTools(
@@ -94,6 +95,7 @@ export async function routeRunTools(
           );
           promoteFindingDraftTool(userText, picked, fullSchemaNames);
           promoteCardDraftTool(userText, picked, fullSchemaNames);
+          promoteSpotifyTools(run, picked, fullSchemaNames);
         },
       },
     );

@@ -15,7 +15,11 @@ const ENV: Record<string, string> = {
 const EPISODE = "https://open.spotify.com/episode/4rOoJ6Egrf8K2IrywzwOMk";
 
 /** Spotify with these devices; records each call as "METHOD path body". */
-function spotify(devices: Array<unknown>, newRefresh?: string) {
+function spotify(
+  devices: Array<unknown>,
+  newRefresh?: string,
+  playerAnswer = () => new Response(null, { status: 204 }),
+) {
   const calls: Array<string> = [];
   const ports: SpotifyPorts = {
     env: (name) => ENV[name],
@@ -33,7 +37,7 @@ function spotify(devices: Array<unknown>, newRefresh?: string) {
       if (url.pathname.endsWith("/devices")) {
         return Response.json({ devices });
       }
-      return new Response(null, { status: 204 });
+      return playerAnswer();
     },
   };
   return { ports, calls };
@@ -175,3 +179,37 @@ Deno.test(
     assertMatch(String(write?.url), /tenant_id=eq\.t1/);
   },
 );
+
+Deno.test(
+  "pause succeeds when Spotify answers with a plain-text id",
+  async () => {
+    const { context } = db("refresh");
+    const { ports, calls } = spotify(
+      [],
+      undefined,
+      () => new Response("IVqfoXIRBg", { status: 200 }),
+    );
+    const result = await executeSpotifyPlayer(
+      { action: "pause" },
+      context,
+      ports,
+    );
+    assertEquals(result, { paused: true });
+    assertEquals(calls.at(-1), "PUT /v1/me/player/pause ");
+  },
+);
+
+Deno.test("a refusal that is not JSON still reports its status", async () => {
+  const { context } = db("refresh");
+  const { ports } = spotify(
+    [],
+    undefined,
+    () => new Response("Bad gateway", { status: 502 }),
+  );
+  const result = await executeSpotifyPlayer(
+    { action: "pause" },
+    context,
+    ports,
+  );
+  assertMatch(String((result as { error: string }).error), /Spotify 502/);
+});
