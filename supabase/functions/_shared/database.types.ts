@@ -18694,6 +18694,21 @@ export type Database = {
           },
         ]
       }
+      unofficial_line_pacing: {
+        Row: {
+          line_key: string
+          next_send_at: string
+        }
+        Insert: {
+          line_key: string
+          next_send_at: string
+        }
+        Update: {
+          line_key?: string
+          next_send_at?: string
+        }
+        Relationships: []
+      }
       user_active_tenant: {
         Row: {
           created_at: string
@@ -22597,6 +22612,10 @@ export type Database = {
           p_max_wait_ms: number
           p_min_gap_seconds: number
         }
+        Returns: number
+      }
+      reserve_unofficial_line_send: {
+        Args: { p_line_key: string; p_max_wait_ms: number }
         Returns: number
       }
       resolve_managed_agencies_tenant: {

@@ -117,6 +117,7 @@ Deno.test("configureGreenApi", async (t) => {
             incomingWebhook: "yes",
             stateWebhook: "no",
             deviceWebhook: "no",
+            delaySendMessagesMilliseconds: 5000,
           },
         },
       ]);
