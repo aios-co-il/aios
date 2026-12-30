@@ -18,7 +18,7 @@ import type {
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { ChunkDeps, ReconcileStore } from "./chunk-types.ts";
 import { createFixtureSource } from "./fixture-source.ts";
-import { resolveGoogleAuth } from "./google-auth.ts";
+import { resolveGoogleAuth } from "../_shared/reconcile/google-auth.ts";
 import { createGoogleSource } from "./google-source.ts";
 import type { WorkerRequest } from "./request.ts";
 import { createResyncTrigger } from "./resync.ts";

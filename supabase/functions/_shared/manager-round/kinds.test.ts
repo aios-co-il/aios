@@ -6,16 +6,29 @@ import {
   FINDING_ROUTABLE_STATUSES,
   isFindingKind,
 } from "./kinds.ts";
-import { MANAGER_ROUND_MIGRATION, quotedList } from "./migration-lists.ts";
+import {
+  FINDING_KINDS_MIGRATION,
+  MANAGER_ROUND_MIGRATION,
+  quotedList,
+} from "./migration-lists.ts";
 
 Deno.test("finding kinds and statuses", async (t) => {
   const sql = await Deno.readTextFile(MANAGER_ROUND_MIGRATION);
 
-  await t.step("FINDING_KINDS matches the carmen_findings kind CHECK", () => {
-    assertEquals(quotedList(sql, "kind text NOT NULL", "CHECK (kind IN ("), [
-      ...FINDING_KINDS,
-    ]);
-  });
+  await t.step(
+    "FINDING_KINDS matches the carmen_findings kind CHECK",
+    async () => {
+      const kinds = await Deno.readTextFile(FINDING_KINDS_MIGRATION);
+      assertEquals(
+        quotedList(
+          kinds,
+          "ADD CONSTRAINT carmen_findings_kind_check",
+          "CHECK (kind IN (",
+        ),
+        [...FINDING_KINDS],
+      );
+    },
+  );
 
   await t.step("FINDING_LIVE_STATUSES matches the live dedupe index", () => {
     assertEquals(
