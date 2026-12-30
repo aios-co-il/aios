@@ -18,14 +18,15 @@ export const spotifyPlayerTools = [
   {
     name: "spotify_player",
     description:
-      "ניגון בספוטיפיי של המשתמש שמדבר איתך. מפעילים ישר, בלי connect_spotify קודם: אם הוא לא מחובר, הכלי אומר זאת. action=play עם link (מ-find_spotify_episode) מנגן במכשיר הפעיל או ב-device שנבחר; action=pause עוצר; action=devices מחזיר את המכשירים. צריך Premium וספוטיפיי פתוח באחד המכשירים.",
+      "ניגון בספוטיפיי של המשתמש שמדבר איתך. מפעילים ישר, בלי connect_spotify קודם: אם הוא לא מחובר, הכלי אומר זאת. action=play עם link (שיר או אמן מ-find_spotify_music, פרק מ-find_spotify_episode) מנגן במכשיר הפעיל או ב-device שנבחר; action=pause עוצר; action=devices מחזיר את המכשירים. אומרים שמשהו מתנגן רק אחרי שהכלי החזיר playing בתור הזה, ובשם המדויק של מה שנוגן. לא מנגנים פודקאסט כשביקשו שיר. מכשיר מופיע ברשימה רק כשספוטיפיי פתוח בו. צריך Premium וספוטיפיי פתוח באחד המכשירים.",
     parameters: {
       type: "object",
       properties: {
         action: { type: "string", enum: ["play", "pause", "devices"] },
         link: {
           type: "string",
-          description: "קישור או URI של פרק, שיר, תוכנית או פלייליסט",
+          description:
+            "קישור או URI של שיר, אמן, אלבום, פלייליסט, פרק או תוכנית",
         },
         device: {
           type: "string",
