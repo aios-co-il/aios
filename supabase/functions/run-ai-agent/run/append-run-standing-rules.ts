@@ -1,5 +1,6 @@
 import type { RunState } from "./state.ts";
 import { appendAgencyDataRules } from "../agency-data/rules-block.ts";
+import { phoneDoneNote } from "../phone-turn/done-note.ts";
 import { appendCarmenPulseRules } from "../pulse-refresh/rules-block.ts";
 
 export async function appendRunStandingRules(
@@ -26,4 +27,6 @@ export async function appendRunStandingRules(
   if (run.instructionCaptured) {
     run.systemPrompt += `\n\n🧾 הנחיה חדשה נשמרה לזיכרון אוטומטית: "${run.instructionCaptured}". אשרי בקצרה ("נרשם") והמשיכי בבקשה.`;
   }
+
+  run.systemPrompt += phoneDoneNote(run);
 }
