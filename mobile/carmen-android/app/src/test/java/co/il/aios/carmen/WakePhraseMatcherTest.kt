@@ -192,21 +192,21 @@ class WakePhraseMatcherTest {
 
     @Test
     fun `zumi's own app wakes to the whole phrase`() {
-        assertTrue(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "me" to 0.9, "a" to 0.9)))
-        assertTrue(zumiApp.matches(words("hi" to 1.0, "zoo" to 0.9, "me" to 0.9, "show" to 0.9, "maya" to 0.9)))
+        assertTrue(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "matt" to 0.9)))
+        assertTrue(zumiApp.matches(words("hi" to 1.0, "zoo" to 0.9, "me" to 0.9, "show" to 0.9, "matt" to 0.9)))
     }
 
     @Test
     fun `the last word may be heard less clearly, the name may not`() {
-        assertTrue(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "may" to 0.5, "a" to 0.5)))
-        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0, "show" to 0.65, "maya" to 1.0)))
-        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.6, "show" to 1.0, "may" to 1.0, "a" to 1.0)))
-        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "maya" to 0.3)))
+        assertTrue(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "matt" to 0.5)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0, "show" to 0.65, "matt" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.6, "show" to 1.0, "matt" to 1.0)))
+        assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 0.9, "show" to 0.9, "matt" to 0.3)))
     }
 
     @Test
     fun `a sentence that goes on after the phrase does not wake, words after a pause do not matter`() {
-        val heard = words("hi" to 1.0, "zoo" to 1.0, "me" to 1.0, "show" to 1.0, "maya" to 1.0, "[unk]" to 1.0)
+        val heard = words("hi" to 1.0, "zoo" to 1.0, "me" to 1.0, "show" to 1.0, "matt" to 1.0, "[unk]" to 1.0)
         assertFalse(zumiApp.matches(heard))
         assertTrue(zumiApp.matches(heard.pauseBefore(5, 0.4)))
     }
@@ -216,7 +216,7 @@ class WakePhraseMatcherTest {
         assertFalse(zumiApp.matches(words("zoomie" to 1.0)))
         assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0)))
         assertFalse(zumiApp.matches(words("hey" to 1.0, "zoo" to 1.0, "me" to 1.0, "[unk]" to 1.0)))
-        assertFalse(zumiApp.matches(words("zoomie" to 1.0, "show" to 1.0, "maya" to 1.0)))
+        assertFalse(zumiApp.matches(words("zoomie" to 1.0, "show" to 1.0, "matt" to 1.0)))
         assertFalse(zumiApp.matches(words("hey" to 1.0, "zoomie" to 1.0, "show" to 1.0)))
     }
 
@@ -229,7 +229,7 @@ class WakePhraseMatcherTest {
 
     @Test
     fun `zumi's grammar holds the name alone, so it is not heard as the whole phrase`() {
-        listOf("hey zoomie", "hey zoomie show maya", "hi zoo me show me a", "[unk]").forEach {
+        listOf("hey zoomie", "hey zoomie show matt", "hi zoo me show matt", "[unk]").forEach {
             assertTrue("grammar lacks $it", zumiApp.grammar.contains("\"$it\""))
         }
     }

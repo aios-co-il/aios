@@ -70,7 +70,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 
 | Piece                                                              | File                                           |
 | ------------------------------------------------------------------ | ---------------------------------------------- |
-| Wake phrase rule and grammar ("היי לילו שומעת", "היי זומי שומע")   | `WakePhrase.kt`                                |
+| Wake phrase rule and grammar ("היי לילו שומעת", "היי זומי שומעת")  | `WakePhrase.kt`                                |
 | Double-activation guard (session + cooldown)                       | `ActivationGate.kt`                            |
 | Offline recognizer (Vosk, English small model, grammar-restricted) | `WakeWordEngine.kt`                            |
 | Microphone foreground service, activation flow                     | `WakeWordService.kt`                           |

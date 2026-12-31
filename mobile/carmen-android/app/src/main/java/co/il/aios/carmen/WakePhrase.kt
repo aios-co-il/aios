@@ -23,8 +23,9 @@ data class WakeName(
  * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. Carmen, Mini Me and Zumi wake
  * whichever character the organization uses; Lilo opens a call whose questions go to the user's Claude project named "לילו" (aios#1671).
  *
- * זומי's own app wakes only to the whole "היי זומי שומע" ([ZUMI_APP_NAMES]): like Lilo's, her name
- * is also said when talking to her elsewhere.
+ * זומי's own app wakes only to the whole "היי זומי שומעת" ([ZUMI_APP_NAMES]): like Lilo's, her name
+ * is also said when talking to her elsewhere. The recognizer hears "היי זומי שומע" as the same words,
+ * so that wakes her too.
  *
  * The recognizer runs an English model restricted to [grammar]. The phrases sound the same in
  * Hebrew and English, and the look-alike words (Carmel, Karen, many, mommy, Mimi…) give similar
@@ -87,7 +88,7 @@ class WakePhraseMatcher(
 
         /**
          * Lower than for the name: the recognizer splits its confidence between "hey" and "hi", and
-         * between the endings of [SHOMEA], which spells one sound several ways.
+         * the closing is no English word.
          */
         private const val CLOSING_MIN_CONFIDENCE = 0.5
         private const val MIN_SILENCE_BEFORE_S = 0.3
@@ -119,18 +120,8 @@ class WakePhraseMatcher(
             WakeName(listOf("zoo", "me")),
         )
 
-        /** "שומע" in the words of the small English model, which has no Hebrew. */
-        private val SHOMEA = listOf(
-            listOf("show", "me", "a"),
-            listOf("show", "may", "a"),
-            listOf("show", "maya"),
-            listOf("show", "mia"),
-        )
-
-        /** The only wake phrase of זומי's own app: "היי זומי שומע". */
-        val ZUMI_APP_NAMES = listOf(listOf("zoomie"), listOf("zoo", "me")).flatMap { name ->
-            SHOMEA.map { WakeName(name, closing = it) }
-        }
+        /** The only wake phrase of זומי's own app: "היי זומי שומעת". */
+        val ZUMI_APP_NAMES = listOf(listOf("zoomie"), listOf("zoo", "me")).map { WakeName(it, closing = SHOMAAT) }
 
         /** The wake names of this app: [appLook] is the one character it was built as, or empty. */
         fun namesFor(appLook: String): List<WakeName> = if (appLook == CarmenLook.ZUMI) ZUMI_APP_NAMES else WAKE_NAMES
