@@ -16,7 +16,7 @@ export function OnboardingDone({
   return (
     <section className="mx-auto mt-2 flex w-full max-w-2xl flex-col items-center gap-3 rounded-2xl border bg-card px-5 py-6 text-center">
       <CheckCircle2 className="h-10 w-10 text-primary" />
-      <h2 className="text-lg font-semibold">סיימנו, תודה!</h2>
+      <h2 className="text-lg font-semibold">סיימנו, תודה רבה!</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {closing?.text ??
           "התשובות עברו לצוות השיווק, שיבנה לך בריף ותוכנית ויחזור אליך."}

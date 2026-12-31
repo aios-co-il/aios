@@ -1,5 +1,6 @@
 -- Onboarding questions (20261223170000_onboarding_marketing_questions, then
--- 20261224060000_onboarding_business_first): runs both migration files (\ir) on synthetic orgs.
+-- 20261224060000_onboarding_business_first and 20261231121000_onboarding_natural_questions): runs
+-- the migration files (\ir) on synthetic orgs.
 -- The one still on the 22.12 seed gets the nine marketing questions, then the business-first ones,
 -- and keeps its closing; one that edited a later question (offering unchanged), one that edited
 -- the tone, and one that edited a 23.12 question keep their sets. Rolled back.
@@ -111,5 +112,33 @@ BEGIN
   END IF;
 END
 $test2$;
+
+\ir ../migrations/20261231121000_onboarding_natural_questions.sql
+
+DO $test3$
+DECLARE
+  v_config jsonb;
+BEGIN
+  SELECT config INTO v_config FROM public.onboarding_question_sets
+  WHERE tenant_id = '0b5e0000-0000-4000-8000-0000000000b1';
+  IF NOT (v_config -> 'questions') @> '[{"key": "unit_economics"}, {"key": "lead_handling"}, {"key": "hesitation"}]'
+     OR v_config -> 'questions' -> -1 ->> 'key' IS DISTINCT FROM 'vision_10y'
+     OR v_config ->> 'intro' LIKE '%9 שאלות%'
+     OR v_config #>> '{closing,phone}' IS DISTINCT FROM '0500000000' THEN
+    RAISE EXCEPTION 'business-first set was not moved to the natural questions: %', v_config;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.onboarding_question_sets
+    WHERE tenant_id IN (
+      '0b5e0000-0000-4000-8000-0000000000b2',
+      '0b5e0000-0000-4000-8000-0000000000b3',
+      '0b5e0000-0000-4000-8000-0000000000b4'
+    ) AND config -> 'questions' @> '[{"key": "unit_economics"}]'
+  ) THEN
+    RAISE EXCEPTION 'a set its org edited was overwritten';
+  END IF;
+END
+$test3$;
 
 ROLLBACK;
