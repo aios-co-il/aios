@@ -48,10 +48,12 @@ class TypedPhoneTurnTest {
     fun `does not dial after a stop or an answer that broke off`() {
         val stopped = Dial()
         val broken = Dial()
+        val silent = Dial()
 
         assertTrue(stopped.turn.close(answer("token", "content" to "מתקשרת לדנה"), stopped = true).startsWith("עצרתי"))
         assertEquals(broken.turn.interrupted(), broken.turn.close(answer("error", "message" to "נפל"), stopped = false))
-        assertEquals(0, stopped.dialed + broken.dialed)
+        assertEquals(broken.turn.interrupted(), silent.turn.close(BrainStream(), stopped = false))
+        assertEquals(0, stopped.dialed + broken.dialed + silent.dialed)
     }
 
     @Test

@@ -169,8 +169,8 @@ class BrainStream {
     private var status = ""
     private var error: String? = null
 
-    /** The answer broke off with an error. */
-    val failed: Boolean get() = error != null
+    /** The answer broke off with an error, or nothing came. */
+    val failed: Boolean get() = error != null || (tokens.isEmpty() && handOff == null)
 
     /** The hand-off line in the app's own words once the server said a Claude has the message. */
     private var handOff: String? = null

@@ -162,7 +162,7 @@ class WakePhraseMatcherTest {
         assertNull(matcher.match(words("hello" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "lily" to 1.0)))
         assertNull(matcher.match(words("lilo" to 1.0)))
-        assertNull(matcher.match(words("hey" to 1.0, "lilo" to 0.6, "show" to 1.0, "matt" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "lilo" to 0.55, "show" to 1.0, "matt" to 1.0)))
     }
 
     @Test
@@ -170,17 +170,22 @@ class WakePhraseMatcherTest {
         listOf("hey lilo", "hi lilo show matt", "hello", "lily").forEach {
             assertTrue("grammar lacks $it", matcher.grammar.contains("\"$it\""))
         }
-        // A second spelling of the same sound takes confidence from "lilo".
-        assertFalse(matcher.grammar.contains("lee low"))
+        assertFalse("a second spelling takes confidence from lilo", matcher.grammar.contains("lee low"))
+        assertFalse("some voices saying לילו land on lulu", matcher.grammar.contains("lulu"))
     }
 
     @Test
     fun `names that sound like lilo have the whole phrase to land on, and do not wake`() {
-        listOf("lila", "lior", "milo", "hila", "lulu", "elon").forEach { name ->
+        listOf("lila", "lior", "milo", "hila", "elon", "at low").forEach { name ->
             assertTrue("grammar lacks $name", matcher.grammar.contains("\"hey $name show matt\""))
-            assertNull(matcher.match(words("hey" to 1.0, name to 1.0, "show" to 1.0, "matt" to 1.0)))
+            assertNull(matcher.match("hey $name show matt".split(" ").map { it to 1.0 }.toTypedArray().let { words(*it) }))
         }
         assertFalse(zumiApp.grammar.contains("lila"))
+    }
+
+    @Test
+    fun `lilo said fast wakes although her sound-alikes take some of the confidence`() {
+        assertNotNull(WakePhraseMatcher().match(words("hey" to 1.0, "lilo" to 0.73, "show" to 1.0, "matt" to 1.0)))
     }
 
     @Test

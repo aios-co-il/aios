@@ -172,6 +172,7 @@ describe("a reminder typed in the AIOS chat", () => {
   it("that is a brief about the member is refused, whatever word follows", async () => {
     for (const description of [
       "להזכיר למשתמש היום להתקשר",
+      "להזכיר למשתמש הערב לקחת כדור",
       "לשלוח למשתמש הודעה שיש פגישה",
       "להזכיר למשתמשת אחרי הפגישה לאכול",
     ]) {
