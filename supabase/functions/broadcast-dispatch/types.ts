@@ -22,6 +22,8 @@ export type SendOutcome = {
   error?: string;
   /** The gateway line is disconnected, so nothing goes out until it is back. */
   lineDown?: boolean;
+  /** The platform refused the call before it left, so nothing was sent. */
+  rateLimited?: boolean;
 };
 
 /** An automation stream (no audience source) never completes; it waits for recipients. */
