@@ -36,16 +36,34 @@ class TypedPhoneTurnTest {
     }
 
     @Test
-    fun `dials only once the answer is there`() {
-        var dialed = 0
-        val turn = TypedPhoneTurn(emptyList(), followUp = false) { _, _ -> PhoneTools.Result("מתקשרת") { dialed++ } }
+    fun `dials only once the whole answer is there`() {
+        val dial = Dial()
 
-        turn.run(listOf(PhoneCall("call_phone", "{}")))
-        assertEquals(0, dialed)
-        turn.finish()
-        turn.finish()
-        assertEquals(1, dialed)
-        assertNotNull(turn.interrupted())
+        assertEquals("מתקשרת לדנה", dial.turn.close(answer("token", "content" to "מתקשרת לדנה"), stopped = false))
+        assertEquals(1, dial.dialed)
+        assertNotNull(dial.turn.interrupted())
+    }
+
+    @Test
+    fun `does not dial after a stop or an answer that broke off`() {
+        val stopped = Dial()
+        val broken = Dial()
+
+        assertTrue(stopped.turn.close(answer("token", "content" to "מתקשרת לדנה"), stopped = true).startsWith("עצרתי"))
+        assertEquals(broken.turn.interrupted(), broken.turn.close(answer("error", "message" to "נפל"), stopped = false))
+        assertEquals(0, stopped.dialed + broken.dialed)
+    }
+
+    @Test
+    fun `a stop keeps the tools that did not run yet from running`() {
+        val ran = mutableListOf<String>()
+        val turn = TypedPhoneTurn(emptyList(), followUp = false) { name, _ -> PhoneTools.Result("ok").also { ran += name } }
+
+        val goesOn = turn.run(listOf(PhoneCall("find_contact", "{}"), PhoneCall("set_reminder", "{}"))) { ran.isNotEmpty() }
+
+        assertFalse(goesOn)
+        assertEquals(listOf("find_contact"), ran)
+        assertEquals(1, turn.requestField().getJSONArray("steps").length())
     }
 
     @Test
@@ -76,4 +94,14 @@ class TypedPhoneTurnTest {
         val typed = CarmenBrain.requestBody("שלום", "t", null, "r", emptyList(), phone = JSONObject().put("follow_up", false))
         assertTrue(typed.has("phone"))
     }
+
+    /** A turn whose call waits for the answer. */
+    private class Dial {
+        var dialed = 0
+        val turn = TypedPhoneTurn(emptyList(), followUp = false) { _, _ -> PhoneTools.Result("מתקשרת") { dialed++ } }
+            .also { it.run(listOf(PhoneCall("call_phone", "{}"))) }
+    }
+
+    private fun answer(type: String, field: Pair<String, String>): BrainStream =
+        BrainStream().also { it.accept("data: " + JSONObject().put("type", type).put(field.first, field.second)) }
 }

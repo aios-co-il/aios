@@ -111,6 +111,11 @@ Deno.test(
 
 Deno.test("only a signed-in person's own typed message is asked", async () => {
   const input = typedRun().run.input;
+  let asked = 0;
+  const counting = () => {
+    asked++;
+    return failing();
+  };
   for (const overrides of [
     { callerUserId: null },
     { automationRun: true },
@@ -120,9 +125,10 @@ Deno.test("only a signed-in person's own typed message is asked", async () => {
     { input: { ...input, bodyJson: {} } },
   ]) {
     const { run, events } = typedRun(overrides);
-    assertEquals(await answerPhoneTurn(run, failing), undefined);
+    assertEquals(await answerPhoneTurn(run, counting), undefined);
     assertEquals(events, []);
   }
+  assertEquals(asked, 0);
 });
 
 Deno.test("a failure leaves the message to the chat", async () => {

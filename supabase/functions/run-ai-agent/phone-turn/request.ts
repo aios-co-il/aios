@@ -29,10 +29,13 @@ const toolSchema = z.object({
   parameters: z.record(z.unknown()),
 });
 
+/** Cut, not refused: a step that was done must stay known, however long its text. */
+const stepText = z.string().transform((text) => text.slice(0, 2_000));
+
 const stepSchema = z.object({
   name: z.enum(PHONE_TOOLS),
-  arguments: z.string().max(2_000),
-  output: z.string().transform((text) => text.slice(0, 2_000)),
+  arguments: stepText,
+  output: stepText,
 });
 
 const phoneSchema = z.object({
@@ -79,8 +82,8 @@ const PHONE_WORDS = [
   /תזכיר|תזכור|להזכיר|תתריע|להתריע|התרא|צלצ|תעיר|חייג|תתקשר|להתקשר|אנשי? (?:ה)?קשר|הקלט/,
   /נגן|לנגן|מוזיקה|פודקאסט|עצור|תעצר|ווליום|תגביר|להגביר|תנמיכ|להנמיך|ספוטיפיי/,
   /(?<![א-ת])ו?[תל]?פתחי?(?![א-ת])/,
-  /(?<![א-ת])ו?ה?שיר(?:ים)?(?![א-ת])/,
-  /\b(?:remind|spotify|waze|open|call|play)\b/i,
+  /(?<![א-ת])ו?[הלב]?שיר(?:ים)?(?![א-ת])/,
+  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume)\b/i,
 ];
 
 /** Whether the phone's tools may be what the message asks for; the model then decides. */

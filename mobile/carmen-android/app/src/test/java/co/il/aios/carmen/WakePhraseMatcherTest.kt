@@ -175,6 +175,15 @@ class WakePhraseMatcherTest {
     }
 
     @Test
+    fun `names that sound like lilo have the whole phrase to land on, and do not wake`() {
+        listOf("lila", "lior", "milo", "hila", "lulu", "elon").forEach { name ->
+            assertTrue("grammar lacks $name", matcher.grammar.contains("\"hey $name show matt\""))
+            assertNull(matcher.match(words("hey" to 1.0, name to 1.0, "show" to 1.0, "matt" to 1.0)))
+        }
+        assertFalse(zumiApp.grammar.contains("lila"))
+    }
+
+    @Test
     fun `hey zoomie and hi zoo me wake the assistant herself`() {
         assertNotNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9)))
         assertNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9))?.projectWord)

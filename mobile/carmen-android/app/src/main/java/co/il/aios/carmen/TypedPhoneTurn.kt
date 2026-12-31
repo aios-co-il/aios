@@ -42,22 +42,37 @@ class TypedPhoneTurn(
             ),
         )
 
-    /** Blocking. Runs [calls] in order; false when there is nothing to send back, so the turn is over. */
-    fun run(calls: List<PhoneCall>): Boolean {
+    /**
+     * Blocking. Runs [calls] in order, until the user stops the question ([stopped]); false when
+     * there is nothing to send back, so the turn is over.
+     */
+    fun run(calls: List<PhoneCall>, stopped: () -> Boolean = { false }): Boolean {
         val fits = calls.take(MAX_STEPS - steps.size)
-        fits.forEach { call ->
+        for (call in fits) {
+            if (stopped()) return false
             val args = runCatching { JSONObject(call.arguments) }.getOrElse { JSONObject() }
             val result = runTool(call.name, args)
             result.afterConversation?.let(afterAnswer::add)
             steps += Step(call, result.output)
         }
-        return fits.isNotEmpty()
+        return fits.isNotEmpty() && !stopped()
     }
 
-    /** Starts what waited for the answer: a dialed call, or media that begins to play. */
-    fun finish() {
-        afterAnswer.forEach { it() }
+    /**
+     * Ends the turn with what the user reads. What waited for the answer (a dialed call, media that
+     * begins to play) starts only with a whole answer that nobody stopped.
+     */
+    fun close(answered: BrainStream, stopped: Boolean): String {
+        val waiting = afterAnswer.toList()
         afterAnswer.clear()
+        return when {
+            stopped && (waiting.isNotEmpty() || answered.phoneCalls.isNotEmpty()) -> if (steps.isEmpty()) STOPPED else STOPPED_PARTWAY
+            answered.failed && waiting.isNotEmpty() -> INTERRUPTED
+            else -> {
+                waiting.forEach { it() }
+                answered.answer()
+            }
+        }
     }
 
     /** What the user reads when the phone acted and the answer never came; null when it did nothing. */
@@ -65,6 +80,9 @@ class TypedPhoneTurn(
 
     companion object {
         private const val INTERRUPTED = "הטלפון כבר טיפל בחלק מהבקשה, אבל התשובה לא הגיעה. כדאי לבדוק מה נעשה לפני שמבקשים שוב."
+
+        private const val STOPPED = "עצרתי."
+        private const val STOPPED_PARTWAY = "עצרתי. חלק מהבקשה כבר נעשה בטלפון, ומה שעוד לא התחיל לא יקרה."
 
         /** As many as the server reads (`MAX_SENT_STEPS` in `phone-turn/request.ts`). */
         const val MAX_STEPS = 12

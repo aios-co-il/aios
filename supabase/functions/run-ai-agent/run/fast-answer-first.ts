@@ -9,6 +9,7 @@
  * (`beforeClaude`), so the Claude's answer is the only one in the chat (aios#1749).
  */
 import type { RunState } from "./state.ts";
+import { phoneDoneNote } from "../phone-turn/done-note.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
 import { replyKeyOf, type ConversationTurn } from "./conversation-history.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
@@ -70,6 +71,7 @@ export async function answerFastFirst(
       // Whole: the answer is saved over it; the model request trims its own context.
       history: conversation.history,
       message,
+      phoneDone: phoneDoneNote(run),
       replyKey: replyKeyOf(run),
       surface: run.input.surface,
       caller: {

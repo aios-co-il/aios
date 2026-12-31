@@ -4,8 +4,9 @@ import { choosePhoneStep, type PhoneQuestion } from "./ask.ts";
 const target = { url: "https://model.test", key: "k", model: "m" };
 
 function question(
-  delta: Record<string, unknown>,
+  message: Record<string, unknown>,
   sent: Array<Record<string, unknown>> = [],
+  finish_reason = "stop",
 ): PhoneQuestion {
   return {
     instructions: "כללים",
@@ -14,9 +15,8 @@ function question(
     tools: [{ name: "set_reminder", description: "", parameters: {} }],
     fetchImpl: (_url, init) => {
       sent.push(JSON.parse(String(init?.body)));
-      const event = JSON.stringify({ choices: [{ delta }] });
       return Promise.resolve(
-        new Response(`data: ${event}\n\ndata: [DONE]\n\n`),
+        Response.json({ choices: [{ message, finish_reason }] }),
       );
     },
   };
@@ -24,9 +24,7 @@ function question(
 
 function toolCall(name: string) {
   return {
-    tool_calls: [
-      { index: 0, id: "1", function: { name, arguments: '{"text":"מים"}' } },
-    ],
+    tool_calls: [{ id: "1", function: { name, arguments: '{"text":"מים"}' } }],
   };
 }
 
@@ -56,6 +54,16 @@ Deno.test("words are the answer", async () => {
   assertEquals(
     await choosePhoneStep([target], question({ content: "מתי להזכיר?" })),
     { kind: "answer", text: "מתי להזכיר?" },
+  );
+});
+
+Deno.test("half an answer is nobody's answer", async () => {
+  assertEquals(
+    await choosePhoneStep(
+      [target],
+      question({ content: "מתי לה" }, [], "length"),
+    ),
+    { kind: "not_for_phone", reason: "cut_off_length" },
   );
 });
 

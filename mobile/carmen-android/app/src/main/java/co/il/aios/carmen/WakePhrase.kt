@@ -6,11 +6,13 @@ data class RecognizedWord(val word: String, val confidence: Double, val start: D
 /**
  * A wake name: its words as the recognizer spells them, and the project word a call it opens
  * starts every question with (null: Carmen herself answers). [closing] must follow the name.
+ * [soundAlikes] are names that sound like it: the recognizer knows them in the whole phrase too.
  */
 data class WakeName(
     val words: List<String>,
     val projectWord: String? = null,
     val closing: List<String> = emptyList(),
+    val soundAlikes: List<String> = emptyList(),
 ) {
     val phrase: List<String> get() = words + closing
 }
@@ -68,7 +70,7 @@ class WakePhraseMatcher(
         end == words.size || words[end].start - words[end - 1].end >= MIN_SILENCE_AFTER_S
 
     /** Each word alone too, so a phrase heard only in part does not land on a wake phrase. */
-    private val singleWords = (GREETINGS + names.flatMap { it.phrase } + DECOYS).distinct()
+    private val singleWords = (GREETINGS + names.flatMap { it.phrase + it.soundAlikes } + DECOYS).distinct()
 
     private val wakePhrases = GREETINGS.flatMap { greeting ->
         names.map { name -> (listOf(greeting) + name.phrase).joinToString(" ") }
@@ -76,12 +78,20 @@ class WakePhraseMatcher(
 
     /** Vosk grammar (JSON array). "[unk]" absorbs every other sound. */
     val grammar: String =
-        (wakePhrases + nameOnlyPhrases() + singleWords + "[unk]").joinToString(", ", "[", "]") { "\"$it\"" }
+        (wakePhrases + nameOnlyPhrases() + soundAlikePhrases() + singleWords + "[unk]").joinToString(", ", "[", "]") { "\"$it\"" }
 
     /** The start of a phrase that needs a [WakeName.closing], so the name alone is heard as just that. */
     private fun nameOnlyPhrases(): List<String> = GREETINGS.flatMap { greeting ->
         names.filter { it.closing.isNotEmpty() }.map { (listOf(greeting) + it.words).joinToString(" ") }
     }.distinct()
+
+    /**
+     * "היי לילך שומעת" as a phrase of its own. As a lone word a sound-alike loses to the wake name,
+     * since only the wake name goes on to the closing.
+     */
+    private fun soundAlikePhrases(): List<String> = GREETINGS.flatMap { greeting ->
+        names.flatMap { name -> name.soundAlikes.map { (listOf(greeting, it) + name.closing).joinToString(" ") } }
+    }
 
     companion object {
         const val DEFAULT_MIN_CONFIDENCE = 0.9
@@ -106,13 +116,19 @@ class WakePhraseMatcher(
         private val SHOMAAT = listOf("show", "matt")
 
         /**
+         * Where לילך, ליאור, מילו, הילה, לולו, אילון and "היי את לא שומעת" land instead of on "lilo".
+         * "leo" and "hilo" are left out: they also take the voice of people who do say לילו.
+         */
+        private val LILO_SOUND_ALIKES = listOf("lila", "lior", "milo", "hila", "lulu", "elon")
+
+        /**
          * The model knows "lilo". Adding "lee low" beside it splits the confidence between two
          * spellings of one sound, and neither then reaches [DEFAULT_MIN_CONFIDENCE].
          */
         val WAKE_NAMES = listOf(
             WakeName(listOf("carmen")),
             WakeName(listOf("mini", "me")),
-            WakeName(listOf("lilo"), LILO_PROJECT_WORD, SHOMAAT),
+            WakeName(listOf("lilo"), LILO_PROJECT_WORD, SHOMAAT, LILO_SOUND_ALIKES),
             // זומי, the assistant of organizations that pick her, answers herself like Carmen.
             // "zoomie" may be missing from the small model too, so "zoo me" wakes her as well.
             WakeName(listOf("zoomie")),

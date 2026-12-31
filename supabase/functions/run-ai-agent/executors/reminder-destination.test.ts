@@ -159,11 +159,25 @@ describe("a reminder typed in the AIOS chat", () => {
   });
 
   it("about something to do for another user is saved", async () => {
-    const { saved } = await typedReminder({
-      description: "לשלוח למשתמש החדש את מדריך ההתקנה",
-    });
+    for (const description of [
+      "לשלוח למשתמש החדש את מדריך ההתקנה",
+      "לשלוח למשתמש חדש את מדריך ההתקנה",
+      "לשלוח למשתמשת החדשה את מדריך ההתקנה",
+    ]) {
+      const { saved } = await typedReminder({ description });
+      assertEquals(Boolean(saved), true, description);
+    }
+  });
 
-    assertEquals(Boolean(saved), true);
+  it("that is a brief about the member is refused, whatever word follows", async () => {
+    for (const description of [
+      "להזכיר למשתמש היום להתקשר",
+      "לשלוח למשתמש הודעה שיש פגישה",
+      "להזכיר למשתמשת אחרי הפגישה לאכול",
+    ]) {
+      const { saved } = await typedReminder({ description });
+      assertEquals(saved, undefined, description);
+    }
   });
 
   it("without a time is refused from a person's own Claude too", async () => {

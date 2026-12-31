@@ -7,6 +7,7 @@ import { openRunDeviceTurn } from "./open-run-device-turn.ts";
 import { asksForPictures } from "../attachments/turn-pictures.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
 import type { RunState } from "./state.ts";
+import { phoneDoneNote } from "../phone-turn/done-note.ts";
 import { nameChatTopicLater } from "../../_shared/carmen/chat-topic.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { isGroupChat } from "../finding-draft/reply.ts";
@@ -151,6 +152,7 @@ function startConversationFastLane(run: RunState): void {
             ? run.serverConversationHistory
             : chatTurns(run.conversation_history),
         message: String(run.command_text),
+        phoneDone: phoneDoneNote(run),
         replyKey: replyKeyOf(run),
         surface: run.input.surface,
         caller: {

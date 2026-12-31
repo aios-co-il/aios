@@ -64,13 +64,12 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
         }
         return runCatching {
             var answered = send()
-            while (answered != null && stopped != run && turn?.run(answered.phoneCalls) == true) answered = send()
+            while (answered != null && turn?.run(answered.phoneCalls) { stopped == run } == true) answered = send()
             phoneAnswered = answered?.phoneAnswered == true
-            if (stopped != run) turn?.finish()
             when {
                 answered == null -> turn?.interrupted() ?: NO_ACCESS
-                stopped == run && answered.phoneCalls.isNotEmpty() -> STOPPED
-                else -> answered.answer()
+                turn == null -> answered.answer()
+                else -> turn.close(answered, stopped = stopped == run)
             }
         }.getOrElse { turn?.interrupted() ?: "$NO_ACCESS ${it.message.orEmpty().take(120)}".trim() }
             .also { runId = null }
@@ -122,7 +121,6 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
         const val USE_BRAIN_PICK = "use_brain_pick"
         private const val MAX_HISTORY = 24
         private const val NO_ACCESS = "לא הצלחתי לגשת למערכת כרגע."
-        private const val STOPPED = "עצרתי."
         private const val PARTIAL_EVERY_MS = 80L
 
         /** The answer when the pictures were uploaded by an account other than the one signed in now. */
@@ -170,6 +168,9 @@ class BrainStream {
     private val tokens = StringBuilder()
     private var status = ""
     private var error: String? = null
+
+    /** The answer broke off with an error. */
+    val failed: Boolean get() = error != null
 
     /** The hand-off line in the app's own words once the server said a Claude has the message. */
     private var handOff: String? = null

@@ -1,6 +1,6 @@
 import type { FastTarget } from "../fast-lane/answer.ts";
 import type { ConversationTurn } from "../run/conversation-history.ts";
-import { readStreamedCompletion } from "../stream-completion.ts";
+import type { ToolCall } from "../stream-completion.ts";
 import { withoutSentLines } from "../../_shared/project-routes/hand-off-line.ts";
 import { NOT_FOR_PHONE } from "./instructions.ts";
 import type { PhoneTool } from "./request.ts";
@@ -26,7 +26,20 @@ export type PhoneQuestion = {
   fetchImpl?: typeof fetch;
 };
 
-/** Asks the models in order; one that refuses the call gives way to the next. */
+type Completion = {
+  choices?: Array<{
+    finish_reason?: string | null;
+    message?: {
+      content?: string | null;
+      tool_calls?: Array<Pick<ToolCall, "function">>;
+    };
+  }>;
+};
+
+/** Endings that leave half an answer, or a tool with half its arguments. */
+const CUT_OFF = new Set(["length", "content_filter"]);
+
+/** Asks the models in order; one that refuses the call or breaks off gives way to the next. */
 export async function choosePhoneStep(
   targets: ReadonlyArray<FastTarget>,
   question: PhoneQuestion,
@@ -43,15 +56,17 @@ export async function choosePhoneStep(
         body: JSON.stringify(requestBody(target.model, question)),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      if (response.ok && response.body) {
-        const { message } = await readStreamedCompletion(
-          response.body,
-          () => {},
-        );
-        return choiceOf(message, question.tools);
+      if (response.ok) {
+        const completion = (await response.json()) as Completion;
+        const choice = completion.choices?.[0];
+        if (choice?.message && !CUT_OFF.has(String(choice.finish_reason))) {
+          return choiceOf(choice.message, question.tools);
+        }
+        reason = `cut_off_${choice?.finish_reason ?? "empty"}`;
+      } else {
+        await response.body?.cancel();
+        reason = `http_${response.status}`;
       }
-      await response.body?.cancel();
-      reason = `http_${response.status}`;
     } catch (error) {
       reason = error instanceof Error ? error.name : "error";
     }
@@ -62,7 +77,7 @@ export async function choosePhoneStep(
 
 /** Reads the model's message; a tool the phone did not offer is not passed on. */
 function choiceOf(
-  message: Awaited<ReturnType<typeof readStreamedCompletion>>["message"],
+  message: NonNullable<NonNullable<Completion["choices"]>[number]["message"]>,
   tools: ReadonlyArray<PhoneTool>,
 ): PhoneChoice {
   const asked = (message.tool_calls ?? []).map((call) => call.function);
@@ -72,7 +87,7 @@ function choiceOf(
   if (calls.length > 0) {
     return { kind: "calls", calls };
   }
-  const text = message.content.trim();
+  const text = (message.content ?? "").trim();
   return text && asked.length === 0
     ? { kind: "answer", text }
     : { kind: "not_for_phone", reason: "handed_over" };
@@ -95,7 +110,5 @@ function requestBody(model: string, question: PhoneQuestion) {
       type: "function",
       function: tool,
     })),
-    stream: true,
-    stream_options: { include_usage: true },
   };
 }

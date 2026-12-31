@@ -28,6 +28,15 @@ Deno.test(
   },
 );
 
+Deno.test("a step that was done is kept, however long its text", () => {
+  const long = { name: "set_reminder", arguments: "א".repeat(5_000) };
+  const read = phoneRequestOf({
+    phone: { tools: [tool], steps: [{ ...long, output: "נקבעה" }] },
+  });
+  assertEquals(read?.steps[0].output, "נקבעה");
+  assertEquals(read?.steps[0].arguments.length, 2_000);
+});
+
 Deno.test("phone requests are noticed, other messages go straight on", () => {
   for (const message of [
     "תזכירי לי בעוד דקה לשתות מים",
@@ -36,6 +45,8 @@ Deno.test("phone requests are noticed, other messages go straight on", () => {
     "פתחי Waze",
     "תשלחי לדנה את ההקלטה האחרונה",
     "שימי שיר של אריק",
+    "Cancel my reminder",
+    "Pause the music",
   ]) {
     assertEquals(maybeForPhone(message, phone), true, message);
   }
