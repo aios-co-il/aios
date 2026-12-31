@@ -68,6 +68,55 @@ describe("AuthPage sign-in actions", () => {
     },
   );
 
+  it.each([false, true])(
+    "Microsoft OAuth asks for the email scope and keeps the auth redirect; failure=%s",
+    async (failure) => {
+      if (failure) {
+        auth.signInWithOAuth.mockResolvedValue({
+          error: new Error("provider is not enabled"),
+        });
+      }
+      renderAuth();
+      const button = await screen.findByRole("button", {
+        name: "התחבר עם Microsoft",
+      });
+
+      const user = userEvent.setup();
+      await user.click(button);
+
+      expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+        provider: "azure",
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+          scopes: "email",
+        },
+      });
+      if (failure) {
+        expect(button).toBeEnabled();
+        expect(auth.toast).toHaveBeenCalledWith(
+          expect.objectContaining({ description: "provider is not enabled" }),
+        );
+      } else {
+        expect(button).toBeDisabled();
+      }
+    },
+  );
+
+  it("shows the error a provider sent back with the redirect", async () => {
+    renderAuth(
+      "/auth?error=access_denied&error_description=AADSTS65001%3A+consent+required",
+    );
+
+    await waitFor(() =>
+      expect(auth.toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description:
+            "הארגון שלכם דורש אישור של מנהל המערכת ב-Microsoft 365 לפני ההתחברות.",
+        }),
+      ),
+    );
+  });
+
   it.each(["password", "google"])(
     "restores controls after a rejected %s mutation without retrying",
     async (provider) => {
