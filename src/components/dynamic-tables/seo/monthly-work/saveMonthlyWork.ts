@@ -1,8 +1,9 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import {
   sanitizeSeoMonthlyWork,
   type SeoMonthlyWork,
 } from "@/lib/seoMonthlyWork";
-import { seoMonthlyDb } from "./seoMonthlyDb";
+import { supabase } from "@/integrations/supabase/client";
 import type { SeoMonthStatus } from "./monthlyWorkTypes";
 
 /** Inputs for saving the month's work log. */
@@ -35,7 +36,7 @@ export async function saveMonthlyWork({
     throw new Error("חסר טננט לשמירה");
   }
   const cleaned = sanitizeSeoMonthlyWork(work);
-  const { error } = await seoMonthlyDb.from("seo_monthly_updates").upsert(
+  const { error } = await supabase.from("seo_monthly_updates").upsert(
     {
       client_id: clientId,
       tenant_id: saveTenantId,
@@ -55,7 +56,8 @@ export async function saveMonthlyWork({
 
 /** Toast text for a failed save; points at the missing migration when relevant. */
 export function saveErrorMessage(err: unknown): string {
-  const msg = String((err as { message?: unknown } | null)?.message || "");
+  const msg = typeof err === "string" ? "" : getErrorMessage(err, "");
+
   if (
     msg.includes("work") &&
     (msg.includes("column") || msg.includes("schema"))

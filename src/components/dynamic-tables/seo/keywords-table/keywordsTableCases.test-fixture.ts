@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose keyword rows */
+import type { KeywordTab } from "./useKeywordTab";
 import { useState } from "react";
 import { prng } from "@/components/dynamic-tables/category-sync/categorySyncCases.test-fixture";
 import type { LangFilter } from "./keywordLang";
@@ -50,7 +50,7 @@ function rows(r: () => number, max: number): Array<SeoKeyword> {
 }
 
 /** One seeded table: its props and the clicks to make. */
-export function keywordsTableCase(seed: number): any {
+export function keywordsTableCase(seed: number) {
   const r = prng(seed * 8123 + 29);
   return {
     props: {
@@ -60,7 +60,12 @@ export function keywordsTableCase(seed: number): any {
       hasGscData: r() < 0.5,
       show3Month: r() < 0.5,
       showYearly: r() < 0.5,
-      defaultTab: pickOf(r, [undefined, "top10", "tracked", "all"]),
+      defaultTab: pickOf<KeywordTab | undefined>(r, [
+        undefined,
+        "top10",
+        "tracked",
+        "all",
+      ]),
       relevanceReadOnly: r() < 0.25,
       initialLangFilter: pickOf<LangFilter | undefined>(r, [
         undefined,

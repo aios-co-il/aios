@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose fakes */
 import { createHash } from "node:crypto";
 import { cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -16,7 +15,9 @@ import {
 } from "./keywords-table/keywordsTableCases.test-fixture";
 import { SeoKeywordsTable } from "./SeoKeywordsTable";
 
-const fake = vi.hoisted(() => ({ c: null as any }));
+const fake = vi.hoisted<{ c: Parameters<typeof useFakeRelevance>[0] }>(() => ({
+  c: { forceRelevant: [], forceIrrelevant: [] },
+}));
 vi.mock("@/hooks/useSeoKeywordRelevance", () => ({
   useSeoKeywordRelevance: (_key: unknown, opts: { readOnly?: boolean }) =>
     useFakeRelevance(fake.c, !!opts.readOnly),
@@ -43,7 +44,7 @@ async function digestOf(seed: number): Promise<string> {
   const shots = [html()];
   for (const pick of c.clicks) {
     const targets = [...document.querySelectorAll("button, [role=tab]")].filter(
-      (el) => !(el as HTMLButtonElement).disabled,
+      (el) => !("disabled" in el && el.disabled),
     );
     if (targets.length === 0) {
       break;

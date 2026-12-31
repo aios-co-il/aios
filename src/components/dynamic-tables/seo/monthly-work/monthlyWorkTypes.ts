@@ -9,7 +9,7 @@ export interface MonthlyClientRow {
   id: string;
   name: string;
   website: string | null;
-  tenant_id: string;
+  tenant_id: string | null;
 }
 
 /** Saved work log of one client and month. */

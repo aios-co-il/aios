@@ -19,6 +19,17 @@ describe("dedupeByKeyword", () => {
     ]);
   });
 
+  it("compares numeric strings by rank and fills only missing metrics", () => {
+    const rows = dedupeByKeyword([
+      { keyword: "bike", position: "12", volume: "90", traffic: 4 },
+      { keyword: "Bike", position: "3", traffic: 0 },
+    ]);
+
+    expect(rows).toEqual([
+      { keyword: "Bike", position: "3", traffic: 0, volume: "90" },
+    ]);
+  });
+
   it("breaks rank ties by traffic, then volume, and drops blank phrases", () => {
     const rows = dedupeByKeyword([
       { keyword: "a", position: 2, traffic: 1, volume: 50 },

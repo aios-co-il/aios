@@ -1,6 +1,6 @@
 import { buildDefaultShareToken } from "@/lib/share-slug";
 import type { SeoMonthlyShareSnapshot } from "@/lib/seoMonthlyShareSnapshot";
-import { seoMonthlyDb } from "./seoMonthlyDb";
+import { supabase } from "@/integrations/supabase/client";
 import type { MonthlyClientRow, MonthlyShareRow } from "./monthlyWorkTypes";
 
 /** Inputs for publishing the month's frozen snapshot. */
@@ -28,7 +28,7 @@ export async function upsertMonthlyShare({
   snapshot,
 }: UpsertMonthlyShareInput): Promise<string> {
   if (existingShare?.share_token) {
-    const { error } = await seoMonthlyDb
+    const { error } = await supabase
       .from("seo_monthly_shares")
       .update({
         snapshot,
@@ -48,7 +48,7 @@ export async function upsertMonthlyShare({
     fallbackName: client?.name || "seo",
     defaultPrefix: "seo",
   });
-  const { data, error } = await seoMonthlyDb
+  const { data, error } = await supabase
     .from("seo_monthly_shares")
     .insert({
       tenant_id: tenantId,
@@ -64,5 +64,5 @@ export async function upsertMonthlyShare({
   if (error) {
     throw error;
   }
-  return data.share_token as string;
+  return data.share_token;
 }

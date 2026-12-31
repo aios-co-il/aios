@@ -1,6 +1,5 @@
 import { format, startOfMonth, subMonths } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
-import { seoMonthlyDb } from "./seoMonthlyDb";
 import type {
   MonthlyClientRow,
   MonthlyShareRow,
@@ -20,7 +19,7 @@ export async function fetchMonthlyClient(
   if (error) {
     throw error;
   }
-  return data as MonthlyClientRow | null;
+  return data;
 }
 
 /**
@@ -31,7 +30,7 @@ export async function fetchMonthlyWork(
   clientId: string,
   month: string,
 ): Promise<MonthlyWorkRow | null> {
-  const { data, error } = await seoMonthlyDb
+  const { data, error } = await supabase
     .from("seo_monthly_updates")
     .select("id, month, status, notes, work, tenant_id")
     .eq("client_id", clientId)
@@ -40,14 +39,14 @@ export async function fetchMonthlyWork(
   if (error) {
     throw error;
   }
-  return data as MonthlyWorkRow | null;
+  return data;
 }
 
 /** Every month (YYYY-MM-DD) this client has a work log for, oldest first. */
 export async function fetchWorkMonths(
   clientId: string,
 ): Promise<Array<string>> {
-  const { data, error } = await seoMonthlyDb
+  const { data, error } = await supabase
     .from("seo_monthly_updates")
     .select("month")
     .eq("client_id", clientId)
@@ -55,7 +54,7 @@ export async function fetchWorkMonths(
   if (error) {
     throw error;
   }
-  return (data as Array<{ month: string }>).map((r) => r.month.slice(0, 10));
+  return data.map((r) => r.month.slice(0, 10));
 }
 
 /** Work logs from two months before the given month up to it, newest first. */
@@ -67,7 +66,7 @@ export async function fetchPriorMonthsWork(
     startOfMonth(subMonths(new Date(`${month}T12:00:00`), 2)),
     "yyyy-MM-dd",
   );
-  const { data, error } = await seoMonthlyDb
+  const { data, error } = await supabase
     .from("seo_monthly_updates")
     .select("month, work")
     .eq("client_id", clientId)
@@ -77,7 +76,7 @@ export async function fetchPriorMonthsWork(
   if (error) {
     throw error;
   }
-  return data as Array<PriorMonthWork>;
+  return data;
 }
 
 /** The month's public share, or null when there is none (or no table yet). */
@@ -85,7 +84,7 @@ export async function fetchMonthlyShare(
   clientId: string,
   month: string,
 ): Promise<MonthlyShareRow | null> {
-  const { data, error } = await seoMonthlyDb
+  const { data, error } = await supabase
     .from("seo_monthly_shares")
     .select("share_token, is_active, updated_at")
     .eq("client_id", clientId)
@@ -98,5 +97,5 @@ export async function fetchMonthlyShare(
     }
     throw error;
   }
-  return data as MonthlyShareRow | null;
+  return data;
 }
