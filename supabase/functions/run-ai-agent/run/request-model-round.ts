@@ -64,13 +64,15 @@ export async function requestModelRound(
       err.substring(0, 200),
     );
 
-    // Not every model takes a forced tool, so the same one is asked again without it.
-    if (res.status === 400 && payload.tool_choice === "required") {
+    const deadKey = !malformed && isDeadKey(res.status, err);
+
+    // Not every model takes a forced tool, so the same one is asked again without it. An empty
+    // balance can answer 400 too, and says nothing about the tool.
+    if (res.status === 400 && !deadKey && payload.tool_choice === "required") {
       forceTool = false;
       continue;
     }
 
-    const deadKey = !malformed && isDeadKey(res.status, err);
     chain.workingKey ||= !deadKey;
 
     // A 429, a refused key (401/402/403), a body signalling exhausted balance/quota or a
@@ -86,6 +88,7 @@ export async function requestModelRound(
       chain.rateLimited ||= res.status === 429 && !deadKey;
       chain.activeIdx++;
       run.llm = chain.llmChain[chain.activeIdx];
+      forceTool = true;
       recordProviderFailover(
         run.supabase,
         run.agent.tenant_id,

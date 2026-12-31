@@ -45,7 +45,7 @@ Deno.test("Spotify links become URIs and other links do not", () => {
 });
 
 Deno.test(
-  "the device is the named one, else the active one, else the only one",
+  "the device is the named one, else the active one, else the only one or a phone",
   () => {
     const phone = {
       id: "p",
@@ -57,9 +57,9 @@ Deno.test(
     assertEquals(pickDevice([phone, mac], "iphone"), phone);
     assertEquals(pickDevice([phone, mac], ""), mac);
     assertEquals(pickDevice([phone], ""), phone);
-    assertEquals(
-      pickDevice([{ ...phone }, { ...mac, is_active: false }], ""),
-      null,
-    );
+    assertEquals(pickDevice([{ ...mac, is_active: false }, phone], ""), phone);
+    const idleMac = { ...mac, is_active: false };
+    assertEquals(pickDevice([idleMac, { ...idleMac, id: "m2" }], ""), null);
+    assertEquals(pickDevice([idleMac, phone], "רמקול"), null);
   },
 );
