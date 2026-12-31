@@ -11,13 +11,8 @@ import {
   saveSpotifyConnection,
   saveSpotifyStateNonce,
 } from "../../_shared/spotify/connection.ts";
-import {
-  listDevices,
-  pause,
-  pickDevice,
-  play,
-  toSpotifyUri,
-} from "../../_shared/spotify/player.ts";
+import { toSpotifyUri } from "../../_shared/spotify/player.ts";
+import { runPlayerAction } from "./spotify-player-action.ts";
 
 type PlayerArgs = { action?: string; link?: string; device?: string };
 type Context = Pick<
@@ -29,6 +24,8 @@ type Context = Pick<
 export type SpotifyPorts = {
   env(name: string): string | undefined;
   fetch: typeof fetch;
+  /** How long to wait before reading an empty device list again. */
+  deviceWaitMs?: number;
 };
 
 const NOT_CONNECTED =
@@ -123,42 +120,15 @@ export async function executeSpotifyPlayer(
         token.scope,
       );
     }
-    return await runAction(
+    return await runPlayerAction(
       action,
       token.accessToken,
       uri,
       String(args.device ?? ""),
-      ports.fetch,
+      ports,
     );
   } catch (error) {
     console.error("[spotify_player] failed", error);
     return { error: `ספוטיפיי לא הצליח: ${(error as Error).message}` };
   }
-}
-
-async function runAction(
-  action: string,
-  token: string,
-  uri: string | null,
-  device: string,
-  fetcher: typeof fetch,
-) {
-  if (action === "pause") {
-    await pause(token, fetcher);
-    return { paused: true };
-  }
-  const devices = await listDevices(token, fetcher);
-  if (action === "devices") {
-    return { devices };
-  }
-  const target = pickDevice(devices, device);
-  if (!target || !uri) {
-    return {
-      error:
-        "לא מצאתי מכשיר: צריך לפתוח את ספוטיפיי בטלפון או במחשב, או לבחור device מהרשימה.",
-      devices,
-    };
-  }
-  await play(token, uri, target.id, fetcher);
-  return { playing: uri, device: target.name };
 }

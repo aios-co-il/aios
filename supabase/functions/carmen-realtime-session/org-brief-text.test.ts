@@ -90,3 +90,10 @@ Deno.test(
 Deno.test("an app is opened on the phone when the app has the tool", () => {
   assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי open_app");
 });
+
+Deno.test("a song asked for on a call always goes to the brain", () => {
+  const text = orgBriefInstructions(brief);
+  assertStringIncludes(text, "קודם open_app עם Spotify");
+  assertStringIncludes(text, "גם אם הפתיחה נכשלה, קראי ל-ask_carmen");
+  assertStringIncludes(text, "media_control לא יודע לבחור שיר");
+});
