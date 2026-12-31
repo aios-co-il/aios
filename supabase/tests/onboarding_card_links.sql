@@ -7,6 +7,7 @@ DO $test$
 DECLARE
   v_org uuid;
   v_other uuid;
+  v_agency uuid;
   v_client uuid;
   v_links jsonb;
 BEGIN
@@ -14,8 +15,10 @@ BEGIN
   VALUES ('QA ROLLBACK links', 'qa-rollback-' || gen_random_uuid()) RETURNING id INTO v_org;
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA ROLLBACK links other', 'qa-rollback-' || gen_random_uuid()) RETURNING id INTO v_other;
-  INSERT INTO public.clients (tenant_id, name, folder_links)
-  VALUES (v_org, 'QA ROLLBACK client', '[{"name": "שלנו", "url": "https://www.example.com/"}]')
+  INSERT INTO public.agencies (tenant_id, name)
+  VALUES (v_org, 'QA ROLLBACK links') RETURNING id INTO v_agency;
+  INSERT INTO public.clients (tenant_id, agency_id, name, folder_links)
+  VALUES (v_org, v_agency, 'QA ROLLBACK client', '[{"name": "שלנו", "url": "https://www.example.com/"}]')
   RETURNING id INTO v_client;
 
   PERFORM public.onboarding_add_card_links(v_org, p_client_id => v_client, p_links => '[
