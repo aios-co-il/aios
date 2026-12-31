@@ -3,7 +3,10 @@ import {
   mintElevenLabsSession,
   readyElevenLabs,
 } from "./elevenlabs-session.ts";
-import { chooseElevenLabsVoice } from "../_shared/carmen/voices/elevenlabs-voices.ts";
+import {
+  chooseElevenLabsVoice,
+  voiceInAccount,
+} from "../_shared/carmen/voices/elevenlabs-voices.ts";
 import {
   loadCallerAddress,
   loadSessionContext,
@@ -42,10 +45,15 @@ export async function elevenLabsReply(
     return { status: ready.status, body: { error: ready.error } };
   }
   const context = await loadSessionContext(callerId, request.tenant_id);
+  const chosen = chooseElevenLabsVoice(
+    request.voice,
+    context.agent?.voice ?? null,
+  );
+  const { voices } = ready.config;
   const result = await mintElevenLabsSession(
     ready.config,
     sessionInstructions(context, await loadCallerAddress(callerId)),
-    chooseElevenLabsVoice(request.voice, context.agent?.voice ?? null),
+    voices ? voiceInAccount(chosen, voices) : chosen,
     fetcher,
     sessionGreeting(context),
   );

@@ -21,8 +21,13 @@ export type ElevenLabsRefusal =
   | { ok: false; status: 502; error: "elevenlabs_session_failed" }
   | { ok: false; status: 503; error: "elevenlabs_no_credit" };
 
-/** Where the session comes from: the agent and key of this environment (env secrets). */
-export type ElevenLabsConfig = { apiKey: string; agentId: string };
+/** Where the session comes from: AIOS's agent and key (env secrets), or an org's own. */
+export type ElevenLabsConfig = {
+  apiKey: string;
+  agentId: string;
+  /** An org's own account: the app's voice keys to the voice ids there. */
+  voices?: Record<string, string>;
+};
 
 const SIGNED_URL_ENDPOINT =
   "https://api.elevenlabs.io/v1/convai/conversation/get-signed-url";
@@ -41,7 +46,7 @@ export function elevenLabsConfig(
   return apiKey && agentId ? { apiKey, agentId } : null;
 }
 
-/** This environment's agent and key when ElevenLabs can take a call now, else why not. */
+/** The agent and key when ElevenLabs can take a call now, else why not. */
 export async function readyElevenLabs(
   config: ElevenLabsConfig | null,
   fetcher: typeof fetch = fetch,

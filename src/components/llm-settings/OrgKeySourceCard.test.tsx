@@ -16,6 +16,10 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: state.toastError },
 }));
 
+vi.mock("./OrgVoiceAgentSection", () => ({
+  OrgVoiceAgentSection: () => <p>voice agent</p>,
+}));
+
 vi.mock("@/hooks/useUserRole", () => ({
   useUserRole: () => ({ isSuperAdmin: state.superAdmin }),
 }));
@@ -88,6 +92,7 @@ describe("OrgKeySourceCard", () => {
     const { aios, own } = await renderCard();
     expect(aios).toBeDisabled();
     expect(own).toBeDisabled();
+    expect(screen.queryByText("voice agent")).not.toBeInTheDocument();
   });
 
   it("names the keys an org on its own keys is missing", async () => {

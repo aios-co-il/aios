@@ -12842,6 +12842,38 @@ export type Database = {
           },
         ]
       }
+      org_voice_agents: {
+        Row: {
+          agent_id: string
+          created_at: string
+          tenant_id: string
+          updated_at: string
+          voices: Json
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          tenant_id: string
+          updated_at?: string
+          voices?: Json
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          tenant_id?: string
+          updated_at?: string
+          voices?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_voice_agents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_voice_note_usage: {
         Row: {
           note_count: number

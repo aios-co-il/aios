@@ -29,7 +29,7 @@ export async function orgKeySettings(
   const settings =
     source === "aios"
       ? await aiosKeySettings(db)
-      : await llmSettings(db, tenantId);
+      : await ownSavedSettings(db, tenantId);
   return { source, settings };
 }
 
@@ -39,7 +39,7 @@ export async function ownKeySettings(
   tenantId: string,
 ): Promise<KeySettings | null> {
   return (await orgKeySource(db, tenantId)) === "org"
-    ? await llmSettings(db, tenantId)
+    ? await ownSavedSettings(db, tenantId)
     : null;
 }
 
@@ -61,7 +61,7 @@ export function savedKey(settings: KeySettings, field: string): string | null {
 /** AIOS's keys: the environment's secrets first, then those saved in its system org. */
 async function aiosKeySettings(db: Db): Promise<KeySettings> {
   const [saved, openai, google] = await Promise.all([
-    llmSettings(db, SYSTEM_AI_TENANT_ID),
+    ownSavedSettings(db, SYSTEM_AI_TENANT_ID),
     resolveOpenAIKey(),
     systemGeminiKey(),
   ]);
@@ -78,8 +78,14 @@ async function aiosKeySettings(db: Db): Promise<KeySettings> {
   return settings;
 }
 
-/** The settings of the org's active `llm` integration; empty without one. Throws on a failed read. */
-async function llmSettings(db: Db, tenantId: string): Promise<KeySettings> {
+/**
+ * The settings of the org's active `llm` integration, whichever keys it runs on; empty without one.
+ * Throws on a failed read.
+ */
+export async function ownSavedSettings(
+  db: Db,
+  tenantId: string,
+): Promise<KeySettings> {
   const { data, error } = await db
     .from("tenant_integrations")
     .select("settings")
