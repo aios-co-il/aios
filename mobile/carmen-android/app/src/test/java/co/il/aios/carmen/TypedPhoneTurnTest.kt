@@ -39,7 +39,7 @@ class TypedPhoneTurnTest {
     fun `dials only once the whole answer is there`() {
         val dial = Dial()
 
-        assertEquals("מתקשרת לדנה", dial.turn.close(answer("token", "content" to "מתקשרת לדנה"), stopped = false))
+        assertEquals("מתקשרת לדנה", dial.turn.close(answer("token", "content" to "מתקשרת לדנה").ended(), stopped = false))
         assertEquals(1, dial.dialed)
         assertNotNull(dial.turn.interrupted())
     }
@@ -49,11 +49,13 @@ class TypedPhoneTurnTest {
         val stopped = Dial()
         val broken = Dial()
         val silent = Dial()
+        val cut = Dial()
 
-        assertTrue(stopped.turn.close(answer("token", "content" to "מתקשרת לדנה"), stopped = true).startsWith("עצרתי"))
-        assertEquals(broken.turn.interrupted(), broken.turn.close(answer("error", "message" to "נפל"), stopped = false))
-        assertEquals(broken.turn.interrupted(), silent.turn.close(BrainStream(), stopped = false))
-        assertEquals(0, stopped.dialed + broken.dialed + silent.dialed)
+        assertTrue(stopped.turn.close(answer("token", "content" to "מתקשרת לדנה").ended(), stopped = true).startsWith("עצרתי"))
+        assertEquals(broken.turn.interrupted(), broken.turn.close(answer("error", "message" to "נפל").ended(), stopped = false))
+        assertEquals(broken.turn.interrupted(), silent.turn.close(BrainStream().ended(), stopped = false))
+        assertEquals(broken.turn.interrupted(), cut.turn.close(answer("token", "content" to "מתקשרת ל"), stopped = false))
+        assertEquals(0, stopped.dialed + broken.dialed + silent.dialed + cut.dialed)
     }
 
     @Test
@@ -106,4 +108,6 @@ class TypedPhoneTurnTest {
 
     private fun answer(type: String, field: Pair<String, String>): BrainStream =
         BrainStream().also { it.accept("data: " + JSONObject().put("type", type).put(field.first, field.second)) }
+
+    private fun BrainStream.ended(): BrainStream = apply { accept("""data: {"type":"done","success":true}""") }
 }

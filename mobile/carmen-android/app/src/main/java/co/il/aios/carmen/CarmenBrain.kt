@@ -168,9 +168,10 @@ class BrainStream {
     private val tokens = StringBuilder()
     private var status = ""
     private var error: String? = null
+    private var done = false
 
-    /** The answer broke off with an error, or nothing came. */
-    val failed: Boolean get() = error != null || (tokens.isEmpty() && handOff == null)
+    /** The answer ended in an error, was cut before the server's `done`, or said nothing. */
+    val failed: Boolean get() = !done || error != null || (tokens.isEmpty() && handOff == null)
 
     /** The hand-off line in the app's own words once the server said a Claude has the message. */
     private var handOff: String? = null
@@ -213,7 +214,10 @@ class BrainStream {
             "phone_answer" -> phoneAnswered = true
             // The function answers 200 and reports failures inside the stream.
             "error" -> error = event.optString("message").ifEmpty { event.optString("error", "שגיאה במערכת") }
-            "done" -> if (!event.optBoolean("success", true) && error == null) error = "הפעולה נכשלה"
+            "done" -> {
+                done = true
+                if (!event.optBoolean("success", true) && error == null) error = "הפעולה נכשלה"
+            }
         }
         return false
     }
