@@ -12,7 +12,7 @@ export function useOpenFindings(tenantId: string | null) {
       ? async () => {
           const { data, error } = await selectLiveFindings(
             tenantId,
-            "id, short_code, kind, severity, summary_he, status",
+            "id, short_code, kind, severity, summary_he, status, evidence",
           ).limit(OPEN_FINDINGS_LIMIT);
           if (error) {
             throw error;

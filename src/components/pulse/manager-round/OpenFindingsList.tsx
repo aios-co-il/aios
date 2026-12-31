@@ -4,9 +4,11 @@ import {
   FINDING_KIND_LABELS_HE,
   isFindingKind,
 } from "../../../../supabase/functions/_shared/manager-round/kinds.ts";
+import { ConfirmOursButton } from "./ConfirmOursButton";
+import { unknownActors } from "./unknownActors";
 import { useOpenFindings } from "./useOpenFindings";
 
-/** Read-only list of the tenant's open findings, for owners reviewing observe mode. */
+/** The tenant's open findings, for owners; a budget change by someone unknown can be confirmed as ours. */
 export function OpenFindingsList() {
   const { tenantId } = useCurrentTenant();
   const { data, isLoading, isError } = useOpenFindings(tenantId);
@@ -32,6 +34,9 @@ export function OpenFindingsList() {
               #{finding.short_code}
             </span>
             <span className="flex-1">{finding.summary_he}</span>
+            {unknownActors(finding.kind, finding.evidence).length > 0 && (
+              <ConfirmOursButton tenantId={tenantId} findingId={finding.id} />
+            )}
             <Badge
               variant={
                 finding.severity === "critical" ? "destructive" : "secondary"
