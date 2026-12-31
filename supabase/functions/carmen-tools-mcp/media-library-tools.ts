@@ -16,7 +16,7 @@ export const MEDIA_LIBRARY_TOOLS = [
   {
     name: "get_media_library_upload_links",
     description:
-      "Step 1 of putting local files (png, jpg, webp, gif, mp4, pdf) in the WhatsApp gateway's media library, for a permanent PUBLIC link that automations (Make, the gateway's /send/video and /send/image) can use. For each name you get a path and an upload_url. Upload with: curl -X PUT -H 'Content-Type: video/mp4' --data-binary @clip.mp4 '<upload_url>' (the Content-Type must be the file's own). Then call add_to_media_library with the path. An upload link works once, for 2 hours. Anyone with the final link can open the file: never put private material there. To only send a file in a message, use get_file_upload_links instead.",
+      "Step 1 of putting local files (png, jpg, webp, gif, mp4, pdf) in the WhatsApp gateway's media library, for a permanent PUBLIC link that automations (Make, a WhatsApp line sending a video or picture by url) can use. For each name you get a path and an upload_url. Upload with: curl -X PUT -H 'Content-Type: video/mp4' --data-binary @clip.mp4 '<upload_url>' (the Content-Type must be the file's own). Then call add_to_media_library with the path. An upload link works once, for 2 hours. Anyone with the final link can open the file: never put private material there. To only send a file in a message, use get_file_upload_links instead.",
     inputSchema: {
       type: "object",
       required: ["file_names"],
