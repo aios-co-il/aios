@@ -45,6 +45,13 @@ test("org dashboard module stays gated; client dashboard entity route does not",
   ).toBe(undefined);
 });
 
+test("agents route maps to agents permission", () => {
+  expect(permissionForSubpath("agents")).toBe("agents");
+  expect(permissionHandleForPathname("/t/acme/agents")?.permission).toBe(
+    "agents",
+  );
+});
+
 test("recordings route maps to recordings permission", () => {
   expect(permissionForSubpath("recordings")).toBe("recordings");
   expect(permissionHandleForPathname("/t/acme/recordings")?.permission).toBe(

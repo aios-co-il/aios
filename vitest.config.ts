@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react-swc";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -9,6 +10,10 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "@functions": fileURLToPath(
         new URL("./supabase/functions", import.meta.url),
+      ),
+      "npm:zod@3.25.76": path.resolve(
+        fileURLToPath(new URL(".", import.meta.url)),
+        "node_modules/zod",
       ),
     },
     dedupe: ["react", "react-dom"],
