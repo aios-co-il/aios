@@ -3,6 +3,9 @@ import { loadRunConversation } from "./load-run-conversation.ts";
 import { persistRunCompletion } from "./persist-run-completion.ts";
 import { originRun } from "./origin-context.test-fixture.ts";
 import { routeRunToProject } from "./route-run-to-project.ts";
+import { NO_PICTURES } from "../attachments/turn-pictures.ts";
+import { requestModelRound } from "./request-model-round.ts";
+import { buildRoundPayload } from "./model-round-payload.ts";
 import { promoteSpotifyTools, spotifyOffered } from "./spotify-turn.ts";
 import type { FastLaneRequest } from "../fast-lane/request.ts";
 import type { ConversationTurn } from "./conversation-history.ts";
@@ -118,9 +121,81 @@ Deno.test("a Spotify turn gets its tools whatever its words are", () => {
   assertEquals([...picked].sort(), [
     "connect_spotify",
     "find_spotify_episode",
+    "find_spotify_music",
     "spotify_player",
   ]);
 });
+
+const OFFERED = ["list_clients", "find_spotify_music", "spotify_player"];
+
+/** A turn that is ready for its model rounds, with one tool besides the Spotify ones. */
+function readyTurn(spotifyTurn: boolean | undefined): RunState {
+  return {
+    spotifyTurn,
+    messages: [],
+    turnPictures: NO_PICTURES,
+    input: {},
+    command_text: "תשימי שיר של הביטלס",
+    pulseRefreshRoute: { forceRefresh: false, digestShortcut: false },
+    llm: { provider: "google", model: "gemini", url: "https://model.test" },
+    toolsForAPI: OFFERED.map((name) => ({
+      type: "function",
+      function: { name },
+    })),
+  } as unknown as RunState;
+}
+
+/** The tool choice and tools that a round sends. */
+function toolsSent(payload: ReturnType<typeof buildRoundPayload>) {
+  return [
+    payload.tool_choice,
+    payload.tools?.map((tool) => tool.function?.name),
+  ];
+}
+
+Deno.test("a Spotify turn must call a Spotify tool before it answers", () => {
+  assertEquals(toolsSent(buildRoundPayload(readyTurn(true), 0)), [
+    "required",
+    OFFERED.slice(1),
+  ]);
+  assertEquals(toolsSent(buildRoundPayload(readyTurn(true), 1)), [
+    undefined,
+    OFFERED,
+  ]);
+  assertEquals(toolsSent(buildRoundPayload(readyTurn(undefined), 0)), [
+    undefined,
+    OFFERED,
+  ]);
+});
+
+Deno.test(
+  "a model that refuses a forced tool is asked again without it",
+  async () => {
+    const sent: Array<ReturnType<typeof buildRoundPayload>> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return Promise.resolve(
+        sent.length === 1
+          ? new Response("tool_choice is not supported", { status: 400 })
+          : Response.json({ choices: [{ message: { content: "ok" } }] }),
+      );
+    };
+    try {
+      const chain = { llmChain: [], activeIdx: 0 } as unknown as Parameters<
+        typeof requestModelRound
+      >[1];
+      const response = await requestModelRound(readyTurn(true), chain, 0);
+      assertEquals(response.status, 200);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    assertEquals(sent.map(toolsSent), [
+      ["required", OFFERED.slice(1)],
+      [undefined, OFFERED.slice(1)],
+    ]);
+  },
+);
 
 Deno.test("the fast lane is not asked twice about a Spotify turn", async () => {
   for (const spotifyTurn of [true, undefined]) {

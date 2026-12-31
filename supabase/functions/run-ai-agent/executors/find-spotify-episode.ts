@@ -75,7 +75,31 @@ async function searchEpisodes(get: Get, query: string, limit: number) {
     limit: String(limit),
   });
   const body = await get(`/search?${params}`);
-  return readItems((body.episodes as Record<string, unknown>)?.items, null);
+  const episodes = readItems(
+    (body.episodes as Record<string, unknown>)?.items,
+    null,
+  );
+  return await Promise.all(episodes.map((episode) => withShow(get, episode)));
+}
+
+/**
+ * Search results leave out the show, so each one is read once more for its show's name. A read
+ * that fails keeps the episode without it.
+ */
+async function withShow(get: Get, episode: SpotifyEpisode) {
+  const id = episode.uri.split(":")[2];
+  if (episode.show || !id) {
+    return episode;
+  }
+  try {
+    const full = await get(
+      `/episodes/${encodeURIComponent(id)}?market=${MARKET}`,
+    );
+    const name = ((full.show ?? {}) as Record<string, unknown>).name;
+    return typeof name === "string" ? { ...episode, show: name } : episode;
+  } catch {
+    return episode;
+  }
 }
 
 /**

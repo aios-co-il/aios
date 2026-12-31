@@ -5,7 +5,7 @@ type Json = Record<string, unknown>;
 
 const API_URL = "https://api.spotify.com/v1";
 const PLAYABLE =
-  /^(?:https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?|spotify:)(episode|track|show|album|playlist)[/:]([A-Za-z0-9]{22})/;
+  /^(?:https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?|spotify:)(episode|track|show|artist|album|playlist)[/:]([A-Za-z0-9]{22})/;
 
 export type SpotifyDevice = {
   id: string;
@@ -86,7 +86,7 @@ export function pickDevice(devices: Array<SpotifyDevice>, wanted: string) {
   );
 }
 
-/** Starts the URI on the device: an episode or track alone, a show, album or playlist as context. */
+/** Starts the URI on the device: an episode or track alone, a show, artist, album or playlist as context. */
 export async function play(
   token: string,
   uri: string,

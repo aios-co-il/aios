@@ -5,6 +5,7 @@ import { messagesForProvider } from "../stream-completion.ts";
 import { canStreamCompletion } from "../stream-completion.ts";
 import { pulseRefreshToolChoice } from "../pulse-refresh/routing.ts";
 import { extractMeetingUrl } from "../../_shared/meeting-url.ts";
+import { spotifyFirstRoundTools } from "./spotify-turn.ts";
 import type { RunMessage, ToolApiEntries } from "./contracts.ts";
 
 interface CompletionRequest {
@@ -17,13 +18,18 @@ interface CompletionRequest {
   stream_options?: {
     include_usage: boolean;
   };
-  tool_choice?: NonNullable<ReturnType<typeof pulseRefreshToolChoice>>;
+  tool_choice?:
+    "required" | NonNullable<ReturnType<typeof pulseRefreshToolChoice>>;
 }
 
-/** Builds the same round request anew for each provider retry. */
+/**
+ * Builds the same round request anew for each provider retry. `forceTool` is false once a model
+ * refused the forced tool of a Spotify turn.
+ */
 export function buildRoundPayload(
   run: RunState,
   round: number,
+  forceTool = true,
 ): CompletionRequest {
   const cappedTools = capToolsForTarget(run.llm, run.toolsForAPI);
   const payload: CompletionRequest = {
@@ -90,6 +96,15 @@ export function buildRoundPayload(
       type: "function",
       function: { name: "join_meeting_for_client" },
     };
+  }
+
+  const spotifyOnly = spotifyFirstRoundTools(run, round, cappedTools);
+
+  if (spotifyOnly) {
+    payload.tools = spotifyOnly;
+    if (forceTool) {
+      payload.tool_choice = "required";
+    }
   }
 
   return payload;
