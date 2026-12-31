@@ -74,7 +74,13 @@ export async function listDevices(token: string, fetcher: typeof fetch) {
     }));
 }
 
-/** The named device, else the active one, else the only one; null when none fits. */
+/** The public link of a URI; opening it on a phone opens the item in the Spotify app. */
+export function toSpotifyLink(uri: string): string {
+  const [, type, id] = uri.split(":");
+  return `https://open.spotify.com/${type}/${id}`;
+}
+
+/** The named device, else the active one, else the only one, else a phone; null when none fits. */
 export function pickDevice(devices: Array<SpotifyDevice>, wanted: string) {
   const name = wanted.trim().toLowerCase();
   if (name) {
@@ -82,8 +88,28 @@ export function pickDevice(devices: Array<SpotifyDevice>, wanted: string) {
   }
   return (
     devices.find((d) => d.is_active) ??
-    (devices.length === 1 ? devices[0] : null)
+    (devices.length === 1
+      ? devices[0]
+      : (devices.find((d) => d.type.toLowerCase() === "smartphone") ?? null))
   );
+}
+
+/** How long an app that was just opened may take to show up in the device list. */
+const DEVICE_WAIT_MS = 3000;
+
+/** The devices and the one to play on; an empty list is read once more after a short wait. */
+export async function findDevice(
+  token: string,
+  wanted: string,
+  fetcher: typeof fetch,
+  waitMs = DEVICE_WAIT_MS,
+) {
+  let devices = await listDevices(token, fetcher);
+  if (devices.length === 0) {
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    devices = await listDevices(token, fetcher);
+  }
+  return { devices, target: pickDevice(devices, wanted) };
 }
 
 /** Starts the URI on the device: an episode or track alone, a show, artist, album or playlist as context. */
