@@ -75,20 +75,28 @@ export type World = {
   reports?: Array<unknown>;
   log?: Array<unknown>;
   closed?: Array<unknown>;
+  /** Findings the owner dismissed as false alarms. */
+  dismissed?: Array<unknown>;
   /** Activity per Meta account, or an HTTP status to fail with. */
   meta?: Record<string, Array<MetaActivity> | number>;
   /** Google's answers: change events, then campaigns. */
   google?: { changes: Array<unknown>; campaigns: Array<unknown> };
 };
 
-/** The database answers of `world`; a member's Google email is dana@agency.example. */
+/** The database answers of `world`; the member is Noa Member, dana@agency.example in Google. */
 export function databaseOf(world: World) {
   const rows: Record<string, (call: Call) => unknown> = {
     crm_tables: () => world.reports ?? REPORTS,
     agent_action_log: () => world.log ?? [],
-    carmen_findings: () => world.closed ?? [],
+    carmen_findings: (call) =>
+      (call.query.get("status") === "eq.dismissed"
+        ? world.dismissed
+        : world.closed) ?? [],
     tenant_users: () => [{ user_id: "u1" }],
-    profiles: () => [{ email: "Dana@agency.example" }],
+    profiles: () => [
+      { email: "Dana@agency.example", full_name: "Noa  Member" },
+      { email: "alex@agency.example", full_name: "Alex" },
+    ],
     tenant_integrations: () => [
       {
         id: "i1",

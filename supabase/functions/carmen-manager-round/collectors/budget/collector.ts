@@ -20,7 +20,12 @@ import { withoutClosed } from "./closed.ts";
 import { budgetFindings } from "./findings.ts";
 import { type HistoryDeps, readHistories } from "./histories.ts";
 import { budgetRules } from "./rules.ts";
-import { knownPeople, loadMemberKeys } from "./team.ts";
+import {
+  isMember,
+  knownPeople,
+  loadConfirmedPeople,
+  loadMemberKeys,
+} from "./team.ts";
 import type { AccountHistory, BudgetAccount } from "./types.ts";
 
 /** Israel days before today still checked, so a change before Shabbat waits for Sunday. */
@@ -65,12 +70,16 @@ async function collectBudget(
   );
   const stored = asRecord(ctx.watermark);
   const { read, unread } = await loadHistories(ctx, stored.unread, deps);
-  const [rules, members, log] = await Promise.all([
+  const [rules, members, confirmed, log] = await Promise.all([
     ctx.loadRules(),
     loadMemberKeys(ctx.db, ctx.tenantId),
+    loadConfirmedPeople(ctx.db, ctx.tenantId, ctx.now),
     loadLoggedChanges(ctx.db, ctx.tenantId, windowStart),
   ]);
-  const known = knownPeople(stored.known, read, windowStart, ctx.now);
+  const known = {
+    ...confirmed,
+    ...knownPeople(stored.known, read, windowStart, ctx.now),
+  };
   const findings = budgetFindings(read, {
     windowStart,
     rules: budgetRules(rules),
@@ -78,8 +87,9 @@ async function collectBudget(
       if (isLogged(event, log)) {
         return "aios";
       }
-      const key = event.actorKey ?? "";
-      return key in known || members.has(key) ? "team" : "unknown";
+      const isOurs =
+        (event.actorKey ?? "") in known || isMember(event, members);
+      return isOurs ? "team" : "unknown";
     },
   }).filter((c) => !ctx.clientIds || ctx.clientIds.includes(c.client_id ?? ""));
   return {

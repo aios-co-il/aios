@@ -27,6 +27,8 @@ export type DayChange = {
   last: BudgetEvent;
   /** Unknown when any of the changes is. */
   doer: Doer;
+  /** Platform keys of the people nobody knows; a dismissal of the finding makes them known. */
+  unknownActors: Array<string>;
 };
 
 /** The findings of the changes since `windowStart`. */
@@ -78,6 +80,13 @@ function dayChange(
     doer:
       (["unknown", "team"] as const).find((doer) => doers.includes(doer)) ??
       "aios",
+    unknownActors: [
+      ...new Set(
+        events.flatMap((event, i) =>
+          doers[i] === "unknown" ? (event.actorKey ?? []) : [],
+        ),
+      ),
+    ],
   };
 }
 
@@ -116,6 +125,7 @@ function candidate(change: DayChange): FindingCandidate {
       doer,
       changed_by: [...new Set(events.map((e) => e.actorName))],
       via: [...new Set(events.map((e) => e.via))],
+      unknown_actors: change.unknownActors,
     },
     owner_user_id: null,
   };
