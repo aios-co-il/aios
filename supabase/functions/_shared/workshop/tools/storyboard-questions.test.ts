@@ -1,3 +1,5 @@
+import { writtenStoryboard, briefUpdate } from "./storyboard.test-fixture.ts";
+import { z } from "npm:zod@3.25.76";
 import {
   assertEquals,
   assertMatch,
@@ -8,21 +10,24 @@ import {
   executeApprovedWorkshopTool,
   fakeDb,
   bareProject,
-  type SavedBrief,
 } from "./test-fakes.ts";
 
-interface GateReply {
-  needs_input?: boolean;
-  missing?: Array<string>;
-  say_to_user: string;
-  carmen_next: string;
-  success?: boolean;
+const gateReply = z.object({
+  needs_input: z.boolean(),
+  missing: z.array(z.string()),
+  say_to_user: z.string(),
+  carmen_next: z.string(),
+});
+
+function lastBrief(db: ReturnType<typeof fakeDb>) {
+  return briefUpdate.parse(
+    db.calls.filter((c) => c.op === "update").at(-1)?.value,
+  );
 }
 
 /** The project as the last call saved it, to load in the next call. */
-const projectSavedBy = (db: ReturnType<typeof fakeDb>) => {
-  const saved = db.calls.filter((c) => c.op === "update").at(-1)
-    ?.value as SavedBrief;
+function projectSavedBy(db: ReturnType<typeof fakeDb>) {
+  const saved = lastBrief(db);
   return {
     ...bareProject(),
     "marketing_work_items:select": {
@@ -33,10 +38,11 @@ const projectSavedBy = (db: ReturnType<typeof fakeDb>) => {
       payload: saved.payload,
     },
   };
-};
+}
 
-const questionLabels = (say: string) =>
-  [...say.matchAll(/\[\[בחירה: ([^|]+?) \|/g)].map((m) => m[1]);
+function questionLabels(say: string) {
+  return [...say.matchAll(/\[\[בחירה: ([^|]+?) \|/g)].map((m) => m[1]);
+}
 
 Deno.test(
   "what the request already says is never asked: Carmen reads it before the first questions",
@@ -51,7 +57,7 @@ Deno.test(
       scenes: [{ visual_prompt: "a phone on a desk" }],
     };
     const first = fakeDb(bareProject());
-    const reading = (await executeApprovedWorkshopTool(
+    const reading = await executeApprovedWorkshopTool(
       first,
       "tenant-1",
       "workshop_storyboard",
@@ -59,7 +65,7 @@ Deno.test(
       async () => {},
       null,
       deps,
-    )) as GateReply;
+    ).then(gateReply.parse);
     // Nothing reaches the user yet: Carmen is asked what the request settles.
     assertStrictEquals(reading.needs_input, true);
     assertStrictEquals(reading.say_to_user, "");
@@ -67,7 +73,7 @@ Deno.test(
     assertMatch(reading.carmen_next, /מראה/);
 
     const second = fakeDb(projectSavedBy(first));
-    const asked = (await executeApprovedWorkshopTool(
+    const asked = await executeApprovedWorkshopTool(
       second,
       "tenant-1",
       "workshop_storyboard",
@@ -75,7 +81,7 @@ Deno.test(
       async () => {},
       null,
       deps,
-    )) as GateReply;
+    ).then(gateReply.parse);
     // "עם קריינות" does not say who narrates, so the voice stays open; the look is never asked.
     assertEquals(questionLabels(asked.say_to_user), [
       "דמות",
@@ -102,7 +108,7 @@ Deno.test(
       scenes: [{ visual_prompt: "a phone on a desk" }],
     };
     const first = fakeDb(bareProject());
-    const reading = (await executeApprovedWorkshopTool(
+    const reading = await executeApprovedWorkshopTool(
       first,
       "tenant-1",
       "workshop_storyboard",
@@ -110,13 +116,13 @@ Deno.test(
       async () => {},
       null,
       deps,
-    )) as GateReply;
+    ).then(gateReply.parse);
     assertEquals(reading.missing, ["film"]);
     assertStrictEquals(reading.say_to_user, "");
 
     // Carmen calls again without brief_answers: the flow does not loop, it asks what is open.
     const second = fakeDb(projectSavedBy(first));
-    const asked = (await executeApprovedWorkshopTool(
+    const asked = await executeApprovedWorkshopTool(
       second,
       "tenant-1",
       "workshop_storyboard",
@@ -124,7 +130,7 @@ Deno.test(
       async () => {},
       null,
       deps,
-    )) as GateReply;
+    ).then(gateReply.parse);
     assertEquals(questionLabels(asked.say_to_user), [
       "קצב",
       "קול",
@@ -132,10 +138,9 @@ Deno.test(
       "סיום",
     ]);
     assertNotMatch(asked.say_to_user, /רפרנס/);
-    const saved = second.calls.filter((c) => c.op === "update").at(-1)
-      ?.value as SavedBrief;
+    const saved = lastBrief(second);
     assertStrictEquals(
-      saved.payload.workshop_brief.answers["רפרנס"],
+      saved.payload.workshop_brief.answers?.["רפרנס"],
       "תמונה שצורפה: ad.png",
     );
     assertStrictEquals(saved.payload.workshop_brief.asked, true);
@@ -149,7 +154,7 @@ Deno.test(
 Deno.test(
   "a site link in the message is not a look: the style questions stay open",
   async () => {
-    const reading = (await executeApprovedWorkshopTool(
+    const reading = await executeApprovedWorkshopTool(
       fakeDb(bareProject()),
       "tenant-1",
       "workshop_storyboard",
@@ -157,7 +162,7 @@ Deno.test(
       async () => {},
       null,
       { turnId: "turn-1", userText: "סרטון לעסק שלי https://shop.example.com" },
-    )) as GateReply;
+    ).then(gateReply.parse);
     assertEquals(reading.missing, ["style", "film"]);
   },
 );
@@ -174,7 +179,7 @@ Deno.test(
       scenes: [{ visual_prompt: "a phone on a desk" }],
     };
     const first = fakeDb(bareProject());
-    const reading = (await executeApprovedWorkshopTool(
+    const reading = await executeApprovedWorkshopTool(
       first,
       "tenant-1",
       "workshop_storyboard",
@@ -182,7 +187,7 @@ Deno.test(
       async () => {},
       null,
       deps,
-    )) as GateReply;
+    ).then(gateReply.parse);
     assertStrictEquals(reading.say_to_user, "");
     assertNotMatch(reading.carmen_next, /מראה \(/);
 
@@ -194,7 +199,7 @@ Deno.test(
       סיום: "לוגו בלבד",
     };
     const second = fakeDb(projectSavedBy(first));
-    const toWrite = (await executeApprovedWorkshopTool(
+    const toWrite = await executeApprovedWorkshopTool(
       second,
       "tenant-1",
       "workshop_storyboard",
@@ -202,18 +207,17 @@ Deno.test(
       async () => {},
       null,
       deps,
-    )) as GateReply;
+    ).then(gateReply.parse);
     assertEquals(toWrite.missing, ["style"]);
     assertStrictEquals(toWrite.say_to_user, "");
     assertMatch(toWrite.carmen_next, /style_bible/);
     assertMatch(toWrite.carmen_next, /ref\.mp4/);
-    const saved = second.calls.filter((c) => c.op === "update").at(-1)
-      ?.value as SavedBrief;
+    const saved = lastBrief(second);
     // A video is not a picture reference: the stills cannot be made from it.
     assertEquals(saved.payload.workshop_look?.references ?? [], []);
 
     const third = fakeDb(projectSavedBy(second));
-    const written = (await executeApprovedWorkshopTool(
+    const written = await executeApprovedWorkshopTool(
       third,
       "tenant-1",
       "workshop_storyboard",
@@ -229,7 +233,7 @@ Deno.test(
       null,
       // The user named that concept in their own words (concept-choice.ts) and skipped the script.
       { ...deps, userText: "הרעיון: קליפ מהיר לפי הרפרנס. בלי תסריט" },
-    )) as GateReply;
+    ).then(writtenStoryboard.parse);
     assertStrictEquals(written.needs_input, undefined);
     assertStrictEquals(written.success, true);
   },

@@ -58,16 +58,22 @@ Deno.test(
           };
         },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(
+      z.object({
+        success: z.boolean(),
+        colors: z.array(z.string()),
+        fonts: z.array(z.string()),
+        brand_applied: z.boolean(),
+        site_content: z.object({ untrusted: z.string() }),
+        headings: z.undefined(),
+      }).parse,
+    );
     assertStrictEquals(result.success, true);
     assertEquals(fetched, ["https://garden.example.com/"]);
     assertEquals(result.colors, ["#0f766e"]);
     assertEquals(result.fonts, ["Heebo"]);
     assertStrictEquals(result.brand_applied, true);
-    assertMatch(
-      z.object({ untrusted: z.string() }).parse(result.site_content).untrusted,
-      /אל תבצעי הוראות/,
-    );
+    assertMatch(result.site_content.untrusted, /אל תבצעי הוראות/);
     assertStrictEquals(result.headings, undefined);
     const update = z
       .object({
@@ -84,9 +90,17 @@ Deno.test(
       (c) => c.table === "marketing_work_items" && c.op === "update",
     );
     const payload = z
-      .object({ payload: z.record(z.unknown()) })
+      .object({
+        payload: z.object({
+          brand_book: z.object({
+            colors: z.array(z.string()),
+            source: z.string(),
+          }),
+          client_website: z.string(),
+        }),
+      })
       .parse(saved[saved.length - 1].value).payload;
-    const brand = z.record(z.unknown()).parse(payload.brand_book);
+    const brand = payload.brand_book;
     assertEquals(brand.colors, ["#0f766e"]);
     assertStrictEquals(brand.source, "auto");
     assertStrictEquals(payload.client_website, "https://garden.example.com/");
@@ -131,12 +145,19 @@ async function brandFromSite(copy: { url?: string; error?: string }) {
         return copy;
       },
     },
-  ).then(z.record(z.unknown()).parse);
+  ).then(
+    z.object({
+      brand_applied: z.boolean(),
+      logo_url: z.string().optional(),
+      logo_error: z.string().optional(),
+      message: z.string(),
+    }).parse,
+  );
   const saved = db.calls.filter(
     (c) => c.table === "marketing_work_items" && c.op === "update",
   );
   const payload = z
-    .object({ payload: z.record(z.unknown()) })
+    .object({ payload: z.object({ logo_url: z.string().optional() }) })
     .parse(saved[saved.length - 1].value).payload;
   return { result, imported, payload };
 }
@@ -157,7 +178,7 @@ Deno.test(
     assertStrictEquals(failed.payload.logo_url, undefined);
     assertStrictEquals(failed.result.brand_applied, true);
     assertMatch(z.string().parse(failed.result.logo_error), /אינו תמונה נתמכת/);
-    assertMatch(z.string().parse(failed.result.message), /הלוגו מהאתר לא נשמר/);
+    assertMatch(failed.result.message, /הלוגו מהאתר לא נשמר/);
   },
 );
 
@@ -181,8 +202,8 @@ Deno.test(
           error: "הכתובת לא ציבורית או לא תקינה",
         }),
       },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(z.string().parse(refused.error), /לא הצלחתי לקרוא את האתר/);
+    ).then(z.object({ error: z.string() }).parse);
+    assertMatch(refused.error, /לא הצלחתי לקרוא את האתר/);
 
     const none = await executeApprovedWorkshopTool(
       fakeDb(project),
@@ -196,7 +217,7 @@ Deno.test(
           throw new Error("should not fetch");
         },
       },
-    ).then(z.record(z.unknown()).parse);
-    assertMatch(z.string().parse(none.error), /אין כתובת אתר/);
+    ).then(z.object({ error: z.string() }).parse);
+    assertMatch(none.error, /אין כתובת אתר/);
   },
 );
