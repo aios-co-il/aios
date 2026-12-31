@@ -1,8 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose fake rows and Supabase answers */
 import { prng } from "@/components/dynamic-tables/category-sync/categorySyncCases.test-fixture";
-
-/** The current case and everything the dialog did. */
-export const lc: { c: any; log: Array<string> } = { c: null, log: [] };
 
 /** Records one observable effect. */
 export function rec(kind: string, v?: unknown) {
@@ -27,7 +23,7 @@ const SHARED = [
 ];
 
 /** One seeded case: the rows, the answers and what the flow does. */
-export function makeLinkCase(seed: number): any {
+export function makeLinkCase(seed: number) {
   const r = prng(seed * 3373 + 17);
   return {
     tenantId: pickOf(r, ["t-1", "t-1", ""]),
@@ -44,8 +40,13 @@ export function makeLinkCase(seed: number): any {
   };
 }
 
+type QueryCall =
+  | ["select" | "order", string]
+  | ["eq", string, string]
+  | ["in", string, Array<string>];
+
 /** The answer of one finished query. */
-function answer(table: string, ops: Array<any>): any {
+function answer(table: string, ops: Array<QueryCall>) {
   const c = lc.c;
   if (table === "agency_tenant_access") {
     return { data: c.access, error: null };
@@ -60,19 +61,40 @@ function answer(table: string, ops: Array<any>): any {
 
 /** A fake PostgREST builder that records every chained call. */
 export function fakeFrom(table: string) {
-  const ops: Array<any> = [];
-  const b: any = {};
-  for (const m of ["select", "eq", "in", "order"]) {
-    b[m] = (...args: Array<any>) => {
-      ops.push([m, ...args]);
-      return b;
-    };
-  }
-  b.then = (res: any, rej: any) => {
-    rec("db:" + table, ops);
-    return Promise.resolve(answer(table, ops)).then(res, rej);
+  const ops: Array<QueryCall> = [];
+
+  const builder = {
+    select(columns: string) {
+      return record(["select", columns]);
+    },
+
+    eq(column: string, value: string) {
+      return record(["eq", column, value]);
+    },
+
+    in(column: string, values: Array<string>) {
+      return record(["in", column, values]);
+    },
+
+    order(column: string) {
+      return record(["order", column]);
+    },
+
+    then(
+      resolve: (result: ReturnType<typeof answer>) => unknown,
+      reject: (reason: unknown) => unknown,
+    ) {
+      rec("db:" + table, ops);
+      return Promise.resolve(answer(table, ops)).then(resolve, reject);
+    },
   };
-  return b;
+
+  return builder;
+
+  function record(call: QueryCall): typeof builder {
+    ops.push(call);
+    return builder;
+  }
 }
 
 /** The fake functions.invoke. */
@@ -90,3 +112,9 @@ export async function fakeInvoke(name: string, opts: unknown) {
         : { json: async () => Promise.reject(new Error("x")) };
   return { data: null, error: { message: "generic", context } };
 }
+
+/** The current case and everything the dialog did. */
+export const lc: { c: ReturnType<typeof makeLinkCase>; log: Array<string> } = {
+  c: makeLinkCase(0),
+  log: [],
+};

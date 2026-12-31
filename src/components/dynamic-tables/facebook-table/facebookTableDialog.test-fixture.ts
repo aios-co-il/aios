@@ -1,8 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose fake rows and edge function answers */
 import { prng } from "../category-sync/categorySyncCases.test-fixture";
 
 /** The current seeded case and everything the dialog did. */
-export const fb: { c: any; log: Array<string> } = { c: null, log: [] };
+export const fb: { c: ReturnType<typeof makeFbCase>; log: Array<string> } = {
+  c: makeFbCase(0),
+  log: [],
+};
 
 /** Records one observable effect. */
 export function rec(kind: string, v?: unknown) {
@@ -79,7 +81,7 @@ export function makeFbCase(seed: number) {
 }
 
 /** The fake functions.invoke for the dialogs. */
-export async function fakeFbInvoke(name: string, opts: any) {
+export async function fakeFbInvoke(name: string, opts: unknown) {
   rec("invoke:" + name, opts);
   if (name === "get-facebook-ad-accounts") {
     return { data: null, error: null, ...fb.c.validation };

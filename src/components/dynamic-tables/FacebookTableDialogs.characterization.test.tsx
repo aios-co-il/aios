@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose fake rows */
+import type { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { createHash } from "node:crypto";
 import { cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,7 +20,7 @@ import {
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    functions: { invoke: (n: string, o: any) => fakeFbInvoke(n, o) },
+    functions: { invoke: (n: string, o: unknown) => fakeFbInvoke(n, o) },
   },
 }));
 vi.mock("@/hooks/useCurrentTenant", () => ({
@@ -33,7 +33,7 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => (p: string) => rec("navigate", p),
 }));
 vi.mock("@/hooks/useUserIntegrations", () => ({
-  useUserIntegrations: (...args: Array<any>) => {
+  useUserIntegrations: (...args: Parameters<typeof useUserIntegrations>) => {
     const entry = "useUserIntegrations " + JSON.stringify(args);
     if (!fb.log.includes(entry)) {
       fb.log.push(entry);
@@ -62,7 +62,10 @@ stubRadixPointer();
 Element.prototype.scrollIntoView = () => {};
 
 /** Runs one seeded flow on one dialog and returns its digest. */
-async function digestOf(seed: number, Dialog: any): Promise<string> {
+async function digestOf(
+  seed: number,
+  Dialog: typeof FacebookTableDialog,
+): Promise<string> {
   cleanup();
   fb.c = makeFbCase(seed);
   fb.log = [];
@@ -72,7 +75,7 @@ async function digestOf(seed: number, Dialog: any): Promise<string> {
   const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   const { queryClient, wrapper: Wrapper } = createTestQueryHarness();
   vi.spyOn(queryClient, "invalidateQueries").mockImplementation(
-    async (f: any) => void rec("invalidate", f),
+    async (f) => void rec("invalidate", f),
   );
   const user = userEvent.setup();
   render(

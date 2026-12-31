@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- client rows with joined agency */
+import type { LinkableClient } from "./useLinkableClients";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -21,7 +21,7 @@ export function ClientPicker({
 }: {
   search: string;
   onSearch: (v: string) => void;
-  clients: Array<any>;
+  clients: Array<LinkableClient>;
   isLoading: boolean;
   value: string;
   onChange: (v: string) => void;
@@ -53,7 +53,7 @@ export function ClientPicker({
                 לא נמצאו לקוחות
               </div>
             )}
-            {clients.map((client: any) => (
+            {clients.map((client) => (
               <SelectItem key={client.id} value={client.id}>
                 {client.name}
                 {client.agencies?.name && (
