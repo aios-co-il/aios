@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing@1/bdd";
 import type { ToolContext } from "../tool-context.ts";
@@ -6,7 +7,10 @@ import { startProduction } from "./produce-video-start.ts";
 import { fakeDb, scene } from "./test-fakes.ts";
 
 /** Starts a gated mock production on a client whose produce_video answers `state`. */
-async function start(state: Record<string, unknown>) {
+async function start(
+  state:
+    { status: "running"; clips: number } | { status: "failed"; error: string },
+) {
   const db = fakeDb({
     "marketing_assets:select": [],
     "rpc:produce_video": state,
@@ -42,7 +46,17 @@ async function start(state: Record<string, unknown>) {
     redrawnSceneIds: [],
     quote,
   });
-  return { db, reply: reply as Record<string, unknown> };
+  return {
+    db,
+    reply: z
+      .object({
+        started: z.boolean().optional(),
+        client_id: z.string().nullable().optional(),
+        status: z.string().optional(),
+        error: z.string().optional(),
+      })
+      .parse(reply),
+  };
 }
 
 describe("startProduction", () => {

@@ -3,26 +3,62 @@ import { assert, assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeWorkshopTool } from "../../workshop-tools.ts";
 import { fakeDb, project } from "./test-fakes.ts";
 
+const budgetReply = z.object({
+  needs_budget: z.boolean().optional(),
+  refused: z.string().optional(),
+  approval_token: z.string().optional(),
+  approval_prompt: z.string().optional(),
+  say_to_user: z.string().optional(),
+  message: z.never().optional(),
+  success: z.boolean().optional(),
+});
+
+const projectWrite = z.object({
+  payload: z
+    .object({
+      workshop_budget: z
+        .object({
+          cap_usd: z.number(),
+          spent_usd: z.number(),
+          request: z
+            .object({
+              turn_id: z.string().nullable(),
+              token: z.string(),
+              code: z.string(),
+              asked_at: z.string(),
+              cap_usd: z.number(),
+            })
+            .passthrough()
+            .optional(),
+        })
+        .passthrough(),
+    })
+    .passthrough(),
+});
+
 Deno.test(
   "one budget approval from the user's tap covers the next paid steps",
   async () => {
     let generated = 0;
-    const deps = (turnId: string, userText = "") => ({
-      turnId,
-      userText,
-      newToken: () => `token-${turnId}`,
-      generateImage: async () => {
-        generated += 1;
-        return { image_url: "https://x/a.png" };
-      },
-    });
-    const call = (
+    function deps(turnId: string, userText = "") {
+      return {
+        turnId,
+        userText,
+        newToken: () => `token-${turnId}`,
+        generateImage: async () => {
+          generated += 1;
+          return { image_url: "https://x/a.png" };
+        },
+      };
+    }
+
+    function call(
       db: ReturnType<typeof fakeDb>,
-      args: Record<string, unknown>,
+      args: { approval_token?: string },
       turn: string,
       userText?: string,
-    ) =>
-      executeWorkshopTool(
+    ) {
+      return executeWorkshopTool(
         db,
         "tenant-1",
         "workshop_make_creative",
@@ -30,13 +66,17 @@ Deno.test(
         async () => {},
         null,
         deps(turn, userText),
-      ).then(z.record(z.unknown()).parse);
-    const withPayload = (payload: unknown) => ({
-      "marketing_work_items:select": {
-        ...project["marketing_work_items:select"],
-        payload,
-      },
-    });
+      ).then(budgetReply.parse);
+    }
+
+    function withPayload(payload: ReturnType<typeof lastPayload>) {
+      return {
+        "marketing_work_items:select": {
+          ...project["marketing_work_items:select"],
+          payload,
+        },
+      };
+    }
 
     const askDb = fakeDb(project);
     const asked = await call(askDb, {}, "turn-1");
@@ -78,13 +118,7 @@ Deno.test(
     );
     assertStrictEquals(approved.success, true);
     assertStrictEquals(generated, 2);
-    const budget = z
-      .object({
-        cap_usd: z.number(),
-        spent_usd: z.number(),
-        request: z.unknown(),
-      })
-      .parse(lastPayload(approveDb).workshop_budget);
+    const budget = lastPayload(approveDb).workshop_budget;
     assert(budget.cap_usd > 0);
     assert(budget.spent_usd > 0);
     assertStrictEquals(budget.request, undefined);
@@ -99,13 +133,16 @@ Deno.test(
 Deno.test(
   "asking again keeps the open budget request the user can still approve",
   async () => {
-    const deps = (turnId: string) => ({
-      turnId,
-      newToken: () => `token-${turnId}`,
-      generateImage: async () => ({ image_url: "https://x/a.png" }),
-    });
-    const call = (db: ReturnType<typeof fakeDb>, turn: string) =>
-      executeWorkshopTool(
+    function deps(turnId: string) {
+      return {
+        turnId,
+        newToken: () => `token-${turnId}`,
+        generateImage: async () => ({ image_url: "https://x/a.png" }),
+      };
+    }
+
+    function call(db: ReturnType<typeof fakeDb>, turn: string) {
+      return executeWorkshopTool(
         db,
         "tenant-1",
         "workshop_make_creative",
@@ -113,11 +150,12 @@ Deno.test(
         async () => {},
         null,
         deps(turn),
-      ).then(z.record(z.unknown()).parse);
+      ).then(budgetReply.parse);
+    }
 
     const askDb = fakeDb(project);
     await call(askDb, "turn-1");
-    const request = requestOf(askDb);
+    const request = lastPayload(askDb).workshop_budget.request;
     const again = fakeDb({
       "marketing_work_items:select": {
         ...project["marketing_work_items:select"],
@@ -129,7 +167,10 @@ Deno.test(
     });
     const asked = await call(again, "turn-2");
     assertStrictEquals(asked.approval_token, "token-turn-1");
-    assertStrictEquals(requestOf(again)?.turn_id ?? "turn-1", "turn-1");
+    assertStrictEquals(
+      lastPayload(again).workshop_budget.request?.turn_id ?? "turn-1",
+      "turn-1",
+    );
   },
 );
 
@@ -138,12 +179,5 @@ function lastPayload(db: ReturnType<typeof fakeDb>) {
   const update = db.calls
     .filter((c) => c.table === "marketing_work_items" && c.op === "update")
     .pop();
-  return z.object({ payload: z.record(z.unknown()) }).parse(update?.value)
-    .payload;
-}
-
-/** Keep the whole approval request so it can be replayed on the next turn. */
-function requestOf(db: ReturnType<typeof fakeDb>) {
-  const budget = z.object({ request: z.record(z.unknown()).optional() });
-  return budget.parse(lastPayload(db).workshop_budget).request;
+  return projectWrite.parse(update?.value).payload;
 }

@@ -35,11 +35,16 @@ Deno.test(
       (c) => c.table === "rpc:workshop_creative_stage",
     );
     assertStrictEquals(
-      z.record(z.unknown()).parse(stageCall?.value).p_client_id,
+      z.object({ p_client_id: z.string().nullable() }).parse(stageCall?.value)
+        .p_client_id,
       null,
     );
     const linked = z
-      .record(z.unknown())
+      .object({
+        pipeline_id: z.string(),
+        current_stage_id: z.string(),
+        client_id: z.string().optional(),
+      })
       .parse(
         noClientDb.calls.find(
           (c) => c.table === "marketing_work_items" && c.op === "update",
@@ -83,14 +88,21 @@ Deno.test(
       false,
     );
     const rpc = z
-      .object({ p_options: z.record(z.unknown()) })
+      .object({
+        p_options: z.object({
+          provider: z.string(),
+          aspect: z.string(),
+          stage_id: z.string(),
+          with_voice: z.boolean(),
+        }),
+      })
       .parse(db.calls.find((c) => c.table === "rpc:produce_video")?.value);
     assertStrictEquals(rpc.p_options.provider, "elevenlabs");
     assertStrictEquals(rpc.p_options.aspect, "9:16");
     assertStrictEquals(rpc.p_options.stage_id, "stage-1");
     assertStrictEquals(rpc.p_options.with_voice, true);
     const film = z
-      .record(z.unknown())
+      .object({ kind: z.string(), status: z.string() })
       .parse(db.calls.find((c) => c.table === "workshop_artifacts")?.value);
     assertStrictEquals(film.kind, "film");
     assertStrictEquals(film.status, "pending");

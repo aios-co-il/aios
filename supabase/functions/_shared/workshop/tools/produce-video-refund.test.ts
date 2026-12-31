@@ -30,8 +30,16 @@ Deno.test(
   },
 );
 
+const projectPayload = z
+  .object({
+    workshop_budget: z.object({ spent_usd: z.number() }).passthrough(),
+  })
+  .passthrough();
+
 /** fakeDb whose work item keeps the payload last written to it, as the database would. */
-function savingDb(script: Record<string, unknown>) {
+function savingDb(script: {
+  "marketing_work_items:select": { payload: z.infer<typeof projectPayload> };
+}) {
   const db = fakeDb(script);
   const from = db.from;
   db.from = (table: string) => {
@@ -49,8 +57,8 @@ function savingDb(script: Record<string, unknown>) {
         value.payload
       ) {
         script["marketing_work_items:select"] = {
-          ...z.record(z.unknown()).parse(script["marketing_work_items:select"]),
-          payload: value.payload,
+          ...script["marketing_work_items:select"],
+          payload: projectPayload.parse(value.payload),
         };
       }
       return update(value);
@@ -63,32 +71,42 @@ function savingDb(script: Record<string, unknown>) {
 Deno.test(
   "a production that never started gives its quote back to the budget",
   async () => {
-    const produce = async (answer: Record<string, unknown>) => {
-      const script: Record<string, unknown> = {
-        ...videoProject(),
+    async function produce(
+      answer:
+        | { "rpc:produce_video:error": string }
+        | {
+            "rpc:produce_video": {
+              status: string;
+              error?: string;
+              clips?: number;
+              voices?: number;
+              music?: number;
+            };
+          },
+    ) {
+      const item = videoProject()["marketing_work_items:select"];
+      const script = {
+        "marketing_work_items:select": {
+          ...item,
+          payload: {
+            ...item.payload,
+            workshop_budget: { cap_usd: 20, spent_usd: 1, unit_usd: {} },
+          },
+        },
         "marketing_video_scenes:select": [
           scene("s-1", { still_asset_id: "a" }),
         ],
         ...answer,
       };
-      const item = z.object({ payload: z.record(z.unknown()) }).passthrough();
-      const current = item.parse(script["marketing_work_items:select"]);
-      script["marketing_work_items:select"] = current;
-      current.payload.workshop_budget = {
-        cap_usd: 20,
-        spent_usd: 1,
-        unit_usd: {},
-      };
+
       await runProduction(
         savingDb(script),
         { item_id: "item-1" },
         { defaultEngine: async () => "elevenlabs" as const },
       );
-      const saved = item.parse(script["marketing_work_items:select"]);
-      return z
-        .object({ spent_usd: z.number() })
-        .parse(saved.payload.workshop_budget);
-    };
+      return script["marketing_work_items:select"].payload.workshop_budget;
+    }
+
     for (const answer of [
       { "rpc:produce_video:error": "stage missing" },
       {

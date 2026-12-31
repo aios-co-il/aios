@@ -26,7 +26,7 @@ Deno.test(
           { title: "", idea: "בלי כותרת" },
         ],
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(z.object({ saved: z.number() }).parse);
     assertStrictEquals(result.saved, 1);
     const row = z
       .object({
@@ -44,41 +44,51 @@ Deno.test(
 type Db = ReturnType<typeof fakeDb>;
 
 /** What workshop_storyboard answers at the concept and script steps. */
-interface GateReply {
-  needs_input?: boolean;
-  missing?: Array<string>;
-  say_to_user: string;
-  carmen_next: string;
-}
+const gateReply = z.object({
+  needs_input: z.boolean().optional(),
+  missing: z.array(z.string()).optional(),
+  say_to_user: z.string().optional(),
+  carmen_next: z.string().optional(),
+});
 
-/** A project write, as the fake client records it. */
-interface ProjectWrite {
-  payload?: { workshop_brief?: { answers?: Record<string, string> } };
-}
+const projectWrite = z
+  .object({
+    payload: z
+      .object({
+        workshop_brief: z.object({ answers: z.record(z.string()) }).optional(),
+      })
+      .optional(),
+  })
+  .optional();
 
 /** A briefed film with no concept chosen yet; `concepts` are the concept pages on its board. */
 function unchosen(
-  concepts: Array<{ id?: string; title: string; meta: unknown }> = [],
+  concepts: Array<{ id?: string; title: string; meta: { text: string } }> = [],
 ) {
   const item = videoProject()["marketing_work_items:select"];
-  const payload: Record<string, unknown> = {
+  const payload: Partial<typeof item.payload> = {
     ...item.payload,
-    workshop_brief: { asked: true, answers: {} },
   };
   delete payload.workshop_script;
   return {
-    "marketing_work_items:select": { ...item, payload },
+    "marketing_work_items:select": {
+      ...item,
+      payload: { ...payload, workshop_brief: { asked: true, answers: {} } },
+    },
     "workshop_artifacts:select": concepts,
   };
 }
 
 /** workshop_storyboard in a later turn, with what the user said and Carmen last asked. */
-const storyboardCall = (
+function storyboardCall(
   db: Db,
-  args: Record<string, unknown>,
+  args:
+    | { concept: string }
+    | { brief_answers: { קונספט: string } }
+    | { skip_concepts: boolean; skip_script?: boolean },
   deps: { userText: string; lastAssistant: string; markedArtifactId?: string },
-) =>
-  executeApprovedWorkshopTool(
+) {
+  return executeApprovedWorkshopTool(
     db,
     "tenant-1",
     "workshop_storyboard",
@@ -86,15 +96,19 @@ const storyboardCall = (
     async () => {},
     null,
     { turnId: "turn-2", ...deps },
-  ) as Promise<GateReply>;
+  ).then(gateReply.parse);
+}
 
 /** The brief answers of the last project write, if any. */
-const savedAnswers = (db: Db) =>
-  (
-    db.calls
-      .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .at(-1)?.value as ProjectWrite | undefined
-  )?.payload?.workshop_brief?.answers ?? {};
+function savedAnswers(db: Db) {
+  return (
+    projectWrite.parse(
+      db.calls
+        .filter((c) => c.table === "marketing_work_items" && c.op === "update")
+        .at(-1)?.value,
+    )?.payload?.workshop_brief?.answers ?? {}
+  );
+}
 
 Deno.test(
   "a concept Carmen made up is refused after the user tapped her own script button",
@@ -113,8 +127,8 @@ Deno.test(
     );
     assertStrictEquals(result.needs_input, true);
     assertEquals(result.missing, ["concept"]);
-    assertMatch(result.carmen_next, /המשתמש לא בחר אותו/);
-    assertMatch(result.carmen_next, /workshop_save_concepts/);
+    assertMatch(z.string().parse(result.carmen_next), /המשתמש לא בחר אותו/);
+    assertMatch(z.string().parse(result.carmen_next), /workshop_save_concepts/);
     assertEquals(savedAnswers(db).קונספט, undefined);
     assert(!db.calls.some((c) => c.table === "rpc:save_video_storyboard"));
   },
@@ -154,7 +168,7 @@ Deno.test(
       },
     );
     assertEquals(result.missing, ["script"]);
-    assertMatch(result.carmen_next, /מסע של יום עבודה/);
+    assertMatch(z.string().parse(result.carmen_next), /מסע של יום עבודה/);
     assertEquals(savedAnswers(db).קונספט, "יום אחד");
   },
 );
@@ -187,8 +201,8 @@ Deno.test(
       { userText: "סרטון לפסח על מבצע חיסכון למשפחות", lastAssistant: "" },
     );
     assertEquals(result.missing, ["concept"]);
-    assertMatch(result.carmen_next, /skip_concepts לא נשמר/);
-    assertMatch(result.carmen_next, /בלי קונספט, ישר לסצנות/);
+    assertMatch(z.string().parse(result.carmen_next), /skip_concepts לא נשמר/);
+    assertMatch(z.string().parse(result.carmen_next), /בלי קונספט, ישר לסצנות/);
     assertEquals(savedAnswers(db).קונספט, undefined);
   },
 );
@@ -242,6 +256,6 @@ Deno.test("another concept than the marked page is still refused", async () => {
     { userText: "מאשרת", lastAssistant: "", markedArtifactId: "concept-1" },
   );
   assertEquals(refused.missing, ["concept"]);
-  assertMatch(refused.carmen_next, /המילים שלו בדיוק/);
+  assertMatch(z.string().parse(refused.carmen_next), /המילים שלו בדיוק/);
   assertEquals(savedAnswers(db).קונספט, undefined);
 });
