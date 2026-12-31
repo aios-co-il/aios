@@ -104,6 +104,19 @@ Deno.test(
   },
 );
 
+Deno.test("a blocked repeat is neither copied nor called sent", async () => {
+  const test = fixture();
+  const duplicate = { sent_to: "יוסי", status: "duplicate", log_id: "first" };
+
+  const response = await test.send(
+    test.context.supabase,
+    call(test.runs, ARGS, duplicate),
+  );
+
+  assertEquals((await sentBody(response)).result, duplicate);
+  assertEquals(test.copies, []);
+});
+
 Deno.test(
   "the copy names the contact id when the tool names no recipient",
   async () => {
