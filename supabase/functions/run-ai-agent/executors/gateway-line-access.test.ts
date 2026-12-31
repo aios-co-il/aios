@@ -21,7 +21,10 @@ for (const [name, invoke] of Object.entries({
   Deno.test(
     `${name} refuses a foreign integration before gateway invocation`,
     async () => {
-      const fixture = executorClient([null, false], 200, { tenantId });
+      const fixture = executorClient([null, false], 200, {
+        tenantId,
+        isManagerRole: true,
+      });
       await assertRejects(
         () => invoke(fixture.context),
         Error,
@@ -41,7 +44,7 @@ for (const [name, invoke] of Object.entries({
     const fixture = executorClient(
       [{ id: integrationId }, { success: true }],
       200,
-      { tenantId },
+      { tenantId, isManagerRole: true },
     );
     assertEquals(await invoke(fixture.context), { success: true });
     assertEquals(

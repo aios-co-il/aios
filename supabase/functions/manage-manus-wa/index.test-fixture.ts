@@ -84,6 +84,7 @@ export async function run(
   calls: Array<Call>,
   failing: Record<string, string> = {},
   extraEnv: Record<string, string> = {},
+  rpc: Record<string, (args: Record<string, unknown>) => unknown> = {},
 ) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
@@ -111,7 +112,7 @@ export async function run(
       [OWNER_B]: OWNER_B_ID,
       [SUPER]: SUPER_ID,
     },
-    rpc: { is_super_admin: ({ _user_id }) => _user_id === SUPER_ID },
+    rpc: { is_super_admin: ({ _user_id }) => _user_id === SUPER_ID, ...rpc },
     failing,
     other: () => Response.json({ success: true }),
   });

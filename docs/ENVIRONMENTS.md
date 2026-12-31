@@ -138,7 +138,7 @@ Each Supabase project's API can be reached on its `https://<ref>.supabase.co` ad
 
 ## WhatsApp gateway module
 
-The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`), opened from the AIOS menu item "שער ווטסאפ" (`/wa-gateway`). The `wa-gateway-sso` edge function signs the user in there with a one-time token for their AIOS account, so each environment's gateway site must use that same environment's Supabase project. The edge secret `WA_GATEWAY_URL` holds the gateway address of that environment; unset, the menu item shows an error and the function logs `WA_GATEWAY_URL is not set`.
+The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`), opened from the AIOS menu item "שער ווטסאפ" (`/wa-gateway`). The `wa-gateway-sso` edge function signs the user in there with a one-time token for their AIOS account, so each environment's gateway site must use that same environment's Supabase project. The edge secret `WA_GATEWAY_URL` holds the gateway address of that environment; unset, the menu item shows an error, Carmen cannot open a WhatsApp line, and the functions log `WA_GATEWAY_URL is not set`. A host other than the gateway's own two must also be in `WA_GATEWAY_ALLOWED_HOSTS`.
 
 ## Staging outbound containment
 
