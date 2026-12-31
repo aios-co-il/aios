@@ -135,7 +135,9 @@ test("resolveSeoLinkedGscSiteUrl prefers linkedGscSiteUrl and falls back to lega
 
 test("seoTableNeedsSyncThisMonth is true when last sync is before current month", () => {
   const lastMonth = new Date();
-  lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
+  // Day 0 is the last day of the month before; a month back from the 31st can
+  // land in this month again.
+  lastMonth.setUTCDate(0);
   expect(seoTableNeedsSyncThisMonth(lastMonth.toISOString())).toBe(true);
   expect(seoTableNeedsSyncThisMonth(null)).toBe(true);
   expect(seoTableNeedsSyncThisMonth(new Date().toISOString())).toBe(false);
