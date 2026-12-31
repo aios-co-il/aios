@@ -145,11 +145,14 @@ Deno.serve(async (req) => {
     if (uploadError) {
       return reply({ error: "שמירת התמונה נכשלה" }, 500);
     }
-    const { data, error: signError } = await userClient.storage
+    // The agent read above is the access check. The bucket's read policy is
+    // narrower: it refuses a super admin whose stored active org is another one,
+    // and anyone whose active org switched since that read.
+    const { data, error: signError } = await admin.storage
       .from("entity-attachments")
       .createSignedUrl(path, 3600);
-    if (signError || !data) {
-      return reply({ error: "לא ניתן להציג את התמונה" }, 403);
+    if (signError) {
+      throw signError;
     }
     return reply({ avatar_url: data.signedUrl, avatar_path: path });
   } catch (error) {
