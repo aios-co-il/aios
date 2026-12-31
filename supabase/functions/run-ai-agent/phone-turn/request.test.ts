@@ -47,6 +47,10 @@ Deno.test("phone requests are noticed, other messages go straight on", () => {
     "שימי שיר של אריק",
     "Cancel my reminder",
     "Pause the music",
+    "הזכירי לי בשמונה לקחת כביסה",
+    "התקשרי לאמא",
+    "הנמיכי את המוזיקה",
+    "הגבירי קצת",
   ]) {
     assertEquals(maybeForPhone(message, phone), true, message);
   }
