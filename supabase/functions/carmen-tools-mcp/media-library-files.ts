@@ -46,6 +46,13 @@ export async function copyClientMedia(
     .from(CLIENT_MEDIA_BUCKET)
     .copy(media.bucket_path, path, { destinationBucket: LIBRARY_BUCKET });
   if (copyError) {
+    // A call running beside this one may have just made the same copy.
+    const { data: madeMeanwhile } = await sb.storage
+      .from(LIBRARY_BUCKET)
+      .exists(path);
+    if (madeMeanwhile) {
+      return { path, copied: false };
+    }
     throw new Error(`the file was not copied: ${copyError.message}`);
   }
   return { path, copied: true };
@@ -79,7 +86,11 @@ export async function storedFile(
     throw new Error("the file is empty");
   }
   const type = mediaTypeOf(path);
-  const stored = data.contentType?.split(";")[0].trim();
+  // carmen-save-media also stores pictures as image/jpg, which browsers read as image/jpeg.
+  const stored = data.contentType
+    ?.split(";")[0]
+    .trim()
+    .replace("image/jpg", "image/jpeg");
   if (!type || stored !== type) {
     throw new Error(
       `the file is stored as ${stored}, not ${type}: upload it with a new link and that Content-Type`,

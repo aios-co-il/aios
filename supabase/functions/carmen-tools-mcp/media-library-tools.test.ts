@@ -17,16 +17,17 @@ type Options = {
   contentType?: string;
   size?: number;
   addError?: string;
+  /** Another call makes the same copy first, so this one's copy is refused. */
+  copyRace?: boolean;
   media?: { tenant_id: string; bucket_path: string };
 };
 
-/** A library of gateway user 7: storage by path, one client file and the RPCs. */
+/** A library of gateway user 7: storage by bucket and path, one client file and the RPCs. */
 function library(options: Options = {}) {
   const { owner = 7, contentType = "video/mp4", size = 5 } = options;
   const stored = new Set<string>();
-  const removed: Array<string> = [];
   if (options.media) {
-    stored.add(options.media.bucket_path);
+    stored.add("carmen-media/" + options.media.bucket_path);
   }
   const added: Array<Record<string, unknown>> = [];
   const copies: Array<Array<unknown>> = [];
@@ -34,25 +35,36 @@ function library(options: Options = {}) {
     storage: {
       from: (bucket: string) => ({
         createSignedUploadUrl: (path: string) => {
-          stored.add(path);
+          stored.add(`${bucket}/${path}`);
           return Promise.resolve({
             data: { signedUrl: `https://p.supabase.co/${bucket}/${path}` },
             error: null,
           });
         },
-        exists: (path: string) => Promise.resolve({ data: stored.has(path) }),
-        copy: (from: string, to: string, to_bucket: unknown) => {
-          copies.push([bucket, from, to_bucket]);
-          stored.add(to);
-          return Promise.resolve({ data: {}, error: null });
+        exists: (path: string) =>
+          Promise.resolve({ data: stored.has(`${bucket}/${path}`) }),
+        copy: (
+          from: string,
+          to: string,
+          target: { destinationBucket: string },
+        ) => {
+          copies.push([bucket, from, target]);
+          stored.add(`${target.destinationBucket}/${to}`);
+          return Promise.resolve(
+            options.copyRace
+              ? { data: null, error: { message: "already exists" } }
+              : { data: {}, error: null },
+          );
         },
         remove: (paths: Array<string>) => {
-          removed.push(...paths);
+          for (const path of paths) {
+            stored.delete(`${bucket}/${path}`);
+          }
           return Promise.resolve({ data: [], error: null });
         },
         info: (path: string) =>
           Promise.resolve(
-            stored.has(path)
+            stored.has(`${bucket}/${path}`)
               ? { data: { size, contentType }, error: null }
               : { data: null, error: { message: "not found" } },
           ),
@@ -97,7 +109,7 @@ function library(options: Options = {}) {
   function call(name: string, args: Record<string, unknown>) {
     return callMediaLibraryTool(sb as never, CALLER, name, args);
   }
-  return { call, added, copies, removed };
+  return { call, added, copies, stored };
 }
 
 /** Takes an upload link for one name and returns its path. */
@@ -165,13 +177,27 @@ Deno.test("a client's file of a wrong type never becomes public", async () => {
 
 Deno.test("a copy that could not be listed is taken out again", async () => {
   const media = { tenant_id: "t1", bucket_path: "t1/clients/c/1-a.mp4" };
-  const { call, removed } = library({ media, addError: "down" });
+  const { call, stored } = library({ media, addError: "down" });
   await assertRejects(
     () => call("add_to_media_library", { media_id: MEDIA_ID }),
     Error,
     "not added",
   );
-  assertEquals(removed, [`media/7/${MEDIA_ID}/1-a.mp4`]);
+  assertEquals([...stored], ["carmen-media/t1/clients/c/1-a.mp4"]);
+});
+
+Deno.test("a copy another call made meanwhile is used", async () => {
+  const media = { tenant_id: "t1", bucket_path: "t1/clients/c/1-a.mp4" };
+  const { call, added } = library({ media, copyRace: true });
+  await call("add_to_media_library", { media_id: MEDIA_ID });
+  assertEquals(added[0].p_file_key, `media/7/${MEDIA_ID}/1-a.mp4`);
+});
+
+Deno.test("a client's picture stored as image/jpg is taken", async () => {
+  const media = { tenant_id: "t1", bucket_path: "t1/clients/c/1-a.jpg" };
+  const { call, added } = library({ media, contentType: "image/jpg" });
+  await call("add_to_media_library", { media_id: MEDIA_ID });
+  assertEquals(added[0].p_mime_type, "image/jpeg");
 });
 
 Deno.test("a path from a long name is accepted back", async () => {

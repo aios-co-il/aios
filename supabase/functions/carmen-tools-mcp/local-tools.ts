@@ -67,7 +67,7 @@ export async function callLocalTool(
   }
   if (isMediaLibraryTool(name)) {
     const result = await callMediaLibraryTool(serviceClient(), ctx, name, args);
-    return JSON.stringify(result).slice(0, MAX_RESULT);
+    return JSON.stringify(result);
   }
   return teamMemoryText(ctx, name, args);
 }
