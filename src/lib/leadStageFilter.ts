@@ -95,18 +95,26 @@ export function responseFilterNeedsClient(
   selected: ReadonlyArray<string>,
   mode: LeadValueFilterMode = "show",
 ): boolean {
-  if (selected.length === 0) {
-    return false;
-  }
   return selected.includes("none");
 }
 
-export function applyLeadStageQuery(
-  query: any,
+interface StageQuery<Q> {
+  in(column: string, values: Array<string>): Q;
+  not(column: string, operator: string, value: string | null): Q;
+}
+
+interface ResponseQuery<Q> extends StageQuery<Q> {
+  is(column: string, value: null): Q;
+  or(filter: string): Q;
+}
+
+/** Keep the caller's query builder and selected fields through filtering. */
+export function applyLeadStageQuery<Q extends StageQuery<Q>>(
+  query: Q,
   selected: ReadonlyArray<string>,
   mode: LeadValueFilterMode = "show",
   allStageIds?: ReadonlyArray<string>,
-): any {
+): Q {
   const ids = normalizeLeadStageIds(selected);
   if (ids.length === 0) {
     return query;
@@ -129,14 +137,11 @@ export function applyLeadStageQuery(
  * stays unfiltered here and is applied on the client.
  * Hide drops the chosen values and, unless "none" is chosen, keeps nulls.
  */
-export function applyResponseStatusFilter(
-  query: any,
+export function applyResponseStatusFilter<Q extends ResponseQuery<Q>>(
+  query: Q,
   selected: ReadonlyArray<string>,
   mode: LeadValueFilterMode = "show",
-): any {
-  if (selected.length === 0) {
-    return query;
-  }
+): Q {
   const keys = selected.filter((status) => status && status !== "none");
   const hasNone = selected.includes("none");
   if (!hasNone && keys.length === 0) {
@@ -148,10 +153,7 @@ export function applyResponseStatusFilter(
     if (hasNone && keys.length === 0) {
       return query.is("response_status", null);
     }
-    if (!hasNone) {
-      return query.in("response_status", keys);
-    }
-    return query;
+    return hasNone ? query : query.in("response_status", keys);
   }
 
   if (hasNone && keys.length === 0) {
