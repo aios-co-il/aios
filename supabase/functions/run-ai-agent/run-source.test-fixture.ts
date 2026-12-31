@@ -13,8 +13,9 @@ export function readRunStages(): string {
   const source = Deno.readTextFileSync(
     new URL("./run/agent.ts", import.meta.url),
   );
+  // A stage of its own topic folder keeps its "../" path, which readRunSource resolves.
   const owners = new Map(
-    [...source.matchAll(/import \{ (\w+) \} from "\.\/(.+)\.ts";/g)].map(
+    [...source.matchAll(/import \{ (\w+) \} from "(?:\.\/)?(.+)\.ts";/g)].map(
       (match) => [match[1], match[2]],
     ),
   );

@@ -133,13 +133,17 @@ Deno.test("attached pictures are wired through Carmen's loop", async (t) => {
   await t.step(
     "the saved conversation is the user's text, never the picture",
     () => {
-      const saved = between(
-        "await saveConversationTurn(supabase, {",
-        "answer:",
-      );
+      const saves = runAiAgent
+        .split("await saveConversationTurn(supabase, {")
+        .slice(1)
+        .map((rest) => rest.slice(0, rest.indexOf("answer:")));
 
+      // The phone's turn, a project's answer and the loop each save their own.
+      assert(saves.length > 0);
       // A device continuation saves no message (device-turn/), so the text may sit behind a condition.
-      assert(/message: [^\n]*String\(command_text\),/.test(saved));
+      for (const saved of saves) {
+        assert(/message: [^\n]*String\(command_text\),/.test(saved));
+      }
     },
   );
 

@@ -72,7 +72,7 @@ export async function answerPhoneTurn(
       userId,
       conversationId: conversation.id,
       history: conversation.history,
-      message,
+      message: String(run.command_text),
       answer: choice.text,
       replyKey: replyKeyOf(run),
     });
