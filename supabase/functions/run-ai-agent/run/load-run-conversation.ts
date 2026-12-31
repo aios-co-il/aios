@@ -1,13 +1,12 @@
 import {
   readConversationTurns,
-  replyKeyOf,
   turnsBeforeMessage,
 } from "./conversation-history.ts";
 import { openRunDeviceTurn } from "./open-run-device-turn.ts";
 import { asksForPictures } from "../attachments/turn-pictures.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
 import type { RunState } from "./state.ts";
-import { phoneDoneNote } from "../phone-turn/done-note.ts";
+import { fastLaneTurn } from "./fast-lane-turn.ts";
 import { nameChatTopicLater } from "../../_shared/carmen/chat-topic.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { isGroupChat } from "../finding-draft/reply.ts";
@@ -145,16 +144,13 @@ function startConversationFastLane(run: RunState): void {
         personaSource: run.personaSource,
         callerName: run.callerName,
         agentId: run.agent_id as string,
-        agentName: run.agent.name || "כרמן",
+        ...fastLaneTurn(run),
         conversationId: run.serverConversationId,
         history:
           fastLaneChannel === "app_chat"
             ? run.serverConversationHistory
             : chatTurns(run.conversation_history),
         message: String(run.command_text),
-        phoneDone: phoneDoneNote(run),
-        replyKey: replyKeyOf(run),
-        surface: run.input.surface,
         caller: {
           userId: run.callerUserId,
           role: run.callerRole,
@@ -162,7 +158,6 @@ function startConversationFastLane(run: RunState): void {
         },
         // Only a turn that may reach the caller's projects reads what they shared (aios#1710).
         sharedMemoryUserId: run.projectRoutes?.length ? run.callerUserId : null,
-        openRouter: run.input.internalTail,
       })
       .catch((error: unknown) => {
         console.error("[AGENT] fast lane failed", error);

@@ -9,9 +9,9 @@
  * (`beforeClaude`), so the Claude's answer is the only one in the chat (aios#1749).
  */
 import type { RunState } from "./state.ts";
-import { phoneDoneNote } from "../phone-turn/done-note.ts";
+import { fastLaneTurn } from "./fast-lane-turn.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
-import { replyKeyOf, type ConversationTurn } from "./conversation-history.ts";
+import type { ConversationTurn } from "./conversation-history.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
 import { keptKindsOffered } from "./kept-turn.ts";
@@ -66,14 +66,11 @@ export async function answerFastFirst(
       personaSource: run.personaSource,
       callerName: run.callerName,
       agentId: run.agent_id as string,
-      agentName: run.agent.name || "כרמן",
+      ...fastLaneTurn(run),
       conversationId: conversation.id,
       // Whole: the answer is saved over it; the model request trims its own context.
       history: conversation.history,
       message,
-      phoneDone: phoneDoneNote(run),
-      replyKey: replyKeyOf(run),
-      surface: run.input.surface,
       caller: {
         userId: caller.userId,
         role: run.callerRole,
@@ -81,7 +78,6 @@ export async function answerFastFirst(
       },
       // Only the owner's turns read what his projects shared (aios#1710), as on Carmen's chat.
       sharedMemoryUserId: run.projectRoutes?.length ? caller.userId : null,
-      openRouter: run.input.internalTail,
       beforeClaude: true,
       keep: {
         kinds: keptKindsOffered(run),
