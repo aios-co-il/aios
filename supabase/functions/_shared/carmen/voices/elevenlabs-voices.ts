@@ -38,6 +38,20 @@ export function chooseElevenLabsVoice(
   return findVoice(requested) ?? findVoice(agentVoice) ?? ELEVENLABS_VOICES[0];
 }
 
+/**
+ * The voice as an org's own account holds it: `ids` maps this list's keys to the account's voice
+ * ids. A voice the account lacks becomes Dalit, or else the first one it has.
+ */
+export function voiceInAccount(
+  voice: ElevenLabsVoice,
+  ids: Record<string, string>,
+): ElevenLabsVoice {
+  const held = [voice, findVoice("dalit"), ...ELEVENLABS_VOICES].find(
+    (candidate) => candidate && ids[candidate.id],
+  );
+  return held ? { ...held, voiceId: ids[held.id] } : voice;
+}
+
 /** The voice with this key, or undefined for anything else. */
 function findVoice(key: unknown): ElevenLabsVoice | undefined {
   return ELEVENLABS_VOICES.find((voice) => voice.id === key);

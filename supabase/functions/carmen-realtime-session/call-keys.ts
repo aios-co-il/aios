@@ -3,6 +3,11 @@ import { getUserOpenAIKey } from "../_shared/userKey.ts";
 import { appVoiceKeys } from "../_shared/org-keys/app-voice.ts";
 import { OrgKeyMissingError } from "../_shared/org-keys/missing-key.ts";
 import { resolveOpenAIKey } from "../_shared/openai/resolve-key.ts";
+import {
+  type OrgVoiceAgent,
+  readOrgVoiceAgent,
+} from "../_shared/org-voice-agent/store.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import type { ElevenLabsAccess } from "./elevenlabs-reply.ts";
 import { elevenLabsConfig } from "./elevenlabs-session.ts";
 
@@ -72,21 +77,29 @@ export async function openAiCallKey(
 }
 
 /**
- * The ElevenLabs account a call may run on. An org on its own keys has no voice agent in its
- * account yet, so its calls go to OpenAI on its own key, never to AIOS's ElevenLabs.
+ * The ElevenLabs account a call may run on. An org on its own keys calls on the agent prepared in
+ * its own account (org-voice-agent); without one its calls go to OpenAI on its own key, never to
+ * AIOS's ElevenLabs.
  */
 export async function elevenLabsCallAccess(
   caller: Caller,
   tenantId: unknown,
   shared: typeof appVoiceKeys = appVoiceKeys,
+  orgAgent: (tenantId: string) => Promise<OrgVoiceAgent | null> = (id) =>
+    readOrgVoiceAgent(serviceClient(), id),
 ): Promise<ElevenLabsAccess> {
-  const { payer } = await shared(caller, tenantId);
-  if (payer === "none") {
+  const keys = await shared(caller, tenantId);
+  if (keys.payer === "none") {
     return { allowed: false };
   }
+  if (keys.payer === "aios") {
+    const config = elevenLabsConfig((name) => Deno.env.get(name));
+    return { allowed: true, config };
+  }
+  const agent = keys.elevenLabs ? await orgAgent(keys.tenantId) : null;
   return {
     allowed: true,
     config:
-      payer === "aios" ? elevenLabsConfig((name) => Deno.env.get(name)) : null,
+      agent && keys.elevenLabs ? { apiKey: keys.elevenLabs, ...agent } : null,
   };
 }
