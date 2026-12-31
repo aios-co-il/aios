@@ -131,6 +131,33 @@ describe("a reminder typed in the AIOS chat", () => {
     }
   });
 
+  it("whose one-time hour has passed is refused with the present time in UTC", async () => {
+    const anHourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    const { result, saved } = await typedReminder({ scheduled_at: anHourAgo });
+
+    assertEquals(saved, undefined);
+    assertEquals(String(result.error).includes("כבר עבר"), true);
+    const today = new Date().toISOString().slice(0, 10);
+    assertEquals(String(result.error).includes(today), true);
+  });
+
+  it("for this very minute is still saved", async () => {
+    const { saved } = await typedReminder({
+      scheduled_at: new Date(Date.now() - 30_000).toISOString(),
+    });
+
+    assertEquals(saved?.title, ASK.title);
+  });
+
+  it("whose text is a brief about the member is refused", async () => {
+    const { result, saved } = await typedReminder({
+      description: "המשתמש ביקש לבדוק אם אפשר להפעיל התראה לעוד דקה.",
+    });
+
+    assertEquals(saved, undefined);
+    assertEquals(String(result.error).includes("מילה במילה"), true);
+  });
+
   it("without a time is refused from a person's own Claude too", async () => {
     const { saved } = await typedReminder(
       { scheduled_at: undefined },

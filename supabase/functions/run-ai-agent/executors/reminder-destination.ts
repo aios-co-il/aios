@@ -4,7 +4,6 @@ import {
 } from "../../_shared/claude-byo/reminder-proof.ts";
 import { resolveRecipient } from "../../_shared/client-send/recipient.ts";
 import { isClientSide } from "../../_shared/client-send/rules.ts";
-import { isValidCron } from "../../_shared/cron-next.ts";
 import { loadManusLines } from "../../_shared/staff-alert/lines.ts";
 import { memberOwnPhone } from "../../_shared/staff-alert/member-phone.ts";
 import type {
@@ -12,9 +11,8 @@ import type {
   ToolWhatsAppNotify,
 } from "../tool-context.ts";
 import { signedReminderNotify } from "./own-claude-notify.ts";
-import type { RecurringSchedule } from "./recurring-schedule.ts";
+import { hasTime, type Reminder, undeliverable } from "./reminder-checks.ts";
 import type { ReminderKind } from "./reminder-kind.ts";
-import type { CreateAgentTaskArgs } from "./task-creation.ts";
 
 const RINGING =
   "תזכורת שמצלצלת בטלפון אפשר לבקש בשיחה קולית באפליקציית הטלפון.";
@@ -38,15 +36,11 @@ export type ReminderDestination =
     }
   | { refusal: string };
 
-type Reminder = Pick<
-  CreateAgentTaskArgs,
-  "scheduled_at" | "cron_expression"
-> & { text: string; recurring: RecurringSchedule | null };
-
 /**
- * Where a new task's reminder goes. One asked in a WhatsApp chat goes back to that chat. One typed
- * in the AIOS chat, or asked from a person's own Claude, is refused when it has no time or nowhere
- * to arrive, so it is never reported as set and then lost.
+ * Where a new task's reminder goes. One whose time has passed, or whose text is not a message to
+ * the person, is refused, so the model corrects it in the same turn. One asked in a WhatsApp chat
+ * goes back to that chat. One typed in the AIOS chat, or asked from a person's own Claude, is
+ * refused when it has no time or nowhere to arrive, so it is never reported as set and then lost.
  */
 export async function reminderDestination(
   context: ToolExecutionContext,
@@ -54,6 +48,10 @@ export async function reminderDestination(
   reminder: Reminder,
 ): Promise<ReminderDestination> {
   const { waNotify, callerPhone, actorUserId } = context;
+  const wrong = kind === "plain" ? undeliverable(reminder) : null;
+  if (wrong) {
+    return { refusal: wrong };
+  }
   const fromOwnClaude = waNotify?.surface === "own_claude";
   if (
     kind === "none" ||
@@ -116,20 +114,4 @@ async function ownPhoneDestination(
     phone,
     note: ARRIVES,
   };
-}
-
-/** Whether the dispatcher will ever run it at a time the person gave: a date, or a repeating cron that comes round. */
-function hasTime({
-  scheduled_at,
-  cron_expression,
-  recurring,
-}: Reminder): boolean {
-  const dated = Boolean(
-    scheduled_at && !Number.isNaN(Date.parse(scheduled_at)),
-  );
-  if (!recurring) {
-    return dated;
-  }
-  const givenCron = Boolean(cron_expression && isValidCron(cron_expression));
-  return recurring.next_run !== null && (dated || givenCron);
 }
