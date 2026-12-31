@@ -76,6 +76,7 @@ export async function executeCreateAgentTask(
   const recurring = recurringScheduleFor(input, new Date());
   const destination = await reminderDestination(context, kind, {
     ...input,
+    recurring,
     text: reminderText,
   });
   if ("refusal" in destination) {

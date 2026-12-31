@@ -2,6 +2,8 @@ import {
   OWN_PHONE,
   signOwnReminder,
 } from "../../_shared/claude-byo/reminder-proof.ts";
+import { resolveRecipient } from "../../_shared/client-send/recipient.ts";
+import { isClientSide } from "../../_shared/client-send/rules.ts";
 import { isValidCron } from "../../_shared/cron-next.ts";
 import { loadManusLines } from "../../_shared/staff-alert/lines.ts";
 import { memberOwnPhone } from "../../_shared/staff-alert/member-phone.ts";
@@ -10,6 +12,7 @@ import type {
   ToolWhatsAppNotify,
 } from "../tool-context.ts";
 import { signedReminderNotify } from "./own-claude-notify.ts";
+import type { RecurringSchedule } from "./recurring-schedule.ts";
 import type { ReminderKind } from "./reminder-kind.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
 
@@ -19,6 +22,7 @@ const NO_TIME =
   "התזכורת לא נשמרה: חסרה שעה, ובלי שעה היא לא תגיע. שאלי את המשתמש מתי להזכיר, ואל תגידי שהוגדרה תזכורת.";
 const NO_PHONE = `התזכורת לא נשמרה: אין במערכת מספר וואטסאפ של המשתמש בארגון הזה, ולכן היא לא תגיע. אמרי זאת, ושמנהל הארגון יכול להוסיף את המספר. ${RINGING}`;
 const NO_LINE = `התזכורת לא נשמרה: לארגון אין קו וואטסאפ ראשי מחובר, ולכן היא לא תגיע. אמרי זאת. ${RINGING}`;
+const CLIENT_PHONE = `התזכורת לא נשמרה: המספר של המשתמש רשום בארגון ככרטיס לקוח ולא כאיש צוות, והמערכת לא שולחת תזכורות ללקוחות. אמרי זאת, ושמנהל הארגון יכול לרשום את המספר בכרטיס העובד. ${RINGING}`;
 const ARRIVES = ` התזכורת תגיע למשתמש בהודעת וואטסאפ, עד כחמש דקות אחרי השעה. אמרי שהיא תגיע בוואטסאפ, כי היא לא מצלצלת בטלפון. ${RINGING}`;
 const AGENT_WORK =
   ' שימי לב: זו נשמרה כעבודה לסוכן ולא תישלח למשתמש כהודעה. אם המשתמש ביקש שתזכירי לו, בטלי אותה עם cancel_agent_task וצרי מחדש עם task_skills ["reminder"].';
@@ -36,8 +40,8 @@ export type ReminderDestination =
 
 type Reminder = Pick<
   CreateAgentTaskArgs,
-  "schedule_type" | "scheduled_at" | "cron_expression"
-> & { text: string };
+  "scheduled_at" | "cron_expression"
+> & { text: string; recurring: RecurringSchedule | null };
 
 /**
  * Where a new task's reminder goes. One asked in a WhatsApp chat goes back to that chat. One typed
@@ -81,6 +85,16 @@ async function ownPhoneDestination(
   if (!phone) {
     return { refusal: NO_PHONE };
   }
+  // The guard that the send passes later: a phone it takes for a client's gets no reminder.
+  const recipient = await resolveRecipient(supabase, {
+    tenantId,
+    channel: "whatsapp",
+    address: phone,
+    groupId: null,
+  });
+  if (recipient && isClientSide(recipient)) {
+    return { refusal: CLIENT_PHONE };
+  }
   const { primary } = await loadManusLines(supabase, tenantId);
   if (primary.length === 0) {
     return { refusal: NO_LINE };
@@ -104,15 +118,18 @@ async function ownPhoneDestination(
   };
 }
 
-/** Whether the dispatcher will ever run it: a one-time task needs a date, a repeating one a cron or a date. */
+/** Whether the dispatcher will ever run it at a time the person gave: a date, or a repeating cron that comes round. */
 function hasTime({
-  schedule_type,
   scheduled_at,
   cron_expression,
+  recurring,
 }: Reminder): boolean {
-  if (scheduled_at && !Number.isNaN(Date.parse(scheduled_at))) {
-    return true;
+  const dated = Boolean(
+    scheduled_at && !Number.isNaN(Date.parse(scheduled_at)),
+  );
+  if (!recurring) {
+    return dated;
   }
-  const repeats = schedule_type === "daily" || schedule_type === "weekly";
-  return repeats && Boolean(cron_expression && isValidCron(cron_expression));
+  const givenCron = Boolean(cron_expression && isValidCron(cron_expression));
+  return recurring.next_run !== null && (dated || givenCron);
 }

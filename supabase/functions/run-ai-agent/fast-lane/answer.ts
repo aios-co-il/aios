@@ -108,9 +108,10 @@ export async function answerFast(
     }
     const { message, usage } = await readStreamedCompletion(res.body, show);
     if (message.tool_calls?.length) {
-      const kept = message.tool_calls.find((call) =>
-        keptKindOf(call.function.name),
-      );
+      const kept = message.tool_calls.find((call) => {
+        const kind = keptKindOf(call.function.name);
+        return kind !== null && request.keep?.includes(kind);
+      });
       return escalate(kept?.function.name ?? "handed_over");
     }
     const text = message.content.trim();

@@ -48,12 +48,14 @@ async function runReminder({
   runCount = 0,
   createdBy = DANA,
   text = TEXT,
+  schedule = {},
   edit,
 }: {
   sendStatus?: number;
   runCount?: number;
   createdBy?: string;
   text?: string;
+  schedule?: Record<string, unknown>;
   edit?: (tables: ReturnType<typeof orgTables>) => void;
 } = {}) {
   const tables = orgTables();
@@ -92,6 +94,7 @@ async function runReminder({
       status: "pending",
       run_count: runCount,
       created_by: createdBy,
+      ...schedule,
       result: {
         notify: { surface: "own_phone", chat_id: "own_phone", proof },
         reminder_delivery: { message: text },
@@ -135,6 +138,33 @@ describe("a reminder a member typed in the AIOS chat", () => {
     assertEquals(fifth.saved.status, "failed");
   });
 
+  it("that repeats is tried again soon after its time, not a day later", async () => {
+    const soon = await runReminder({
+      sendStatus: 500,
+      schedule: dailySince(1),
+    });
+    const late = await runReminder({
+      sendStatus: 500,
+      schedule: dailySince(45),
+    });
+
+    assertEquals(soon.saved.status, "pending");
+    const wait = Date.parse(String(soon.saved.next_run)) - Date.now();
+    assertEquals(wait > 0 && wait <= 5 * 60 * 1000, true);
+    assertEquals(late.saved.status, "failed");
+    assertEquals("next_run" in late.saved, false);
+  });
+
+  it("is not sent twice when the line cannot say whether it left", async () => {
+    const { sends, saved } = await runReminder({ sendStatus: 504 });
+
+    assertEquals(sends.length, 1);
+    assertObjectMatch(saved, {
+      status: "completed",
+      result: { delivery_unknown: true },
+    });
+  });
+
   it("goes nowhere when it was edited, or the person left or has no phone", async () => {
     for (const changed of [
       { createdBy: "22222222-2222-4222-8222-222222222222" },
@@ -150,6 +180,16 @@ describe("a reminder a member typed in the AIOS chat", () => {
     }
   });
 });
+
+/** A daily schedule whose last time was this many minutes ago. */
+function dailySince(minutes: number) {
+  const at = new Date(Date.now() - minutes * 60 * 1000);
+  return {
+    schedule_type: "recurring",
+    cron_expression: `${at.getUTCMinutes()} ${at.getUTCHours()} * * *`,
+    timezone: "UTC",
+  };
+}
 
 /** Empties one of the org's tables. */
 function clear(table: string) {

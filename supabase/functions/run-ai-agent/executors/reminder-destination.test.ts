@@ -3,6 +3,7 @@ import { describe, it } from "jsr:@std/testing/bdd";
 import { isOwnReminder } from "../../_shared/claude-byo/reminder-proof.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { executeCreateAgentTask } from "./create-agent-task.ts";
+import type { CreateAgentTaskArgs } from "./task-creation.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
 
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-key");
@@ -18,9 +19,12 @@ const PRIMARY = {
   settings: { carmen_role: "primary" },
 };
 
+const TEAM = { recipient_kind: "staff", sender_staff: true };
+const CLIENT = { recipient_kind: "client", sender_staff: false };
+
 /** create_agent_task as a member calls it from the AIOS chat, where no WhatsApp chat is known. */
 async function typedReminder(
-  args: Partial<typeof ASK>,
+  args: Partial<CreateAgentTaskArgs>,
   org: Record<string, unknown> = {},
   context: Partial<ToolExecutionContext> = {},
 ) {
@@ -28,6 +32,7 @@ async function typedReminder(
     tenant_users: [{ user_id: DANA }],
     tenant_member_phones: { phone: "972500000001" },
     tenant_integrations: [PRIMARY],
+    resolve_send_recipient: TEAM,
     agent_tasks: {
       id: "task",
       title: ASK.title,
@@ -52,7 +57,9 @@ async function typedReminder(
     { ...ASK, ...args },
     fixture.context,
   );
-  const saved = fixture.calls.find((call) => call.method === "POST")?.body;
+  const saved = fixture.calls.find(
+    (call) => call.method === "POST" && call.url.includes("/agent_tasks"),
+  )?.body;
   return {
     result: result as Record<string, unknown>,
     saved: saved as Record<string, unknown> | undefined,
@@ -100,7 +107,17 @@ describe("a reminder typed in the AIOS chat", () => {
   });
 
   it("is not saved, and says so, when it could not arrive", async () => {
-    const cases: Array<[Partial<typeof ASK>, Record<string, unknown>]> = [
+    // The 30th of February never comes.
+    const never = {
+      schedule_type: "daily",
+      scheduled_at: undefined,
+      cron_expression: "0 9 30 2 *",
+    } as const;
+    const cases: Array<
+      [Partial<CreateAgentTaskArgs>, Record<string, unknown>]
+    > = [
+      [never, {}],
+      [{}, { resolve_send_recipient: CLIENT }],
       [{ scheduled_at: undefined }, {}],
       [{}, { tenant_member_phones: null }],
       [{}, { tenant_users: [] }],

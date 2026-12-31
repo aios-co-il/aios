@@ -97,7 +97,8 @@ Deno.test("a kept call escalates by its own name, when offered", async () => {
     });
     assertEquals(answer, {
       kind: "escalate",
-      reason: "reminder_request",
+      // A tool that was not offered keeps nothing.
+      reason: keep.length ? "reminder_request" : "handed_over",
       shown: false,
     });
   }
