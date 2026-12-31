@@ -2,6 +2,10 @@ import { z } from "npm:zod@3.25.76";
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { executeApprovedWorkshopTool, fakeDb, project } from "./test-fakes.ts";
 
+const assigned = z.object({ success: z.boolean() });
+const deniedAssignment = z.object({ error: z.string() });
+const clientAssets = z.object({ client_assets: z.number() });
+
 Deno.test(
   "a project can be assigned to a client later, or released back to no client",
   async () => {
@@ -20,7 +24,7 @@ Deno.test(
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-1", client_id: "client-3" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(assigned.parse);
     assertStrictEquals(done.success, true);
     const call = db.calls.find((c) => c.table === "rpc:workshop_assign_client");
     assertEquals(call?.value, {
@@ -40,10 +44,10 @@ Deno.test(
     const releaseCall = released.calls.find(
       (c) => c.table === "rpc:workshop_assign_client",
     );
-    assertStrictEquals(
-      (releaseCall?.value as Record<string, unknown>).p_client_id,
-      null,
-    );
+    assertEquals(releaseCall?.value, {
+      p_item_id: "item-1",
+      p_client_id: null,
+    });
 
     const refused = fakeDb(project);
     const denied = await executeApprovedWorkshopTool(
@@ -54,7 +58,7 @@ Deno.test(
       async () => {
         throw new Error("אין הרשאה ללקוח הזה");
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(deniedAssignment.parse);
     assertStrictEquals(denied.error, "אין הרשאה ללקוח הזה");
     assertStrictEquals(
       refused.calls.some((c) => c.table === "rpc:workshop_assign_client"),
@@ -86,7 +90,7 @@ Deno.test(
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-2", client_id: "client-2" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(deniedAssignment.parse);
     assertStrictEquals(denied.error, locked);
 
     const db = fakeDb({
@@ -102,7 +106,7 @@ Deno.test(
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-2", client_id: "client-2" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(assigned.parse);
     assertStrictEquals(done.success, true);
     // No workshop board, so no assets tab to fill.
     assertStrictEquals(
@@ -135,14 +139,14 @@ Deno.test(
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-1", client_id: "client-3" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(clientAssets.parse);
     assertStrictEquals(done.client_assets, 2);
     const removed = db.calls.find(
       (c) => c.table === "workshop_assets" && c.op === "delete",
     );
     assert(removed, "old client assets are replaced");
     const rows = z
-      .array(z.record(z.unknown()))
+      .array(z.object({ asset_type: z.string(), source: z.string() }))
       .parse(
         db.calls.find((c) => c.table === "workshop_assets" && c.op === "insert")
           ?.value,
@@ -161,7 +165,7 @@ Deno.test(
       "tenant-1",
       "workshop_assign_client",
       { item_id: "item-1" },
-    ).then(z.record(z.unknown()).parse);
+    ).then(clientAssets.parse);
     assertStrictEquals(away.client_assets, 0);
     assertStrictEquals(
       released.calls.some(

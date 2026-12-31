@@ -13,16 +13,20 @@ import {
   encode,
 } from "./test-fakes.ts";
 
+const addedAssets = z.object({
+  success: z.boolean(),
+  added: z.array(z.object({ type: z.string() })),
+  failed: z.array(z.object({ reason: z.string() })),
+  error: z.string().optional(),
+  logo_url: z.string().optional(),
+  message: z.string(),
+});
+
 Deno.test(
   "Carmen adds a site picture as a stored reference, a link and a brief; a bad picture is reported",
   async () => {
     const imported: Array<string> = [];
     const db = fakeDb(project);
-    const addedAssets = z.object({
-      success: z.boolean(),
-      added: z.array(z.object({ type: z.string() })),
-      failed: z.array(z.unknown()),
-    });
     const result = await executeApprovedWorkshopTool(
       db,
       "tenant-1",
@@ -65,9 +69,15 @@ Deno.test(
       ["image", "link", "text"],
     );
     assertStrictEquals(result.failed.length, 2);
+    const asset = z.object({
+      asset_type: z.string(),
+      url: z.string().optional(),
+      use_as_reference: z.boolean().optional(),
+      source: z.string(),
+    });
     const rows = db.calls
       .filter((c) => c.table === "workshop_assets" && c.op === "insert")
-      .map((c) => z.record(z.unknown()).parse(c.value));
+      .map((c) => asset.parse(c.value));
     const image = rows.find((r) => r.asset_type === "image");
     assertStrictEquals(image?.url, "https://files.test/hero.jpg");
     assertStrictEquals(image?.use_as_reference, true);
@@ -83,8 +93,11 @@ Deno.test(
   "when no picture could be copied, the failure is an error the turn reports instead of retrying",
   async () => {
     const reason = "peer closed connection without sending TLS close_notify";
-    const addAssets = async (assets: Array<Record<string, unknown>>) =>
-      (await executeApprovedWorkshopTool(
+
+    function addAssets(
+      assets: Array<{ kind: "image" | "link"; url: string; title?: string }>,
+    ) {
+      return executeApprovedWorkshopTool(
         fakeDb(project),
         "tenant-1",
         "workshop_add_assets",
@@ -92,12 +105,9 @@ Deno.test(
         async () => {},
         null,
         { importImage: async () => ({ error: reason }) },
-      )) as {
-        success: boolean;
-        added: Array<unknown>;
-        failed: Array<{ reason: string }>;
-        error?: string;
-      };
+      ).then(addedAssets.parse);
+    }
+
     const result = await addAssets([
       { kind: "image", url: "https://app.example.com/skins/a.webp" },
       { kind: "image", url: "https://app.example.com/skins/b.webp" },
@@ -238,22 +248,19 @@ Deno.test(
           throw new Error("an uploaded picture is not imported again");
         },
       },
-    ).then(z.record(z.unknown()).parse);
+    ).then(addedAssets.parse);
     assertStrictEquals(result.logo_url, "https://files.test/wordmark.png");
-    assertMatch(z.string().parse(result.message), /הלוגו נשמר לפרויקט/);
-    const saved = db.calls
-      .filter((c) => c.table === "marketing_work_items" && c.op === "update")
-      .map(
-        (c) =>
-          z.object({ payload: z.record(z.unknown()) }).parse(c.value).payload,
-      );
-    assertStrictEquals(
-      saved[saved.length - 1].logo_url,
-      "https://files.test/wordmark.png",
+    assertMatch(result.message, /הלוגו נשמר לפרויקט/);
+    const saved = db.calls.findLast(
+      (c) => c.table === "marketing_work_items" && c.op === "update",
     );
-    const inserted = db.calls.filter(
+    const update = z.object({ payload: z.object({ logo_url: z.string() }) });
+    const { payload } = update.parse(saved?.value);
+    assertStrictEquals(payload.logo_url, result.logo_url);
+
+    const inserted = db.calls.some(
       (c) => c.table === "workshop_assets" && c.op === "insert",
     );
-    assertStrictEquals(inserted.length, 0);
+    assertStrictEquals(inserted, false);
   },
 );
