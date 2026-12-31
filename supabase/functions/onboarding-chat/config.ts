@@ -28,7 +28,7 @@ export interface OnboardingClosing {
 }
 
 const DEFAULT_CLOSING_TEXT =
-  "תודה! התשובות עברו לצוות השיווק, שיבנה לך בריף ותוכנית ויחזור אליך.";
+  "תודה רבה! התשובות עברו לצוות השיווק, שיבנה לך בריף ותוכנית ויחזור אליך.";
 const DEFAULT_HOME_URL = "https://aios.co.il";
 const PHONE = /^\+?[0-9]{9,15}$/;
 

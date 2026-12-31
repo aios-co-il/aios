@@ -1,49 +1,12 @@
 import { createMarketingWorkItem } from "../_shared/marketing-work-item.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { answersText } from "./card-text.ts";
 import type { QuestionSet } from "./config.ts";
-import { KNOWN_LABELS } from "./prompt.ts";
 import { handOffToMarketing } from "./handoff.ts";
 import { openLeadWorkItem } from "./lead-work-item.ts";
-import type { OnboardingLink } from "./store.ts";
-
-/**
- * The answers as text for the client's or lead's card: what he told Lilo on the site first (so a
- * question the bot skipped because of it isn't lost), then each question and its answer.
- */
-export function answersText(
-  set: QuestionSet,
-  answers: Record<string, string>,
-  known: Record<string, string> = {},
-): string {
-  const lines = ["שיחת אונבורדינג: תשובות בעל העסק", ""];
-  const knownLines = Object.entries(KNOWN_LABELS)
-    .filter(([key]) => known[key]?.trim())
-    .map(([key, label]) => `${label}: ${known[key].trim()}`);
-  if (knownLines.length > 0) {
-    lines.push("## מה שסיפר לפני השיחה", ...knownLines, "");
-  }
-  let section = "";
-  for (const q of set.questions) {
-    if (q.section && q.section !== section) {
-      section = q.section;
-      lines.push(`## ${section}`);
-    }
-    lines.push(`${q.text}\n${answers[q.key]?.trim() || "(לא נענתה)"}`, "");
-  }
-  // Answers to questions no longer in the set (a link open when the set changed) still reach the card.
-  const keys = new Set(set.questions.map((q) => q.key));
-  const earlier = Object.entries(answers).filter(
-    ([key, answer]) => !keys.has(key) && answer?.trim(),
-  );
-  if (earlier.length > 0) {
-    lines.push("## תשובות לשאלות קודמות");
-    lines.push(
-      ...earlier.map(([key, answer]) => `${key}: ${answer.trim()}`),
-      "",
-    );
-  }
-  return lines.join("\n").trim();
-}
+import { saveCardLinks, visitorLinks } from "./links.ts";
+import { CONVERSATION_MESSAGES } from "./limits.ts";
+import { loadMessages, type OnboardingLink } from "./store.ts";
 
 /** What the marketing team is asked to do with a client's answers. */
 const MARKETING_INSTRUCTIONS =
@@ -51,10 +14,10 @@ const MARKETING_INSTRUCTIONS =
 
 /**
  * Marks the link done once (only the call that flips it open → done goes on), then writes the
- * answers to the client's or lead's card and, for a client, opens a marketing work item for the
- * copy department. Then, in the background, the whole conversation goes to the org's marketing
- * onboarding thread, so the visitor's last reply never waits on it. Every id comes from the link
- * row. Returns false when another turn finished it.
+ * answers and the links he sent to the client's or lead's card and, for a client, opens a
+ * marketing work item for the copy department. Then, in the background, the whole conversation
+ * goes to the org's marketing onboarding thread, so the visitor's last reply never waits on it.
+ * Every id comes from the link row. Returns false when another turn finished it.
  */
 export async function finishOnboarding(
   db: DbClient,
@@ -62,6 +25,14 @@ export async function finishOnboarding(
   set: QuestionSet,
   answers: Record<string, string>,
 ): Promise<boolean> {
+  // Read before the link is marked done: a failure here leaves it open for another try.
+  const conversation = await loadMessages(
+    db,
+    link.tenantId,
+    link.id,
+    CONVERSATION_MESSAGES,
+  );
+  const links = visitorLinks(conversation);
   const { data: flipped, error } = await db
     .from("onboarding_links")
     .update({ status: "done", completed_at: new Date().toISOString() })
@@ -76,8 +47,9 @@ export async function finishOnboarding(
     return false;
   }
 
-  const content = answersText(set, answers, link.known);
+  const content = answersText(set, answers, link.known, links);
   const clientId = link.clientId ?? (await convertedClientId(db, link));
+  await saveCardLinks(db, { ...link, clientId }, links);
   if (clientId) {
     await saveClientCard(db, link, clientId, content);
   } else if (link.leadId) {

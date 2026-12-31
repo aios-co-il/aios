@@ -11,13 +11,11 @@ import {
 import { deliverToLiveSession } from "../_shared/project-routes/deliver.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { buildHandoffPrompt, type HandoffSubject } from "./handoff-prompt.ts";
+import { CONVERSATION_MESSAGES } from "./limits.ts";
 import { loadMessages, type OnboardingLink } from "./store.ts";
 
 /** The title of the owner's conversation that logs these hand-offs. */
 export const HANDOFF_CONVERSATION_TITLE = "אונבורדינג · Claude";
-
-/** Every message of one conversation fits: MAX_TURNS visitor turns and the bot's replies. */
-const TRANSCRIPT_MESSAGES = 250;
 
 /** Hands the conversation to the thread; "skipped" when the org has no onboarding route. */
 export async function handOffToMarketing(
@@ -39,7 +37,7 @@ export async function handOffToMarketing(
       db,
       link.tenantId,
       link.id,
-      TRANSCRIPT_MESSAGES,
+      CONVERSATION_MESSAGES,
     );
     const prompt = buildHandoffPrompt(subject, answersText, transcript);
     const conversationId = await handoffConversation(db, route);

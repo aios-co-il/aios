@@ -22399,6 +22399,15 @@ export type Database = {
         Args: { p_max: number; p_token_hash: string }
         Returns: Json
       }
+      onboarding_add_card_links: {
+        Args: {
+          p_client_id?: string
+          p_lead_id?: string
+          p_links: Json
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       onboarding_claim_turn: {
         Args: { p_content: string; p_max_turns: number; p_token_hash: string }
         Returns: Json
