@@ -13,7 +13,7 @@ import { orgKeySource } from "./key-source.ts";
 export type AppVoiceKeys =
   /** `tenantId`: the org whose daily limits count, or null for a caller without one. */
   | { payer: "aios"; tenantId: string | null }
-  | ({ payer: "org" } & OrgSpeechKeys)
+  | ({ payer: "org"; tenantId: string } & OrgSpeechKeys)
   /** Not on any shared key: the member needs a personal one. */
   | { payer: "none" };
 
@@ -28,7 +28,7 @@ export async function appVoiceKeys(
   const source = tenantId ? await orgKeySource(db, tenantId) : null;
   if (tenantId && source === "org") {
     const own = await orgSpeechKeys(db, tenantId);
-    return own ? { payer: "org", ...own } : { payer: "none" };
+    return own ? { payer: "org", tenantId, ...own } : { payer: "none" };
   }
   return source === "aios" || orgVoiceKeyAllowed(caller.email, appEnv)
     ? { payer: "aios", tenantId }

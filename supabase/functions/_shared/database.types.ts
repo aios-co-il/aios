@@ -12842,6 +12842,38 @@ export type Database = {
           },
         ]
       }
+      org_voice_agents: {
+        Row: {
+          agent_id: string
+          created_at: string
+          tenant_id: string
+          updated_at: string
+          voices: Json
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          tenant_id: string
+          updated_at?: string
+          voices?: Json
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          tenant_id?: string
+          updated_at?: string
+          voices?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_voice_agents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_voice_note_usage: {
         Row: {
           note_count: number
@@ -22384,6 +22416,15 @@ export type Database = {
           remaining_tenants: number
         }[]
       }
+      onboarding_add_card_links: {
+        Args: {
+          p_client_id?: string
+          p_lead_id?: string
+          p_links?: Json
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       onboarding_claim_public_link: {
         Args: {
           p_ip_hash: string
@@ -22401,6 +22442,10 @@ export type Database = {
       }
       onboarding_claim_turn: {
         Args: { p_content: string; p_max_turns: number; p_token_hash: string }
+        Returns: Json
+      }
+      onboarding_merged_links: {
+        Args: { p_card: Json; p_new: Json }
         Returns: Json
       }
       patch_marketing_work_item: {

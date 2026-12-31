@@ -1446,3 +1446,8 @@ verify_jwt = false
 [functions.onboarding-link]
 entrypoint = "./functions/onboarding-link/entry.ts"
 verify_jwt = true
+
+# The keys screen's button that copies the live-call agent to an org's ElevenLabs account; super admins only.
+[functions.org-voice-agent]
+entrypoint = "./functions/org-voice-agent/entry.ts"
+verify_jwt = true

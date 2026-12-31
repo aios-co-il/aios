@@ -9,6 +9,9 @@ export const MAX_TURNS = 120;
 /** Messages of the conversation the model sees, newest last. Answers so far are given apart. */
 export const HISTORY_MESSAGES = 30;
 
+/** Every message of one conversation: MAX_TURNS visitor turns and the bot's replies. */
+export const CONVERSATION_MESSAGES = 250;
+
 export const ONBOARDING_MODEL = "gpt-5.4-mini";
 export const MAX_REPLY_TOKENS = 2000;
 export const MODEL_TIMEOUT_MS = 45_000;
