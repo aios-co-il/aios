@@ -5,56 +5,25 @@
  * The clients are duck-typed so the same code runs with supabase-js in Deno and
  * with an in-memory fake in the Deno tests.
  */
-import {
-  replacedRecordsFilter,
-  resolvePruneRange,
-  type SyncWindow,
-} from "../report-sync-window.ts";
-import { CAMPAIGN_LEVEL_FILTER } from "./campaign-records.ts";
-import {
-  finalizeSyncOutcome,
-  planLevelWrite,
-  type LevelWritePlan,
-} from "./level-plan.ts";
-import { ADS_LEVELS, type AdsEntityLevel } from "./levels.ts";
+import { resolvePruneRange, type SyncWindow } from "../report-sync-window.ts";
+import { finalizeSyncOutcome, planLevelWrite } from "./level-plan.ts";
+import { type AdsEntityLevel } from "./levels.ts";
 import type { SyncOutcome } from "./outcome.ts";
+import { confirmEmptyPlan } from "./write-window/confirm-empty-plan.ts";
+import {
+  asSyncDbClient,
+  type DbClients,
+  type SyncClient,
+  type SyncDbClient,
+} from "./write-window/db-client.ts";
+import { replacedLevelRecordsFilter } from "./write-window/replaced-filter.ts";
 
-type DbError = { message?: string } | null;
-type DbResult = PromiseLike<{ error: DbError; data?: unknown }>;
-type FilterChain = DbResult & {
-  eq(column: string, value: unknown): FilterChain;
-  or(filter: string): DbResult & { limit(count: number): DbResult };
-  maybeSingle(): DbResult;
-};
-type TableApi = {
-  select(columns: string): FilterChain;
-  update(values: Record<string, unknown>): FilterChain;
-  delete(): FilterChain;
-  insert(rows: Array<Record<string, unknown>>): DbResult;
-};
-export type SyncDbClient = { from(table: string): TableApi };
-
-/**
- * A client as callers pass it: supabase-js or a test fake. The entry points
- * take this and narrow it with asSyncDbClient, because checking a whole
- * supabase-js client against SyncDbClient exceeds TypeScript's instantiation
- * depth (TS2589).
- */
-export type SyncClient = { from(table: string): unknown };
-
-/** The duck-typed view the helpers use; `from` returns the PostgREST builder. */
-export function asSyncDbClient(client: SyncClient): SyncDbClient {
-  return client as SyncDbClient;
-}
+export type { SyncClient, SyncDbClient };
+export { asSyncDbClient, confirmEmptyPlan, replacedLevelRecordsFilter };
 
 type WindowClients = {
   deleteClient: SyncClient;
   insertClient?: SyncClient;
-};
-
-type DbClients = {
-  deleteClient: SyncDbClient;
-  insertClient?: SyncDbClient;
 };
 
 const INSERT_CHUNK = 500;
@@ -145,66 +114,4 @@ export async function writeAdsWindow(
     inserted += slice.length;
   }
   return { inserted };
-}
-
-/**
- * An empty fetch is a data problem only when the store already holds campaign
- * rows for those days: delivery does not un-happen, so the platform dropped data
- * (a hiccup) and the run stays `empty`. With nothing stored either, the platform
- * confirms there was no delivery in the window (Shabbat, a paused account, a
- * today-only window before the first impression): nothing to replace, and the run
- * is a clean `ok` with 0 rows. A failed check keeps `empty`. Scoped by table_id
- * only on purpose, like the delete in writeAdsWindow.
- */
-export async function confirmEmptyPlan(
-  client: SyncDbClient,
-  input: { tableId: string; window: SyncWindow; plan: LevelWritePlan },
-): Promise<LevelWritePlan> {
-  if (input.plan.status !== "empty") {
-    return input.plan;
-  }
-  const { startDate, endDate } = input.window;
-  const { data, error } = await client
-    .from("crm_records")
-    .select("id")
-    .eq("table_id", input.tableId)
-    .or(
-      `and(or(${CAMPAIGN_LEVEL_FILTER}),data->>date.gte.${startDate},data->>date.lte.${endDate})`,
-    )
-    .limit(1);
-  if (error) {
-    console.error(
-      `[sync-outcome] empty-window check failed, run stays empty: ${error.message || "error"}`,
-    );
-    return input.plan;
-  }
-  return Array.isArray(data) && data.length === 0
-    ? { ...input.plan, status: "ok" }
-    : input.plan;
-}
-
-/**
- * PostgREST `or` expression for the rows a run replaces: the window's days (see
- * replacedRecordsFilter), limited to the levels that were fetched. A row without
- * `entity_level` is a campaign row. With every level fetched it is the plain
- * date filter, so stray rows of any level are still swept.
- */
-export function replacedLevelRecordsFilter(
-  pruneStart: string,
-  pruneEnd: string,
-  levels: ReadonlyArray<AdsEntityLevel>,
-): string {
-  const dateFilter = replacedRecordsFilter(pruneStart, pruneEnd);
-  const kept = ADS_LEVELS.filter((level) => levels.includes(level));
-  if (kept.length === ADS_LEVELS.length) {
-    return dateFilter;
-  }
-  if (!kept.length) {
-    throw new Error("replacedLevelRecordsFilter: no levels");
-  }
-  const named = `data->>entity_level.in.(${kept.join(",")})`;
-  const levelFilter = kept.includes("campaign")
-    ? `or(data->>entity_level.is.null,${named})`
-    : named;
-  return `and(${levelFilter},or(${dateFilter}))`;
 }
