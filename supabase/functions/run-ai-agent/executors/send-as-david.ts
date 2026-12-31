@@ -10,6 +10,10 @@ const PHONE_PATTERN = /^\+?[\d\s\-()]{9,22}$/;
 const FILES_NOTE =
   "The text and then the files go out in the background, 5 to 20 seconds apart. Check get_send_status with this log_id before you say they arrived, and never repeat the whole send: if a file is missing, tell the user which.";
 
+/** What a blocked repeat says: the RPC answers it with the first send's log_id. */
+const DUPLICATE_NOTE =
+  "Nothing was sent now: the same message to this chat was already accepted in the last few minutes. Check get_send_status with this log_id, and do not send it again.";
+
 type SendAsArgs = {
   contact_type: "group" | "phone";
   contact_id: string;
@@ -78,6 +82,9 @@ export async function executeSendAsDavid(
   if (error) {
     console.warn("[send_message] claude_send_as_david refused", error.message);
     return { success: false, error: error.message };
+  }
+  if (data?.status === "duplicate") {
+    return { sent_to: target.name, ...data, note: DUPLICATE_NOTE };
   }
   return {
     sent_to: target.name,

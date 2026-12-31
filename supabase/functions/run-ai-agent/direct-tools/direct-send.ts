@@ -98,7 +98,8 @@ async function sendNow(
 
   const { result, failed } = await runCall(call);
   await recordDirectSendOutcome(db, call.tenantId, logged.id, result, failed);
-  if (failed) {
+  // A blocked repeat sent nothing, so there is no send to copy or to report.
+  if (failed || toRecord(result).status === "duplicate") {
     return json({ result });
   }
 

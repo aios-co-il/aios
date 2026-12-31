@@ -1,7 +1,8 @@
 // The onboarding chat: a business owner opens /onboarding/<token> and a separate bot asks the org's
 // questions (onboarding_question_sets) one at a time. Public, so the token is the only key: its
 // hash finds one link, and that row gives the org, the client or lead and the questions. An open
-// link first asks the visitor's details and binds itself to the lead they make (contact.ts). When
+// link first asks the visitor's details and binds itself to the card with his phone, or to a new
+// lead (contact.ts). Links he sends go to the card's links as they come (links.ts). When
 // all are answered, the answers go on the card and, for a client, to marketing as a work item.
 import { corsHeaders } from "../_shared/cors.ts";
 import { isToken, sha256Hex } from "../_shared/onboarding/token.ts";
@@ -12,8 +13,10 @@ import { openQuestionKeys, type QuestionSet } from "./config.ts";
 import { bindOpenLink, dropBadPhone, linkQuestions } from "./contact.ts";
 import { finishOnboarding } from "./finish.ts";
 import { MAX_MESSAGE_CHARS, MAX_TURNS, ONBOARDING_MODEL } from "./limits.ts";
+import { saveCardLinks, visitorLinks } from "./links.ts";
 import { askOnboarding } from "./llm.ts";
 import { greetedIntro } from "./prompt.ts";
+import { turnEnd } from "./turn-end.ts";
 import { voiceResponse } from "./voice.ts";
 import {
   claimTurn,
@@ -23,7 +26,7 @@ import {
   saveReply,
 } from "./store.ts";
 
-const DONE_REPLY = "תודה! קיבלנו את כל התשובות, והצוות כבר עובד עליהן.";
+const DONE_REPLY = "תודה רבה! קיבלנו את כל התשובות, והצוות כבר עובד עליהן.";
 const LIMIT_REPLY = "השיחה ארוכה מאוד. הצוות יחזור אליך להשלים את מה שחסר.";
 const ERROR_REPLY = "משהו השתבש אצלי. נסה לשלוח שוב בעוד רגע.";
 const WAIT_REPLY =
@@ -128,16 +131,17 @@ async function handle(tokenHash: string, message: string): Promise<Response> {
   if (Object.keys(answer.answers).length > 0) {
     await saveAnswers(db, link.tenantId, link.id, answers);
   }
-  await saveReply(db, link.tenantId, link.id, answer.reply);
+  const end = turnEnd(set, link.answers, answers, answer);
+  await saveReply(db, link.tenantId, link.id, end.reply);
 
   const bound = await bindOpenLink(db, link, answers);
-  const allAnswered = openQuestionKeys(set, answers).length === 0;
+  await saveCardLinks(db, bound, visitorLinks(history));
   const done =
-    (answer.done || allAnswered) &&
+    end.ends &&
     (bound.clientId ?? bound.leadId) !== null &&
     (await finishOnboarding(db, bound, set, answers));
   return reply({
-    reply: answer.reply,
+    reply: end.reply,
     done,
     closing: set.closing,
     progress: progress(set, answers),

@@ -2,7 +2,7 @@ export const whatsappTools = [
   {
     name: "create_whatsapp_instance",
     description:
-      "יצירת instance חדש של WhatsApp ב-Gateway עבור לקוח. מחזיר integrationId ו-instanceId. לאחר יצירה, השתמש ב-get_whatsapp_qr_link כדי לקבל קישור סריקה.",
+      "פתיחת קו וואטסאפ חדש (instance) בשער של AIOS, בארגון הנוכחי, למשל עבור לקוח או קמפיינר. מחזיר integrationId. הקו כבוי עד הסריקה ונדלק לבד אחריה. מיד אחרי הפתיחה לקרוא ל-get_whatsapp_qr_link כדי לקבל קישור סריקה. פתיחה חוזרת באותו שם לפני הסריקה מחזירה את אותו קו. לבעלים ולמנהלים בלבד.",
     parameters: {
       type: "object",
       properties: {
@@ -21,7 +21,7 @@ export const whatsappTools = [
   {
     name: "get_whatsapp_qr_link",
     description:
-      "קבלת קישור ציבורי לסריקת QR לחיבור WhatsApp. שלח את הקישור ללקוח. הקישור תקף ל-2 שעות.",
+      "קישור לעמוד עם קוד QR לחיבור הטלפון לקו וואטסאפ של הארגון. מחזיר qrUrl ואת מועד התפוגה (expiresAt), או alreadyConnected אם הקו כבר מחובר. מי שמחזיק בקישור מחבר את הטלפון שלו לקו, לכן לשלוח אותו רק למי שהמשתמש ביקש, בהודעה פרטית ולא בקבוצה: ב-send_whatsapp_via_gateway למספר של הלקוח, או ב-send_message_to_campaigner לקמפיינר. לבעלים ולמנהלים בלבד.",
     parameters: {
       type: "object",
       properties: {
@@ -37,7 +37,7 @@ export const whatsappTools = [
   {
     name: "get_whatsapp_status",
     description:
-      "בדיקת סטטוס חיבור WhatsApp של instance. מחזיר CONNECTED/DISCONNECTED/QR_READY ומספר הטלפון אם מחובר.",
+      "בדיקת סטטוס חיבור WhatsApp של קו, גם אחרי ששלחת קישור סריקה. מחזיר CONNECTED/DISCONNECTED/QR_READY ומספר הטלפון אם מחובר.",
     parameters: {
       type: "object",
       properties: {

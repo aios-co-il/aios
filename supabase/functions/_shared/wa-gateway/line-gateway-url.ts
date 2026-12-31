@@ -4,6 +4,9 @@ export const MANUS_GATEWAY_URL = "https://whatsappgw-pzpyrrww.manus.space";
 /** AIOS ETA gateway on Vercel; always trusted like the Manus host (not only via env). */
 export const AIOS_ETA_GATEWAY_HOST = "wa-gateway-eta.vercel.app";
 
+/** The same gateway's public address, which people see in scan links. */
+export const AIOS_GATEWAY_HOST = "wa.aios.co.il";
+
 export type LineGatewayContext = {
   integrationId?: string;
 };
@@ -45,7 +48,7 @@ export function lineGatewayRefusedBody(
 
 /**
  * Hosts a line may name in `settings.gateway_url`, from the `WA_GATEWAY_ALLOWED_HOSTS` secret
- * (comma separated host names). The Manus and AIOS ETA hosts are always allowed; an unlisted
+ * (comma separated host names). The Manus host and the AIOS gateway's two hosts are always allowed; an unlisted
  * host is refused so a settings row cannot point the line's API key at an arbitrary server.
  */
 export function allowedGatewayHosts(
@@ -54,6 +57,7 @@ export function allowedGatewayHosts(
   const hosts = new Set<string>([
     new URL(MANUS_GATEWAY_URL).hostname,
     AIOS_ETA_GATEWAY_HOST,
+    AIOS_GATEWAY_HOST,
   ]);
   for (const host of (allowList ?? "").split(",")) {
     const trimmed = host.trim().toLowerCase();

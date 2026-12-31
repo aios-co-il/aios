@@ -1,5 +1,6 @@
 import { assertGatewayLineAccess } from "./gateway-line-access.ts";
 import { invokeExecutorFunction } from "./invoke-executor-function.ts";
+import { lineManagerRefusal } from "./line-manager.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type GetWhatsappQrLinkArgs = { integrationId: string };
@@ -9,6 +10,10 @@ export async function executeGetWhatsappQrLink(
   context: ToolExecutionContext,
 ) {
   const { supabase } = context;
+  const refusal = lineManagerRefusal(context);
+  if (refusal) {
+    return { error: refusal };
+  }
 
   await assertGatewayLineAccess(context, args.integrationId);
   const res = await invokeExecutorFunction(supabase, "manage-manus-wa", {

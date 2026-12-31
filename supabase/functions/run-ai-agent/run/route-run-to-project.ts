@@ -73,7 +73,7 @@ export async function routeRunToProject(
   if (fast) {
     return fast;
   }
-  if (run.spotifyTurn && conversation) {
+  if (run.keptTurn && conversation) {
     // Carmen's own brain answers in the chat this turn already opened.
     run.conversation_id = conversation.id;
     return;

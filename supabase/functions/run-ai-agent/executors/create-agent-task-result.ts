@@ -37,12 +37,14 @@ export function createAgentTaskResult(
   row: AgentTaskSummary,
   reminderPhone: string | null,
   deduped: boolean,
+  deliveryNote = "",
 ): CreateAgentTaskResult {
   const firstRun = row.next_run ?? row.scheduled_at;
   const scheduledIl = scheduledIsraelLabel(firstRun);
-  const scheduledNote = scheduledIl
-    ? `המשימה תוזמנה ל-${scheduledIl} (שעון ישראל). השיבי למשתמש את הזמן בשעון ישראל בלבד.`
-    : "נשמר ללא תזמון.";
+  const scheduledNote =
+    (scheduledIl
+      ? `המשימה תוזמנה ל-${scheduledIl} (שעון ישראל). השיבי למשתמש את הזמן בשעון ישראל בלבד.`
+      : "נשמר ללא תזמון.") + deliveryNote;
   return {
     agent_task_id: row.id,
     title: row.title,

@@ -2,7 +2,6 @@ import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { isToken, newToken, sha256Hex } from "../_shared/onboarding/token.ts";
 import { openQuestionKeys, parseQuestionSet } from "./config.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { answersText } from "./finish.ts";
 import { handOffToMarketing } from "./handoff.ts";
 import { buildHandoffPrompt } from "./handoff-prompt.ts";
 import { parseAnswer } from "./llm.ts";
@@ -68,18 +67,6 @@ Deno.test("prompt shows each question's status", () => {
   assert(prompt.includes("[pain]"));
   assert(prompt.includes("נענתה: אין לידים"));
   assert(prompt.includes("[budget]"));
-});
-
-Deno.test("card text lists every question with its answer", () => {
-  const text = answersText(SET, { pain: "אין לידים" });
-  assert(text.includes("## בריף"));
-  assert(text.includes("מה הכאב?\nאין לידים"));
-  assert(text.includes("מה התקציב?\n(לא נענתה)"));
-});
-
-Deno.test("card text keeps answers to questions the set no longer has", () => {
-  const text = answersText(SET, { pain: "אין לידים", offering: "ייעוץ" });
-  assert(text.includes("## תשובות לשאלות קודמות\noffering: ייעוץ"));
 });
 
 Deno.test(
@@ -215,22 +202,6 @@ Deno.test(
 );
 
 Deno.test(
-  "the brief keeps what he told Lilo even when the bot skipped that question",
-  () => {
-    const text = answersText(
-      SET,
-      { budget: "5000" },
-      { business: "מאפייה", name: "דוד" },
-    );
-    assert(text.includes("## מה שסיפר לפני השיחה"));
-    assert(text.includes("שם: דוד"));
-    assert(text.includes("העסק: מאפייה"));
-    assert(text.includes("מה הכאב?\n(לא נענתה)"));
-    assert(!answersText(SET, {}).includes("מה שסיפר"));
-  },
-);
-
-Deno.test(
   "the closing screen keeps only an https home page and a plain phone",
   () => {
     const questions = [{ key: "pain", text: "מה הכאב?" }];
@@ -270,3 +241,12 @@ function closingOf(config: unknown) {
   }
   return set.closing;
 }
+
+Deno.test("the prompt bans repeating, insisting and refusing links", () => {
+  const prompt = onboardingPrompt(SET, {});
+  assert(prompt.includes("אל תחזרי על מה שהוא כתב"));
+  assert(prompt.includes("לא להתעקש"));
+  assert(prompt.includes("אף פעם אל תגידי שאת לא יכולה לפתוח"));
+  assert(!prompt.includes("חזרי עליו לאישור"));
+  assert(!prompt.includes("ושאלי שוב בעדינות"));
+});

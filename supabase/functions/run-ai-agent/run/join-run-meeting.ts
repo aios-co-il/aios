@@ -11,11 +11,13 @@ export async function joinRunMeeting(
 ): Promise<Response | string | void> {
   // Deterministic path: meeting join URL in message → dispatch Recall bot immediately.
   // Not from the workshop: a meeting link there is project material, not a request to join.
+  // Nor from a kept turn: a link in "remind me at eight to join" is the reminder's text.
   const meetingUrl = extractMeetingUrl(String(run.command_text || ""));
 
   if (
     run.isCarmenAgent &&
     !run.pinSkillsOnly &&
+    !run.keptTurn &&
     meetingUrl &&
     !isToolDisabled(run, "join_meeting_for_client") &&
     !isBlockedInWorkshop("join_meeting_for_client", run.inWorkshop)

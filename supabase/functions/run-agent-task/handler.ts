@@ -4,6 +4,7 @@ import { normalizeCheckpoint } from "./checkpoint.ts";
 import type { Database, TablesUpdate } from "../_shared/database.types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { extractCampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
+import { OWN_PHONE } from "../_shared/claude-byo/reminder-proof.ts";
 import { requireAuth } from "../_shared/security.ts";
 import { taskCallerDenied } from "./task-caller.ts";
 import {
@@ -21,6 +22,7 @@ import { callRunAiAgent, commandTextFor } from "./steps/call-agent.ts";
 import { runCampaignShutdown } from "./steps/campaign-shutdown.ts";
 import { requireTaskAgent } from "./steps/find-agent.ts";
 import { deliverOwnClaudeReminder } from "./steps/own-claude-reminder.ts";
+import { deliverOwnPhoneReminder } from "./steps/own-phone-reminder.ts";
 import { deliverPulseReport } from "./steps/pulse-report.ts";
 import { deliverReminder } from "./steps/reminder.ts";
 import { respond, type TaskRun } from "./task-run.ts";
@@ -123,6 +125,14 @@ async function runTask(run: TaskRun): Promise<Response> {
   // Also with its text missing: that reminder is refused, never run as AI work.
   if (reminderNotify?.surface === "own_claude") {
     return await deliverOwnClaudeReminder(
+      run,
+      String(reminderDelivery?.message ?? ""),
+      reminderNotify,
+    );
+  }
+
+  if (reminderNotify?.surface === OWN_PHONE) {
+    return await deliverOwnPhoneReminder(
       run,
       String(reminderDelivery?.message ?? ""),
       reminderNotify,

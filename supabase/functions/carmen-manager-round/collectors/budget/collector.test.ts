@@ -1,48 +1,16 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import type { Json } from "../../../_shared/database.types.ts";
-import type { CollectorContext } from "../types.ts";
-import { createBudgetCollector } from "./collector.ts";
 import {
   change,
-  contextOf,
-  databaseOf,
   EARLIER,
   GOOGLE_REPORT,
   NOW,
   outline,
-  platformsOf,
   STAFF,
   STRANGER,
   TENANT,
   type World,
 } from "./collector.test-fixture.ts";
-
-/** One run over `world`. */
-async function run(
-  world: World,
-  extra: Partial<CollectorContext> = {},
-  rules: Json | null = null,
-) {
-  const { db, calls } = databaseOf(world);
-  const { fetch, urls } = platformsOf(world);
-  const collector = createBudgetCollector({
-    fetch,
-    googleEnv: () => ({
-      developerToken: "dev",
-      clientId: "id",
-      clientSecret: "secret",
-    }),
-  });
-  const result = await collector.collect(contextOf(db, extra, rules));
-  return { result, calls, urls };
-}
-
-/** Meta answers: the earlier work plus today's changes in the first account. */
-function today(...changes: Array<ReturnType<typeof change>>): World["meta"] {
-  return { ...EARLIER, act_1: [...EARLIER.act_1, ...changes] };
-}
-
-const AT = "2026-12-14T08:00:00+0000";
+import { AT, run, today } from "./collector.test-run.ts";
 
 Deno.test("a stranger's change is urgent, however small", async () => {
   const { result } = await run({

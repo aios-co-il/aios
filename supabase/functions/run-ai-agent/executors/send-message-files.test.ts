@@ -10,8 +10,15 @@ function upload(name: string, tenant = "t1"): string {
   return `agent-uploads/${tenant}/${ID}/${name}`;
 }
 
-/** An MCP call where every upload has this size and the RPC queues. */
-function mcp(size = 1000, open: Array<{ id: string }> = []) {
+/** An MCP call where every upload has this size and the RPC gives this reply. */
+function mcp(
+  size = 1000,
+  open: Array<{ id: string }> = [],
+  reply: Record<string, string> = {
+    status: "queued",
+    chat_id: "972501234567",
+  },
+) {
   const f = executorClient(
     (request) => {
       const { pathname } = new URL(request.url);
@@ -21,9 +28,7 @@ function mcp(size = 1000, open: Array<{ id: string }> = []) {
       if (pathname.endsWith("/claude_send_as_log")) {
         return open;
       }
-      return pathname.includes("/storage/")
-        ? { size, name: "x" }
-        : { status: "queued", chat_id: "972501234567" };
+      return pathname.includes("/storage/") ? { size, name: "x" } : reply;
     },
     200,
     { surface: "agent_direct" },
@@ -61,6 +66,17 @@ Deno.test(
     assertEquals((result as { files?: number }).files, 5);
   },
 );
+
+Deno.test("a blocked repeat doesn't say its files are going out", async () => {
+  const f = mcp(1000, [], { status: "duplicate", log_id: ID });
+  const result = (await executeSendMessage(
+    phone([upload("a.png")]),
+    f.context,
+  )) as Record<string, unknown>;
+  assertEquals([result.status, result.log_id], ["duplicate", ID]);
+  assertEquals(result.files, undefined);
+  assertStringIncludes(String(result.note), "Nothing was sent now");
+});
 
 Deno.test("a file that can't be sent stops the whole send", async () => {
   for (const [files, size] of [
