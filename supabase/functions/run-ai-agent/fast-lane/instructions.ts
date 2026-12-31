@@ -1,14 +1,9 @@
 import type { OrgBrief } from "../../_shared/carmen/org-brief/brief.ts";
+import { KEPT_REQUESTS, type KeptKind } from "./kept-kinds.ts";
 import { orgFactsLines } from "../../_shared/carmen/org-brief/facts.ts";
 
 /** The one tool the fast model has: hand the turn to Carmen's full brain. */
 export const FULL_BRAIN_TOOL = "full_brain";
-
-/**
- * Before a Claude, the tool that keeps a Spotify request in the app: Carmen's own brain runs it,
- * so it does not depend on the tool list the Claude's session loaded when it opened.
- */
-export const SPOTIFY_TOOL = "spotify_request";
 
 /** What the fast model is told: who she is, when to hand over, and the org she already knows. */
 export type FastLaneContext = {
@@ -18,8 +13,8 @@ export type FastLaneContext = {
   brief: OrgBrief | null;
   /** The memory the user's projects shared (`sharedMemoryPromptSection`); "" when none. */
   sharedMemory?: string;
-  /** Whether SPOTIFY_TOOL is offered. */
-  spotify?: boolean;
+  /** The requests Carmen's own brain keeps, each offered as a tool. */
+  keep?: Array<KeptKind>;
   now: Date;
 };
 
@@ -45,11 +40,10 @@ export function fastLaneInstructions(context: FastLaneContext): string {
             "לפני שאת מעבירה, חפשי את התשובה בזיכרון המשותף שבהמשך. כשהשחרור האחרון או עדכון טרי שם עונים על השאלה, עני מהם מיד, גם אם ביקשו לבדוק וגם אם זה על וואטסאפ, ואמרי ממתי המידע.",
           ]
         : []),
-      ...(context.spotify
-        ? [
-            `יש לך גם כלי שני, ${SPOTIFY_TOOL}: בקשה לספוטיפיי (לחבר חשבון, לחפש או לנגן שיר, אמן או פרק, לעצור, לבחור מכשיר), וגם כל המשך של בקשה כזאת מהשיחה, כמו שם של שיר או "זה לא מה שביקשתי", הולכת אליו ולא ל-${FULL_BRAIN_TOOL}. קראי לו מיד, בלי טקסט לפני.`,
-          ]
-        : []),
+      ...(context.keep ?? []).map(
+        (kind) =>
+          `יש לך גם כלי נוסף, ${KEPT_REQUESTS[kind].tool}: ${KEPT_REQUESTS[kind].when}. בקשה כזאת הולכת אליו ולא ל-${FULL_BRAIN_TOOL}. קראי לו מיד, בלי טקסט לפני.`,
+      ),
       "בכל מקרה אחר עני בעצמך. לעולם אל תמציאי נתונים, ואל תגידי שאין לך יכולת: את זה מחליט המוח המלא.",
       `את ו-${FULL_BRAIN_TOOL} אותה אחת: לעולם אל תגידי שאת מעבירה, מתייעצת או פונה למישהו אחר, ואל תזכירי מוח, מודל או נתיב.`,
       ...(context.brief ? orgFactsLines(context.brief) : []),

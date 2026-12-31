@@ -7,13 +7,17 @@ import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { isStream } from "../types.ts";
 import { countRecipients, markSent } from "./recipient-counts.ts";
 import { MAX_RUN_MS } from "./send-queue.ts";
-import { workBroadcast, type RunClock } from "./work-broadcast.ts";
+import {
+  workBroadcast,
+  type BroadcastSummary,
+  type RunClock,
+} from "./work-broadcast.ts";
 
 /** Runs the dispatch; one summary entry per broadcast worked. */
 export async function dispatchRun(
   db: DbClient,
   startedAt: number,
-): Promise<Array<Record<string, unknown>>> {
+): Promise<Array<BroadcastSummary>> {
   const nowIso = new Date().toISOString();
   const clock: RunClock = {
     startedAt,
@@ -36,7 +40,7 @@ export async function dispatchRun(
   if (error) {
     throw error;
   }
-  const summary: Array<Record<string, unknown>> = [];
+  const summary: Array<BroadcastSummary> = [];
   for (const b of sending || []) {
     if (Date.now() - startedAt > MAX_RUN_MS) {
       break;
@@ -44,6 +48,10 @@ export async function dispatchRun(
     const entry = await workBroadcast(db, b, clock);
     if (entry) {
       summary.push(entry);
+    }
+    // The limit covers the whole run; the next one, a minute later, goes on.
+    if (entry?.rateLimited) {
+      break;
     }
   }
   return summary;

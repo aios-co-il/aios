@@ -6,6 +6,7 @@ import {
   MANAGER,
   MEMBER,
   OUTSIDER,
+  OWN_GATEWAY,
   OWNER,
   OWNER_B,
   run,
@@ -41,7 +42,8 @@ Deno.test({
     await t.step(
       "create_instance: only an owner, team manager or super admin of the tenant creates a line there",
       async () => {
-        const { replies, gateway, http } = await run(
+        const openedIn: Array<unknown> = [];
+        const { replies, gateway } = await run(
           [
             { token: OUTSIDER, body: create(TENANT) },
             { token: CAMPAIGNER, body: create(TENANT) },
@@ -53,7 +55,13 @@ Deno.test({
             { token: SUPER, body: create(TENANT_B) },
           ],
           {},
-          WORKER_ENV,
+          { ...WORKER_ENV, WA_GATEWAY_URL: OWN_GATEWAY },
+          {
+            wa_gateway_open_line: ({ p_tenant_id }) => {
+              openedIn.push(p_tenant_id);
+              return { integration_id: "line-9", instance_id: "inst-9" };
+            },
+          },
         );
 
         assertEquals(
@@ -61,11 +69,8 @@ Deno.test({
           [403, 403, 403, 403, 403, 200, 200, 200],
         );
         assertEquals(replies[0].body, { error: "Forbidden" });
-        assertStrictEquals(gateway.length, 3);
-        assertEquals(
-          writes(http).map((c) => (c.body as { tenant_id: string }).tenant_id),
-          [TENANT, TENANT, TENANT_B],
-        );
+        assertStrictEquals(gateway.length, 0);
+        assertEquals(openedIn, [TENANT, TENANT, TENANT_B]);
       },
     );
 
@@ -215,14 +220,20 @@ Deno.test({
             { token: FOREIGN_SERVICE, body: create(TENANT) },
           ],
           {},
-          WORKER_ENV,
+          { ...WORKER_ENV, WA_GATEWAY_URL: OWN_GATEWAY },
+          {
+            wa_gateway_open_line: () => ({
+              integration_id: "line-9",
+              instance_id: "inst-9",
+            }),
+          },
         );
 
         assertEquals(
           replies.map((r) => r.status),
           [200, 200, 401],
         );
-        assertStrictEquals(gateway.length, 2);
+        assertStrictEquals(gateway.length, 1);
       },
     );
 

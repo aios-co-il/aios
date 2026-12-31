@@ -3,16 +3,25 @@
 import type { SendOutcome } from "../types.ts";
 import { providerMessageId } from "./providerMessageId.ts";
 
-export type EdgeAnswer = { ok: boolean; json: Record<string, unknown> };
+export type EdgeAnswer = {
+  ok: boolean;
+  json: Record<string, unknown>;
+  /** The platform refused the call before it left. */
+  rateLimited?: boolean;
+};
 
-/** POSTs `payload` to the edge function `name`. */
+/**
+ * POSTs `payload` to the edge function `name`. Supabase allows a run only so
+ * many calls to other functions a minute and throws on the next one instead of
+ * making it; any other throw may have reached the function, so it goes on.
+ */
 export async function invokeEdgeFn(
   name: string,
   payload: unknown,
 ): Promise<EdgeAnswer> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const res = await fetch(`${supabaseUrl}/functions/v1/${name}`, {
+  const request = fetch(`${supabaseUrl}/functions/v1/${name}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${serviceKey}`,
@@ -21,6 +30,10 @@ export async function invokeEdgeFn(
     },
     body: JSON.stringify(payload),
   });
+  const res = await request.catch(nullWhenRateLimited);
+  if (!res) {
+    return { ok: false, json: {}, rateLimited: true };
+  }
   const json = await res.json().catch(() => ({}));
   return { ok: res.ok, json };
 }
@@ -37,6 +50,9 @@ export function outcome(answer: EdgeAnswer, idKey = "messageId"): SendOutcome {
       lineDown: Boolean(answer.json.lineStatus),
     };
   }
+  if (answer.rateLimited) {
+    return { ok: false, error: "rate_limited", rateLimited: true };
+  }
   return answer.ok
     ? { ok: true, messageId: providerMessageId(answer.json, idKey) }
     : { ok: false, error: JSON.stringify(answer.json).slice(0, 300) };
@@ -49,4 +65,16 @@ export function thrownOutcome(error: unknown): SendOutcome {
       ? (error as { message?: unknown }).message
       : undefined;
   return { ok: false, error: String(message || error).slice(0, 300) };
+}
+
+/** Null for the platform's nested-call limit; throws the rest. */
+function nullWhenRateLimited(error: unknown): null {
+  // Deno.errors.RateLimitError exists only on the platform, so by its name.
+  if (
+    error instanceof Error &&
+    [error.name, error.constructor.name].includes("RateLimitError")
+  ) {
+    return null;
+  }
+  throw error;
 }

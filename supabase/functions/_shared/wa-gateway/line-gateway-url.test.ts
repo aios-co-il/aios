@@ -4,6 +4,7 @@ import {
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   AIOS_ETA_GATEWAY_HOST,
+  AIOS_GATEWAY_HOST,
   allowedGatewayHosts,
   isLineGatewayRefusedError,
   lineGatewayUrl,
@@ -26,6 +27,16 @@ Deno.test("the eta gateway host is allowed when the env list is empty", () => {
     `https://${ETA_HOST}`,
   );
 });
+
+Deno.test(
+  "the gateway's public address is allowed when the env list is empty",
+  () => {
+    assertEquals(
+      lineGatewayUrl({ gateway_url: `https://${AIOS_GATEWAY_HOST}` }, ""),
+      `https://${AIOS_GATEWAY_HOST}`,
+    );
+  },
+);
 
 Deno.test("an env-listed host is allowed", () => {
   assertEquals(

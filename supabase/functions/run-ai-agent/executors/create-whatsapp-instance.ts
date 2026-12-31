@@ -1,4 +1,5 @@
 import { invokeExecutorFunction } from "./invoke-executor-function.ts";
+import { lineManagerRefusal } from "./line-manager.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateWhatsappInstanceArgs = {
@@ -11,6 +12,10 @@ export async function executeCreateWhatsappInstance(
   context: ToolExecutionContext,
 ) {
   const { tenantId, supabase } = context;
+  const refusal = lineManagerRefusal(context);
+  if (refusal) {
+    return { error: refusal };
+  }
 
   const res = await invokeExecutorFunction(supabase, "manage-manus-wa", {
     action: "create_instance",

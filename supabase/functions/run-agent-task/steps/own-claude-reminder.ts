@@ -5,16 +5,9 @@ import {
 import { isOwnReminder } from "../../_shared/claude-byo/reminder-proof.ts";
 import { sendOwnChatVoiceNote } from "../../_shared/claude-byo/voice-note.ts";
 import { postManusWaSend } from "../../_shared/whatsapp/manus-send.ts";
-import {
-  requeueForRetry,
-  respond,
-  type TaskNotify,
-  type TaskRun,
-} from "../task-run.ts";
+import { respond, type TaskNotify, type TaskRun } from "../task-run.ts";
 import { markReminderDelivered } from "./reminder.ts";
-
-/** Runs of one reminder before it is given up, so a dead line is not retried every minute. */
-const MAX_RUNS = 5;
+import { giveUp, retryOrGiveUp } from "./reminder-retry.ts";
 
 /**
  * A reminder a person asked their own Claude for: it goes to the chat they asked from, and only
@@ -90,13 +83,6 @@ export async function deliverOwnClaudeReminder(
   return respond({ success: true, delivered: true, destination: "own_claude" });
 }
 
-/** Another run in a minute, up to MAX_RUNS; a repeating reminder waits for its next time. */
-async function retryOrGiveUp(run: TaskRun, reason: string): Promise<Response> {
-  return run.runCount < MAX_RUNS
-    ? await requeueForRetry(run, reason)
-    : await giveUp(run, reason);
-}
-
 /** The spoken copy; the written reminder already arrived, so a failure is only logged. */
 async function speakReminder(
   tenantId: string,
@@ -109,24 +95,4 @@ async function speakReminder(
   } catch (error) {
     console.error("[run-agent-task] reminder voice note failed", error);
   }
-}
-
-/** Ends the run as failed with the reason on the task; a repeating reminder tries at its next time. */
-async function giveUp(run: TaskRun, reason: string): Promise<Response> {
-  console.error(`[run-agent-task] reminder ${run.taskId}: ${reason}`);
-  const { error } = await run.supabase
-    .from("agent_tasks")
-    .update({
-      status: "failed",
-      completed_at: new Date().toISOString(),
-      result: { ...run.checkpoint, error: reason, run_count: run.runCount },
-    })
-    .eq("id", run.taskId)
-    .eq("tenant_id", run.task.tenant_id);
-  if (error) {
-    console.error(
-      `[run-agent-task] reminder ${run.taskId} not marked failed: ${error.message}`,
-    );
-  }
-  return respond({ success: false, error: reason }, 422);
 }

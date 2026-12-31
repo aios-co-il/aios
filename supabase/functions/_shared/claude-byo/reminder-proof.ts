@@ -4,6 +4,12 @@
  */
 import { hmacSha256Hex, timingSafeEqual } from "../security.ts";
 
+/**
+ * The surface and chat id of a reminder typed in the AIOS chat: the person's own phone, read again
+ * from the org when the reminder is due (staff-alert/member-phone.ts).
+ */
+export const OWN_PHONE = "own_phone";
+
 export type OwnReminder = {
   tenantId: string;
   userId: string;

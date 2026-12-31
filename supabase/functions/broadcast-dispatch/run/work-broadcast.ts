@@ -13,12 +13,24 @@ export type RunClock = {
   startOfDayIso: string;
 };
 
+/** What a run did with one broadcast. */
+export type BroadcastSummary = {
+  id: string;
+  done?: boolean;
+  capped?: boolean;
+  error?: string;
+  sentThisRun?: number;
+  remainingPending?: number;
+  /** The platform's nested-call limit stopped it, and with it the whole run. */
+  rateLimited?: boolean;
+};
+
 /** The summary entry, or null for a stream left waiting. */
 export async function workBroadcast(
   db: DbClient,
   b: Broadcast,
   clock: RunClock,
-): Promise<Record<string, unknown> | null> {
+): Promise<BroadcastSummary | null> {
   const sentToday = await countRecipients(db, b.id, {
     sentSince: clock.startOfDayIso,
   });
@@ -51,7 +63,7 @@ export async function workBroadcast(
     b.channel === "email"
       ? "link"
       : await whatsappUnsubscribeModeOf(db, b.tenant_id);
-  const sentThisRun = await sendQueue(
+  const { sentThisRun, rateLimited } = await sendQueue(
     db,
     b,
     { tenantSlug, whatsappMode },
@@ -59,5 +71,6 @@ export async function workBroadcast(
     remainingCap,
   );
   const remainingPending = await refreshStats(db, b.id, isStream(b));
-  return { id: b.id, sentThisRun, remainingPending };
+  const entry = { id: b.id, sentThisRun, remainingPending };
+  return rateLimited ? { ...entry, rateLimited } : entry;
 }

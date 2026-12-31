@@ -1,3 +1,4 @@
+import type { KeptKind } from "./kept-kinds.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 import { answerFast, chatTurns } from "./answer.ts";
 
@@ -73,43 +74,39 @@ Deno.test("a call to the full brain hands over and shows nothing", async () => {
   assertEquals(shown, "");
 });
 
-Deno.test(
-  "a Spotify call escalates by its own name, when offered",
-  async () => {
-    const bodies: Array<{ tools: Array<{ function: { name: string } }> }> = [];
-    const call = {
-      index: 0,
-      id: "c1",
-      function: { name: "spotify_request", arguments: "{}" },
-    };
-    const stream = streaming([
-      { choices: [{ delta: { tool_calls: [call] } }] },
-    ]);
-    for (const spotify of [true, false]) {
-      const answer = await answerFast({
-        target,
-        instructions: "sys",
-        history: [],
-        message: "תנגני לי את הפרק האחרון",
-        onText: () => {},
-        spotify,
-        fetchImpl: (url, init) => {
-          bodies.push(JSON.parse(String(init?.body)));
-          return stream(url, init);
-        },
-      });
-      assertEquals(answer, {
-        kind: "escalate",
-        reason: "spotify_request",
-        shown: false,
-      });
-    }
-    assertEquals(
-      bodies.map((body) => body.tools.map((tool) => tool.function.name)),
-      [["full_brain", "spotify_request"], ["full_brain"]],
-    );
-  },
-);
+Deno.test("a kept call escalates by its own name, when offered", async () => {
+  const bodies: Array<{ tools: Array<{ function: { name: string } }> }> = [];
+  const call = {
+    index: 0,
+    id: "c1",
+    function: { name: "reminder_request", arguments: "{}" },
+  };
+  const stream = streaming([{ choices: [{ delta: { tool_calls: [call] } }] }]);
+  for (const keep of [["spotify", "reminder"] as Array<KeptKind>, []]) {
+    const answer = await answerFast({
+      target,
+      instructions: "sys",
+      history: [],
+      message: "תזכירי לי מחר בשמונה להתקשר",
+      onText: () => {},
+      keep,
+      fetchImpl: (url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return stream(url, init);
+      },
+    });
+    assertEquals(answer, {
+      kind: "escalate",
+      // A tool that was not offered keeps nothing.
+      reason: keep.length ? "reminder_request" : "handed_over",
+      shown: false,
+    });
+  }
+  assertEquals(
+    bodies.map((body) => body.tools.map((tool) => tool.function.name)),
+    [["full_brain", "spotify_request", "reminder_request"], ["full_brain"]],
+  );
+});
 
 Deno.test("a failed request hands over", async () => {
   const { answer } = await run(streaming([], 429));

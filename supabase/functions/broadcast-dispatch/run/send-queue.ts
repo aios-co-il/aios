@@ -1,5 +1,5 @@
 // Sends a broadcast's pending recipients one at a time, oldest first, until
-// the cap or the run's time is used up.
+// the cap, the run's time or the platform's nested calls are used up.
 import { isOptedOut } from "../../_shared/broadcast/audience/reachability.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { sendOne } from "../send/send-one.ts";
@@ -13,14 +13,17 @@ import { lineOf, paceNextSend, waitForLine } from "./pacing.ts";
 
 export const MAX_RUN_MS = 90_000; // stay well under the edge function execution limit
 
-/** How many were sent in this run. */
+/** How many a run sent, and whether the platform's call limit stopped it. */
+export type QueueResult = { sentThisRun: number; rateLimited: boolean };
+
+/** Sends until nobody is left, the cap, the time or the call limit is reached. */
 export async function sendQueue(
   db: DbClient,
   b: Broadcast,
   offer: UnsubscribeOffer,
   startedAt: number,
   cap: number,
-): Promise<number> {
+): Promise<QueueResult> {
   const line = lineOf(b);
   let sentThisRun = 0;
   let idx = 0;
@@ -43,6 +46,11 @@ export async function sendQueue(
     }
 
     const result = await sendOne(db, b, r, offer);
+    if (result.rateLimited) {
+      console.warn("[broadcast-dispatch] nested-call limit reached:", b.id);
+      await releaseClaim(db, r);
+      return { sentThisRun, rateLimited: true };
+    }
     await recordOutcome(db, r, result);
     if (result.ok) {
       sentThisRun++;
@@ -57,7 +65,7 @@ export async function sendQueue(
       await paceNextSend(b, idx, startedAt);
     }
   }
-  return sentThisRun;
+  return { sentThisRun, rateLimited: false };
 }
 
 /** The next recipient, taken by this run only (claim_broadcast_recipient). */
@@ -72,6 +80,24 @@ async function claimRecipient(
     throw error;
   }
   return data?.[0] ?? null;
+}
+
+/**
+ * Gives back a claim whose message never left, for the next run to send. Only
+ * the claim as this run took it: one closed or changed meanwhile stays closed.
+ */
+async function releaseClaim(db: DbClient, r: Recipient) {
+  const { error } = await db
+    .from("broadcast_recipients")
+    .update({ attempts: 0 })
+    .eq("id", r.id)
+    .eq("tenant_id", r.tenant_id)
+    .eq("status", "pending")
+    .eq("attempts", 1);
+  if (error) {
+    // The claim stays and closes as unknown: missed, but never sent twice.
+    console.error("[broadcast-dispatch] claim not released:", r.id, error);
+  }
 }
 
 /** Saves the send's result on its recipient. */

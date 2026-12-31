@@ -6,7 +6,6 @@ import {
   OUTSIDER,
   OWN_GATEWAY,
   run,
-  TENANT,
 } from "./index.test-fixture.ts";
 import { ANON_KEY, SERVICE_KEY } from "./test-fixtures.ts";
 
@@ -79,7 +78,7 @@ Deno.test({
     );
 
     await t.step(
-      "a line on its own gateway sends and reads status there, not on Manus, and gets no Manus QR",
+      "a line on its own gateway sends and reads status there, not on Manus",
       async () => {
         const { replies, gateway, http } = await run(
           [
@@ -91,10 +90,6 @@ Deno.test({
               token: SERVICE_KEY,
               body: { action: "get_status", integrationId: "gateway-1" },
             },
-            {
-              token: SERVICE_KEY,
-              body: { action: "get_qr_link", integrationId: "gateway-1" },
-            },
           ],
           {},
           { MANUS_GATEWAY_WORKER_SECRET: "worker-secret" },
@@ -102,7 +97,7 @@ Deno.test({
 
         assertEquals(
           replies.map((r) => r.status),
-          [200, 200, 409],
+          [200, 200],
         );
         assertStrictEquals(gateway.length, 0);
         const own = http.calls.filter((c) => c.url.origin === OWN_GATEWAY);
@@ -166,40 +161,6 @@ Deno.test({
           body: { error: "Internal error" },
         });
         assertStrictEquals(gateway.length, 0);
-      },
-    );
-
-    await t.step(
-      "create_instance registers the webhook on PUBLIC_API_URL, not SUPABASE_URL",
-      async () => {
-        const { gateway } = await run(
-          [
-            {
-              token: SERVICE_KEY,
-              body: {
-                action: "create_instance",
-                tenantId: TENANT,
-                displayName: "Carmen",
-              },
-            },
-          ],
-          {},
-          {
-            MANUS_GATEWAY_WORKER_SECRET: "worker-secret",
-            PUBLIC_API_URL: "https://api.aios.co.il",
-          },
-        );
-
-        assertStrictEquals(gateway.length, 1);
-        assertStrictEquals(gateway[0].url.pathname, "/api/admin/instances");
-        assertStrictEquals(
-          (gateway[0].body as { webhookUrl: string }).webhookUrl,
-          "https://api.aios.co.il/functions/v1/manus-wa-webhook",
-        );
-        assertStrictEquals(
-          (gateway[0].body as { tenantId: string }).tenantId,
-          TENANT,
-        );
       },
     );
   },
