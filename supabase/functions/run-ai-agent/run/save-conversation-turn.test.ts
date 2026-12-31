@@ -65,7 +65,7 @@ function webRun(db: unknown, message: string, replyKey?: string): RunState {
     resolvedTenantId: "tenant-a",
     callerUserId: "user-a",
     agent: { name: "לילו" },
-    spotifyTurn: true,
+    keptTurn: "spotify",
     toolLog: [],
     llm: { label: "test" },
     input: {

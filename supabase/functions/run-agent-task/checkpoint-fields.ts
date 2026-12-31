@@ -1,5 +1,6 @@
 // Zod readers for the agent_tasks.result jsonb checkpoint (written by
 // run-agent-task, spawnSubagent and run-ai-agent's task creation).
+import { OWN_PHONE } from "../_shared/claude-byo/reminder-proof.ts";
 import { z } from "npm:zod@3.25.76";
 import type { Tables } from "../_shared/database.types.ts";
 import { pulseReportJobSchema } from "./pulse-report/types.ts";
@@ -54,7 +55,7 @@ const notifyEnvelopeSchema = z.unknown().transform((value) => {
     value &&
     typeof value === "object" &&
     "surface" in value &&
-    (value.surface === "whatsapp" || value.surface === "own_claude")
+    ["whatsapp", "own_claude", OWN_PHONE].includes(String(value.surface))
   ) {
     return notifyFieldsSchema.parse({ surface: value.surface });
   }

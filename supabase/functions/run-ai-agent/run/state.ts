@@ -95,8 +95,8 @@ export class RunState {
   declare projectRoutes: Array<ProjectRoute>;
   /** The fast lane's answer while it runs beside the setup; null when the turn did not try it. */
   declare fastLaneReply: Promise<Response | null> | null;
-  /** The fast lane kept this message from the owner's Claude, as a Spotify request. */
-  declare spotifyTurn: boolean | undefined;
+  /** The kind of request the fast lane kept from the owner's Claude, for Carmen's own brain. */
+  declare keptTurn: import("../fast-lane/kept-kinds.ts").KeptKind | undefined;
   declare serverConversationHistory: Array<ConversationTurn>;
   /** The loaded chat before the model's trim: the answer is saved over it. */
   declare storedConversationHistory?: Array<ConversationTurn>;

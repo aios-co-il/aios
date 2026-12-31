@@ -35,7 +35,7 @@ function existingRow(overrides: Record<string, unknown> = {}) {
 
 const INSERTED = { ...existingRow(), id: "new", title: DAILY.title };
 
-/** agent_tasks GET returns `rows`; POST returns `insert` (a row or a Response). */
+/** A caller known by phone, so no destination is looked up; agent_tasks GET returns `rows`; POST returns `insert` (a row or a Response). */
 function tasksFixture(
   rows: Array<unknown>,
   overrides: Partial<ToolExecutionContext> = {},
@@ -44,7 +44,12 @@ function tasksFixture(
   return executorClient(
     (request) => (request.method === "POST" ? insert : rows),
     200,
-    { agentId: "agent", actorUserId: USER, ...overrides },
+    {
+      agentId: "agent",
+      actorUserId: USER,
+      callerPhone: "+972500000000",
+      ...overrides,
+    },
   );
 }
 
@@ -62,6 +67,7 @@ Deno.test(
     });
     const result = await executeCreateAgentTask(DAILY, fixture.context);
 
+    assert("agent_task_id" in result);
     assertEquals(result.deduped, true);
     assertEquals(result.agent_task_id, "existing");
     assertEquals(result.reminder_phone, "+972500000000");
@@ -104,6 +110,7 @@ Deno.test(
     );
     const result = await executeCreateAgentTask(DAILY, fixture.context);
 
+    assert("agent_task_id" in result);
     assertEquals(result.deduped, false);
     assertEquals(result.agent_task_id, "new");
     const post = fixture.calls.find((call) => call.method === "POST");
@@ -122,6 +129,7 @@ Deno.test(
 Deno.test("a different reminder at the same time is inserted", async () => {
   const fixture = tasksFixture([existingRow({ title: "לשלם חשבון חשמל" })]);
   const result = await executeCreateAgentTask(DAILY, fixture.context);
+  assert("agent_task_id" in result);
   assertEquals(result.deduped, false);
 });
 
@@ -144,7 +152,7 @@ function raceFixture(winner: unknown) {
         : [];
     },
     200,
-    { agentId: "agent", actorUserId: USER },
+    { agentId: "agent", actorUserId: USER, callerPhone: "+972500000000" },
   );
 }
 
@@ -154,6 +162,7 @@ Deno.test(
     const fixture = raceFixture(existingRow({ id: "winner" }));
     const result = await executeCreateAgentTask(DAILY, fixture.context);
 
+    assert("agent_task_id" in result);
     assertEquals(result.deduped, true);
     assertEquals(result.agent_task_id, "winner");
     const post = fixture.calls.find((call) => call.method === "POST");
@@ -226,6 +235,7 @@ Deno.test("a task run may still create a one-off task", async () => {
     { title: "follow up" },
     fixture.context,
   );
+  assert("agent_task_id" in result);
   assertEquals(result.deduped, false);
   const post = fixture.calls.find((call) => call.method === "POST");
   assertObjectMatch(post?.body as Record<string, unknown>, {

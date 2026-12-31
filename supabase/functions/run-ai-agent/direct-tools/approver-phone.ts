@@ -2,6 +2,7 @@
 // they may approve the call themselves.
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { canApproveRow } from "../../_shared/carmen/approvals/gate.ts";
+import { campaignerPhone } from "../../_shared/staff-alert/member-phone.ts";
 import type { QueuedApproval } from "./queue-approval.ts";
 
 /**
@@ -32,22 +33,13 @@ export async function requesterPhone(
   if (!decision.ok) {
     return null;
   }
-  const profile = await db
-    .from("profiles")
-    .select("campaigner_id")
-    .eq("id", queued.userId)
-    .maybeSingle();
-  const campaignerId = profile.data?.campaigner_id;
-  if (profile.error || !campaignerId) {
+  try {
+    const phone = await campaignerPhone(db, queued.tenantId, queued.userId);
+    return phone?.replace(/\D/g, "") || null;
+  } catch (error) {
+    console.warn(
+      `[direct-tool] approval notify: ${error instanceof Error ? error.message : error}`,
+    );
     return null;
   }
-  const campaigner = await db
-    .from("campaigners")
-    .select("phone")
-    .eq("id", campaignerId)
-    .eq("tenant_id", queued.tenantId)
-    .eq("active", true)
-    .maybeSingle();
-  const phone = campaigner.data?.phone?.replace(/\D/g, "") ?? "";
-  return campaigner.error || !phone ? null : phone;
 }

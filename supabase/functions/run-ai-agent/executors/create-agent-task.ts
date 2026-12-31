@@ -11,7 +11,7 @@ import { reminderKind } from "./reminder-kind.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertLinkedRecordInTenants } from "./task-linked-ids.ts";
-import { signedReminderNotify } from "./own-claude-notify.ts";
+import { reminderDestination } from "./reminder-destination.ts";
 import { insertAgentTaskOnce } from "./agent-task-dedupe.ts";
 import {
   type CreateAgentTaskResult,
@@ -41,7 +41,7 @@ const createAgentTaskInputSchema = toolInputObjectSchema.pipe(
 export async function executeCreateAgentTask(
   args: CreateAgentTaskArgs,
   context: ToolExecutionContext,
-): Promise<CreateAgentTaskResult> {
+): Promise<CreateAgentTaskResult | { error: string }> {
   const input = createAgentTaskInputSchema.parse(args);
 
   const {
@@ -62,8 +62,8 @@ export async function executeCreateAgentTask(
   const titleStr = input.title;
   const descStr = input.description ?? "";
   // A brief with a condition or a record id is work for the agent, not text to send as is.
-  const looksLikeReminder =
-    reminderKind(titleStr, descStr, skillsArr) === "plain";
+  const kind = reminderKind(titleStr, descStr, skillsArr);
+  const looksLikeReminder = kind === "plain";
   const { buildCampaignShutdownJobFromBrief } =
     await import("../../_shared/client-campaign-shutdown.ts");
   const shutdownJob = buildCampaignShutdownJobFromBrief(titleStr, descStr);
@@ -73,8 +73,16 @@ export async function executeCreateAgentTask(
     const instruction = `\n\n[הוראת ביצוע אוטומטית לזמן ההפעלה]\nכשמשימה זו רצה, חובה לשלוח עכשיו הודעת WhatsApp תזכורת לטלפון ${callerPhone} עם הטקסט בעברית, בקצרה ובחום:\n"${reminderText}"\nהשתמשי בכלי send_whatsapp_via_gateway (אם יש integrationId זמין) או send_message (אם phone=${callerPhone} שייך ל-lead/client). אם אף כלי לא זמין — השתמשי בכל כלי WhatsApp אחר שיש לך. אסור לסיים את המשימה בלי לשלוח בפועל. אל תיצרי משימת agent חדשה.`;
     finalDescription = (descStr ? descStr : titleStr) + instruction;
   }
-  const notify = await signedReminderNotify(waNotify, context, reminderText);
   const recurring = recurringScheduleFor(input, new Date());
+  const destination = await reminderDestination(context, kind, {
+    ...input,
+    recurring,
+    text: reminderText,
+  });
+  if ("refusal" in destination) {
+    return { error: destination.refusal };
+  }
+  const { notify, phone: ownPhone, note } = destination;
   let resolvedAgentId = agentId;
   if (!resolvedAgentId && input.agent_id) {
     await assertLinkedRecordInTenants(
@@ -141,7 +149,10 @@ export async function executeCreateAgentTask(
   );
   return createAgentTaskResult(
     row,
-    looksLikeReminder ? (callerPhone ?? waNotify?.phone_number ?? null) : null,
+    looksLikeReminder
+      ? (callerPhone ?? waNotify?.phone_number ?? ownPhone ?? null)
+      : null,
     deduped,
+    note,
   );
 }

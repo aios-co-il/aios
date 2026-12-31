@@ -44,17 +44,22 @@ export function respond(body: unknown, status = 200): Response {
   });
 }
 
-/** Puts the task back to pending with `error` noted, and answers 502 retrying. */
+/**
+ * Puts the task back to pending with `error` noted, and answers 502 retrying. A recurring task runs
+ * again at `nextRun` when one is given, else at its next slot.
+ */
 export async function requeueForRetry(
   run: TaskRun,
   error: string,
   extra: { campaign_shutdown_job?: CampaignShutdownJob } = {},
+  nextRun?: string,
 ): Promise<Response> {
-  await run.supabase
+  const { error: updateError } = await run.supabase
     .from("agent_tasks")
     .update({
       status: "pending",
       last_run: null,
+      ...(nextRun && { next_run: nextRun }),
       result: {
         ...run.checkpoint,
         last_error: error,
@@ -63,6 +68,11 @@ export async function requeueForRetry(
       },
     } satisfies TablesUpdate<"agent_tasks">)
     .eq("id", run.taskId);
+  if (updateError) {
+    console.error(
+      `[run-agent-task] ${run.taskId} not requeued: ${updateError.message}`,
+    );
+  }
   return respond({ success: false, error, retrying: true }, 502);
 }
 

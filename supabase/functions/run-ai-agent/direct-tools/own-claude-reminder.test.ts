@@ -1,4 +1,8 @@
-import { assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
+import {
+  assertEquals,
+  assertObjectMatch,
+  assertStringIncludes,
+} from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { executeTool } from "../tool-execution/execute.ts";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
@@ -74,10 +78,10 @@ describe("a reminder through create_agent_task", () => {
     });
   });
 
-  it("from another direct caller gets no chat", async () => {
+  it("from another direct caller never uses that chat, and is not saved without a phone", async () => {
     const { body, row } = await remind("cursor");
 
-    assertEquals(body.result.reminder_phone, null);
-    assertEquals((row as { result: unknown }).result, null);
+    assertStringIncludes(body.result.error, "התזכורת לא נשמרה");
+    assertEquals(row, undefined);
   });
 });
