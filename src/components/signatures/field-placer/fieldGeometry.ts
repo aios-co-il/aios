@@ -2,13 +2,13 @@
 import { SIGNATURE_FIELD_OPTIONS } from "../signatureFieldTypes";
 import type { SignatureFieldType } from "../signatureFieldTypes";
 
-export interface SignaturePosition {
+export type SignaturePosition = {
   x: number;
   y: number;
   width: number;
   height: number;
   page: number;
-}
+};
 
 /** The page box's place on screen, from getBoundingClientRect. */
 export type PageRect = Pick<DOMRect, "left" | "top" | "width" | "height">;

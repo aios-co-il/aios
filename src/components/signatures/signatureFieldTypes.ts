@@ -15,7 +15,7 @@ export type SignatureFieldType =
   | "date"
   | "id_number";
 
-export interface DocumentField {
+export type DocumentField = {
   id: string;
   type: SignatureFieldType;
   label: string;
@@ -24,7 +24,7 @@ export interface DocumentField {
   recipient_index?: number;
   /** none leaves the field empty. full_name and company_name fill from the lead or client. */
   autofill?: "none" | "full_name" | "company_name";
-}
+};
 
 export const SIGNATURE_FIELD_OPTIONS: Array<{
   type: SignatureFieldType;

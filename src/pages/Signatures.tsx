@@ -1,3 +1,8 @@
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import type {
+  SendSignatureDialogDoc,
+  SendSignatureDialogRecipient,
+} from "@/components/signatures/send/sendDialogTypes";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -78,6 +83,9 @@ import {
 } from "@/components/signatures/signatureStatus";
 import { SignedSignatureReview } from "@/components/signatures/SignedSignatureReview";
 
+type SelectedDocument = SendSignatureDialogDoc &
+  Partial<Tables<"signature_documents">>;
+
 interface Recipient {
   name: string;
   email: string;
@@ -114,7 +122,7 @@ export default function Signatures() {
   ]);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadPreviewUrl, setUploadPreviewUrl] = useState<string | null>(null);
-  const [selectedDoc, setSelectedDoc] = useState<any>(null);
+  const [selectedDoc, setSelectedDoc] = useState<SelectedDocument | null>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [showPlacement, setShowPlacement] = useState(false);
   const [isTemplate, setIsTemplate] = useState(false);
@@ -127,7 +135,7 @@ export default function Signatures() {
   >([]);
   const skipDialogResetRef = useRef(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [editingDoc, setEditingDoc] = useState<any>(null);
+  const [editingDoc, setEditingDoc] = useState<SelectedDocument | null>(null);
   const [renameDoc, setRenameDoc] = useState<{
     id: string;
     title: string;
@@ -136,44 +144,36 @@ export default function Signatures() {
   } | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
   const [renameContent, setRenameContent] = useState("");
-  const [sendDialogDoc, setSendDialogDoc] = useState<any>(null);
-  const [sendDialogRecipient, setSendDialogRecipient] = useState<
-    | {
-        name?: string;
-        email?: string;
-        phone?: string;
-        firstName?: string;
-        lastName?: string;
-      }
-    | undefined
-  >();
+  const [sendDialogDoc, setSendDialogDoc] =
+    useState<SendSignatureDialogDoc | null>(null);
+  const [sendDialogRecipient, setSendDialogRecipient] =
+    useState<SendSignatureDialogRecipient>();
   const [listFilter, setListFilter] = useState<
     "all" | "templates" | "documents"
   >("all");
 
-  const canEditDocFields = (doc: {
-    status: string;
-    is_template?: boolean;
-    file_url?: string | null;
-  }) => (doc.status === "draft" || !!doc.is_template) && !!doc.file_url;
+  /** Only stored files can be opened in the field editor. */
+  function canEditDocFields(doc: SelectedDocument) {
+    return (doc.status === "draft" || !!doc.is_template) && !!doc.file_url;
+  }
 
-  const canSendFromDoc = (doc: {
-    status: string;
-    is_template?: boolean;
-    file_url?: string | null;
-    content?: string | null;
-  }) =>
-    !!doc.is_template ||
-    (doc.status === "draft" && !!(doc.file_url || doc.content));
+  /** Templates and populated drafts support sending. */
+  function canSendFromDoc(doc: SelectedDocument) {
+    return (
+      !!doc.is_template ||
+      (doc.status === "draft" && !!(doc.file_url || doc.content))
+    );
+  }
 
-  const openFieldEditor = (doc: any) => {
+  /** Open a draft or template for field placement. */
+  function openFieldEditor(doc: SelectedDocument) {
     if (!canEditDocFields(doc)) {
       toast.error("עריכת שדות זמינה רק למסמכי טיוטה עם קובץ");
       return;
     }
     setEditingDoc(doc);
     setIsViewOpen(false);
-  };
+  }
 
   const closeFieldEditor = () => setEditingDoc(null);
 
@@ -200,6 +200,9 @@ export default function Signatures() {
   const { data: freshDoc } = useQuery({
     queryKey: ["signature-document", selectedDoc?.id],
     queryFn: async () => {
+      if (!selectedDoc) {
+        return null;
+      }
       const { data, error } = await supabase
         .from("signature_documents")
         .select("*")
@@ -319,31 +322,32 @@ export default function Signatures() {
       const insertPayload = {
         ...baseDoc,
         ...(documentFields.length > 0
-          ? { document_fields: documentFields as any }
+          ? { document_fields: documentFields }
           : {}),
       };
       const doc = await insertSignatureDocument(insertPayload);
 
       const validRecipients = recipients.filter((r) => r.name && r.email);
       if (validRecipients.length > 0) {
-        const rows = validRecipients.map((r, i) => {
-          const sigField = documentFields.find(
-            (f) =>
-              (f.type === "signature" || f.type === "signature_stamp") &&
-              (f.recipient_index ?? 0) === i,
-          );
-          const position = sigField?.position ?? r.signaturePosition;
-          const fieldPrefill = buildFieldPrefill(documentFields, i, r);
-          return {
-            document_id: doc!.id,
-            tenant_id: tenantId,
-            name: r.name,
-            email: r.email,
-            sign_order: i + 1,
-            signature_position: position as any,
-            field_values: fieldPrefill as any,
-          };
-        });
+        const rows: Array<TablesInsert<"signature_recipients">> =
+          validRecipients.map((r, i) => {
+            const sigField = documentFields.find(
+              (f) =>
+                (f.type === "signature" || f.type === "signature_stamp") &&
+                (f.recipient_index ?? 0) === i,
+            );
+            const position = sigField?.position ?? r.signaturePosition;
+            const fieldPrefill = buildFieldPrefill(documentFields, i, r);
+            return {
+              document_id: doc.id,
+              tenant_id: tenantId,
+              name: r.name,
+              email: r.email,
+              sign_order: i + 1,
+              signature_position: position,
+              field_values: fieldPrefill,
+            };
+          });
 
         let recError = (
           await supabase.from("signature_recipients").insert(rows)
@@ -365,7 +369,7 @@ export default function Signatures() {
         queryKey: ["signature-documents", tenantId],
       });
     },
-    onError: (err: any) => toast.error("שגיאה: " + err.message),
+    onError: (err) => toast.error("שגיאה: " + err.message),
   });
 
   const handleSaveOnly = async () => {
@@ -413,31 +417,22 @@ export default function Signatures() {
         );
         return;
       }
-
-      setShowPlacement(false);
-      resetForm();
-      setIsCreateOpen(false);
     } catch {
       // errors handled in mutations
     }
   };
 
-  const openSendDialog = (
-    doc: any,
-    recipient?: {
-      name?: string;
-      email?: string;
-      phone?: string;
-      firstName?: string;
-      lastName?: string;
-    },
-  ) => {
+  /** Preselect the recipient when opening the send dialog. */
+  function openSendDialog(
+    doc: SelectedDocument,
+    recipient?: SendSignatureDialogRecipient,
+  ) {
     setSelectedDoc(doc);
     setSendDialogDoc(doc);
     setSendDialogRecipient(
       recipient ?? recipients.find((r) => r.name || r.email) ?? undefined,
     );
-  };
+  }
 
   // Delete document
   const deleteMutation = useMutation({
@@ -516,7 +511,7 @@ export default function Signatures() {
         is_template: true,
         template_name: doc.title,
         ...(Array.isArray(doc.document_fields) && doc.document_fields.length > 0
-          ? { document_fields: doc.document_fields as any }
+          ? { document_fields: doc.document_fields }
           : {}),
       });
     },
@@ -755,7 +750,7 @@ export default function Signatures() {
           toast.success("נוצר מסמך חדש מהתבנית — התבנית נשארה לשימוש חוזר");
           return;
         }
-        setSelectedDoc((prev: any) =>
+        setSelectedDoc((prev) =>
           prev &&
           (prev.id === result.documentId || prev.id === sendDialogDoc?.id)
             ? { ...prev, id: result.documentId, status: "pending" }
@@ -957,7 +952,11 @@ export default function Signatures() {
 
               <Tabs
                 value={createTab}
-                onValueChange={(v) => setCreateTab(v as any)}
+                onValueChange={(v) => {
+                  if (v === "create" || v === "upload" || v === "url") {
+                    setCreateTab(v);
+                  }
+                }}
               >
                 <TabsList className="w-full">
                   <TabsTrigger value="create" className="flex-1">
@@ -1587,7 +1586,7 @@ export default function Signatures() {
                       </p>
                     ) : (
                       <div className="space-y-3">
-                        {docRecipients.map((r: any) => (
+                        {docRecipients.map((r) => (
                           <div
                             key={r.id}
                             className="flex items-center justify-between p-3 border rounded-lg"
@@ -1653,7 +1652,7 @@ export default function Signatures() {
                       </p>
                     ) : (
                       <div className="space-y-2 max-h-48 overflow-y-auto">
-                        {docEvents.map((ev: any) => (
+                        {docEvents.map((ev) => (
                           <div
                             key={ev.id}
                             className="flex items-center justify-between text-sm border-b pb-2 last:border-0"
@@ -1661,7 +1660,10 @@ export default function Signatures() {
                             <div>
                               <span className="font-medium">
                                 {ev.event_type === "sent" &&
-                                ev.metadata?.channel === "link"
+                                typeof ev.metadata === "object" &&
+                                ev.metadata &&
+                                !Array.isArray(ev.metadata) &&
+                                ev.metadata.channel === "link"
                                   ? "קישור לחתימה הוכן"
                                   : eventLabels[ev.event_type] || ev.event_type}
                               </span>
