@@ -41,6 +41,7 @@ Deno.test(
       { title: "reminder", description: "Call" },
       fixture.context,
     );
+    assert("agent_task_id" in result);
     assertEquals(result.agent_task_id, "task");
     assertEquals(result.reminder_phone, "+972500000000");
     assertEquals(
@@ -105,6 +106,7 @@ Deno.test(
     });
     assert("next_run" in body && typeof body.next_run === "string");
     assertEquals(new Date(body.next_run as string).getUTCDay(), 5);
+    assert("agent_task_id" in result);
     assertEquals(result.scheduled_at_utc, "2099-01-02T14:00:00Z");
   },
 );
@@ -186,6 +188,7 @@ Deno.test(
     const body = fixture.calls[0].body as Record<string, unknown>;
     assertEquals(body.result, null);
     assertEquals(body.description, description);
+    assert("agent_task_id" in result);
     assertEquals(result.reminder_phone ?? null, null);
   },
 );

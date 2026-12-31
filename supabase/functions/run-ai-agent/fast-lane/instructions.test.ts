@@ -1,9 +1,5 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import {
-  FULL_BRAIN_TOOL,
-  fastLaneInstructions,
-  SPOTIFY_TOOL,
-} from "./instructions.ts";
+import { FULL_BRAIN_TOOL, fastLaneInstructions } from "./instructions.ts";
 
 const brief = {
   agencies: [{ name: "דורון אקו", shared: false, clients: ["אקו", "M&M"] }],
@@ -53,14 +49,18 @@ Deno.test(
   },
 );
 
-Deno.test("Spotify is named only when its tool is offered", () => {
+Deno.test("a kept request is named only when its tool is offered", () => {
   const context = {
     agentName: "לילו",
     addressLine: "",
     brief: null,
     now: new Date("2026-11-07T20:15:00Z"),
   };
-  const offered = fastLaneInstructions({ ...context, spotify: true });
-  assertStringIncludes(offered, SPOTIFY_TOOL);
-  assertEquals(fastLaneInstructions(context).includes(SPOTIFY_TOOL), false);
+  const offered = fastLaneInstructions({ ...context, keep: ["reminder"] });
+  assertStringIncludes(offered, "reminder_request");
+  assertEquals(offered.includes("spotify_request"), false);
+  assertEquals(
+    fastLaneInstructions(context).includes("reminder_request"),
+    false,
+  );
 });

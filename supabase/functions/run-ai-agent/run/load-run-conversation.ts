@@ -115,8 +115,8 @@ function startConversationFastLane(run: RunState): void {
         : null;
 
   if (
-    // A Spotify turn was already handed over by the fast lane (route-run-to-project.ts).
-    !run.spotifyTurn &&
+    // A kept turn was already handed over by the fast lane (route-run-to-project.ts).
+    !run.keptTurn &&
     fastLaneFits({
       message: String(run.command_text),
       channel: fastLaneChannel,

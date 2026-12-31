@@ -1,6 +1,7 @@
 import { readStreamedCompletion } from "../stream-completion.ts";
 import { withoutSentLines } from "../../_shared/project-routes/hand-off-line.ts";
-import { FULL_BRAIN_TOOL, SPOTIFY_TOOL } from "./instructions.ts";
+import { FULL_BRAIN_TOOL } from "./instructions.ts";
+import { KEPT_REQUESTS, keptKindOf, type KeptKind } from "./kept-kinds.ts";
 
 /** The fast model's OpenAI-compatible endpoint. */
 export type FastTarget = { url: string; key: string; model: string };
@@ -26,8 +27,8 @@ export type FastAnswerRequest = {
   history: Array<ChatTurn>;
   message: string;
   onText: (delta: string) => void;
-  /** Also offers SPOTIFY_TOOL; a call to it escalates with that name as the reason. */
-  spotify?: boolean;
+  /** Also offers these requests' tools; a call to one escalates with its name as the reason. */
+  keep?: Array<KeptKind>;
   /** Characters held back before the answer starts to stream; HOLD_CHARS unless given. */
   holdChars?: number;
   fetchImpl?: typeof fetch;
@@ -53,15 +54,18 @@ const FULL_BRAIN = {
   },
 };
 
-const SPOTIFY = {
-  type: "function",
-  function: {
-    name: SPOTIFY_TOOL,
-    description:
-      "מטפל בבקשה לספוטיפיי של המשתמש: חיבור החשבון, חיפוש שיר, אמן או פרק, ניגון, עצירה ומכשירים.",
-    parameters: { type: "object", properties: {} },
-  },
-};
+/** The tool that keeps a request of this kind with Carmen's own brain. */
+function keptTool(kind: KeptKind) {
+  const { tool: name, description } = KEPT_REQUESTS[kind];
+  return {
+    type: "function",
+    function: {
+      name,
+      description,
+      parameters: { type: "object", properties: {} },
+    },
+  };
+}
 
 /**
  * Asks the fast model and streams its answer to the chat. Any failure, and any call to the
@@ -104,10 +108,10 @@ export async function answerFast(
     }
     const { message, usage } = await readStreamedCompletion(res.body, show);
     if (message.tool_calls?.length) {
-      const spotify = message.tool_calls.some(
-        (call) => call.function.name === SPOTIFY_TOOL,
+      const kept = message.tool_calls.find((call) =>
+        keptKindOf(call.function.name),
       );
-      return escalate(spotify ? SPOTIFY_TOOL : "handed_over");
+      return escalate(kept?.function.name ?? "handed_over");
     }
     const text = message.content.trim();
     if (!text) {
@@ -142,7 +146,7 @@ function requestBody({
   instructions,
   history,
   message,
-  spotify,
+  keep = [],
 }: FastAnswerRequest) {
   return {
     model: target.model,
@@ -151,7 +155,7 @@ function requestBody({
       ...withoutSentLines(history).slice(-HISTORY_TURNS),
       { role: "user", content: message },
     ],
-    tools: spotify ? [FULL_BRAIN, SPOTIFY] : [FULL_BRAIN],
+    tools: [FULL_BRAIN, ...keep.map(keptTool)],
     stream: true,
     stream_options: { include_usage: true },
   };

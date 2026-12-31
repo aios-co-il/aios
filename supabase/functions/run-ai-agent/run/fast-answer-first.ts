@@ -13,7 +13,7 @@ import type { ProjectCaller } from "../project-routes/authorize.ts";
 import { replyKeyOf, type ConversationTurn } from "./conversation-history.ts";
 import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
-import { spotifyOffered } from "./spotify-turn.ts";
+import { keptKindsOffered } from "./kept-turn.ts";
 import type { ChatTarget } from "../../_shared/project-routes/focus.ts";
 
 /** Whether the fast lane may answer before this project: only before the owner's default one. */
@@ -23,7 +23,7 @@ export function fastFirstTarget(target: NonNullable<ChatTarget>): boolean {
 
 /**
  * The fast lane's answer for this turn, or null when it gave none: the Claude gets the message
- * then, unless the turn became a Spotify one (run.spotifyTurn), which Carmen's own brain takes.
+ * then, unless the turn is one Carmen's own brain keeps (run.keptTurn).
  */
 export async function answerFastFirst(
   run: RunState,
@@ -81,11 +81,12 @@ export async function answerFastFirst(
       sharedMemoryUserId: run.projectRoutes?.length ? caller.userId : null,
       openRouter: run.input.internalTail,
       beforeClaude: true,
-      onSpotify: spotifyOffered(run)
-        ? () => {
-            run.spotifyTurn = true;
-          }
-        : undefined,
+      keep: {
+        kinds: keptKindsOffered(run),
+        onKept: (kind) => {
+          run.keptTurn = kind;
+        },
+      },
     })
     .catch((error: unknown) => {
       console.error("[AGENT] fast lane before a Claude failed", error);

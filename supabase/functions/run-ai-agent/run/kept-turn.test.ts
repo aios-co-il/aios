@@ -6,7 +6,8 @@ import { routeRunToProject } from "./route-run-to-project.ts";
 import { NO_PICTURES } from "../attachments/turn-pictures.ts";
 import { requestModelRound } from "./request-model-round.ts";
 import { buildRoundPayload } from "./model-round-payload.ts";
-import { promoteSpotifyTools, spotifyOffered } from "./spotify-turn.ts";
+import { keptKindsOffered, promoteKeptTools } from "./kept-turn.ts";
+import type { KeptKind } from "../fast-lane/kept-kinds.ts";
 import type { FastLaneRequest } from "../fast-lane/request.ts";
 import type { ConversationTurn } from "./conversation-history.ts";
 import type { RunState } from "./state.ts";
@@ -55,10 +56,10 @@ function fakeDb(
   };
 }
 
-/** An app turn of the default project's owner whose fast lane picks the Spotify tool. */
-function spotifyRun(agent: Record<string, unknown> = {}) {
+/** An app turn of the default project's owner whose fast lane keeps a request of this kind. */
+function keptRun(kind: KeptKind, agent: Record<string, unknown> = {}) {
   const touched: Array<string> = [];
-  const offered: Array<boolean> = [];
+  const offered: Array<Array<KeptKind>> = [];
   const run = {
     command_text: "תעצרי",
     conversation_id: "conv-a",
@@ -79,8 +80,8 @@ function spotifyRun(agent: Record<string, unknown> = {}) {
     dependencies: {
       corsHeaders: {},
       tryFastLane: (_db: unknown, _emit: unknown, turn: FastLaneRequest) => {
-        offered.push(Boolean(turn.onSpotify));
-        turn.onSpotify?.();
+        offered.push(turn.keep?.kinds ?? []);
+        turn.keep?.onKept(kind);
         return Promise.resolve(null);
       },
     },
@@ -88,36 +89,46 @@ function spotifyRun(agent: Record<string, unknown> = {}) {
   return { run, touched, offered };
 }
 
-/** Whether an agent with these settings is offered the Spotify turn. */
-function offeredTo(settings: Record<string, unknown>): boolean {
-  return spotifyOffered(spotifyRun(settings).run);
+/** The kinds an agent with these settings is offered. */
+function offeredTo(settings: Record<string, unknown>): Array<KeptKind> {
+  return keptKindsOffered(keptRun("spotify", settings).run);
 }
 
-Deno.test("a Spotify request stays with Carmen's own brain", async () => {
-  const { run, touched, offered } = spotifyRun();
-  assertEquals(await routeRunToProject(run), undefined);
-  assertEquals(offered, [true]);
-  assertEquals(run.spotifyTurn, true);
-  assertEquals(run.conversation_id, "conv-a");
-  // Nothing was queued for the Claude and the chat was not moved to it.
-  assertEquals([...new Set(touched)].sort(), [
-    "ai_conversations",
-    "carmen_project_focus",
-    "carmen_project_routes",
-  ]);
-});
+for (const kind of ["spotify", "reminder"] as const) {
+  Deno.test(`a ${kind} request stays with Carmen's own brain`, async () => {
+    const { run, touched, offered } = keptRun(kind);
+    assertEquals(await routeRunToProject(run), undefined);
+    assertEquals(offered, [["spotify", "reminder"]]);
+    assertEquals(run.keptTurn, kind);
+    assertEquals(run.conversation_id, "conv-a");
+    // Nothing was queued for the Claude and the chat was not moved to it.
+    assertEquals([...new Set(touched)].sort(), [
+      "ai_conversations",
+      "carmen_project_focus",
+      "carmen_project_routes",
+    ]);
+  });
+}
 
-Deno.test("an agent with a Spotify tool off is not offered the turn", () => {
-  assertEquals(offeredTo({}), true);
-  assertEquals(offeredTo({ disabled_tools: ["spotify_player"] }), false);
-  assertEquals(offeredTo({ allowed_tools: ["list_clients"] }), false);
-});
+Deno.test(
+  "an agent with one of a kind's tools off is not offered that kind",
+  () => {
+    assertEquals(offeredTo({}), ["spotify", "reminder"]);
+    assertEquals(offeredTo({ disabled_tools: ["spotify_player"] }), [
+      "reminder",
+    ]);
+    assertEquals(offeredTo({ disabled_tools: ["create_agent_task"] }), [
+      "spotify",
+    ]);
+    assertEquals(offeredTo({ allowed_tools: ["list_clients"] }), []);
+  },
+);
 
 Deno.test("a Spotify turn gets its tools whatever its words are", () => {
   const picked = new Set<string>();
-  promoteSpotifyTools({ spotifyTurn: undefined }, picked);
+  promoteKeptTools({ keptTurn: undefined }, picked);
   assertEquals([...picked], []);
-  promoteSpotifyTools({ spotifyTurn: true }, picked);
+  promoteKeptTools({ keptTurn: "spotify" }, picked);
   assertEquals([...picked].sort(), [
     "connect_spotify",
     "find_spotify_episode",
@@ -129,9 +140,9 @@ Deno.test("a Spotify turn gets its tools whatever its words are", () => {
 const OFFERED = ["list_clients", "find_spotify_music", "spotify_player"];
 
 /** A turn that is ready for its model rounds, with one tool besides the Spotify ones. */
-function readyTurn(spotifyTurn: boolean | undefined): RunState {
+function readyTurn(keptTurn: KeptKind | undefined): RunState {
   return {
-    spotifyTurn,
+    keptTurn,
     messages: [],
     turnPictures: NO_PICTURES,
     input: {},
@@ -154,17 +165,29 @@ function toolsSent(payload: ReturnType<typeof buildRoundPayload>) {
 }
 
 Deno.test("a Spotify turn must call a Spotify tool before it answers", () => {
-  assertEquals(toolsSent(buildRoundPayload(readyTurn(true), 0)), [
+  assertEquals(toolsSent(buildRoundPayload(readyTurn("spotify"), 0)), [
     "required",
     OFFERED.slice(1),
   ]);
-  assertEquals(toolsSent(buildRoundPayload(readyTurn(true), 1)), [
+  assertEquals(toolsSent(buildRoundPayload(readyTurn("spotify"), 1)), [
     undefined,
     OFFERED,
   ]);
   assertEquals(toolsSent(buildRoundPayload(readyTurn(undefined), 0)), [
     undefined,
     OFFERED,
+  ]);
+});
+
+Deno.test("a reminder turn must call a reminder tool before it answers", () => {
+  const run = readyTurn("reminder");
+  run.toolsForAPI = ["list_clients", "create_agent_task"].map((name) => ({
+    type: "function",
+    function: { name },
+  })) as unknown as RunState["toolsForAPI"];
+  assertEquals(toolsSent(buildRoundPayload(run, 0)), [
+    "required",
+    ["create_agent_task"],
   ]);
 });
 
@@ -185,7 +208,7 @@ Deno.test(
       const chain = { llmChain: [], activeIdx: 0 } as unknown as Parameters<
         typeof requestModelRound
       >[1];
-      const response = await requestModelRound(readyTurn(true), chain, 0);
+      const response = await requestModelRound(readyTurn("spotify"), chain, 0);
       assertEquals(response.status, 200);
     } finally {
       globalThis.fetch = realFetch;
@@ -198,16 +221,16 @@ Deno.test(
 );
 
 Deno.test("the fast lane is not asked twice about a Spotify turn", async () => {
-  for (const spotifyTurn of [true, undefined]) {
+  for (const keptTurn of ["spotify", undefined] as const) {
     let asked = 0;
     const run = await originRun("972501234567@c.us", "hello", async () => {
       asked++;
       return null;
     });
     run.callerCampaignerId = "staff";
-    run.spotifyTurn = spotifyTurn;
+    run.keptTurn = keptTurn;
     await loadRunConversation(run);
-    assertEquals(asked, spotifyTurn ? 0 : 1);
+    assertEquals(asked, keptTurn ? 0 : 1);
   }
 });
 
@@ -219,7 +242,7 @@ Deno.test(
       content: `message ${at}`,
     }));
     const saved: Array<Array<ConversationTurn>> = [];
-    const { run } = spotifyRun();
+    const { run } = keptRun("spotify");
     Object.assign(run, {
       supabase: fakeDb([], stored),
       toolLog: [],

@@ -5,7 +5,7 @@ import { messagesForProvider } from "../stream-completion.ts";
 import { canStreamCompletion } from "../stream-completion.ts";
 import { pulseRefreshToolChoice } from "../pulse-refresh/routing.ts";
 import { extractMeetingUrl } from "../../_shared/meeting-url.ts";
-import { spotifyFirstRoundTools } from "./spotify-turn.ts";
+import { keptFirstRoundTools } from "./kept-turn.ts";
 import type { RunMessage, ToolApiEntries } from "./contracts.ts";
 
 interface CompletionRequest {
@@ -98,10 +98,10 @@ export function buildRoundPayload(
     };
   }
 
-  const spotifyOnly = spotifyFirstRoundTools(run, round, cappedTools);
+  const keptOnly = keptFirstRoundTools(run, round, cappedTools);
 
-  if (spotifyOnly) {
-    payload.tools = spotifyOnly;
+  if (keptOnly) {
+    payload.tools = keptOnly;
     if (forceTool) {
       payload.tool_choice = "required";
     }
