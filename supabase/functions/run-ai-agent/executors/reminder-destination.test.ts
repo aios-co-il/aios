@@ -158,6 +158,14 @@ describe("a reminder typed in the AIOS chat", () => {
     assertEquals(String(result.error).includes("מילה במילה"), true);
   });
 
+  it("about something to do for another user is saved", async () => {
+    const { saved } = await typedReminder({
+      description: "לשלוח למשתמש החדש את מדריך ההתקנה",
+    });
+
+    assertEquals(Boolean(saved), true);
+  });
+
   it("without a time is refused from a person's own Claude too", async () => {
     const { saved } = await typedReminder(
       { scheduled_at: undefined },
