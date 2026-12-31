@@ -23513,6 +23513,32 @@ export type Database = {
           webhook_url: string
         }[]
       }
+      wa_gateway_media_add: {
+        Args: {
+          p_auth_user_id: string
+          p_file_key: string
+          p_mime_type: string
+          p_name: string
+          p_size: number
+          p_url: string
+        }
+        Returns: number
+      }
+      wa_gateway_media_list: {
+        Args: { p_auth_user_id: string; p_limit: number; p_search: string }
+        Returns: {
+          created_at: string
+          id: number
+          mime_type: string
+          name: string
+          size: number
+          url: string
+        }[]
+      }
+      wa_gateway_media_owner: {
+        Args: { p_auth_user_id: string }
+        Returns: number
+      }
       wa_gateway_needs_line: { Args: { p_number: unknown }; Returns: boolean }
       wa_gateway_roll_back_line: {
         Args: { p_integration_id: string }

@@ -34,11 +34,8 @@ const ADDRESS = new RegExp(
   `^https://[^/]+/storage/v1/object/(sign/)?${AGENT_UPLOADS_BUCKET}/`,
 );
 
-/** A new path in the org's folder for a file of this name, or null for a type that isn't taken. */
-export function newUploadPath(
-  tenantId: string,
-  fileName: string,
-): string | null {
+/** The name a file is stored under, or null for a type that isn't taken. */
+export function safeFileName(fileName: string): string | null {
   const dot = fileName.lastIndexOf(".");
   const stem = fileName
     .slice(0, Math.max(dot, 0))
@@ -46,9 +43,16 @@ export function newUploadPath(
     .replace(/^_+|_+$/g, "")
     .slice(0, 60);
   const name = `${stem || "file"}${dot < 0 ? "" : fileName.slice(dot).trim()}`;
-  return FILE_NAME.test(name)
-    ? `${FOLDER}/${tenantId}/${crypto.randomUUID()}/${name}`
-    : null;
+  return FILE_NAME.test(name) ? name : null;
+}
+
+/** A new path in the org's folder for a file of this name, or null for a type that isn't taken. */
+export function newUploadPath(
+  tenantId: string,
+  fileName: string,
+): string | null {
+  const name = safeFileName(fileName);
+  return name ? `${FOLDER}/${tenantId}/${crypto.randomUUID()}/${name}` : null;
 }
 
 /** The upload of this org that a path, or this bucket's address of it, names; else null. */
