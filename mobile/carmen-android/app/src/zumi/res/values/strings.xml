@@ -3,7 +3,7 @@
 <resources>
     <string name="brand_tagline">העוזרת האישית שלך</string>
     <string name="call_tile_name">{name} · העוזרת האישית שלך</string>
-    <string name="wake_words">משפט ההפעלה: \"היי זומי שומע\"</string>
+    <string name="wake_words">משפט ההפעלה: \"היי זומי שומעת\"</string>
     <string name="sign_in_to_talk">כדי לדבר עם {name} יש להתחבר במסך הראשי</string>
     <string name="aios_section">החשבון שלך</string>
     <string name="email_hint">האימייל שלך</string>
