@@ -1,9 +1,9 @@
 /**
  * Budget collector: compares the budget changes of the last days in the
  * tenant's Meta and Google ad accounts, as the platforms' own histories tell
- * them, and raises a finding for a change that is unusually large or that
- * nobody we know made. Read only: it never changes a budget. It sees changes
- * to an existing budget, not a new or resumed campaign.
+ * them, and raises an urgent finding for a change that is unusually large,
+ * whoever made it, or that nobody we know made. Read only: it never changes a
+ * budget. It sees changes to an existing budget, not a new or resumed campaign.
  * fixtures.budget replaces the account reads in a dry run outside Production.
  */
 import {
@@ -20,12 +20,7 @@ import { withoutClosed } from "./closed.ts";
 import { budgetFindings } from "./findings.ts";
 import { type HistoryDeps, readHistories } from "./histories.ts";
 import { budgetRules } from "./rules.ts";
-import {
-  isMember,
-  knownPeople,
-  loadConfirmedPeople,
-  loadMemberKeys,
-} from "./team.ts";
+import { isMember, knownPeople, loadMemberKeys } from "./team.ts";
 import type { AccountHistory, BudgetAccount } from "./types.ts";
 
 /** Israel days before today still checked, so a change before Shabbat waits for Sunday. */
@@ -70,16 +65,12 @@ async function collectBudget(
   );
   const stored = asRecord(ctx.watermark);
   const { read, unread } = await loadHistories(ctx, stored.unread, deps);
-  const [rules, members, confirmed, log] = await Promise.all([
+  const [rules, members, log] = await Promise.all([
     ctx.loadRules(),
     loadMemberKeys(ctx.db, ctx.tenantId),
-    loadConfirmedPeople(ctx.db, ctx.tenantId, ctx.now),
     loadLoggedChanges(ctx.db, ctx.tenantId, windowStart),
   ]);
-  const known = {
-    ...confirmed,
-    ...knownPeople(stored.known, read, windowStart, ctx.now),
-  };
+  const known = knownPeople(stored.known, read, windowStart, ctx.now);
   const findings = budgetFindings(read, {
     windowStart,
     rules: budgetRules(rules),

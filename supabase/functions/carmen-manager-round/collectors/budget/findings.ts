@@ -5,12 +5,7 @@
  */
 import { jerusalemYmd } from "../../../_shared/calendarTimeZone.ts";
 import type { FindingCandidate } from "../types.ts";
-import {
-  type BudgetRules,
-  changePct,
-  isLargeChange,
-  isSharpIncrease,
-} from "./rules.ts";
+import { type BudgetRules, changePct, isLargeChange } from "./rules.ts";
 import { budgetSummary } from "./summary.ts";
 import type {
   AccountHistory,
@@ -27,8 +22,6 @@ export type DayChange = {
   last: BudgetEvent;
   /** Unknown when any of the changes is. */
   doer: Doer;
-  /** Platform keys of the people nobody knows; a dismissal of the finding makes them known. */
-  unknownActors: Array<string>;
 };
 
 /** The findings of the changes since `windowStart`. */
@@ -80,33 +73,35 @@ function dayChange(
     doer:
       (["unknown", "team"] as const).find((doer) => doers.includes(doer)) ??
       "aios",
-    unknownActors: [
-      ...new Set(
-        events.flatMap((event, i) =>
-          doers[i] === "unknown" ? (event.actorKey ?? []) : [],
-        ),
-      ),
-    ],
   };
 }
 
-/** Any change by someone we do not know, and a large one by anyone. */
+/**
+ * Any change by someone we do not know, and a large one by anyone: over the
+ * day, or away from the day's first budget at any step, also when it was put
+ * back.
+ */
 function isUnusual(change: DayChange, rules: BudgetRules): boolean {
   return (
     change.doer === "unknown" ||
-    isLargeChange(change.first.from, change.last.to, rules)
+    change.events.some((event) =>
+      isLargeChange(change.first.from, event.to, rules),
+    )
   );
 }
 
-/** The day's change as a finding of its client. */
+/**
+ * The day's change as a finding of its client. Always critical, so it is sent
+ * at once whoever made it: an account can be broken into under the name of
+ * one of ours. The last change's time is part of the fingerprint, so a budget
+ * that moves again after its alert raises a new one.
+ */
 function candidate(change: DayChange): FindingCandidate {
   const { account, events, first, last, doer } = change;
-  const day = jerusalemYmd(new Date(last.at));
-  const urgent = doer === "unknown" || isSharpIncrease(first.from, last.to);
   return {
     kind: "budget_change",
-    fingerprint: `${account.key}:${last.objectId}:${day}`,
-    severity: urgent ? "critical" : "warning",
+    fingerprint: `${account.key}:${last.objectId}:${last.at}`,
+    severity: "critical",
     client_id: account.clientId,
     agency_id: null,
     source_event_at: last.at,
@@ -125,7 +120,6 @@ function candidate(change: DayChange): FindingCandidate {
       doer,
       changed_by: [...new Set(events.map((e) => e.actorName))],
       via: [...new Set(events.map((e) => e.via))],
-      unknown_actors: change.unknownActors,
     },
     owner_user_id: null,
   };

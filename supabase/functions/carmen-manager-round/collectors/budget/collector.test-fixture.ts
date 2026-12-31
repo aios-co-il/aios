@@ -75,8 +75,6 @@ export type World = {
   reports?: Array<unknown>;
   log?: Array<unknown>;
   closed?: Array<unknown>;
-  /** Findings the owner dismissed as false alarms. */
-  dismissed?: Array<unknown>;
   /** Activity per Meta account, or an HTTP status to fail with. */
   meta?: Record<string, Array<MetaActivity> | number>;
   /** Google's answers: change events, then campaigns. */
@@ -88,10 +86,7 @@ export function databaseOf(world: World) {
   const rows: Record<string, (call: Call) => unknown> = {
     crm_tables: () => world.reports ?? REPORTS,
     agent_action_log: () => world.log ?? [],
-    carmen_findings: (call) =>
-      (call.query.get("status") === "eq.dismissed"
-        ? world.dismissed
-        : world.closed) ?? [],
+    carmen_findings: () => world.closed ?? [],
     tenant_users: () => [{ user_id: "u1" }],
     profiles: () => [
       { email: "Dana@agency.example", full_name: "Noa  Member" },
