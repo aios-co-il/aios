@@ -1,15 +1,19 @@
 import {
   type GscAggregateRow,
+  type GscAggregateSample,
   aggregateGscQueryRows,
   visibleGscPosition,
 } from "@/lib/gscPosition";
 
-/**
- * A stored Search Console row: one query on one day. `data` stays loose
- * because the shared SEO payload types its rows through these props.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- unchanged public prop type
-export type GscRecord = { id: string; data: Record<string, any> };
+/** A stored Search Console query with its reporting date. */
+export type GscRecord = {
+  id: string;
+  data: GscAggregateSample & {
+    date?: string | null;
+    day?: string | null;
+    report_date?: string | null;
+  };
+};
 
 export type GscDateFilter =
   "last_7_days" | "last_30_days" | "last_90_days" | "last_365_days" | "all";
@@ -48,7 +52,7 @@ export function aggregateGscRecords(
   const samples = [];
   for (const record of records) {
     const d = record.data || {};
-    const date = (d.date || d.day || d.report_date) as string | undefined;
+    const date = d.date || d.day || d.report_date;
     if (cutoff && date && date < cutoff) {
       continue;
     }

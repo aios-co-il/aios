@@ -1,9 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose seeded cases */
 import { prng } from "@/components/dynamic-tables/category-sync/categorySyncCases.test-fixture";
-import type { AggregatedData, GscQueryRow } from "./gscQueries";
-
-/** Every data read and parent callback of the current flow. */
-export const gd: { c: any; log: Array<string> } = { c: null, log: [] };
+import type { AggregatedData, GscQueryRow, LangFilter } from "./gscQueries";
 
 /** Records one observable effect. */
 export function rec(kind: string, v?: unknown) {
@@ -34,7 +30,7 @@ function queries(r: () => number): Array<GscQueryRow> {
     impressions: Math.floor(r() * 4000),
     ctr: Math.round(r() * 1000) / 100,
     position: Math.round((1 + r() * 40) * 10) / 10,
-  })) as Array<GscQueryRow>;
+  }));
 }
 
 /** A seeded crm-records answer, or null / loading. */
@@ -64,19 +60,24 @@ function answer(r: () => number): {
 }
 
 /** One seeded dashboard: props, answers per date filter and the actions. */
-export function gscDashboardCase(seed: number): any {
+export function gscDashboardCase(seed: number) {
   const r = prng(seed * 9371 + 17);
   return {
     props: {
       tableId: "t-1",
-      initialLangFilter: pickOf(r, [undefined, "all", "he", "en"]),
+      initialLangFilter: pickOf<LangFilter | undefined>(r, [
+        undefined,
+        "all",
+        "he",
+        "en",
+      ]),
       seedTrackedKeywords: pickOf(r, [
         undefined,
         [],
         ["acme", "רופא שיניים"],
         ["  ", "dental implants"],
       ]),
-      trackedAhrefsPositions: pickOf(r, [
+      trackedAhrefsPositions: pickOf<Record<string, number> | undefined>(r, [
         undefined,
         {},
         { acme: 4, "dental implants": 12 },
@@ -84,7 +85,13 @@ export function gscDashboardCase(seed: number): any {
     },
     forceIrrelevant: pickOf(r, [[], ["acme"]]),
     answers: { last_7_days: answer(r), other: answer(r) },
-    relang: pickOf(r, [undefined, "all", "he", "en"]),
+    relang: pickOf<LangFilter | undefined>(r, [undefined, "all", "he", "en"]),
     actions: Array.from({ length: 6 }, () => [r(), r()]),
   };
 }
+
+/** Every data read and parent callback of the current flow. */
+export const gd: {
+  c: ReturnType<typeof gscDashboardCase>;
+  log: Array<string>;
+} = { c: gscDashboardCase(0), log: [] };

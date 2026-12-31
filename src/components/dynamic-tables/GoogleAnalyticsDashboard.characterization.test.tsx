@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose fakes */
+import type { buildGaDashboardData } from "./GaReport/gaDashboardData";
+import type { useGaReportMode } from "./GaReport/useGaReportMode";
 import { createHash } from "node:crypto";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
@@ -17,7 +18,7 @@ beforeAll(() => {
 afterAll(() => vi.useRealTimers());
 
 vi.mock("./GaReport/gaDashboardData", () => ({
-  buildGaDashboardData: (input: any) => {
+  buildGaDashboardData: (input: Parameters<typeof buildGaDashboardData>[0]) => {
     logGaProps("build", { ...input, records: input.records.length });
     return {
       totals: { sessions: 1 },
@@ -31,7 +32,7 @@ vi.mock("./GaReport/gaDashboardData", () => ({
   },
 }));
 vi.mock("./GaReport/useGaReportMode", () => ({
-  useGaReportMode: (targets: any) => {
+  useGaReportMode: (targets: Parameters<typeof useGaReportMode>[0]) => {
     logGaProps("modeTargets", targets);
     const [reportMode, setMode] = useState(
       targets.defaultReportMode ?? "ecommerce",
@@ -51,62 +52,84 @@ vi.mock("./GaReport/GaChannelBreakdown", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaChannelBreakdown: (p: any) => (
-      <GaNamedStub name="GaChannelBreakdown" {...p} />
-    ),
+    GaChannelBreakdown: (
+      p: Parameters<
+        typeof import("./GaReport/GaChannelBreakdown").GaChannelBreakdown
+      >[0],
+    ) => <GaNamedStub name="GaChannelBreakdown" {...p} />,
   };
 });
 vi.mock("./GaReport/GaDailyTrendChart", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaDailyTrendChart: (p: any) => (
-      <GaNamedStub name="GaDailyTrendChart" {...p} />
-    ),
+    GaDailyTrendChart: (
+      p: Parameters<
+        typeof import("./GaReport/GaDailyTrendChart").GaDailyTrendChart
+      >[0],
+    ) => <GaNamedStub name="GaDailyTrendChart" {...p} />,
   };
 });
 vi.mock("./GaReport/GaKpiStrip", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
-  return { GaKpiStrip: (p: any) => <GaNamedStub name="GaKpiStrip" {...p} /> };
+  return {
+    GaKpiStrip: (
+      p: Parameters<typeof import("./GaReport/GaKpiStrip").GaKpiStrip>[0],
+    ) => <GaNamedStub name="GaKpiStrip" {...p} />,
+  };
 });
 vi.mock("./GaReport/GaPhoneCallsCard", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaPhoneCallsCard: (p: any) => (
-      <GaNamedStub name="GaPhoneCallsCard" {...p} />
-    ),
+    GaPhoneCallsCard: (
+      p: Parameters<
+        typeof import("./GaReport/GaPhoneCallsCard").GaPhoneCallsCard
+      >[0],
+    ) => <GaNamedStub name="GaPhoneCallsCard" {...p} />,
   };
 });
 vi.mock("./GaReport/GaSourcesBarChart", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaSourcesBarChart: (p: any) => (
-      <GaNamedStub name="GaSourcesBarChart" {...p} />
-    ),
+    GaSourcesBarChart: (
+      p: Parameters<
+        typeof import("./GaReport/GaSourcesBarChart").GaSourcesBarChart
+      >[0],
+    ) => <GaNamedStub name="GaSourcesBarChart" {...p} />,
   };
 });
 vi.mock("./GaReport/GaSourcesPie", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaSourcesPie: (p: any) => <GaNamedStub name="GaSourcesPie" {...p} />,
+    GaSourcesPie: (
+      p: Parameters<typeof import("./GaReport/GaSourcesPie").GaSourcesPie>[0],
+    ) => <GaNamedStub name="GaSourcesPie" {...p} />,
   };
 });
 vi.mock("./GaReport/GaSourcesTable", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaSourcesTable: (p: any) => <GaNamedStub name="GaSourcesTable" {...p} />,
+    GaSourcesTable: (
+      p: Parameters<
+        typeof import("./GaReport/GaSourcesTable").GaSourcesTable
+      >[0],
+    ) => <GaNamedStub name="GaSourcesTable" {...p} />,
   };
 });
 vi.mock("./GaReport/GaTopPagesTable", async () => {
   const { GaNamedStub } =
     await import("./GaReport/GaDashboardStubs.test-fixture");
   return {
-    GaTopPagesTable: (p: any) => <GaNamedStub name="GaTopPagesTable" {...p} />,
+    GaTopPagesTable: (
+      p: Parameters<
+        typeof import("./GaReport/GaTopPagesTable").GaTopPagesTable
+      >[0],
+    ) => <GaNamedStub name="GaTopPagesTable" {...p} />,
   };
 });
 
@@ -116,12 +139,15 @@ function digestOf(seed: number): string {
   ga.log = [];
   ga.last = new Map();
   /** The dashboard with the parent's filter and range. */
-  function view(external: unknown, range: unknown) {
+  function view(
+    external: typeof ga.c.external,
+    range: typeof ga.c.externalRange,
+  ) {
     return (
       <GoogleAnalyticsDashboard
         records={ga.c.records}
-        externalDateFilter={external as string}
-        externalCustomDateRange={range as any}
+        externalDateFilter={external}
+        externalCustomDateRange={range}
         tableId="t1"
         relatedTableIds={["t2"]}
         dashboardId="d1"

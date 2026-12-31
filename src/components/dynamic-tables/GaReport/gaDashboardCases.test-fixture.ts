@@ -1,15 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose seeded props */
+import type { AnalyticsReportMode } from "@/lib/analyticsReportMode";
 import { prng } from "@/components/dynamic-tables/category-sync/categorySyncCases.test-fixture";
 
-/** The current case and every distinct prop set the children got. */
-export const ga: { c: any; log: Array<string>; last: Map<string, string> } = {
-  c: null,
-  log: [],
-  last: new Map(),
-};
-
 /** Records a child's props (dates as ISO, functions as "fn") when they change. */
-export function logGaProps(name: string, props: Record<string, unknown>) {
+export function logGaProps(name: string, props: object) {
   const text = JSON.stringify(props, (_k, v) =>
     typeof v === "function" ? "fn" : v,
   );
@@ -35,7 +28,7 @@ const EXTERNAL = [
 ];
 
 /** One seeded dashboard: props, a later external filter and the clicks. */
-export function gaDashboardCase(seed: number): any {
+export function gaDashboardCase(seed: number) {
   const r = prng(seed * 4447 + 23);
   /** A seeded parent range. */
   function range() {
@@ -46,13 +39,28 @@ export function gaDashboardCase(seed: number): any {
     ]);
   }
   return {
-    records: r() < 0.15 ? [] : [{ id: "r1" }],
+    records: r() < 0.15 ? [] : [{ id: "r1", data: {} }],
     external: pickOf(r, EXTERNAL),
     externalRange: range(),
     later: r() < 0.4 ? { external: pickOf(r, EXTERNAL), range: range() } : null,
-    defaultReportMode: pickOf(r, [undefined, "ecommerce", "leads"]),
+    defaultReportMode: pickOf<AnalyticsReportMode | undefined>(r, [
+      undefined,
+      "ecommerce",
+      "leads",
+    ]),
     phone: r() < 0.5,
     pages: r() < 0.5,
     clicks: Array.from({ length: 6 }, () => r()),
   };
 }
+
+/** The current case and every distinct prop set the children got. */
+export const ga: {
+  c: ReturnType<typeof gaDashboardCase>;
+  log: Array<string>;
+  last: Map<string, string>;
+} = {
+  c: gaDashboardCase(0),
+  log: [],
+  last: new Map(),
+};

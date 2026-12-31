@@ -17,7 +17,9 @@ import {
 vi.mock("./search-console/useSearchConsoleData", () => ({
   useSearchConsoleData: (tableId: string, dateFilter: string) => {
     rec("data", [tableId, dateFilter]);
-    return gd.c.answers[dateFilter] ?? gd.c.answers.other;
+    return dateFilter === "last_7_days"
+      ? gd.c.answers.last_7_days
+      : gd.c.answers.other;
   },
 }));
 vi.mock("@/hooks/useSeoKeywordRelevance", () => ({
@@ -37,7 +39,7 @@ function targets(): Array<Element> {
     ...document.querySelectorAll(
       "button, [role=tab], [role=option], [role=combobox], th, input[type=checkbox]",
     ),
-  ].filter((el) => !(el as HTMLButtonElement).disabled);
+  ].filter((el) => !("disabled" in el && el.disabled));
 }
 
 /** Logs the top-20 rows the dashboard reports (one stable callback). */
@@ -51,7 +53,7 @@ async function digestOf(seed: number): Promise<string> {
   gd.log = [];
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   /** The dashboard with the parent's saved language. */
-  function view(initialLangFilter: unknown) {
+  function view(initialLangFilter: typeof gd.c.props.initialLangFilter) {
     return (
       <SearchConsoleDashboard
         {...gd.c.props}
