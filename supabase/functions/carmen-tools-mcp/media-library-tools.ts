@@ -3,14 +3,14 @@
  * videos, list them and take permanent links for automations. Unlike get_file_upload_links,
  * these files are public by link, because the WhatsApp line and Make fetch them by URL.
  */
+import { MAX_SEND_FILES } from "../_shared/agent-uploads/store.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { givenFileNames } from "./file-upload-tool.ts";
 import {
   addToLibrary,
   libraryUploadLinks,
   listLibrary,
 } from "./media-library-store.ts";
-
-export const MAX_LIBRARY_UPLOADS = 6;
 
 export const MEDIA_LIBRARY_TOOLS = [
   {
@@ -25,7 +25,7 @@ export const MEDIA_LIBRARY_TOOLS = [
           type: "array",
           items: { type: "string" },
           minItems: 1,
-          maxItems: MAX_LIBRARY_UPLOADS,
+          maxItems: MAX_SEND_FILES,
           description: "Names with their ending, e.g. clip.mp4",
         },
       },
@@ -34,7 +34,7 @@ export const MEDIA_LIBRARY_TOOLS = [
   {
     name: "add_to_media_library",
     description:
-      "Puts one file in the WhatsApp gateway's media library and returns its permanent PUBLIC url, for automations. Give either path (from get_media_library_upload_links, after the upload) or media_id (a client's file, from save_media_from_chat or list_client_media; it is copied, and the original stays private). Repeating the call gives the same url. Only for files that may be public by link.",
+      "Puts one file in the WhatsApp gateway's media library and returns its permanent PUBLIC url, for automations. Give either path (from get_media_library_upload_links, after the upload) or media_id (a client's file, from save_media_from_chat or list_client_media; it is copied, and the original stays private). Pictures, mp4 and pdf only. Repeating the call gives the same url. Only for files that may be public by link, and only when the user asked for the link: deleting the file in the Media tab does not close a link already given.",
     inputSchema: {
       type: "object",
       properties: {
@@ -61,6 +61,7 @@ export const MEDIA_LIBRARY_TOOLS = [
   },
 ];
 
+/** Whether this module runs the named tool. */
 export function isMediaLibraryTool(name: string): boolean {
   return MEDIA_LIBRARY_TOOLS.some((tool) => tool.name === name);
 }
@@ -73,7 +74,9 @@ export async function callMediaLibraryTool(
   args: Record<string, unknown>,
 ) {
   if (name === "get_media_library_upload_links") {
-    return { files: await libraryUploadLinks(sb, caller, fileNames(args)) };
+    return {
+      files: await libraryUploadLinks(sb, caller, givenFileNames(args)),
+    };
   }
   if (name === "add_to_media_library") {
     return await addToLibrary(sb, caller, {
@@ -92,18 +95,7 @@ export async function callMediaLibraryTool(
   };
 }
 
+/** The argument as trimmed text, or empty. */
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function fileNames(args: Record<string, unknown>): Array<string> {
-  const names = args.file_names;
-  if (
-    !Array.isArray(names) ||
-    names.length === 0 ||
-    names.length > MAX_LIBRARY_UPLOADS
-  ) {
-    throw new Error(`file_names must be a list of 1 to ${MAX_LIBRARY_UPLOADS}`);
-  }
-  return names.map(String);
 }

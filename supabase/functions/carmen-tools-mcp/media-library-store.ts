@@ -1,5 +1,6 @@
 /** Storage and rows of the gateway's media library: `media/<gateway user>/<id>/<name>`. */
 import { safeFileName } from "../_shared/agent-uploads/path.ts";
+import { uploadLink } from "../_shared/agent-uploads/store.ts";
 import { onPublicApi } from "../_shared/public-api/url.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
@@ -7,6 +8,7 @@ import {
   copyClientMedia,
   fileNameOf,
   LIBRARY_BUCKET,
+  removeCopy,
   requireSafeName,
   storedFile,
 } from "./media-library-files.ts";
@@ -26,15 +28,10 @@ export async function libraryUploadLinks(
   );
 
   return await Promise.all(
-    paths.map(async (path) => {
-      const { data, error } = await sb.storage
-        .from(LIBRARY_BUCKET)
-        .createSignedUploadUrl(path);
-      if (error || !data?.signedUrl) {
-        throw new Error(`upload link failed: ${error?.message ?? "no url"}`);
-      }
-      return { path, upload_url: data.signedUrl };
-    }),
+    paths.map(async (path) => ({
+      path,
+      upload_url: await uploadLink(sb, path, LIBRARY_BUCKET),
+    })),
   );
 }
 
@@ -48,17 +45,30 @@ export async function addToLibrary(
     throw new Error("give either path or media_id");
   }
   const folder = await libraryFolder(sb, caller);
-  const path = given.mediaId
+  const { path, copied } = given.mediaId
     ? await copyClientMedia(sb, caller.tenantId, folder, given.mediaId)
-    : ownPath(given.path, folder);
-  const file = await storedFile(sb, path);
-  const name = given.name || fileNameOf(path);
+    : { path: ownPath(given.path, folder), copied: false };
+
+  try {
+    return await listFile(sb, caller, path, given.name || fileNameOf(path));
+  } catch (error) {
+    if (copied) {
+      await removeCopy(sb, path);
+    }
+    throw error;
+  }
+}
+
+/** Adds the stored file's row to the library. */
+async function listFile(sb: Db, caller: Caller, path: string, name: string) {
+  const file = await storedFile(sb, LIBRARY_BUCKET, path);
   const url = onPublicApi(
     sb.storage.from(LIBRARY_BUCKET).getPublicUrl(path).data.publicUrl,
   );
 
   const { data: id, error } = await sb.rpc("wa_gateway_media_add", {
     p_auth_user_id: caller.userId,
+    p_tenant_id: caller.tenantId,
     p_name: name,
     p_file_key: path,
     p_url: url,
@@ -68,7 +78,7 @@ export async function addToLibrary(
   if (error) {
     throw new Error(`the file was not added: ${error.message}`);
   }
-  return { id, name, url, mime_type: file.type, size: file.size };
+  return { id, url, mime_type: file.type, size: file.size };
 }
 
 /** The caller's library, newest first. */
@@ -80,6 +90,7 @@ export async function listLibrary(
 ) {
   const { data, error } = await sb.rpc("wa_gateway_media_list", {
     p_auth_user_id: caller.userId,
+    p_tenant_id: caller.tenantId,
     p_search: search,
     p_limit: Math.trunc(limit),
   });

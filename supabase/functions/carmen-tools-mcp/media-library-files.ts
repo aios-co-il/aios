@@ -7,13 +7,16 @@ import { asUuidOrNull } from "../_shared/uuid.ts";
 export const LIBRARY_BUCKET = "wa-gateway-media";
 const CLIENT_MEDIA_BUCKET = "carmen-media";
 
-/** Copies a file of the org's client media; its fixed place makes a repeat the same file. */
+/**
+ * Copies a file of the org's client media; its fixed place makes a repeat the same file. The
+ * private original is checked first, so a file that would be refused never becomes public.
+ */
 export async function copyClientMedia(
   sb: Pick<DbClient, "storage" | "from">,
   tenantId: string,
   folder: string,
   givenId: string,
-): Promise<string> {
+): Promise<{ path: string; copied: boolean }> {
   const mediaId = asUuidOrNull(givenId);
   if (!mediaId) {
     throw new Error("media_id is not valid");
@@ -31,17 +34,32 @@ export async function copyClientMedia(
     throw new Error("no such client media");
   }
 
-  const path = `${folder}${mediaId}/${requireSafeName(fileNameOf(media.bucket_path))}`;
+  const name = requireSafeName(fileNameOf(media.bucket_path));
+  await storedFile(sb, CLIENT_MEDIA_BUCKET, media.bucket_path);
+  const path = `${folder}${mediaId}/${name}`;
   const { data: exists } = await sb.storage.from(LIBRARY_BUCKET).exists(path);
-  if (!exists) {
-    const { error: copyError } = await sb.storage
-      .from(CLIENT_MEDIA_BUCKET)
-      .copy(media.bucket_path, path, { destinationBucket: LIBRARY_BUCKET });
-    if (copyError) {
-      throw new Error(`the file was not copied: ${copyError.message}`);
-    }
+  if (exists) {
+    return { path, copied: false };
   }
-  return path;
+
+  const { error: copyError } = await sb.storage
+    .from(CLIENT_MEDIA_BUCKET)
+    .copy(media.bucket_path, path, { destinationBucket: LIBRARY_BUCKET });
+  if (copyError) {
+    throw new Error(`the file was not copied: ${copyError.message}`);
+  }
+  return { path, copied: true };
+}
+
+/** Takes a copy out of the public bucket again when it could not be listed. */
+export async function removeCopy(
+  sb: Pick<DbClient, "storage">,
+  path: string,
+): Promise<void> {
+  const { error } = await sb.storage.from(LIBRARY_BUCKET).remove([path]);
+  if (error) {
+    console.error(`[media-library] ${path} stays public: ${error.message}`);
+  }
 }
 
 /**
@@ -50,11 +68,12 @@ export async function copyClientMedia(
  */
 export async function storedFile(
   sb: Pick<DbClient, "storage">,
+  bucket: string,
   path: string,
 ): Promise<{ type: string; size: number }> {
-  const { data, error } = await sb.storage.from(LIBRARY_BUCKET).info(path);
+  const { data, error } = await sb.storage.from(bucket).info(path);
   if (error || !data) {
-    throw new Error("the file was not uploaded");
+    throw new Error("the file is not in storage: upload it first");
   }
   if (!data.size) {
     throw new Error("the file is empty");
@@ -63,12 +82,13 @@ export async function storedFile(
   const stored = data.contentType?.split(";")[0].trim();
   if (!type || stored !== type) {
     throw new Error(
-      `the file was uploaded as ${stored}, not ${type}: take a new link and upload with that Content-Type`,
+      `the file is stored as ${stored}, not ${type}: upload it with a new link and that Content-Type`,
     );
   }
   return { type, size: data.size };
 }
 
+/** The name a file is stored under; throws for a type that isn't taken. */
 export function requireSafeName(name: string): string {
   const safe = safeFileName(name);
   if (!safe) {
@@ -77,6 +97,7 @@ export function requireSafeName(name: string): string {
   return safe;
 }
 
+/** The last part of a path. */
 export function fileNameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }

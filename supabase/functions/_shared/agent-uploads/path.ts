@@ -40,8 +40,9 @@ export function safeFileName(fileName: string): string | null {
   const stem = fileName
     .slice(0, Math.max(dot, 0))
     .replace(/[^\w-]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 60);
+    .replace(/^_+/, "")
+    .slice(0, 60)
+    .replace(/_+$/, "");
   const name = `${stem || "file"}${dot < 0 ? "" : fileName.slice(dot).trim()}`;
   return FILE_NAME.test(name) ? name : null;
 }

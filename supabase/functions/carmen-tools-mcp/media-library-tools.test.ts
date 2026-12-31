@@ -16,6 +16,7 @@ type Options = {
   owner?: number | null;
   contentType?: string;
   size?: number;
+  addError?: string;
   media?: { tenant_id: string; bucket_path: string };
 };
 
@@ -23,6 +24,10 @@ type Options = {
 function library(options: Options = {}) {
   const { owner = 7, contentType = "video/mp4", size = 5 } = options;
   const stored = new Set<string>();
+  const removed: Array<string> = [];
+  if (options.media) {
+    stored.add(options.media.bucket_path);
+  }
   const added: Array<Record<string, unknown>> = [];
   const copies: Array<Array<unknown>> = [];
   const sb = {
@@ -40,6 +45,10 @@ function library(options: Options = {}) {
           copies.push([bucket, from, to_bucket]);
           stored.add(to);
           return Promise.resolve({ data: {}, error: null });
+        },
+        remove: (paths: Array<string>) => {
+          removed.push(...paths);
+          return Promise.resolve({ data: [], error: null });
         },
         info: (path: string) =>
           Promise.resolve(
@@ -75,6 +84,12 @@ function library(options: Options = {}) {
       if (fn === "wa_gateway_media_owner") {
         return Promise.resolve({ data: owner, error: null });
       }
+      if (options.addError) {
+        return Promise.resolve({
+          data: null,
+          error: { message: options.addError },
+        });
+      }
       added.push(args);
       return Promise.resolve({ data: 1, error: null });
     },
@@ -82,7 +97,7 @@ function library(options: Options = {}) {
   function call(name: string, args: Record<string, unknown>) {
     return callMediaLibraryTool(sb as never, CALLER, name, args);
   }
-  return { call, added, copies };
+  return { call, added, copies, removed };
 }
 
 /** Takes an upload link for one name and returns its path. */
@@ -110,6 +125,7 @@ Deno.test("an uploaded file is listed with its public link", async () => {
     `https://p.supabase.co/public/wa-gateway-media/${path}`,
   );
   assertEquals(added[0].p_auth_user_id, "u1");
+  assertEquals(added[0].p_tenant_id, "t1");
   assertEquals(added[0].p_name, "סרטון מימי");
   assertEquals(added[0].p_file_key, path);
 });
@@ -136,6 +152,32 @@ Deno.test("another org's client file is refused and not copied", async () => {
     "no such client media",
   );
   assertEquals([copies, added], [[], []]);
+});
+
+Deno.test("a client's file of a wrong type never becomes public", async () => {
+  const media = { tenant_id: "t1", bucket_path: "t1/clients/c/1-a.mp4" };
+  const { call, copies } = library({ media, contentType: "text/html" });
+  await assertRejects(() =>
+    call("add_to_media_library", { media_id: MEDIA_ID }),
+  );
+  assertEquals(copies, []);
+});
+
+Deno.test("a copy that could not be listed is taken out again", async () => {
+  const media = { tenant_id: "t1", bucket_path: "t1/clients/c/1-a.mp4" };
+  const { call, removed } = library({ media, addError: "down" });
+  await assertRejects(
+    () => call("add_to_media_library", { media_id: MEDIA_ID }),
+    Error,
+    "not added",
+  );
+  assertEquals(removed, [`media/7/${MEDIA_ID}/1-a.mp4`]);
+});
+
+Deno.test("a path from a long name is accepted back", async () => {
+  const { call } = library();
+  const path = await uploadedPath(call, `${"a".repeat(59)} final.mp4`);
+  await call("add_to_media_library", { path });
 });
 
 Deno.test("a path outside the caller's folder is refused", async () => {

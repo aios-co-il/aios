@@ -23520,12 +23520,18 @@ export type Database = {
           p_mime_type: string
           p_name: string
           p_size: number
+          p_tenant_id: string
           p_url: string
         }
         Returns: number
       }
       wa_gateway_media_list: {
-        Args: { p_auth_user_id: string; p_limit: number; p_search: string }
+        Args: {
+          p_auth_user_id: string
+          p_limit: number
+          p_search: string
+          p_tenant_id: string
+        }
         Returns: {
           created_at: string
           id: number

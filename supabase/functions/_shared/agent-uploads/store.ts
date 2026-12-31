@@ -21,12 +21,16 @@ const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const READ_LINK_SECONDS = 24 * 60 * 60;
 
 /**
- * A one-time link to PUT the file at `path`. It keeps the project's own address: the agents'
+ * A one-time link to PUT the file at `path` of the bucket. It keeps the project's own address: the agents'
  * cloud network allows that host.
  */
-export async function uploadLink(sb: Storage, path: string): Promise<string> {
+export async function uploadLink(
+  sb: Storage,
+  path: string,
+  bucket = AGENT_UPLOADS_BUCKET,
+): Promise<string> {
   const { data, error } = await sb.storage
-    .from(AGENT_UPLOADS_BUCKET)
+    .from(bucket)
     .createSignedUploadUrl(path);
   if (error || !data?.signedUrl) {
     throw new Error(`upload link failed: ${error?.message ?? "no url"}`);
