@@ -106,14 +106,13 @@ class WakePhraseMatcher(
         private val SHOMAAT = listOf("show", "matt")
 
         /**
-         * "lilo" may be missing from the small English model's vocabulary (Vosk then drops it
-         * from the grammar), so "lee low", which it surely has, wakes Lilo too.
+         * The model knows "lilo". Adding "lee low" beside it splits the confidence between two
+         * spellings of one sound, and neither then reaches [DEFAULT_MIN_CONFIDENCE].
          */
         val WAKE_NAMES = listOf(
             WakeName(listOf("carmen")),
             WakeName(listOf("mini", "me")),
             WakeName(listOf("lilo"), LILO_PROJECT_WORD, SHOMAAT),
-            WakeName(listOf("lee", "low"), LILO_PROJECT_WORD, SHOMAAT),
             // זומי, the assistant of organizations that pick her, answers herself like Carmen.
             // "zoomie" may be missing from the small model too, so "zoo me" wakes her as well.
             WakeName(listOf("zoomie")),

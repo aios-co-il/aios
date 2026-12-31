@@ -26,7 +26,7 @@ class WakePhraseMatcherTest {
     @Test
     fun `a phrase in the middle of speech does not wake`() {
         assertFalse(matcher.matches(words("[unk]" to 1.0, "hi" to 1.0, "carmen" to 1.0)))
-        assertFalse(matcher.matches(words("[unk]" to 1.0, "hey" to 1.0, "lee" to 1.0, "low" to 1.0, "[unk]" to 1.0)))
+        assertFalse(matcher.matches(words("[unk]" to 1.0, "hey" to 1.0, "lilo" to 1.0, "show" to 1.0, "matt" to 1.0)))
     }
 
     @Test
@@ -132,7 +132,7 @@ class WakePhraseMatcherTest {
     @Test
     fun `the whole lilo phrase wakes the lilo project`() {
         assertEquals("לילו", matcher.match(words("hey" to 0.9, "lilo" to 0.9, "show" to 0.9, "matt" to 0.9))?.projectWord)
-        assertEquals("לילו", matcher.match(words("hi" to 1.0, "lee" to 0.9, "low" to 0.85, "show" to 1.0, "matt" to 0.5))?.projectWord)
+        assertEquals("לילו", matcher.match(words("hi" to 1.0, "lilo" to 0.85, "show" to 1.0, "matt" to 0.5))?.projectWord)
     }
 
     @Test
@@ -145,7 +145,7 @@ class WakePhraseMatcherTest {
     @Test
     fun `lilo's name alone, or with something else after it, does not wake`() {
         assertNull(matcher.match(words("hey" to 1.0, "lilo" to 1.0)))
-        assertNull(matcher.match(words("hi" to 1.0, "lee" to 1.0, "low" to 1.0, "[unk]" to 1.0)))
+        assertNull(matcher.match(words("hi" to 1.0, "lilo" to 1.0, "[unk]" to 1.0)))
         // "היי לילו, שמעת אותי?"
         assertNull(matcher.match(words("hi" to 1.0, "lilo" to 1.0, "show" to 1.0, "matt" to 1.0, "[unk]" to 1.0)))
     }
@@ -161,17 +161,17 @@ class WakePhraseMatcherTest {
     fun `look-alikes and parts of lilo do not wake`() {
         assertNull(matcher.match(words("hello" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "lily" to 1.0)))
-        assertNull(matcher.match(words("hey" to 1.0, "lee" to 1.0)))
-        assertNull(matcher.match(words("hey" to 1.0, "low" to 1.0, "lee" to 1.0)))
         assertNull(matcher.match(words("lilo" to 1.0)))
         assertNull(matcher.match(words("hey" to 1.0, "lilo" to 0.6, "show" to 1.0, "matt" to 1.0)))
     }
 
     @Test
     fun `grammar holds the lilo phrases and their decoys`() {
-        listOf("hey lilo", "hi lilo show matt", "hey lee low", "hi lee low show matt", "hello", "lily").forEach {
+        listOf("hey lilo", "hi lilo show matt", "hello", "lily").forEach {
             assertTrue("grammar lacks $it", matcher.grammar.contains("\"$it\""))
         }
+        // A second spelling of the same sound takes confidence from "lilo".
+        assertFalse(matcher.grammar.contains("lee low"))
     }
 
     @Test
