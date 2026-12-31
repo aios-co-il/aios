@@ -30,9 +30,9 @@ export const TEMPLATE = {
 
 type Body = Record<string, unknown>;
 
-/** `refuse`: a path part the org's account answers 402 to. */
+/** `refuse`: a path part the org's account answers 402 to. `openai`: what OpenAI answers. */
 export function accounts(
-  options: { template?: unknown; refuse?: string } = {},
+  options: { template?: unknown; refuse?: string; openai?: Response } = {},
 ) {
   const calls: Array<string> = [];
   const org = {
@@ -88,7 +88,7 @@ export function accounts(
       `${key === OUR_KEY ? "ours" : "theirs"} ${method} ${url.pathname}`,
     );
     if (url.host === "api.openai.com") {
-      return Promise.resolve(Response.json({ data: [] }));
+      return Promise.resolve(options.openai ?? Response.json({}));
     }
     if (key === OUR_KEY) {
       return Promise.resolve(Response.json(ours(url.pathname)));

@@ -157,3 +157,10 @@ Deno.test("only a super admin may press it", async () => {
   assertEquals((await nobody.press()).status, 401);
   assertEquals(fake.calls, []);
 });
+
+Deno.test("an OpenAI account without credit is reported", async () => {
+  const error = { code: "insufficient_quota" };
+  const openai = Response.json({ error }, { status: 429 });
+  const report = await reportOf(button(accounts({ openai })).press);
+  assertEquals([report.openai, report.ready], ["no_credit", true]);
+});

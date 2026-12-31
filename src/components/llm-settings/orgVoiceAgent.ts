@@ -2,7 +2,14 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { edgeFunctionErrorMessage } from "@/lib/edgeFunctionInvoke";
 
-const keyState = z.enum(["ok", "missing", "not_a_key", "refused", "no_answer"]);
+const keyState = z.enum([
+  "ok",
+  "missing",
+  "not_a_key",
+  "refused",
+  "no_credit",
+  "no_answer",
+]);
 
 /** What supabase/functions/org-voice-agent answers (AgentReport in its handler.ts). */
 const agentReport = z.object({
@@ -24,6 +31,7 @@ const KEY_TEXT: Record<z.infer<typeof keyState>, string> = {
   missing: "לא נשמר מפתח",
   not_a_key: "מה ששמור הוא לא מפתח, וצריך להדביק אותו מחדש",
   refused: "המפתח נדחה או שחסרות לו הרשאות",
+  no_credit: "המפתח תקין, אבל אין קרדיט בחשבון",
   no_answer: "הספק לא ענה, כדאי לנסות שוב",
 };
 

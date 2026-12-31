@@ -2,7 +2,8 @@
 import { elevenLabsApi, ElevenLabsError } from "./eleven-api.ts";
 
 /** not_a_key: the saved value has no key's shape, so it is never sent anywhere. */
-export type KeyState = "ok" | "missing" | "not_a_key" | "refused" | "no_answer";
+export type KeyState =
+  "ok" | "missing" | "not_a_key" | "refused" | "no_credit" | "no_answer";
 
 /** The ElevenLabs plan and its credits this month. */
 export type AccountPlan = { tier: string; used: number; limit: number };
@@ -11,6 +12,7 @@ const OPENAI_KEY = /^sk-(?!ant-)\S{17,}$/;
 const ELEVENLABS_KEY = /^(?!sk-)[\w-]{20,}$/;
 const TIMEOUT_MS = 10_000;
 
+/** Embeds one word: unlike listing models, OpenAI refuses it when the account has no credit. */
 export async function openAiKeyState(
   key: string | null,
   fetcher: typeof fetch,
@@ -22,10 +24,19 @@ export async function openAiKeyState(
     return "not_a_key";
   }
   try {
-    const response = await fetcher("https://api.openai.com/v1/models", {
-      headers: { Authorization: `Bearer ${key}` },
+    const response = await fetcher("https://api.openai.com/v1/embeddings", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ model: "text-embedding-3-small", input: "ok" }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (response.status === 429) {
+      const answer = await response.text();
+      return answer.includes("insufficient_quota") ? "no_credit" : "no_answer";
+    }
     await response.body?.cancel();
     return stateOf(response.ok, response.status);
   } catch (e) {
