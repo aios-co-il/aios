@@ -1,4 +1,5 @@
 import { buildCarmenV2SystemPrompt } from "../../_shared/carmen-prompt-v2.ts";
+import { israelClock } from "./israel-clock.ts";
 import type { RunState } from "./state.ts";
 
 export function buildV2RunPrompt(run: RunState): void {
@@ -39,11 +40,7 @@ export function buildV2RunPrompt(run: RunState): void {
     day: "numeric",
     timeZone: "Asia/Jerusalem",
   });
-  const currentTime = now.toLocaleTimeString("he-IL", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jerusalem",
-  });
+  const currentTime = israelClock(now);
   const tomorrowISO = new Date(now.getTime() + 24 * 60 * 60 * 1000)
     .toISOString()
     .split("T")[0];

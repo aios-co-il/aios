@@ -73,11 +73,13 @@ export async function executeCreateAgentTask(
     const instruction = `\n\n[הוראת ביצוע אוטומטית לזמן ההפעלה]\nכשמשימה זו רצה, חובה לשלוח עכשיו הודעת WhatsApp תזכורת לטלפון ${callerPhone} עם הטקסט בעברית, בקצרה ובחום:\n"${reminderText}"\nהשתמשי בכלי send_whatsapp_via_gateway (אם יש integrationId זמין) או send_message (אם phone=${callerPhone} שייך ל-lead/client). אם אף כלי לא זמין — השתמשי בכל כלי WhatsApp אחר שיש לך. אסור לסיים את המשימה בלי לשלוח בפועל. אל תיצרי משימת agent חדשה.`;
     finalDescription = (descStr ? descStr : titleStr) + instruction;
   }
-  const recurring = recurringScheduleFor(input, new Date());
+  const now = new Date();
+  const recurring = recurringScheduleFor(input, now);
   const destination = await reminderDestination(context, kind, {
     ...input,
     recurring,
     text: reminderText,
+    now,
   });
   if ("refusal" in destination) {
     return { error: destination.refusal };
