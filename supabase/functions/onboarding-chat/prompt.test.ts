@@ -1,0 +1,29 @@
+import { assert } from "jsr:@std/assert@1";
+import { parseQuestionSet } from "./config.ts";
+import { onboardingPrompt } from "./prompt.ts";
+
+const SET = parseQuestionSet({
+  questions: [{ key: "competitors", text: "מי המתחרים?" }],
+}) as NonNullable<ReturnType<typeof parseQuestionSet>>;
+
+Deno.test("'I don't know' is a full answer, with nothing asking again", () => {
+  const prompt = onboardingPrompt(SET, {});
+
+  assert(prompt.includes('"לא יודע" היא תשובה מלאה'));
+  assert(prompt.includes("רק כשהוא מבקש עזרה או דוגמה"));
+  assert(!prompt.includes("לא יודע או נתקע"));
+  assert(!prompt.includes("בקשי אותו פעם אחת"));
+});
+
+Deno.test("the visitor's own question is answered before the next one", () => {
+  const prompt = onboardingPrompt(SET, {});
+
+  assert(prompt.includes("קודם עני לו במשפט אחד, רק ממה שמותר לספר"));
+  assert(prompt.includes("אף פעם אל תדלגי על שאלה שלו"));
+});
+
+Deno.test("a name is taken as typed, never asked in full again", () => {
+  const prompt = onboardingPrompt(SET, {});
+
+  assert(prompt.includes("ואל תבקשי שם מלא שוב"));
+});
