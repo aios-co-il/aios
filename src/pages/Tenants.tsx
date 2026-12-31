@@ -35,7 +35,7 @@ import { SaveAsTemplateDialog } from "@/components/forms/SaveAsTemplateDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useTenant } from "@/contexts/TenantContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useUserTenants } from "@/hooks/useUserTenants";
+import { useUserTenants, type UserTenant } from "@/hooks/useUserTenants";
 
 export default function Tenants() {
   const { toast } = useToast();
@@ -79,10 +79,10 @@ export default function Tenants() {
 
   // Organize tenants into organizations and sub-organizations
   const organizeTenants = () => {
-    const orgs: Array<any> = [];
-    const subs: Record<string, Array<any>> = {};
+    const orgs: Array<UserTenant> = [];
+    const subs: Record<string, Array<UserTenant>> = {};
 
-    (tenants || []).forEach((tenant: any) => {
+    (tenants || []).forEach((tenant) => {
       if (tenant.org_type === "organization" || tenant.org_type === "root") {
         orgs.push(tenant);
       } else if (
@@ -159,7 +159,7 @@ export default function Tenants() {
         window.location.href = "/";
       }
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast({
         title: "שגיאה",
         description: error.message || "Failed to switch tenant",
@@ -177,7 +177,7 @@ export default function Tenants() {
       return;
     }
 
-    const tenant = tenants?.find((t: any) => t.id === tenantId);
+    const tenant = tenants?.find((t) => t.id === tenantId);
     if (!tenant) {
       return;
     }
@@ -220,7 +220,8 @@ export default function Tenants() {
     switchTenantMutation.mutate(tenantId);
   };
 
-  const renderOrgActions = (org: any) => {
+  /** Render the available management actions. */
+  function renderOrgActions(org: UserTenant) {
     return (
       <>
         {/* רק לארגון שורש (root) - כפתור "הוסף ארגון" */}
@@ -336,9 +337,10 @@ export default function Tenants() {
         )}
       </>
     );
-  };
+  }
 
-  const renderSubOrgActions = (sub: any) => {
+  /** Render the available management actions. */
+  function renderSubOrgActions(sub: UserTenant) {
     return (
       <>
         {/* עריכת שם */}
@@ -414,7 +416,7 @@ export default function Tenants() {
         )}
       </>
     );
-  };
+  }
 
   if (isLoading) {
     return (
@@ -434,7 +436,7 @@ export default function Tenants() {
           </h1>
           {currentTenant && (
             <p className="text-muted-foreground mt-2">
-              ארגון נוכחי: <strong>{(currentTenant as any)?.name}</strong>
+              ארגון נוכחי: <strong>{currentTenant.name}</strong>
             </p>
           )}
         </div>
@@ -475,7 +477,7 @@ export default function Tenants() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {organizations.map((org: any) => (
+                  {organizations.map((org) => (
                     <React.Fragment key={org.id}>
                       <TableRow
                         className={
@@ -556,7 +558,7 @@ export default function Tenants() {
                       </TableRow>
 
                       {expandedOrgs[org.id] &&
-                        subOrganizations[org.id]?.map((sub: any) => (
+                        subOrganizations[org.id]?.map((sub) => (
                           <TableRow
                             key={sub.id}
                             className={

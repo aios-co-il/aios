@@ -1,3 +1,4 @@
+import { requireTenantId } from "@/lib/requireTenantId";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,9 +109,9 @@ export default function TerminologyManagement({
     queryKey: ["terminology", tenantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("tenant_terminology" as any)
+        .from("tenant_terminology")
         .select("*")
-        .eq("tenant_id", tenantId)
+        .eq("tenant_id", requireTenantId(tenantId))
         .order("term_key");
 
       if (error) {
@@ -122,7 +123,7 @@ export default function TerminologyManagement({
   });
 
   const allTerms: Array<TerminologyItem> = Array.isArray(termsData)
-    ? (termsData as Array<any>)
+    ? termsData
     : [];
 
   // Filter terms by category
@@ -140,7 +141,7 @@ export default function TerminologyManagement({
       plural: string;
     }) => {
       const { error } = await supabase
-        .from("tenant_terminology" as any)
+        .from("tenant_terminology")
         .update({ singular, plural })
         .eq("id", id);
 
@@ -166,7 +167,7 @@ export default function TerminologyManagement({
       }
 
       const { error } = await supabase
-        .from("tenant_terminology" as any)
+        .from("tenant_terminology")
         .update({
           singular: term.original_singular,
           plural: term.original_plural,
@@ -204,16 +205,14 @@ export default function TerminologyManagement({
         plural: term.plural,
       }));
 
-      const { error } = await supabase
-        .from("terminology_presets" as any)
-        .insert({
-          name,
-          description,
-          is_public: isPublic,
-          created_by_tenant_id: tenantId,
-          created_by_user_id: userId,
-          terms,
-        });
+      const { error } = await supabase.from("terminology_presets").insert({
+        name,
+        description,
+        is_public: isPublic,
+        created_by_tenant_id: tenantId,
+        created_by_user_id: userId,
+        terms,
+      });
 
       if (error) {
         throw error;

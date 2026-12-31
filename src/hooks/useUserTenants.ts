@@ -1,7 +1,23 @@
+import type { Tables } from "@/integrations/supabase/types";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
+
+export type UserTenant = Pick<
+  Tables<"tenants">,
+  | "id"
+  | "name"
+  | "slug"
+  | "org_type"
+  | "parent_tenant_id"
+  | "subdomain"
+  | "contact_name"
+  | "contact_email"
+  | "status"
+  | "notes"
+  | "trial_ends_at"
+> & { allow_super_admin_access?: boolean };
 
 /**
  * Stable fetch of user tenants via backend function, only after auth token is ready.
@@ -42,32 +58,31 @@ export function useUserTenants(userId?: string | null) {
     queryKey: ["user-tenants", userId, token, currentTenantId],
     enabled: !!userId && !!token,
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "list-user-tenants",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: {
-            scope_tenant_id: currentTenantId,
-          },
+      const { data, error } = await supabase.functions.invoke<{
+        tenants: Array<UserTenant>;
+      }>("list-user-tenants", {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: {
+          scope_tenant_id: currentTenantId,
+        },
+      });
 
       if (error) {
         console.error("Error fetching user tenants:", error);
-        return [] as Array<any>;
+        return [];
       }
 
-      const tenants = (data as any)?.tenants;
+      const tenants = data?.tenants;
       // Ensure tenants is always an array before filtering
       if (!Array.isArray(tenants)) {
         console.warn("Tenants data is not an array:", tenants);
-        return [] as Array<any>;
+        return [];
       }
 
       // sanitize
-      return tenants.filter((t: any) => t && t.id && t.name);
+      return tenants.filter((t) => t && t.id && t.name);
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -79,7 +94,7 @@ export function useUserTenants(userId?: string | null) {
 
   return useMemo(
     () => ({
-      userTenants: (query.data as Array<any>) ?? [],
+      userTenants: query.data ?? [],
       isLoading: query.isLoading || query.isFetching,
       refetch: query.refetch,
     }),

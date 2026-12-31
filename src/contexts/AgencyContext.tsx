@@ -104,7 +104,7 @@ export function AgencyProvider({ children }: { children: ReactNode }) {
     queryKey: ["agencies-filter", currentTenantId],
     queryFn: async () => {
       if (!currentTenantId) {
-        return [] as Array<any>;
+        return [];
       }
 
       const [

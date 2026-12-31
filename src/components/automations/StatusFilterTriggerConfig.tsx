@@ -6,7 +6,7 @@ import { StatusStageMultiSelect } from "./status-stage/StatusStageMultiSelect";
 
 interface StatusFilterTriggerConfigProps {
   triggerType: string;
-  tenantId: string;
+  tenantId: string | undefined;
   configuration: Record<string, any>;
   onConfigChange: (key: string, value: any) => void;
   onBulkConfigChange?: (updates: Record<string, any>) => void;

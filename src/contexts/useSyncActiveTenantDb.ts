@@ -37,16 +37,14 @@ export function useSyncActiveTenantDb(
         return;
       }
 
-      const { error } = await (supabase as any)
-        .from("user_active_tenant")
-        .upsert(
-          {
-            user_id: user.id,
-            tenant_id: currentTenantId,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" },
-        );
+      const { error } = await supabase.from("user_active_tenant").upsert(
+        {
+          user_id: user.id,
+          tenant_id: currentTenantId,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
 
       if (cancelled) {
         return;

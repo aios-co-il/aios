@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -75,19 +76,19 @@ export function CloneToOrgDialog({
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState<Array<CloneResult> | null>(null);
 
-  const tenantName = (id: string) =>
-    (userTenants || []).find((t: any) => t.id === id)?.name || id;
+  /** Resolve the selected organization label. */
+  function tenantName(id: string) {
+    return userTenants.find((t) => t.id === id)?.name || id;
+  }
 
   const availableTenants = useMemo(() => {
-    const list = (userTenants || []).filter(
-      (t: any) => t.id !== sourceTenantId,
-    );
+    const list = userTenants.filter((t) => t.id !== sourceTenantId);
     if (!search.trim()) {
       return list;
     }
     const q = search.trim().toLowerCase();
     return list.filter(
-      (t: any) =>
+      (t) =>
         (t.name || "").toLowerCase().includes(q) ||
         (t.slug || "").toLowerCase().includes(q),
     );
@@ -115,21 +116,20 @@ export function CloneToOrgDialog({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      const { data, error } = await supabase.functions.invoke(
-        "clone-entity-to-tenant",
-        {
-          headers: { Authorization: `Bearer ${session?.access_token}` },
-          body: {
-            entity_type: entityType,
-            entity_id: entityId,
-            target_tenant_ids: Array.from(selected),
-          },
+      const { data, error } = await supabase.functions.invoke<{
+        results: Array<CloneResult>;
+      }>("clone-entity-to-tenant", {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+        body: {
+          entity_type: entityType,
+          entity_id: entityId,
+          target_tenant_ids: Array.from(selected),
         },
-      );
+      });
       if (error) {
         throw error;
       }
-      const res: Array<CloneResult> = (data as any)?.results || [];
+      const res = data?.results || [];
       setResults(res);
       const ok = res.filter((r) => r.success).length;
       const failed = res.filter((r) => !r.success);
@@ -141,10 +141,10 @@ export function CloneToOrgDialog({
       if (ok > 0) {
         setSelected(new Set());
       }
-    } catch (e: any) {
+    } catch (e) {
       toast({
         title: "שגיאה בשכפול",
-        description: e.message,
+        description: getErrorMessage(e),
         variant: "destructive",
       });
     } finally {
@@ -234,7 +234,7 @@ export function CloneToOrgDialog({
                     אין ארגונים זמינים
                   </p>
                 ) : (
-                  availableTenants.map((t: any) => (
+                  availableTenants.map((t) => (
                     <label
                       key={t.id}
                       className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 cursor-pointer"
