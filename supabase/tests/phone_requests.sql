@@ -1,4 +1,4 @@
--- Actions waiting on a phone (20270101160000): a request reaches only the person who asked, only on
+-- Actions waiting on a phone (20270101163000): a request reaches only the person who asked, only on
 -- a phone that can run it, and runs once; another member, an admin, an outsider and anon are kept
 -- out; what expired is gone. Rolls back.
 BEGIN;
