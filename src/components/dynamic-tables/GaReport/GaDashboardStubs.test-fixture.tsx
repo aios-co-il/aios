@@ -1,8 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- stub props */
+import type { GaDateFilters } from "./GaDateFilters";
+import type { GaReportModeToggle } from "./GaReportModeToggle";
 import { logGaProps } from "./gaDashboardCases.test-fixture";
 
 /** The date filters: logs props and exposes every callback as buttons. */
-export function GaDateFiltersStub(props: any) {
+export function GaDateFiltersStub(props: Parameters<typeof GaDateFilters>[0]) {
   logGaProps("filters", props);
   return (
     <div>
@@ -44,7 +45,7 @@ export function GaDateFiltersStub(props: any) {
 }
 
 /** The mode toggle: logs props and switches the mode. */
-export function GaModeStub(props: any) {
+export function GaModeStub(props: Parameters<typeof GaReportModeToggle>[0]) {
   logGaProps("mode", props);
   return (
     <button
@@ -58,7 +59,10 @@ export function GaModeStub(props: any) {
 }
 
 /** Any other child: logs its props under `name`. */
-export function GaNamedStub({ name, ...props }: any) {
+export function GaNamedStub<Props extends { name: string }>({
+  name,
+  ...props
+}: Props) {
   logGaProps(name, props);
   return <i>{name}</i>;
 }
