@@ -4,10 +4,13 @@
 --
 -- Access is unchanged: the two functions keep their checks and grants (CREATE OR REPLACE), and
 -- `next` holds fixed text only. Changes no row. Safe to re-run.
--- Rollback: restore the two functions from 20261209090000 and 20261209100000, drop the helper.
+-- Rollback: restore the 2-argument form from 20261206190000 and the 4-argument one from
+-- 20261209100000, then drop the helper.
 
 -- {"next": ...} for the route owner's own private request (WhatsApp or the app), else {}: a group's
--- message, a meeting summary and anyone else's request never reach the owner's main chat.
+-- message, a meeting summary and anyone else's request never reach the owner's main chat. Another
+-- phone the route allows is stored with the owner's user id too, so on WhatsApp the sender's phone
+-- must be the owner's, compared as claude_project_owner_request does.
 CREATE OR REPLACE FUNCTION public.claude_project_reply_next(p_request_id uuid)
 RETURNS jsonb
 LANGUAGE sql
@@ -31,8 +34,28 @@ AS $function$
     where q.id = p_request_id
       and q.kind = 'chat'
       and q.group_request_id is null
-      and coalesce(q.reply_whatsapp->>'is_group', 'false') <> 'true'
-      and coalesce(q.reply_whatsapp->>'chat_id', '') not like '%@g.us'
+      and (q.channel = 'app' or (
+        q.reply_whatsapp->>'is_group' = 'false'
+        and q.reply_whatsapp->>'chat_id' not like '%@g.us'
+        and exists (
+          select 1
+          from public.profiles owner_profile
+          join public.campaigners owner_campaigner
+            on owner_campaigner.id = owner_profile.campaigner_id
+          cross join lateral (
+            select
+              regexp_replace(regexp_replace(regexp_replace(
+                coalesce(q.reply_whatsapp->>'phone_number', ''),
+                '\D', '', 'g'), '^00', ''), '^0', '972') as sender,
+              regexp_replace(regexp_replace(regexp_replace(
+                coalesce(owner_campaigner.phone, ''),
+                '\D', '', 'g'), '^00', ''), '^0', '972') as owner
+          ) phone
+          where owner_profile.id = r.owner_user_id
+            and phone.owner <> ''
+            and phone.sender = phone.owner
+        )
+      ))
   ), '{}'::jsonb);
 $function$;
 

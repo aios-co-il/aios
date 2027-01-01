@@ -1,6 +1,6 @@
 -- 20270101164000_claude_project_reply_next: the result of an answer tells the project to bring the
 -- exchange to its main chat only for the route owner's own private request; a group's message,
--- another person's request and a meeting summary get nothing, and no client role may call the
+-- another allowed phone, another person's request and a meeting summary get nothing, and no client role may call the
 -- helper. Synthetic rows inside one transaction that is rolled back.
 BEGIN;
 
@@ -11,6 +11,7 @@ DECLARE
   v_peer uuid := gen_random_uuid();
   v_org uuid;
   v_route uuid;
+  v_campaigner uuid;
   v_conversation uuid;
   v_request uuid;
   v_case record;
@@ -20,6 +21,11 @@ BEGIN
   SELECT u, 'qa-reply-next-' || u || '@example.invalid' FROM unnest(ARRAY[v_owner, v_peer]) AS u;
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA ROLLBACK reply next', 'qa-rn-' || v_tag) RETURNING id INTO v_org;
+  INSERT INTO public.campaigners (tenant_id, full_name, phone) VALUES (v_org, 'QA owner', '050-111-2233')
+  RETURNING id INTO v_campaigner;
+  INSERT INTO public.profiles (id, email, campaigner_id)
+  VALUES (v_owner, 'qa-reply-next-' || v_owner || '@example.invalid', v_campaigner)
+  ON CONFLICT (id) DO UPDATE SET campaigner_id = excluded.campaigner_id;
   INSERT INTO public.ai_conversations (tenant_id, user_id) VALUES (v_org, v_owner)
   RETURNING id INTO v_conversation;
   INSERT INTO public.carmen_project_routes
@@ -28,10 +34,11 @@ BEGIN
 
   FOR v_case IN
     SELECT * FROM (VALUES
-      ('whatsapp', v_owner, 'whatsapp', 'chat', '{"chat_id":"1@c.us","is_group":false}'::jsonb, 'from WhatsApp'),
+      ('whatsapp', v_owner, 'whatsapp', 'chat', '{"chat_id":"1@c.us","phone_number":"972501112233","is_group":false}'::jsonb, 'from WhatsApp'),
       ('app', v_owner, 'app', 'chat', null, 'from the app'),
-      ('group', v_owner, 'whatsapp', 'chat', '{"chat_id":"1@g.us","is_group":true}', null),
-      ('someone else', v_peer, 'whatsapp', 'chat', '{"chat_id":"2@c.us","is_group":false}', null),
+      ('group', v_owner, 'whatsapp', 'chat', '{"chat_id":"1@g.us","phone_number":"972501112233","is_group":true}', null),
+      ('another allowed phone', v_owner, 'whatsapp', 'chat', '{"chat_id":"3@c.us","phone_number":"972509998877","is_group":false}', null),
+      ('someone else', v_peer, 'whatsapp', 'chat', '{"chat_id":"2@c.us","phone_number":"972501112233","is_group":false}', null),
       ('meeting summary', v_owner, 'app', 'meeting_summary', null, null)
     ) AS c(name, asker, channel, kind, target, expected)
   LOOP
