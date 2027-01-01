@@ -1,11 +1,13 @@
--- One-off data fix: eight clients of one organization were opened twice. Move
+-- One-off data fix: twelve clients of one organization were opened twice. Move
 -- what hangs on the duplicate card to the card that stays, then delete the
 -- duplicate. Ids only, no names: the repository is public. A pair whose cards
 -- are not both in that organization is skipped, so this is a no-op on Staging,
 -- Preview branches and a second run.
 --
 -- * Backup: every row is copied to archive.orphan_rows, as it was, with reason
---   dmm_duplicate_merge (saved passwords are moved but not copied there).
+--   dmm_duplicate_merge, before anything moves or goes by cascade. The way
+--   back is supabase/tests/fixtures/undo_merge_duplicate_dmm_clients.sql, which
+--   the test runs against this file.
 -- * No guard is switched off. A row that a unique key or a tenant check keeps
 --   on the duplicate stays there, and that duplicate is not deleted: it is
 --   ended and marked in its name.
@@ -13,12 +15,20 @@
 --   card that stays gets copies with the same author, date and text.
 -- * client_team stays behind: moving it would give people access to a client
 --   they are not on today. campaign_pulse_snapshots is rebuilt by the pulse.
+-- * Nothing is sent. Of the triggers on these tables only
+--   notify_task_notification_worker calls out, and it fires on a task's
+--   assignee, status or dates, which are not touched. Settings that make the
+--   system send (c_held: automatic sends, report and campaign schedules) and
+--   saved passwords never change card: a duplicate that has one is kept.
 DO $merge$
 DECLARE
   c_tenant constant uuid := '6ad8f321-25db-4a04-8e44-e57a7c8961b2';
   c_reason constant text := 'dmm_duplicate_merge';
   c_mark constant text := ' (כפול, אוחד)';
   c_not_moved constant text[] := ARRAY['client_updates', 'client_team', 'campaign_pulse_snapshots'];
+  c_held constant text[] := ARRAY[
+    'client_auto_send_opt_ins', 'report_schedules', 'campaign_schedules', 'client_credentials'
+  ];
   v_pair record;
   v_link record;
   v_row record;
@@ -39,7 +49,11 @@ BEGIN
       ('da7aa94f-2db2-445a-b042-00eb6c9b270b'::uuid, '5e0067c2-0043-4d7b-b2b3-d01572bdca9d'::uuid),
       ('a93f8f40-dd24-49ff-8bb6-cc9788946647'::uuid, '4af1d93a-3fd1-4235-8f9c-78bafadc42aa'::uuid),
       ('595389fb-7afc-4768-9dda-defd25607d00'::uuid, '93b61475-8a95-452f-a1a7-3fb5143381a5'::uuid),
-      ('a6343182-48fa-4029-8e0d-bb108dd3b732'::uuid, 'e791f759-e834-4138-9b78-4b0c4146864a'::uuid)
+      ('a6343182-48fa-4029-8e0d-bb108dd3b732'::uuid, 'e791f759-e834-4138-9b78-4b0c4146864a'::uuid),
+      ('c925a6b2-ea64-4316-bf2b-c3b9c4268dde'::uuid, '1b87dfaf-8fe1-4874-9b57-dcffe2f1a86c'::uuid),
+      ('7f7ed121-12c5-467f-86c1-8743a9331646'::uuid, 'c73c5e50-84c7-460a-bbbb-07356b5246f5'::uuid),
+      ('a8017cff-70a4-4bcf-9995-da2a93869fbc'::uuid, '496e649a-1a0d-4724-8761-84bff81c44fd'::uuid),
+      ('218b92cd-5c5c-47c4-86bf-bceb00f8e7ed'::uuid, 'eaee2310-5e20-43b5-8008-77792a840e7c'::uuid)
     ) AS p (dup, keep)
   LOOP
     PERFORM 1
@@ -119,16 +133,19 @@ BEGIN
         v_link.tbl, v_link.col
       ) USING v_pair.dup
       LOOP
-        IF v_link.tbl <> 'client_credentials' THEN
-          INSERT INTO archive.orphan_rows (source_table, row_id, "row", reason)
-          VALUES (
-            v_link.tbl,
-            COALESCE((v_row.data ->> 'id')::uuid, gen_random_uuid()),
-            v_row.data,
-            c_reason
-          )
-          ON CONFLICT (source_table, row_id, reason) DO NOTHING;
+        IF v_link.tbl = ANY (c_held) THEN
+          v_left := v_left + 1;
+          CONTINUE;
         END IF;
+
+        INSERT INTO archive.orphan_rows (source_table, row_id, "row", reason)
+        VALUES (
+          v_link.tbl,
+          COALESCE((v_row.data ->> 'id')::uuid, gen_random_uuid()),
+          v_row.data,
+          c_reason
+        )
+        ON CONFLICT (source_table, row_id, reason) DO NOTHING;
 
         CONTINUE WHEN v_link.tbl = ANY (c_not_moved);
 
@@ -160,8 +177,36 @@ BEGIN
     WHERE u.client_id = v_pair.dup
     ON CONFLICT DO NOTHING;
 
-    -- Two reports on one Meta account would count its spend twice: the moved
-    -- one is switched off, not deleted.
+    -- What the delete takes by cascade must be in the archive, and a file on an
+    -- update hangs on the original: otherwise the duplicate is kept.
+    SELECT count(*)
+    INTO v_count
+    FROM (
+      SELECT 'client_updates' AS tbl, u.id FROM public.client_updates AS u WHERE u.client_id = v_pair.dup
+      UNION ALL
+      SELECT 'client_team', m.id FROM public.client_team AS m WHERE m.client_id = v_pair.dup
+      UNION ALL
+      SELECT 'campaign_pulse_snapshots', s.id
+      FROM public.campaign_pulse_snapshots AS s
+      WHERE s.client_id = v_pair.dup
+    ) AS x
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM archive.orphan_rows AS a
+      WHERE a.source_table = x.tbl
+        AND a.row_id = x.id
+        AND a.reason = c_reason
+    );
+    v_left := v_left + v_count;
+    SELECT count(*)
+    INTO v_count
+    FROM public.client_update_attachments AS f
+    JOIN public.client_updates AS u ON u.id = f.update_id
+    WHERE u.client_id = v_pair.dup;
+    v_left := v_left + v_count;
+
+    -- Two reports of one kind on one account would count it twice: the moved one
+    -- is switched off, not deleted.
     UPDATE public.crm_tables AS t
     SET campaign_active = false
     FROM archive.orphan_rows AS a
@@ -170,7 +215,6 @@ BEGIN
       AND a.row_id = t.id
       AND (a."row" ->> 'client_id')::uuid = v_pair.dup
       AND t.client_id = v_pair.keep
-      AND t.integration_type = 'facebook_insights'
       AND t.campaign_active
       AND EXISTS (
         SELECT 1
@@ -179,8 +223,27 @@ BEGIN
           AND o.id <> t.id
           AND o.integration_type = t.integration_type
           AND o.campaign_active
-          AND o.integration_settings ->> 'ad_account_id' = t.integration_settings ->> 'ad_account_id'
+          AND regexp_replace(
+            public.extract_report_table_account_id(o.integration_type, o.integration_settings), '^act_', ''
+          ) = regexp_replace(
+            public.extract_report_table_account_id(t.integration_type, t.integration_settings), '^act_', ''
+          )
       );
+
+    -- A moved report writes its account on the card (crm_tables_sync_client_card).
+    -- The account the card already had comes back.
+    UPDATE public.clients AS k
+    SET
+      google_ads_account_id = COALESCE(a."row" ->> 'google_ads_account_id', k.google_ads_account_id),
+      meta_ads_account_id = COALESCE(a."row" ->> 'meta_ads_account_id', k.meta_ads_account_id),
+      ga_property_id = COALESCE(a."row" ->> 'ga_property_id', k.ga_property_id),
+      ahrefs_domain = COALESCE(a."row" ->> 'ahrefs_domain', k.ahrefs_domain),
+      gsc_site_url = COALESCE(a."row" ->> 'gsc_site_url', k.gsc_site_url)
+    FROM archive.orphan_rows AS a
+    WHERE k.id = v_pair.keep
+      AND a.source_table = 'clients'
+      AND a.reason = c_reason
+      AND a.row_id = k.id;
 
     -- Details only the duplicate had. Nothing filled in is overwritten.
     UPDATE public.clients AS k
