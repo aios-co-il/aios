@@ -1,6 +1,6 @@
 import type { SeoKeyword } from "./seoKeyword";
 
-const MERGE_FIELDS = [
+const MERGE_FIELDS: Array<keyof SeoKeyword> = [
   "position",
   "position_prev_month",
   "position_3month",
@@ -22,7 +22,7 @@ function compareVariants(a: SeoKeyword, b: SeoKeyword): number {
   const ap = a.position ?? Number.POSITIVE_INFINITY;
   const bp = b.position ?? Number.POSITIVE_INFINITY;
   if (ap !== bp) {
-    return ap - bp;
+    return Number(ap) - Number(bp);
   }
   const at = Number(a.traffic ?? 0);
   const bt = Number(b.traffic ?? 0);
@@ -55,16 +55,25 @@ export function dedupeByKeyword(rows: Array<SeoKeyword>): Array<SeoKeyword> {
     const best = { ...sorted[0] };
     for (let i = 1; i < sorted.length; i++) {
       for (const f of MERGE_FIELDS) {
-        if (
-          (best[f] == null || best[f] === "") &&
-          sorted[i][f] != null &&
-          sorted[i][f] !== ""
-        ) {
-          best[f] = sorted[i][f];
-        }
+        fillMissingField(best, sorted[i], f);
       }
     }
     out.push(best);
   }
   return out;
+}
+
+/** Copy the same field from a lower-ranked variant when missing. */
+function fillMissingField<K extends keyof SeoKeyword>(
+  best: SeoKeyword,
+  other: SeoKeyword,
+  key: K,
+) {
+  if (
+    (best[key] == null || best[key] === "") &&
+    other[key] != null &&
+    other[key] !== ""
+  ) {
+    best[key] = other[key];
+  }
 }

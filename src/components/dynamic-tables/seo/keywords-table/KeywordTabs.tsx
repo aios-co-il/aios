@@ -132,7 +132,7 @@ export function KeywordTabs({
       <TabsContent value="all" className="mt-0">
         <KeywordTable
           keywords={[...allKeywords].sort(
-            (a, b) => (a.position ?? 999) - (b.position ?? 999),
+            (a, b) => Number(a.position ?? 999) - Number(b.position ?? 999),
           )}
           title={`כל הביטויים (${allKeywords.length})`}
           icon={<span>📋</span>}

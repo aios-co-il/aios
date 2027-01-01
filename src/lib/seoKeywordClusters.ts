@@ -1,6 +1,6 @@
 export type KeywordLike = {
   keyword?: string;
-  position?: number | null;
+  position?: string | number | null;
 };
 
 export type KeywordCluster<T extends KeywordLike> = {

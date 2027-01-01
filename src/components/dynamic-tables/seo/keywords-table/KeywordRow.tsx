@@ -12,9 +12,12 @@ import type {
 } from "./seoKeyword";
 
 /** The rank change from an earlier rank to the current one; positive is better. */
-function rankChange(kw: SeoKeyword, earlier: unknown): number | null {
+function rankChange(
+  kw: SeoKeyword,
+  earlier: SeoKeyword["position"],
+): number | null {
   return earlier != null && kw.position != null
-    ? (earlier as number) - kw.position
+    ? Number(earlier) - Number(kw.position)
     : null;
 }
 
@@ -94,7 +97,7 @@ export function KeywordRow({
       </td>
       <td
         className="p-3 text-right text-xs max-w-[200px] truncate hidden lg:table-cell"
-        title={kw.url}
+        title={kw.url ?? undefined}
       >
         {kw.url ? (
           <a

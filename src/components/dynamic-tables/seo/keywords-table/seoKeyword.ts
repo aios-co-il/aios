@@ -1,9 +1,24 @@
-/**
- * One keyword row from Ahrefs, Search Console or the tracked list. The rows
- * come from report JSON with many optional fields, so they stay loose.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Ahrefs/GSC report rows carry many loosely typed fields
-export type SeoKeyword = Record<string, any>;
+/** A keyword observed in an Ahrefs report, Search Console or a tracked list. */
+export type SeoKeyword = {
+  keyword?: string;
+  position?: string | number | null;
+  position_prev_month?: string | number | null;
+  position_3month?: string | number | null;
+  position_yearly?: string | number | null;
+  ahrefs_position?: string | number | null;
+  traffic?: string | number | null;
+  volume?: string | number | null;
+  kd?: string | number | null;
+  cpc?: string | number | null;
+  url?: string | null;
+  gsc_clicks?: number | null;
+  gsc_impressions?: number | null;
+  gsc_ctr?: number | null;
+  gsc_position?: string | number | null;
+  _position_source?: string;
+  _source?: string;
+  _local_tracked?: boolean;
+};
 
 /** Row actions for marking a keyword relevant or not; empty for share viewers. */
 export interface KeywordMarkProps {
