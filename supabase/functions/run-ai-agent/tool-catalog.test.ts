@@ -41,7 +41,8 @@ Deno.test(
     // and get_whatsapp_qr_link moved to the AIOS gateway, and when the phone ring tools
     // (ring_phone_reminder and the three after it) followed spotify_player, and when
     // create_client took open_anyway, and when get_navigation_link followed them, and when
-    // create_signature_document and run_on_phone followed it.
+    // create_signature_document and run_on_phone followed it, and when create_client took
+    // request_assignment.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -52,7 +53,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "6a45171bbf6224d7bcbb757c1a9ab6bcb7024ac51475a50ca028923a704d99b4",
+      "8afe4690bd465a77cee4598040bb28e5f981f81d44d0f8c67d676712eace4cec",
     );
   },
 );

@@ -296,6 +296,18 @@ object CarmenChat {
             PictureShrink.shrink(name, bitmap, PictureLimits.CONTRACT.perPictureBudget)
         }
 
+    /**
+     * Keeps the message from being sent while a picked file is read, as a picture's upload does,
+     * and returns whether it had room to. [release] follows. Main thread.
+     */
+    fun hold(): Boolean = (pending.begin(1) > 0).also { if (it) onPicturesChanged?.invoke() }
+
+    /** The file [hold] waited for is read, or failed. Main thread. */
+    fun release() {
+        pending.failed()
+        onPicturesChanged?.invoke()
+    }
+
     private fun <T> attachEach(app: Context, sources: List<T>, shrink: (T) -> ShrunkPicture): Int {
         val taken = sources.take(pending.begin(sources.size))
         if (taken.isEmpty()) return 0

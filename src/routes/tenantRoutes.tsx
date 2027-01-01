@@ -4,6 +4,7 @@ import { TenantAppShell } from "@/components/layout/TenantAppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { TenantUnknownRoute } from "./TenantUnknownRoute";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+import { approvalRoutes } from "./approvalRoutes";
 import { chatIntegrationRoutes } from "./chatIntegrationRoutes";
 const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
 
@@ -42,7 +43,6 @@ const DynamicTables = lazy(() => import("@/pages/DynamicTables"));
 const DynamicTableView = lazy(() => import("@/pages/DynamicTableView"));
 const DashboardView = lazy(() => import("@/pages/DashboardView"));
 const Chat = lazy(() => import("@/pages/Chat"));
-const CardDrafts = lazy(() => import("@/pages/CardDrafts"));
 const LLMSettings = lazy(() => import("@/pages/LLMSettings"));
 const FacebookSettings = lazy(() => import("@/pages/FacebookSettings"));
 const FacebookCallback = lazy(() => import("@/pages/FacebookCallback"));
@@ -185,7 +185,7 @@ export function tenantRoutes() {
         <Route path="dashboard/:dashboardId" element={<DashboardView />} />
         <Route path="chat" element={<Chat />} />
         <Route path="chat/:clientId" element={<Chat />} />
-        <Route path="card-drafts" element={<CardDrafts />} />
+        {approvalRoutes()}
         {chatIntegrationRoutes()}
         <Route path="llm-settings" element={<LLMSettings />} />
         <Route path="integrations" element={<Integrations />} />

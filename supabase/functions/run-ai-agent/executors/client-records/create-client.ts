@@ -7,23 +7,30 @@ import {
 import type { ClientFields, ClientToolContext } from "../client-contracts.ts";
 import { assertAgencyOfTenant } from "./assert-agency.ts";
 import { assignRequester } from "./assign-requester.ts";
+import { requestAssignment } from "./request-access.ts";
 import { similarClientWarning } from "./similar-clients.ts";
 
 /**
  * Creates a client under the requested agency, or the organization's default,
  * and assigns it to the person who asked. Opens nothing when the organization
- * has a similar client, until the person confirms (open_anyway).
+ * has a similar client, until the person confirms (open_anyway) or asks to be
+ * assigned to the existing one instead (request_assignment).
  */
 export async function executeCreateClient(
   args: ClientFields & {
     name: string;
     agency_id?: string;
     open_anyway?: boolean;
+    request_assignment?: boolean;
   },
   context: ClientToolContext,
 ) {
   const { supabase, tenantId } = context;
   const input = createClientInputSchema.parse(args);
+
+  if (input.request_assignment) {
+    return requestAssignment(input, context);
+  }
 
   if (input.agency_id) {
     await assertAgencyOfTenant(input.agency_id, context);
@@ -88,5 +95,6 @@ const createClientInputSchema = toolInputObjectSchema.pipe(
     notes: nullableToolTextSchema,
     agency_id: optionalToolTextSchema,
     open_anyway: z.boolean().nullish(),
+    request_assignment: z.boolean().nullish(),
   }),
 );

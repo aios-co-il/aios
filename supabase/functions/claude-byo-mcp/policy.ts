@@ -16,7 +16,7 @@ export function isAllowedReadTool(name: string): boolean {
 /**
  * What a token may call: 'read' keeps the allowlist above; 'write' takes every tool run-ai-agent
  * offers the token's user (role-scoped, blocked tools removed, sensitive ones queued there; a
- * member who is not a manager is offered the read tools only).
+ * member who is not a manager is offered the read tools and the ones for their own phone).
  */
 export type TokenScope = "read" | "write";
 

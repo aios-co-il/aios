@@ -134,6 +134,8 @@
     <string name="chat_pictures_limit">אפשר לצרף עד {max} תמונות להודעה</string>
     <string name="chat_pictures_uploading">התמונות עדיין עולות, רגע…</string>
     <string name="chat_picture_failed">לא הצלחתי לצרף את התמונה. נסו שוב.</string>
+    <string name="chat_pdf_not_kept">ה-PDF לא נשמר לחתימה. בדקו את הרשת וצרפו שוב.</string>
+    <string name="chat_pdf_too_large">ה-PDF גדול מ-15MB, ולכן לא נשמר לחתימה.</string>
     <string name="chat_picture_remove">הסרת התמונה</string>
     <string name="chat_pictures_sent">תמונות מצורפות: {count}</string>
     <string name="chat_dictate">הכתבה</string>

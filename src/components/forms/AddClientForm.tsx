@@ -5,6 +5,7 @@ import * as z from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { NEW_CLIENT_DEFAULTS } from "./add-client/newClientDefaults";
 import { useClientAgencies } from "./add-client/useClientAgencies";
 import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -89,22 +90,7 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      contact_name: "",
-      agency_id: "",
-      phone: "",
-      email: "",
-      folder_link: "",
-      retainer: "",
-      monthly_budget: "",
-      website: "",
-      notes: "",
-      is_seo_client: false,
-      services: [],
-      meta_ads_account_id: "",
-      google_ads_account_id: "",
-    },
+    defaultValues: NEW_CLIENT_DEFAULTS,
   });
 
   // Each time the dialog opens, start from the organization's default agency,
@@ -162,16 +148,21 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
         setSelectedAgency("all");
         toast.info("סינון הסוכנות הוסר כדי להציג את הלקוח החדש");
       }
-      form.reset();
-      setAdditionalContacts([]);
-      setOpen(false);
+      resetAndClose();
     },
     onError: (error) => {
       toast.error("שגיאה בהוספת לקוח: " + error.message);
     },
   });
 
-  const similar = useSimilarClientsCheck(tenantId);
+  const similar = useSimilarClientsCheck(tenantId, resetAndClose);
+
+  /** Empties the form for the next client and closes the dialog. */
+  function resetAndClose() {
+    form.reset();
+    setAdditionalContacts([]);
+    setOpen(false);
+  }
 
   function onSubmit(values: FormValues) {
     return similar.checkThenOpen(values, () => mutation.mutate(values));

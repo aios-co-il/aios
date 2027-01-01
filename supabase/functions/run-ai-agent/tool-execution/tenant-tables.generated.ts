@@ -107,6 +107,7 @@ export const TENANT_TABLES: Record<
   claude_send_as_lines: { agencyId: false, clientId: false },
   claude_send_as_log: { agencyId: false, clientId: false },
   claude_session_messages: { agencyId: false, clientId: false },
+  client_access_requests: { agencyId: false, clientId: true },
   client_auto_send_opt_ins: { agencyId: false, clientId: true },
   client_contacts: { agencyId: false, clientId: true },
   client_credentials: { agencyId: false, clientId: true },
