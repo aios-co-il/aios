@@ -630,7 +630,8 @@ class ChatActivity : AppCompatActivity() {
                 if (isDestroyed) return@runOnUiThread
                 original?.onFailure {
                     Log.w(TAG, "Uploading a picked PDF failed", it)
-                    Toast.makeText(this, R.string.chat_pdf_not_kept, Toast.LENGTH_LONG).show()
+                    val why = if (it is ChatFiles.PdfTooLarge) R.string.chat_pdf_too_large else R.string.chat_pdf_not_kept
+                    Toast.makeText(this, why, Toast.LENGTH_LONG).show()
                 }
                 pictures.onSuccess { if (it.isNotEmpty()) CarmenChat.attachRendered(this, it) }
                     .onFailure { Log.w(TAG, "Reading a picked file failed", it) }

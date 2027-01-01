@@ -20,12 +20,15 @@ object ChatFiles {
     /** The longest side a rendered page or frame is drawn at, before the picture rules shrink it. */
     const val RENDER_SIDE = 1600
 
+    /** The PDF is over [MAX_PDF_BYTES], so trying again won't help. */
+    class PdfTooLarge(bytes: Long) : IOException("the PDF is $bytes bytes, over the limit")
+
     /** The largest PDF kept whole: the site's own limit for a chat file. */
     private const val MAX_PDF_BYTES = 15L * 1024 * 1024
 
     /**
      * Uploads the PDF at [uri] itself, which its page pictures can't replace: a document put up
-     * for signature is made from it. Throws when it is too large or the upload fails.
+     * for signature is made from it. Throws [PdfTooLarge], or another exception when the upload fails.
      */
     fun uploadOriginal(context: Context, account: AiosAccount, uri: Uri) {
         val name = displayName(context, uri, "document.pdf")
@@ -33,7 +36,7 @@ object ChatFiles {
         try {
             val input = context.contentResolver.openInputStream(uri) ?: throw IOException("cannot open $name")
             input.use { source -> copy.outputStream().use { source.copyTo(it) } }
-            if (copy.length() > MAX_PDF_BYTES) throw IOException("the PDF is ${copy.length()} bytes, over the limit")
+            if (copy.length() > MAX_PDF_BYTES) throw PdfTooLarge(copy.length())
             account.uploadChatPdf(name, copy)
         } finally {
             copy.delete()
