@@ -22,15 +22,14 @@ class PhoneRequests(context: Context) {
     /** One notification for each new ask, and none for what was used or ran out of time. */
     fun announce(owner: String) {
         val waiting = open()
-        // Another user signed in meanwhile: the next run shows theirs.
-        if (account.choiceOwner != owner) return
         val manager = app.getSystemService(NotificationManager::class.java)
-        manager.activeNotifications
-            .filter { shown -> shown.id == Notifications.REQUEST_ID && waiting.none { it.id == shown.tag } }
-            .forEach { manager.cancel(it.tag, it.id) }
-
         val now = System.currentTimeMillis()
         synchronized(LOCK) {
+            // Signed out or another user signed in meanwhile: the next run shows theirs.
+            if (account.choiceOwner != owner) return
+            manager.activeNotifications
+                .filter { shown -> shown.id == Notifications.REQUEST_ID && waiting.none { it.id == shown.tag } }
+                .forEach { manager.cancel(it.tag, it.id) }
             val news = RequestNews.of(waiting, announced(), onScreen)
             news.fresh.forEach {
                 manager.notify(it.id, Notifications.REQUEST_ID, Notifications.phoneRequest(app, it, now))
@@ -57,11 +56,13 @@ class PhoneRequests(context: Context) {
         private const val KEY_ANNOUNCED = "announced"
         private val LOCK = Any()
 
-        /** After a sign-out: the notifications tell what the user who left asked for. */
+        /** Called once the account is cleared: the notifications tell what the user who left asked for. */
         fun forget(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.activeNotifications.filter { it.id == Notifications.REQUEST_ID }.forEach { manager.cancel(it.tag, it.id) }
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() }
+            synchronized(LOCK) {
+                manager.activeNotifications.filter { it.id == Notifications.REQUEST_ID }.forEach { manager.cancel(it.tag, it.id) }
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() }
+            }
         }
 
         /** What the user reads after it ran. The tools' own answers are worded for the model and can't tell whether a screen opened. */
