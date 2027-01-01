@@ -1455,3 +1455,7 @@ verify_jwt = true
 [functions.org-voice-agent]
 entrypoint = "./functions/org-voice-agent/entry.ts"
 verify_jwt = true
+
+[functions.client-access-request]
+entrypoint = "./functions/client-access-request/entry.ts"
+verify_jwt = true

@@ -18,6 +18,11 @@ export const clientMutationsTools = [
           description:
             "true רק אחרי שהכלי ענה שקיים לקוח דומה והמבקש אישר לפתוח לקוח נוסף",
         },
+        request_assignment: {
+          type: "boolean",
+          description:
+            "true רק אחרי שהכלי ענה שקיים לקוח שאין למבקש הרשאה לראות, והמבקש ביקש שישייכו אותו אליו. לא נפתח לקוח; הבקשה נשלחת לאישור בעלי הארגון",
+        },
       },
       required: ["name"],
     },

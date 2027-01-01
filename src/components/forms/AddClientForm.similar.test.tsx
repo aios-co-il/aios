@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   hidden: false,
   checkFails: false,
   created: 0,
+  accessBody: null as unknown,
+  accessFails: false,
   existsBody: null as null | { p_known: Array<string>; p_phone?: string },
 }));
 
@@ -51,6 +53,11 @@ async function answer(request: Request): Promise<Response> {
     case "/rest/v1/rpc/similar_client_exists":
       mocks.existsBody = await request.json();
       return Response.json(mocks.hidden);
+    case "/functions/v1/client-access-request":
+      mocks.accessBody = await request.json();
+      return mocks.accessFails
+        ? Response.json({ error: "failed" }, { status: 500 })
+        : Response.json({ outcome: "sent" });
     case "/rest/v1/rpc/create_client_with_assignment":
       mocks.created += 1;
       return Response.json("client-1");
@@ -79,6 +86,8 @@ describe("AddClientForm with a client that already exists", () => {
     mocks.checkFails = false;
     mocks.created = 0;
     mocks.existsBody = null;
+    mocks.accessBody = null;
+    mocks.accessFails = false;
   });
 
   it("opens a new client without a question", async () => {
@@ -109,12 +118,50 @@ describe("AddClientForm with a client that already exists", () => {
     const user = await submit();
 
     expect(
-      await screen.findByText(/לקוח דומה שאין לך הרשאה לראות/),
+      await screen.findByText(/כבר קיים בסוכנות שאין לך גישה אליה/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).toBeNull();
     await user.click(screen.getByRole("button", { name: "לפתוח בכל זאת" }));
 
     await waitFor(() => expect(mocks.created).toBe(1));
+  });
+
+  it("asks to be assigned to the hidden client instead of opening it", async () => {
+    mocks.hidden = true;
+    const user = await submit();
+
+    await user.click(await screen.findByRole("button", { name: "לבקש שיוך" }));
+
+    await waitFor(() => expect(screen.queryByLabelText("שם הלקוח")).toBeNull());
+    expect(mocks.accessBody).toMatchObject({
+      action: "request",
+      tenant_id: "tenant-1",
+      name: "New client",
+      phone: "0501234567",
+    });
+    expect(mocks.created).toBe(0);
+  });
+
+  it("keeps the question open when the request was not sent", async () => {
+    mocks.hidden = true;
+    mocks.accessFails = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await submit();
+
+    await user.click(await screen.findByRole("button", { name: "לבקש שיוך" }));
+
+    expect(
+      await screen.findByRole("button", { name: "לבקש שיוך" }),
+    ).toBeEnabled();
+    expect(mocks.created).toBe(0);
+  });
+
+  it("does not offer a request for a client the user can see", async () => {
+    mocks.similar = [{ id: "client-9", name: "Existing", agency_name: "A" }];
+    await submit();
+
+    await screen.findByText("Existing (A)");
+    expect(screen.queryByRole("button", { name: "לבקש שיוך" })).toBeNull();
   });
 
   it("says so when the check fails, and lets the user decide", async () => {

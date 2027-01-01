@@ -6274,6 +6274,64 @@ export type Database = {
           },
         ]
       }
+      client_access_requests: {
+        Row: {
+          campaigner_id: string
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          requested_name: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          campaigner_id: string
+          client_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          requested_name: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          campaigner_id?: string
+          client_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          requested_name?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_access_requests_campaigner_id_fkey"
+            columns: ["campaigner_id"]
+            isOneToOne: false
+            referencedRelation: "campaigners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_access_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_access_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_auto_send_opt_ins: {
         Row: {
           client_id: string
@@ -21757,6 +21815,10 @@ export type Database = {
       claude_session_worker_busy: { Args: never; Returns: boolean }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
+      client_access_card: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
+      }
       client_agency_in_tenant: {
         Args: { p_agency_id: string; p_tenant_id: string }
         Returns: boolean
@@ -21855,6 +21917,10 @@ export type Database = {
           p_text: string
         }
         Returns: Json
+      }
+      decide_client_access_request: {
+        Args: { p_approve: boolean; p_request_id: string }
+        Returns: boolean
       }
       decline_signature_by_token:
         | { Args: { _token: string }; Returns: Json }
@@ -23070,6 +23136,19 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      request_client_access: {
+        Args: {
+          p_email?: string
+          p_name: string
+          p_phone?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          outcome: string
+          request_ids: string[]
+        }[]
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
       reserve_line_send_slot: {
