@@ -36,35 +36,6 @@ type BriefableItem = Pick<
 /** An item as it goes into the prompt: whole, or with its content cut. */
 export type FittedItem = { item: SharedMemoryItem; line: string };
 
-/** A lasting item about the user, rather than a note such as `research.<subject>`. */
-export function isStandingRule(
-  item: Pick<SharedMemoryItem, "scope" | "key">,
-): boolean {
-  return item.scope === "long" && STANDING_KEY.test(item.key);
-}
-
-/** The item with its content cut to `chars`, ending in "…" when something was cut. */
-export function clipItem<T extends { content: string }>(
-  item: T,
-  chars: number,
-): T {
-  const content = item.content.replace(/\s+/g, " ").trim();
-  return content.length <= chars
-    ? item
-    : { ...item, content: `${content.slice(0, chars - 1).trimEnd()}…` };
-}
-
-/** The item at the length it gets when there is room: stale work and background notes are cut. */
-export function briefItem<T extends BriefableItem>(item: T, now: Date): T {
-  const group = groupOf(item, now);
-  if (group === "stale") {
-    return clipItem(item, STALE_CHARS);
-  }
-  return group === "long" && !isStandingRule(item)
-    ? clipItem(item, CUT_CHARS)
-    : item;
-}
-
 /**
  * The items that fit in `maxChars`, in the order given. The release comes whole, then today's
  * checks in up to a third of the rest and the lasting rules in up to a third of what remains. Every
@@ -128,6 +99,35 @@ export function fitSharedMemory(
     const line = lines.get(item);
     return line === undefined ? [] : [{ item, line }];
   });
+}
+
+/** A lasting item about the user, rather than a note such as `research.<subject>`. */
+export function isStandingRule(
+  item: Pick<SharedMemoryItem, "scope" | "key">,
+): boolean {
+  return item.scope === "long" && STANDING_KEY.test(item.key);
+}
+
+/** The item with its content cut to `chars`, ending in "…" when something was cut. */
+export function clipItem<T extends { content: string }>(
+  item: T,
+  chars: number,
+): T {
+  const content = item.content.replace(/\s+/g, " ").trim();
+  return content.length <= chars
+    ? item
+    : { ...item, content: `${content.slice(0, chars - 1).trimEnd()}…` };
+}
+
+/** The item at the length it gets when there is room: stale work and background notes are cut. */
+export function briefItem<T extends BriefableItem>(item: T, now: Date): T {
+  const group = groupOf(item, now);
+  if (group === "stale") {
+    return clipItem(item, STALE_CHARS);
+  }
+  return group === "long" && !isStandingRule(item)
+    ? clipItem(item, CUT_CHARS)
+    : item;
 }
 
 /** The item's group, with the lasting rules apart from other lasting notes. */
