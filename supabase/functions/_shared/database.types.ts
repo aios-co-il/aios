@@ -21503,7 +21503,11 @@ export type Database = {
         Returns: boolean
       }
       chat_allowed_connection_user_ids: {
-        Args: { p_tenant_id: string; p_user_id: string }
+        Args: {
+          p_provider?: Database["public"]["Enums"]["chat_provider"]
+          p_tenant_id: string
+          p_user_id: string
+        }
         Returns: string[]
       }
       chat_message_sender_is_hidden: {
@@ -22814,6 +22818,7 @@ export type Database = {
         Args: { p_item_id?: string }
         Returns: number
       }
+      my_chat_line_ids: { Args: never; Returns: string[] }
       next_task_recurrence_date: {
         Args: {
           as_of_date?: string

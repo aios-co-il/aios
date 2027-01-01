@@ -82,7 +82,7 @@ Deno.test("resolveChatScope", async (t) => {
       assertEquals(rpcCalls, [
         {
           fn: "chat_allowed_connection_user_ids",
-          args: { p_tenant_id: T, p_user_id: DANA },
+          args: { p_tenant_id: T, p_user_id: DANA, p_provider: "green_api" },
         },
       ]);
       assertStrictEquals(

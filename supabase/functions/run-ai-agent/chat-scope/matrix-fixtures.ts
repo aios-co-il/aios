@@ -33,9 +33,11 @@ export const DAVID_PHONE = "972509999999";
 export const MAYA_PHONE = "972502222222";
 
 const integrations = [
-  { tenant_id: T, user_id: DAVID, connection_visibility: "private" },
-  { tenant_id: T, user_id: ORG_LINE, connection_visibility: "org" },
-  { tenant_id: T, user_id: MANUS, connection_visibility: "private" },
+  line("green_api", DAVID, "private"),
+  // An org-wide line of the same owner leaves the private one private.
+  line("manus_wa", DAVID, "org"),
+  line("green_api", ORG_LINE, "org"),
+  line("manus_wa", MANUS, "private"),
 ];
 
 let minute = 0;
@@ -118,11 +120,16 @@ export function matrixWorld() {
  * carmen-chat-scope-connections.sql.test.ts and
  * supabase/tests/carmen_chat_scope_connections.sql.
  */
-function allowedConnections({ p_tenant_id, p_user_id }: Row): Array<unknown> {
+function allowedConnections({
+  p_tenant_id,
+  p_user_id,
+  p_provider,
+}: Row): Array<unknown> {
   const owners = new Set([p_user_id]);
   for (const ti of integrations) {
     if (
       ti.tenant_id === p_tenant_id &&
+      ti.integration_type === p_provider &&
       (ti.user_id === p_user_id || ti.connection_visibility === "org")
     ) {
       owners.add(ti.user_id);
@@ -130,6 +137,15 @@ function allowedConnections({ p_tenant_id, p_user_id }: Row): Array<unknown> {
   }
 
   return [...owners];
+}
+
+/** A line of tenant T. */
+function line(
+  integration_type: string,
+  user_id: string,
+  connection_visibility: string,
+): Row {
+  return { tenant_id: T, integration_type, user_id, connection_visibility };
 }
 
 /** An inbound message in tenant T, one minute after the previous one. */
