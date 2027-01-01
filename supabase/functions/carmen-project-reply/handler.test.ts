@@ -105,6 +105,31 @@ Deno.test("carmen-project-reply", async (t) => {
   );
 
   await t.step(
+    "sends a project's own group its answer directly, files and all",
+    async () => {
+      const group = {
+        ...CHAT,
+        chat_id: "120363000000000001@g.us",
+        is_group: true,
+      };
+      const { handle, sends } = handlerWith({
+        ...requestRow(group),
+        group_request_id: null,
+      });
+      const res = await handle(
+        post({
+          request_id: REQUEST_ID,
+          content: "בוצע, פרטים: qa@example.com",
+          files: ["https://files.example.com/photo.png"],
+        }),
+      );
+      assertEquals((await res.json()).whatsapp, "sent");
+      assertEquals(sends[0].target, group);
+      assertEquals(sends[0].text.includes("qa@example.com"), true);
+    },
+  );
+
+  await t.step(
     "restarts the 30 minutes of the chat still with the project",
     async () => {
       const { handle, calls } = handlerWith(requestRow(CHAT));

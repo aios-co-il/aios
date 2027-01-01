@@ -1,34 +1,15 @@
 import { useMemo, useState } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-/** The org's registered WhatsApp groups that are not blocked, by name. */
-function useOrgGroups(tenantId: string) {
-  return useQuery({
-    queryKey: ["carmen-project-route-groups", tenantId],
-    queryFn: tenantId
-      ? async () => {
-          const { data, error } = await supabase
-            .from("whatsapp_groups")
-            .select("group_chat_id, group_name")
-            .eq("tenant_id", tenantId)
-            .eq("is_blocked", false)
-            .order("group_name");
-          if (error) {
-            throw error;
-          }
-          return data ?? [];
-        }
-      : skipToken,
-  });
-}
+import { useGroupConnection } from "./useGroupConnection";
+import { useOrgGroups } from "./useOrgGroups";
 
 /**
  * Picks the WhatsApp groups whose every message goes to this project (aios#1624). Anyone in a
- * picked group writes into the project's session, so the label says so.
+ * picked group writes into the project's session, so the label says so. Once the
+ * org has a group connection (GroupConnection), new groups join that one, and here the project's
+ * own groups can only be removed.
  */
 export function ProjectRouteGroups({
   tenantId,
@@ -40,6 +21,8 @@ export function ProjectRouteGroups({
   onChange: (groups: Array<string>) => void;
 }) {
   const groups = useOrgGroups(tenantId);
+  const connection = useGroupConnection(tenantId);
+  const takesNew = !connection.data?.connected;
   const [filter, setFilter] = useState("");
   const shown = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -59,17 +42,29 @@ export function ProjectRouteGroups({
     );
   }
 
+  if (!takesNew && selected.length === 0) {
+    return null;
+  }
+
   return (
     <div className="space-y-1">
-      <Label htmlFor="project-route-groups">
-        קבוצות וואטסאפ שכל הודעה בהן עוברת לפרויקט (כל חבר בקבוצה כותב לסשן)
-      </Label>
-      <Input
-        id="project-route-groups"
-        placeholder="חיפוש קבוצה לפי שם"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
+      {takesNew ? (
+        <>
+          <Label htmlFor="project-route-groups">
+            קבוצות וואטסאפ שכל הודעה בהן עוברת לפרויקט (כל חבר בקבוצה כותב לסשן)
+          </Label>
+          <Input
+            id="project-route-groups"
+            placeholder="חיפוש קבוצה לפי שם"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </>
+      ) : (
+        <p className="text-sm font-medium">
+          קבוצות וואטסאפ שהפרויקט עונה בהן. קבוצה חדשה מחברים ב"קבוצות וואטסאפ".
+        </p>
+      )}
       {groups.error && (
         <p className="text-sm text-destructive">לא הצלחתי לטעון את הקבוצות</p>
       )}

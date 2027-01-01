@@ -28,6 +28,10 @@ export type ProjectRequest = {
   kind: string;
   /** The meeting summary job of a meeting_summary request. */
   summary_job: unknown;
+  /** Set for a WhatsApp group's work: the answer is checked before the group sees it. */
+  group_request_id: string | null;
+  /** The route's owner, who is told of an answer the group did not get. */
+  owner_user_id: string | null;
 };
 
 /** What a reply carries: the request it answers, the answer and links to its files. */
@@ -86,7 +90,7 @@ export async function loadRequest(
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select(
-      "id, tenant_id, conversation_id, route_id, reply_whatsapp, kind, summary_job, carmen_project_routes(label, emoji, voice)",
+      "id, tenant_id, conversation_id, route_id, reply_whatsapp, kind, summary_job, group_request_id, carmen_project_routes(label, emoji, voice, owner_user_id)",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -107,6 +111,8 @@ export async function loadRequest(
     voice: data.carmen_project_routes?.voice ?? null,
     kind: data.kind,
     summary_job: data.summary_job,
+    group_request_id: data.group_request_id ?? null,
+    owner_user_id: data.carmen_project_routes?.owner_user_id ?? null,
   };
 }
 

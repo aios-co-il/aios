@@ -12,14 +12,12 @@
  * The request id is the whole address: carmen_project_requests (service role only) holds the
  * tenant, the conversation and the chat, so a project can answer only where it was asked.
  *
- * Body: { request_id, content, files?, voice? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }, or { ok, duplicate: true } for a resend
+ * An answer to a WhatsApp group's work request reaches the group only after group-check/ found
+ * nothing in it that may be private; otherwise the owner gets it instead.
+ *
+ * Body: { request_id, content, files?, voice? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" | "withheld" }, or { ok, duplicate: true } for a resend
  */
 import { corsHeaders } from "../_shared/cors.ts";
-import { bearerToken } from "../_shared/automation-run-auth.ts";
-import {
-  isServiceKey,
-  timingSafeEqualStr,
-} from "../_shared/timing-safe-equal.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 import { projectHeader } from "../_shared/project-routes/prefix.ts";
@@ -35,7 +33,10 @@ import { sendVoiceNote } from "./voice-note.ts";
 import { type Speaker, withSpokenAnswer } from "./spoken-answer.ts";
 import { answerOnWhatsApp } from "./whatsapp-answer.ts";
 import { saveSummaryAnswer } from "./summary-answer.ts";
+import { authorized } from "./authorized.ts";
 import { claimReply, releaseReply } from "./once.ts";
+import { answerGroupWork } from "./group-check/answer.ts";
+import type { GroupAnswerJudge } from "./group-check/judge.ts";
 
 export type ProjectReplyDeps = {
   bearerSecret: string | null;
@@ -62,6 +63,8 @@ export type ProjectReplyDeps = {
   fetcher?: Fetcher;
   /** Claims one delivery of this answer; false when it already went out. */
   claim?: typeof claimReply;
+  /** Says whether a whole group may read an answer; the internal model chain by default. */
+  judge?: GroupAnswerJudge;
 };
 
 /** The handler, with secrets, client and WhatsApp sender injected. */
@@ -94,6 +97,9 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
       }
       if (!(await (deps.claim ?? claimReply)(sb, request, body.content))) {
         return json({ ok: true, duplicate: true, whatsapp: "duplicate" });
+      }
+      if (request.group_request_id) {
+        return json(await answerGroupWork(sb, deps, request, body, logger));
       }
       const text = `${projectHeader(request.label, request.emoji)}\n${body.content}`;
       const store = (deps.fileStore ?? projectFileStore)(sb);
@@ -154,22 +160,6 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
       return json({ ok: false, error: "internal error" }, 500);
     }
   };
-}
-
-/** Whether the bearer is the shared Claude secret or this project's service-role key. */
-function authorized(
-  header: string | null,
-  deps: Pick<ProjectReplyDeps, "bearerSecret" | "serviceRoleKey">,
-): boolean {
-  const token = bearerToken(header);
-  if (!token) {
-    return false;
-  }
-  const secret = (deps.bearerSecret || "").trim();
-  return (
-    (secret !== "" && timingSafeEqualStr(token, secret)) ||
-    isServiceKey(token, (deps.serviceRoleKey || "").trim())
-  );
 }
 
 /** A JSON response with CORS headers. */

@@ -6,6 +6,7 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
+import type { ProjectRoute } from "./route.ts";
 import type { ProjectSend } from "./send.ts";
 import { sendWhatsAppAnswer } from "./whatsapp.ts";
 
@@ -21,7 +22,7 @@ export async function alertOwnerParked(
     return;
   }
   try {
-    const target = await ownerPrivateChat(sb, send);
+    const target = await ownerPrivateChat(sb, send.route);
     if (!target) {
       console.warn(
         `[project-routes] ${send.route.label}: parked, but the owner has no private WhatsApp chat to alert`,
@@ -56,15 +57,15 @@ export function parkedAlert(
 }
 
 /** The owner's private chat on Carmen's line, from their last private request to any project. */
-async function ownerPrivateChat(
+export async function ownerPrivateChat(
   sb: DbClient,
-  send: ProjectSend,
+  route: Pick<ProjectRoute, "tenant_id" | "owner_user_id">,
 ): Promise<CarmenWaNotify | null> {
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select("reply_whatsapp")
-    .eq("tenant_id", send.route.tenant_id)
-    .eq("user_id", send.route.owner_user_id)
+    .eq("tenant_id", route.tenant_id)
+    .eq("user_id", route.owner_user_id)
     .eq("channel", "whatsapp")
     .eq("reply_whatsapp->>is_group", "false")
     .order("created_at", { ascending: false })

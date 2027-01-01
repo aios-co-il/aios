@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { GroupConnection } from "./GroupConnection";
 import { ProjectRouteEditor } from "./ProjectRouteEditor";
 import { ProjectRoutesEngine } from "./ProjectRoutesEngine";
 import { ProjectRoutesOwnerGrok } from "./ProjectRoutesOwnerGrok";
@@ -43,6 +44,7 @@ export function ProjectRoutesCard({ tenantId }: { tenantId: string }) {
       <CardContent className="space-y-3">
         <ProjectRoutesEngine tenantId={tenantId} routes={routes.data ?? []} />
         <ProjectRoutesOwnerGrok tenantId={tenantId} />
+        <GroupConnection tenantId={tenantId} />
         {(routes.data ?? []).map((route) => (
           <div
             key={route.id}
