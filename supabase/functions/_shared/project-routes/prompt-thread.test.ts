@@ -28,7 +28,7 @@ Deno.test("one conversation with the owner", async (t) => {
 
       assertStringIncludes(
         prompt,
-        "post one short message in this project's main chat",
+        "The answer's result has `next`: do it at once.",
       );
       assertStringIncludes(prompt, "claude_project_thread('chan_abc')");
       assertStringIncludes(prompt, "claude_project_log('chan_abc', '<ref>'");
