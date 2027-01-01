@@ -131,6 +131,12 @@ Deno.test("nothing is saved when the ring can't be set", async (t) => {
       [{}],
       "ISO UTC",
     ],
+    [
+      "an offset that doesn't exist",
+      { text: "א", ring_at: "2027-02-28T16:00:00+99:99" },
+      [{}],
+      "ISO UTC",
+    ],
     ["no time", { text: "א" }, [{}], "חסרה שעה"],
     [
       "a task without a time",

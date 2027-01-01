@@ -80,7 +80,11 @@ async function ringRow(
     return task;
   }
   const at = input.ring_at ? Date.parse(input.ring_at) : null;
-  if (at !== null && !ISO_TIME.safeParse(input.ring_at).success) {
+  if (
+    at !== null &&
+    // The schema lets an offset like +99:99 through, which has no moment.
+    (Number.isNaN(at) || !ISO_TIME.safeParse(input.ring_at).success)
+  ) {
     return {
       error: "הצלצול לא נשמר: ring_at צריך להיות תאריך ושעה ב-ISO UTC.",
     };

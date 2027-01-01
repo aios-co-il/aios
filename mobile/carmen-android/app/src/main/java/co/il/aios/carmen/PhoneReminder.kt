@@ -25,6 +25,9 @@ data class PhoneReminder(
 
     val isFromCalendar: Boolean get() = origin?.startsWith(WantedRing.MEETING) == true
 
+    /** What the model hears when this is cancelled; a meeting's title stays on the phone. */
+    val name: String get() = if (isFromCalendar) "התזכורת לפני הפגישה" else "התזכורת \"$text\""
+
     /** "29/12/2026 14:05: לקחת תרופה", as the model hears it and may pass it back to cancel. */
     fun line(zone: ZoneId): String = "${ReminderTime.spoken(Instant.ofEpochMilli(atMillis).atZone(zone))}: $text"
 

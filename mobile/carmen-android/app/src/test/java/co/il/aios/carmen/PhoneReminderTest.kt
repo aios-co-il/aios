@@ -50,6 +50,8 @@ class PhoneReminderTest {
             PhoneReminder.listed(listOf(own, meeting), now.zone),
         )
         assertEquals("29/12/2026 14:00: לקחת תרופה", PhoneReminder.listed(listOf(own), now.zone))
+        assertEquals("התזכורת לפני הפגישה", meeting.name)
+        assertEquals("התזכורת \"לקחת תרופה\"", own.name)
     }
 
     @Test
