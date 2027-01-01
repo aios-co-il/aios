@@ -6,6 +6,7 @@ import {
   AGENT_UPLOADS_BUCKET,
   uploadPathOf,
 } from "../_shared/agent-uploads/path.ts";
+import { MAX_FILE_BYTES } from "../_shared/agent-uploads/store.ts";
 import { tenantUserAccess } from "../_shared/auth/tenant-access.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Ctx } from "./direct-runner.ts";
@@ -14,8 +15,6 @@ import { placeFields } from "./signature-document/place-fields.ts";
 import { readRequest } from "./signature-document/request.ts";
 import { saveForSigning } from "./signature-document/save-document.ts";
 import { NAME } from "./signature-document/tool-schema.ts";
-
-const MAX_PDF_BYTES = 16 * 1024 * 1024;
 
 export function isSignatureDocumentTool(name: string): boolean {
   return name === NAME;
@@ -93,7 +92,7 @@ async function downloadUpload(db: DbClient, path: string): Promise<Uint8Array> {
     console.warn(`[signature-document] ${path} not read:`, error?.message);
     throw new Error("the PDF was not uploaded, or it is empty");
   }
-  if (data.size > MAX_PDF_BYTES) {
+  if (data.size > MAX_FILE_BYTES) {
     throw new Error("the PDF is over 16 MB");
   }
   return new Uint8Array(await data.arrayBuffer());
