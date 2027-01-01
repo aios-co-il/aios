@@ -13,7 +13,7 @@
 -- 2. SEO staff reach the SEO clients of every organization where they are a
 --    member with the SEO role, not only the organization they have open. Same
 --    rule in the clients policy, user_can_access_client and
---    get_user_client_ids, through one helper.
+--    get_user_client_ids, through the same two helpers.
 -- 3. Whoever may open a client may read its report tables, also when the table
 --    row sits in another organization.
 -- 4. Stored rows shared through an agency follow the report's agency now, not
@@ -25,57 +25,60 @@
 -- and the update and delete policies on clients still need the open
 -- organization or a shared agency.
 
--- True when the user is a member of the tenant and holds the SEO role there.
--- Answers only about the caller (get_user_tenant_id is null for anyone else).
-CREATE OR REPLACE FUNCTION public.user_has_seo_role_in_tenant(_user_id uuid, _tenant_id uuid)
-RETURNS boolean
+-- Whose SEO-tagged clients the user reaches: two lists, so a query over many
+-- clients works them out once. Both answer only about the caller:
+-- get_user_tenant_id is null for anyone else, and the lists are then empty.
+
+-- The organizations whose SEO clients the user reaches: each one where they are
+-- a member with the SEO role, and the open one when they have SEO scope there.
+CREATE OR REPLACE FUNCTION public.user_seo_tenant_ids(_user_id uuid)
+RETURNS uuid[]
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
-  SELECT public.get_user_tenant_id(_user_id) IS NOT NULL
-    AND EXISTS (
-      SELECT 1
-      FROM public.tenant_users tu
-      WHERE tu.user_id = _user_id
-        AND tu.tenant_id = _tenant_id
-        AND (
-          tu.role::text = 'seo'
-          OR EXISTS (
-            SELECT 1
-            FROM public.user_roles ur
-            WHERE ur.user_id = _user_id
-              AND ur.tenant_id = _tenant_id
-              AND ur.role = 'seo'::app_role
-          )
-        )
-    );
-$function$;
-
-REVOKE ALL ON FUNCTION public.user_has_seo_role_in_tenant(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.user_has_seo_role_in_tenant(uuid, uuid) TO authenticated, service_role;
-
--- Whether the user reaches the SEO-tagged clients of this tenant and agency:
--- SEO scope in the open organization or an agency shared with it, or the SEO
--- role in the client's own organization.
-CREATE OR REPLACE FUNCTION public.user_reaches_seo_clients_of(_user_id uuid, _tenant_id uuid, _agency_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
-  SELECT (
-      public.user_has_seo_scope(_user_id)
+  SELECT CASE WHEN public.get_user_tenant_id(_user_id) IS NULL THEN ARRAY[]::uuid[]
+  ELSE ARRAY(
+    SELECT tu.tenant_id
+    FROM public.tenant_users tu
+    WHERE tu.user_id = _user_id
       AND (
-        _tenant_id = public.get_user_tenant_id(_user_id)
-        OR public.user_has_cross_tenant_agency_access(_user_id, _agency_id)
+        tu.role::text = 'seo'
+        OR EXISTS (
+          SELECT 1
+          FROM public.user_roles ur
+          WHERE ur.user_id = _user_id
+            AND ur.tenant_id = tu.tenant_id
+            AND ur.role = 'seo'::app_role
+        )
       )
-    )
-    OR public.user_has_seo_role_in_tenant(_user_id, _tenant_id);
+    UNION
+    SELECT public.get_user_tenant_id(_user_id)
+    WHERE public.user_has_seo_scope(_user_id)
+  ) END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.user_reaches_seo_clients_of(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.user_reaches_seo_clients_of(uuid, uuid, uuid) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.user_seo_tenant_ids(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.user_seo_tenant_ids(uuid) TO authenticated, service_role;
+
+-- The agencies shared with the open organization, when the user has SEO scope
+-- there.
+CREATE OR REPLACE FUNCTION public.user_seo_shared_agency_ids(_user_id uuid)
+RETURNS uuid[]
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  SELECT ARRAY(
+    SELECT ata.agency_id
+    FROM public.agency_tenant_access ata
+    WHERE ata.accessing_tenant_id = (SELECT public.get_user_tenant_id(_user_id))
+      AND (SELECT public.user_has_seo_scope(_user_id))
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.user_seo_shared_agency_ids(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.user_seo_shared_agency_ids(uuid) TO authenticated, service_role;
 
 -- SEO staff read the SEO-tagged clients they reach.
 DROP POLICY IF EXISTS "SEO users view SEO-tagged clients" ON public.clients;
@@ -83,11 +86,14 @@ CREATE POLICY "SEO users view SEO-tagged clients" ON public.clients
 FOR SELECT TO authenticated
 USING (
   (is_seo_client = true OR services @> '["seo"]'::jsonb)
-  AND public.user_reaches_seo_clients_of(auth.uid(), tenant_id, agency_id)
+  AND (
+    tenant_id = ANY ((SELECT public.user_seo_tenant_ids(auth.uid()))::uuid[])
+    OR agency_id = ANY ((SELECT public.user_seo_shared_agency_ids(auth.uid()))::uuid[])
+  )
 );
 
 -- Whether the user may open the client. Only the SEO branch differs from the
--- earlier version: it goes by user_reaches_seo_clients_of.
+-- earlier version: it goes by the two lists above.
 CREATE OR REPLACE FUNCTION public.user_can_access_client(_user_id uuid, _client_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -158,7 +164,10 @@ AS $function$
           c.is_seo_client = true
           OR c.services @> '["seo"]'::jsonb
         )
-        AND public.user_reaches_seo_clients_of(_user_id, c.tenant_id, c.agency_id)
+        AND (
+          c.tenant_id = ANY ((SELECT public.user_seo_tenant_ids(_user_id))::uuid[])
+          OR c.agency_id = ANY ((SELECT public.user_seo_shared_agency_ids(_user_id))::uuid[])
+        )
       )
   );
 $function$;
@@ -191,7 +200,10 @@ AS $function$
         c.is_seo_client = true
         OR c.services @> '["seo"]'::jsonb
       )
-      AND public.user_reaches_seo_clients_of(_user_id, c.tenant_id, c.agency_id)
+      AND (
+        c.tenant_id = ANY ((SELECT public.user_seo_tenant_ids(_user_id))::uuid[])
+        OR c.agency_id = ANY ((SELECT public.user_seo_shared_agency_ids(_user_id))::uuid[])
+      )
   )
   SELECT COALESCE(
     ARRAY_AGG(DISTINCT client_id),
@@ -205,9 +217,11 @@ AS $function$
 $function$;
 
 -- Whoever may open the client reads its report tables, whichever organization
--- the table row sits in.
-DROP POLICY IF EXISTS "Users can view tables of clients they can open" ON public.crm_tables;
-CREATE POLICY "Users can view tables of clients they can open" ON public.crm_tables
+-- the table row sits in. Postgres checks the policies of a table in reverse name
+-- order, so this name puts the costliest check last, after the ones by tenant
+-- and agency.
+DROP POLICY IF EXISTS "Access to the client opens its report tables" ON public.crm_tables;
+CREATE POLICY "Access to the client opens its report tables" ON public.crm_tables
 FOR SELECT TO authenticated
 USING (client_id IS NOT NULL AND public.user_can_access_client(auth.uid(), client_id));
 

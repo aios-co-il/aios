@@ -1,4 +1,4 @@
--- Reports follow their client (20270101080000_reports_follow_client): a
+-- Reports follow their client (20270101094000_reports_follow_client): a
 -- client's move to another agency moves its tables and dashboards; SEO staff
 -- of two organizations open the SEO client's report while either is open; an
 -- SEO user of the sharing organization only, a user of an unrelated one and an
@@ -153,7 +153,8 @@ BEGIN
   SET LOCAL ROLE authenticated;
   v_seen := pg_temp.qa_seen();
   -- Asking about somebody else answers nothing.
-  IF public.user_has_seo_role_in_tenant(v_both, v_home) THEN
+  IF cardinality(public.user_seo_tenant_ids(v_both)) > 0
+    OR cardinality(public.user_seo_shared_agency_ids(v_both)) > 0 THEN
     RAISE EXCEPTION 'a user must not learn another user''s SEO role';
   END IF;
   RESET ROLE;
@@ -171,11 +172,11 @@ BEGIN
     RAISE EXCEPTION 'the client''s owner must read its report filed in another organization';
   END IF;
 
-  IF has_function_privilege('anon', 'public.user_has_seo_role_in_tenant(uuid, uuid)', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.user_reaches_seo_clients_of(uuid, uuid, uuid)', 'EXECUTE')
+  IF has_function_privilege('anon', 'public.user_seo_tenant_ids(uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.user_seo_shared_agency_ids(uuid)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.report_agency_shared_with_caller(uuid)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.move_reports_with_client()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'the new functions must stay closed to anon';
+    RAISE EXCEPTION 'the new functions must stay closed to callers that do not need them';
   END IF;
 
   PERFORM set_config('request.jwt.claims', '', true);

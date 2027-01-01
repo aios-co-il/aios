@@ -23459,10 +23459,6 @@ export type Database = {
         Args: { p_integration_id: string; p_user_id: string }
         Returns: boolean
       }
-      user_has_seo_role_in_tenant: {
-        Args: { _tenant_id: string; _user_id: string }
-        Returns: boolean
-      }
       user_has_seo_scope: { Args: { _user_id: string }; Returns: boolean }
       user_is_restricted_client_viewer: {
         Args: { _user_id: string }
@@ -23484,10 +23480,11 @@ export type Database = {
         Args: { p_integration_id: string }
         Returns: boolean
       }
-      user_reaches_seo_clients_of: {
-        Args: { _agency_id: string; _tenant_id: string; _user_id: string }
-        Returns: boolean
+      user_seo_shared_agency_ids: {
+        Args: { _user_id: string }
+        Returns: string[]
       }
+      user_seo_tenant_ids: { Args: { _user_id: string }; Returns: string[] }
       validate_crm_record: {
         Args: { p_data: Json; p_table_id: string }
         Returns: boolean
