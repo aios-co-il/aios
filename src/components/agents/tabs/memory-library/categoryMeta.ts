@@ -20,6 +20,7 @@ export const CATEGORY_META: Record<
   episodes: { icon: BookOpen, label: "אפיזודים" },
   conversation: { icon: MessageSquare, label: "שיחה" },
   instruction: { icon: FileText, label: "הנחיה" },
+  taught_instructions: { icon: FileText, label: "הנחיות שנלמדו" },
   fact: { icon: FileText, label: "עובדה" },
   task: { icon: FileText, label: "משימה" },
   preference: { icon: FileText, label: "העדפה" },

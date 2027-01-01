@@ -1,5 +1,6 @@
 import type { SharedAgencyGrant } from "./tool-execution/tenants.ts";
 import type { WaChatScope } from "./whatsapp-origin.ts";
+import type { MemoryReader } from "../_shared/carmen/memory-gate.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 import type { FindingDraftReply } from "./finding-draft/reply.ts";
@@ -85,6 +86,8 @@ export type ToolWhatsAppNotify = Partial<Omit<CarmenWaNotify, "surface">> & {
 
 export interface ToolExecutionContext extends ToolCaller, ToolScope {
   supabase: DbClient;
+  /** What the caller may be told from memory; `supabase` is already narrowed to it. */
+  memoryReader?: MemoryReader;
   name: string;
   waNotify?: ToolWhatsAppNotify | null;
   waChatScope?: WaChatScope | null;

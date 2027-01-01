@@ -1,6 +1,7 @@
 // Includes Supabase’s shared EdgeRuntime declaration for type checking; emits no runtime import.
 import type {} from "../../_shared/edge-runtime.d.ts";
 import type { RunState } from "./state.ts";
+import { memoryOwnerId, runChat } from "./open-run-memory.ts";
 import { replyKeyOf } from "./conversation-history.ts";
 import { summarizeAndStoreAgentMemory } from "../../_shared/agent-memory.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
@@ -94,6 +95,9 @@ function scheduleMemory(run: RunState): void {
       user_message: run.command_text,
       assistant_output: run.finalOutput,
       tools_used: run.toolLog.map((t) => t.tool),
+      user_id: memoryOwnerId(run),
+      conversation_id: run.serverConversationId,
+      chat_id: runChat(run)?.chat_id ?? null,
     });
 
     if (typeof EdgeRuntime !== "undefined" && EdgeRuntime.waitUntil) {

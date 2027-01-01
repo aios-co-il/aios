@@ -2,31 +2,10 @@ import { buildTree } from "./useAgentMemory/buildTree";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import {
-  readMemoryMetadata,
-  type MemoryMetadata,
-} from "./useAgentMemory/memoryMetadata";
+import { readMemoryMetadata } from "./useAgentMemory/memoryMetadata";
+import type { MemoryItem, MemoryTreeNode } from "./useAgentMemory/types";
 
-export interface MemoryItem {
-  id: string;
-  category: string;
-  subcategory: string | null;
-  path: string | null;
-  entity_type?: string | null;
-  entity_id?: string | null;
-  title: string;
-  summary: string | null;
-  importance: number;
-  ref_date?: string | null;
-  metadata?: MemoryMetadata;
-  created_at: string;
-}
-
-export interface MemoryTreeNode {
-  category: string;
-  count: number;
-  subcategories: Array<{ name: string; count: number }>;
-}
+export type { MemoryItem, MemoryTreeNode };
 
 // ----- agent_memory (non-Carmen) -----
 
@@ -47,7 +26,7 @@ export function useAgentMemory(
       let q = supabase
         .from("agent_memory")
         .select(
-          "id, category, subcategory, path, entity_type, entity_id, title, summary, importance, ref_date, metadata, created_at",
+          "id, category, subcategory, path, entity_type, entity_id, title, summary, importance, ref_date, metadata, created_at, audience, owner_user_id",
         )
         .eq("agent_id", agentId!)
         .order("created_at", { ascending: false })
@@ -157,7 +136,7 @@ export function useCarmenMemoryPointers(
       let q = supabase
         .from("carmen_memory_pointers")
         .select(
-          "id, category, subcategory, path, entity_type, entity_id, title, summary, importance, ref_date, metadata, created_at",
+          "id, category, subcategory, path, entity_type, entity_id, title, summary, importance, ref_date, metadata, created_at, audience, owner_user_id",
         )
         .order("ref_date", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })

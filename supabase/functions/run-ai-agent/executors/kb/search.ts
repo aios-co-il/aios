@@ -5,6 +5,10 @@ import {
   optionalToolNumberSchema,
 } from "../../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
+import {
+  memorySearchArgs,
+  NO_MEMORY,
+} from "../../../_shared/carmen/memory-gate.ts";
 import { aiEmbed } from "../../../_shared/ai.ts";
 
 export async function executeKbSearch(
@@ -23,6 +27,7 @@ export async function executeKbSearch(
       const { data, error } = await supabase.rpc("kb_match_pointers", {
         p_tenant_id: tenantId,
         p_query_embedding: JSON.stringify(vec),
+        ...memorySearchArgs(context.memoryReader ?? NO_MEMORY),
         p_category: input.category || undefined,
         p_since_days: input.since_days ?? undefined,
         p_limit: input.limit ?? 20,

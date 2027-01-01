@@ -1,3 +1,4 @@
+import type { MemoryReader } from "../../_shared/carmen/memory-gate.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { FindingDraftReply } from "../finding-draft/reply.ts";
 import type { ToolApproval, ToolExecutionContext } from "../tool-context.ts";
@@ -30,6 +31,8 @@ export type ExecuteToolInput = {
   findingDraftReply?: FindingDraftReply | null;
   /** What the signed-in member may read (member-scope.ts); omitted = the phone caller's scope. */
   memberScope?: ClientScope | null;
+  /** What the run's caller may read from memory now; omitted = worked out here. */
+  memoryReader?: MemoryReader;
   /** The caller writes its own log row for a send (direct-send.ts). */
   sendLogged?: boolean;
 };

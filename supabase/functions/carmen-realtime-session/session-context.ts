@@ -108,7 +108,7 @@ export async function loadSessionContext(
     sharedMemory,
   ] = await Promise.all([
     loadPronunciations(db, agent.tenantId),
-    loadOrgBrief(db, agent.tenantId, new Date(), scope),
+    loadOrgBrief(db, agent.tenantId, new Date(), scope, { userId }),
     loadLastConversation(db, userId, agent.tenantId),
     loadWhatsAppChat(db, userId, agent.tenantId),
     loadPulseBrief(db, agent.tenantId, scope),

@@ -2,6 +2,7 @@ import { parseToolArguments } from "./tool-arguments.ts";
 import type { ChatCompletionMessage } from "./completion-contracts.ts";
 import { errorMessage, toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
+import { readRunMemory } from "./open-run-memory.ts";
 import { lastAssistantText } from "../../_shared/workshop/tapped-answers.ts";
 import { workshopToolRefusal } from "../../_shared/workshop/blocked-tools.ts";
 import { isDevEscalationTool } from "../../_shared/dev-escalation-auth.ts";
@@ -124,6 +125,7 @@ export async function executeModelTool(
           appLinkOrigin: run.input.request.origin ?? null,
           humanRequesterUserId: run.humanRequesterUserId,
           findingDraftReply: run.findingDraftReply,
+          memoryReader: await readRunMemory(run),
         });
 
         const metadata = toolResultMetadata(result);

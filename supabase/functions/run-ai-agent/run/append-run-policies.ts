@@ -1,4 +1,8 @@
 import {
+  MEMORY_LIMITS_NOTE,
+  readsAllMemory,
+} from "../../_shared/carmen/memory-gate.ts";
+import {
   parseScreenContext,
   SCREEN_CONTEXT_SOURCE,
   sidebarContextJson,
@@ -77,6 +81,10 @@ export async function appendRunPolicies(
     run.systemPrompt += `\n\n🧠 === זיכרון ארוך רלוונטי שנשלף אוטומטית ===
 זהו זיכרון העבודה שלך מהמערכת, לא "מערכת אחרת". השתמשי בו כשהוא רלוונטי לבקשה, אך העדיפי נתוני כלים חיים כשיש סתירה.
 ${run.relevantLongTermMemory.map((item) => `• [${item.label}] ${item.text}`).join("\n")}`;
+  }
+
+  if (!readsAllMemory(await run.memoryReader)) {
+    run.systemPrompt += MEMORY_LIMITS_NOTE;
   }
 
   // ─── Mood / persona modulation (swappable tone layer) ───

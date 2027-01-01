@@ -1,3 +1,4 @@
+import { type MemoryReader, memorySearchArgs } from "./memory-gate.ts";
 import { aiEmbed } from "../ai.ts";
 
 export interface MemoryPointerHit {
@@ -10,6 +11,7 @@ export async function fetchRelevantMemoryPointers(
   supabase: any,
   tenantIds: Array<string>,
   queryText: string,
+  reader: MemoryReader,
   limit = 8,
 ): Promise<Array<MemoryPointerHit>> {
   const q = String(queryText || "").trim();
@@ -25,8 +27,7 @@ export async function fetchRelevantMemoryPointers(
     const { data, error } = await supabase.rpc("kb_match_pointers", {
       p_tenant_id: primaryTenant,
       p_query_embedding: vec,
-      p_category: null,
-      p_since_days: null,
+      ...memorySearchArgs(reader),
       p_limit: limit,
     });
     if (error || !data?.length) {

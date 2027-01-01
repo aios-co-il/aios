@@ -1,16 +1,19 @@
 import type { RunState } from "./state.ts";
+import { memoryFilter } from "../../_shared/carmen/memory-gate.ts";
 import { fetchRelevantMemoryPointers } from "../../_shared/carmen/memory-pointers.ts";
 
 export async function loadRunMemory(
   run: RunState,
 ): Promise<Response | string | void> {
   run.relevantLongTermMemory = [];
+  const reader = await run.memoryReader;
 
   if (run.tokenOptimize) {
     run.relevantLongTermMemory = await fetchRelevantMemoryPointers(
       run.supabase,
       run.memoryTenantIds,
       String(run.command_text || ""),
+      reader,
       8,
     );
   } else {
@@ -19,6 +22,7 @@ export async function loadRunMemory(
         .from("carmen_memory_pointers")
         .select("title, summary, category, subcategory, importance, ref_date")
         .in("tenant_id", run.memoryTenantIds)
+        .or(memoryFilter(reader))
         .is("valid_until", null)
         .order("importance", { ascending: false })
         .order("ref_date", { ascending: false })
@@ -27,6 +31,7 @@ export async function loadRunMemory(
         .from("carmen_memory_episodes")
         .select("topic, summary, topic_tags, importance, ref_date")
         .in("tenant_id", run.memoryTenantIds)
+        .or(memoryFilter(reader))
         .order("importance", { ascending: false })
         .order("ref_date", { ascending: false })
         .limit(50),

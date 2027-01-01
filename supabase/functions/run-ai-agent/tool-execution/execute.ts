@@ -4,6 +4,7 @@ import { loadDevEscalationTierFromDb } from "../../_shared/carmen-access-policy.
 import { getAccessibleTenantIds } from "./tenants.ts";
 import { guardedToolClient } from "./tenant-guard-scope.ts";
 import { loadTenantGuardScope } from "./tenant-guard-scope.ts";
+import { loadMemoryReader } from "../../_shared/carmen/memory-gate.ts";
 import { loadClientScope } from "./client-scope.ts";
 import type { ExecuteToolInput } from "./execute-input.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -36,6 +37,7 @@ export async function executeTool({
   humanRequesterUserId,
   findingDraftReply,
   memberScope,
+  memoryReader: givenReader,
   sendLogged = false,
 }: ExecuteToolInput): Promise<unknown> {
   const prepared = await prepareToolDispatch(
@@ -89,9 +91,21 @@ export async function executeTool({
     );
   }
 
+  const memoryReader =
+    givenReader ??
+    (await loadMemoryReader(supabase, {
+      tenantId,
+      userId: asUuidOrNull(userId),
+      chat: waNotify ?? waChatScope,
+      unidentified: !!callerPhone && !callerCampaignerId && !callerRole,
+    }));
   const toolContext: ToolExecutionContext = {
     ...prepared.scope,
-    supabase: await guardedToolClient(supabase, tenantId, clients),
+    supabase: await guardedToolClient(supabase, tenantId, {
+      clients,
+      memory: memoryReader,
+    }),
+    memoryReader,
     tenantId,
     userId,
     name,

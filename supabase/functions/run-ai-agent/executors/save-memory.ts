@@ -2,7 +2,7 @@ import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import { saveAgentMemory } from "../../_shared/agent-memory.ts";
+import { saveAgentMemory } from "../../_shared/agent-memory-save.ts";
 
 export async function executeSaveMemory(
   args: SaveMemoryArgs,
@@ -10,7 +10,8 @@ export async function executeSaveMemory(
 ) {
   const input = saveMemoryInputSchema.parse(args);
 
-  const { supabase, tenantId, userId, actorUserId, agentId } = context;
+  const { supabase, tenantId, userId, actorUserId, agentId, conversationId } =
+    context;
 
   const cat = input.category || "general";
   const { data, error } = await supabase
@@ -56,6 +57,7 @@ export async function executeSaveMemory(
       source: "save_memory",
       key: input.key,
       user_id: userId || "system",
+      conversation_id: conversationId,
     },
   }).catch((error) => {
     console.error("[save-memory] indexing failed", error);

@@ -30,17 +30,17 @@ DECLARE
     'agent_goals', 'insert into public.agent_goals (id, tenant_id, agent_id, title) values ($4, $1, $2, $3)',
     'agent_knowledge_folders', 'insert into public.agent_knowledge_folders (id, tenant_id, agent_id, name) values ($4, $1, $2, $3)',
     'agent_knowledge_items', 'insert into public.agent_knowledge_items (id, tenant_id, agent_id, title) values ($4, $1, $2, $3)',
-    'agent_memory', 'insert into public.agent_memory (id, tenant_id, agent_id, title) values ($4, $1, $2, $3)',
     'agent_user_profiles', 'insert into public.agent_user_profiles (id, tenant_id, contact_phone) values ($4, $1, $3)',
     'agent_runs', 'insert into public.agent_runs (id, tenant_id, agent_id, goal) values ($4, $1, $2, $3)',
     'social_publications', 'insert into public.social_publications (id, tenant_id, platform, post_type) values ($4, $1, ''qa'', ''post'')',
     'manus_tasks', 'insert into public.manus_tasks (id, tenant_id, task_id, prompt) values ($4, $1, $3, $3)',
     'agent_tools', 'insert into public.agent_tools (id, tenant_id, name, display_name) values ($4, $1, $3, $3)'
   );
-  -- Members of the active tenant read, create, edit and delete these.
+  -- Members of the active tenant read, create, edit and delete these
+  -- (agent_memory follows the reader's own access: carmen_memory_gate.sql).
   v_manage text[] := array[
     'agent_evals', 'agent_eval_runs', 'agent_supervisors', 'agent_goals', 'agent_knowledge_folders',
-    'agent_knowledge_items', 'agent_memory', 'agent_user_profiles', 'agent_tools'
+    'agent_knowledge_items', 'agent_user_profiles', 'agent_tools'
   ];
   -- Members only read these; edge functions write them with the service role.
   v_read_only text[] := array['agent_runs', 'social_publications'];
