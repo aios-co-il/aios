@@ -1,4 +1,12 @@
-/** The PDF create_signature_document was pointed at: a WhatsApp message's file or an agent's upload. */
+/**
+ * The PDF create_signature_document was pointed at: a WhatsApp message's file, a file the person
+ * attached in the chat, or an agent's upload.
+ */
+import { COMMAND_CENTER_FILES_BUCKET } from "../../_shared/agent-channel/attachment-bucket.ts";
+import {
+  lastChatPdf,
+  ownChatFilePath,
+} from "../../_shared/agent-channel/chat-file-path.ts";
 import {
   AGENT_UPLOADS_BUCKET,
   uploadPathOf,
@@ -18,19 +26,24 @@ export type SignaturePdfPorts = {
 const DOWNLOAD_TIMEOUT_MS = 40_000;
 
 export async function readSignaturePdf(
-  args: { message_id?: unknown; file_path?: unknown },
+  args: { message_id?: unknown; chat_file?: unknown; file_path?: unknown },
   context: ToolExecutionContext,
+  /** The person asking, already checked: a chat file is read from their own folder only. */
+  userId: string,
   ports: SignaturePdfPorts,
 ): Promise<PdfFile> {
   if (args.message_id) {
     return await messagePdf(String(args.message_id), ports);
+  }
+  if (args.chat_file) {
+    return await chatPdf(args.chat_file, context, userId);
   }
   // Only the MCP tools hand out upload paths, so a chat never names another person's upload.
   if (context.surface === "agent_direct" && args.file_path) {
     return await uploadedPdf(args.file_path, context);
   }
   throw new Error(
-    "name the PDF: message_id of the WhatsApp message that carries it, or from the MCP tools file_path of an upload",
+    "name the PDF: message_id of the WhatsApp message that carries it, chat_file of a file attached in the chat, or from the MCP tools file_path of an upload",
   );
 }
 
@@ -55,6 +68,23 @@ async function messagePdf(
   return { bytes: file.bytes, fileName: "whatsapp.pdf" };
 }
 
+async function chatPdf(
+  chatFile: unknown,
+  { supabase }: ToolExecutionContext,
+  userId: string,
+): Promise<PdfFile> {
+  const path =
+    chatFile === "last"
+      ? await lastChatPdf(supabase, userId)
+      : ownChatFilePath(chatFile, userId);
+  if (!path || !/\.pdf$/i.test(path)) {
+    throw new Error(
+      "chat_file must name a PDF that this user attached in the chat, or be 'last' for one from the last hour",
+    );
+  }
+  return await storedPdf(supabase, COMMAND_CENTER_FILES_BUCKET, path);
+}
+
 async function uploadedPdf(
   filePath: unknown,
   { supabase, tenantId }: ToolExecutionContext,
@@ -65,9 +95,16 @@ async function uploadedPdf(
       "file_path must be the path of a PDF that get_file_upload_links returned",
     );
   }
-  const { data, error } = await supabase.storage
-    .from(AGENT_UPLOADS_BUCKET)
-    .download(path);
+  return await storedPdf(supabase, AGENT_UPLOADS_BUCKET, path);
+}
+
+/** A PDF of ours; `path` was already held to the folder the caller may read. */
+async function storedPdf(
+  supabase: ToolExecutionContext["supabase"],
+  bucket: string,
+  path: string,
+): Promise<PdfFile> {
+  const { data, error } = await supabase.storage.from(bucket).download(path);
   if (error || !data?.size) {
     console.warn(`[signature-document] ${path} not read:`, error?.message);
     throw new Error("the PDF was not uploaded, or it is empty");

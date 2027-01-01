@@ -42,6 +42,7 @@ export async function putUpForSigning(
   return {
     document_id: documentId,
     title: request.title,
+    file: file.fileName,
     pages: pages.count,
     signers: signingLinks.map(({ name, email, url }) => ({
       name,

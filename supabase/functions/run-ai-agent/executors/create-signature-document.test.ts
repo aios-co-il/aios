@@ -19,6 +19,8 @@ const SCREEN = {
   can_access: true,
 };
 const MESSAGE = { title: "Agreement", message_id: "m1" };
+const CHAT_PATH = `${USER}/1767225600000-offer.pdf`;
+const CHAT_LINK = `https://api.example.com/storage/v1/object/sign/command-center-files/${CHAT_PATH}?token=t`;
 const UPLOAD = { title: "Agreement", file_path: uploadedPath() };
 
 type World = ReturnType<typeof signatureWorld>;
@@ -27,7 +29,10 @@ type World = ReturnType<typeof signatureWorld>;
 async function org(options: { member?: boolean; screen?: boolean } = {}) {
   const { member = true, screen = true } = options;
   return signatureWorld(
-    { [`carmen-media/${uploadedPath()}`]: await samplePdf() },
+    {
+      [`carmen-media/${uploadedPath()}`]: await samplePdf(),
+      [`command-center-files/${CHAT_PATH}`]: await samplePdf(),
+    },
     {
       member,
       rows: {
@@ -138,6 +143,48 @@ Deno.test("a message that can't be read creates nothing", async () => {
     { messageMediaUrl: () => Promise.resolve({ error: "no such message" }) },
   );
   await assertRefused(await org(), "name the PDF", { title: "Agreement" });
+});
+
+Deno.test(
+  "a PDF attached in the chat is read by its link or path",
+  async () => {
+    for (const chat_file of [CHAT_LINK, CHAT_PATH]) {
+      const made = await run(await org(), { title: "Agreement", chat_file });
+      assertEquals(made.pages, 2);
+    }
+  },
+);
+
+Deno.test("the last PDF attached in the chat needs no link", async () => {
+  const last = { title: "Agreement", chat_file: "last" };
+  await assertRefused(await org(), "last hour", last);
+
+  const world = await org();
+  const newest = `${Date.now()}-lease.pdf`;
+  for (const name of [`${Date.now() - 60_000}-old.pdf`, newest]) {
+    world.files[`command-center-files/${USER}/${name}`] = await samplePdf();
+  }
+  world.files[`command-center-files/${USER}/${Date.now() + 1}-page.jpg`] =
+    new Uint8Array(1);
+  world.files[`command-center-files/other/${Date.now() + 1}-x.pdf`] =
+    await samplePdf();
+  assertEquals((await run(world, last)).file, newest);
+});
+
+Deno.test("only the asker's own chat files are read", async () => {
+  const other = crypto.randomUUID();
+  for (const chat_file of [
+    CHAT_LINK.replace(USER, other),
+    `${other}/1767225600000-offer.pdf`,
+    `${USER}/../${other}/1767225600000-offer.pdf`,
+    `${USER}/1767225600000-photo.png`,
+    `https://example.com/${CHAT_PATH}`,
+  ]) {
+    await assertRefused(await org(), "chat_file", {
+      title: "Agreement",
+      chat_file,
+    });
+  }
 });
 
 Deno.test("an upload is taken from the MCP tools only", async () => {

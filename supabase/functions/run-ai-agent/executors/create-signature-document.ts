@@ -6,8 +6,8 @@ import { signatureAuthor } from "./signature-author.ts";
 import { readSignaturePdf, type SignaturePdfPorts } from "./signature-pdf.ts";
 
 /**
- * create_signature_document: a PDF from a WhatsApp message, or one a coding agent uploaded, becomes
- * a signature document of the caller's own org, and the caller gets each signer's link. It sends
+ * create_signature_document: a PDF from a WhatsApp message, one attached in the chat, or one a
+ * coding agent uploaded, becomes a signature document of the caller's own org, and the caller gets each signer's link. It sends
  * nothing and signs nothing; a refusal throws and keeps nothing.
  */
 export async function executeCreateSignatureDocument(
@@ -23,7 +23,7 @@ export async function executeCreateSignatureDocument(
   }
   const { name, email, ...owner } = await signatureAuthor(context);
   const request = readRequest(args, { name, email });
-  const file = await readSignaturePdf(args, context, ports);
+  const file = await readSignaturePdf(args, context, owner.userId, ports);
   return await putUpForSigning(context.supabase, owner, request, file);
 }
 

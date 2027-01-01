@@ -57,6 +57,15 @@ export function signatureWorld(
 
 function bucketOf(files: Record<string, Uint8Array>, bucket: string) {
   return {
+    /** The folder's files, the last name first. */
+    list(folder: string) {
+      const start = `${bucket}/${folder}/`;
+      const data = Object.keys(files)
+        .filter((path) => path.startsWith(start))
+        .map((path) => ({ name: path.slice(start.length) }))
+        .sort((a, b) => b.name.localeCompare(a.name));
+      return Promise.resolve({ data, error: null });
+    },
     download(path: string) {
       const bytes = files[`${bucket}/${path}`];
       return Promise.resolve(
