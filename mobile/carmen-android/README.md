@@ -87,6 +87,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Last phone call's recording, attached in WhatsApp or mail          | `ShareCallRecording.kt`, `CallRecordings.kt`   |
+| A call's text, read and sent with its recording                    | `CallTranscriptActivity.kt`                    |
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
 | A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
