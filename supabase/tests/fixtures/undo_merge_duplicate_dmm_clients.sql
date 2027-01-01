@@ -4,6 +4,8 @@
 -- cascade, and each moved row's card, agency and active switch. Details of the
 -- card that stayed return to the archived value where the merge filled them, and
 -- its ad and analytics account ids always. The archive itself is kept.
+-- None of the duplicates was in onboarding; bringing such a card back would
+-- also open an onboarding for it.
 DO $undo$
 DECLARE
   c_reason constant text := 'dmm_duplicate_merge';
@@ -47,6 +49,9 @@ BEGIN
       AND a.source_table <> 'clients'
     ORDER BY a.source_table, a.row_id
   LOOP
+    -- These never moved.
+    CONTINUE WHEN v_old.tbl IN ('agent_memory', 'automation_delayed_runs');
+
     EXECUTE format('SELECT EXISTS (SELECT 1 FROM public.%I WHERE id = $1)', v_old.tbl)
     INTO v_exists
     USING v_old.id;
@@ -113,7 +118,6 @@ BEGIN
     website = CASE WHEN COALESCE(o.website, '') = '' THEN o.website ELSE c.website END,
     retainer = CASE WHEN o.retainer IS NULL THEN NULL ELSE c.retainer END,
     tier = CASE WHEN o.tier IS NULL THEN NULL ELSE c.tier END,
-    whatsapp_group_id = CASE WHEN o.whatsapp_group_id IS NULL THEN NULL ELSE c.whatsapp_group_id END,
     meta_ads_account_id = o.meta_ads_account_id,
     google_ads_account_id = o.google_ads_account_id,
     ga_property_id = o.ga_property_id,

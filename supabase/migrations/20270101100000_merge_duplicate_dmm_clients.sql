@@ -4,15 +4,17 @@
 -- are not both in that organization is skipped, so this is a no-op on Staging,
 -- Preview branches and a second run.
 --
--- * Backup: both cards and every linked row are copied to archive.orphan_rows
---   with reason dmm_duplicate_merge before anything moves or goes by cascade.
+-- * Backup: both cards and every linked row, except saved passwords, are
+--   copied to archive.orphan_rows with reason dmm_duplicate_merge before
+--   anything moves or goes by cascade.
 --   The way back is supabase/tests/fixtures/undo_merge_duplicate_dmm_clients.sql,
 --   which the test runs against this file.
--- * Only the tables in c_moved move: the ones these cards have rows in, and tasks. A row
---   anywhere else, or one that a guard or unique key refuses to move, stays,
---   and then the duplicate is not deleted: it is ended and marked in its name.
---   That holds articles of another organization, saved passwords, and contacts
---   or groups that may talk to Carmen about the client (access).
+-- * Only the tables in c_moved move: the ones these cards have rows in, and
+--   tasks. A row anywhere else, or one that a guard or unique key refuses to
+--   move, stays, and then the duplicate is not deleted: it is ended and marked
+--   in its name. That holds articles of another organization, saved passwords,
+--   and contacts or groups that may talk to Carmen about the client (access).
+--   Only the rows in c_cascaded go with the card.
 -- * A linked row of another organization that shares the card follows it.
 -- * client_updates cannot change client (client_updates_keep_owner), so the
 --   card that stays gets copies with the same author, date and text.
@@ -20,8 +22,9 @@
 --   not on today. campaign_pulse_snapshots is rebuilt by the pulse.
 -- * Nothing is sent. Of the triggers on the moved tables only
 --   notify_task_notification_worker calls out, and only for a change of a
---   task's assignee, status or dates, which are not touched. A pair whose
---   duplicate has a sending setting (c_sends) is left whole.
+--   task's assignee, status or dates, which are not touched. A pair where
+--   either card has a sending setting or a waiting run (c_sends) is left
+--   whole, since a report goes to the card's own phone or email.
 -- * Not covered, checked read-only to have no row for these cards:
 --   crm_records.client_id and carmen_phone_calls.client_ids.
 DO $merge$
@@ -29,7 +32,10 @@ DECLARE
   c_tenant constant uuid := '6ad8f321-25db-4a04-8e44-e57a7c8961b2';
   c_reason constant text := 'dmm_duplicate_merge';
   c_mark constant text := ' (כפול, אוחד)';
-  c_sends constant text[] := ARRAY['client_auto_send_opt_ins', 'report_schedules', 'campaign_schedules'];
+  c_sends constant text[] := ARRAY[
+    'client_auto_send_opt_ins', 'report_schedules', 'campaign_schedules',
+    'automation_delayed_runs'
+  ];
   c_cascaded constant text[] := ARRAY['client_updates', 'client_team', 'campaign_pulse_snapshots'];
   c_moved constant text[] := ARRAY[
     'ahrefs_reports', 'campaign_alerts', 'chat_messages', 'communication_logs',
@@ -47,10 +53,10 @@ DECLARE
   v_keep_agency uuid;
   v_set text;
 BEGIN
-  -- Every column that points at a client: the foreign keys, and the tables
-  -- that hold a client id without one.
+  -- The columns that point at a client: the foreign keys, and the tables that
+  -- hold a client id without one, two of them as text.
   CREATE TEMP TABLE merge_link ON COMMIT DROP AS
-  SELECT t.relname::text AS tbl, a.attname::text AS col
+  SELECT t.relname::text AS tbl, a.attname::text AS col, 'uuid' AS typ
   FROM pg_constraint AS f
   JOIN pg_class AS t ON t.oid = f.conrelid
   JOIN pg_attribute AS a ON a.attrelid = f.conrelid AND a.attnum = f.conkey[1]
@@ -59,10 +65,10 @@ BEGIN
     AND cardinality(f.conkey) = 1
     AND t.relnamespace = 'public'::regnamespace
   UNION
-  SELECT c.table_name::text, c.column_name::text
+  SELECT c.table_name::text, c.column_name::text, c.data_type::text
   FROM information_schema.columns AS c
   WHERE c.table_schema = 'public'
-    AND c.data_type = 'uuid'
+    AND c.data_type IN ('uuid', 'text')
     AND (c.table_name, c.column_name) IN (
       ('agent_memory', 'entity_id'),
       ('automation_delayed_runs', 'entity_id'),
@@ -111,14 +117,17 @@ BEGIN
     END IF;
 
     v_blocking := 0;
-    FOR v_link IN SELECT l.tbl, l.col FROM merge_link AS l WHERE l.tbl = ANY (c_sends) LOOP
-      EXECUTE format('SELECT count(*) FROM public.%I WHERE %I = $1', v_link.tbl, v_link.col)
+    FOR v_link IN SELECT l.tbl, l.col, l.typ FROM merge_link AS l WHERE l.tbl = ANY (c_sends) LOOP
+      EXECUTE format(
+        'SELECT count(*) FROM public.%1$I WHERE %2$I IN ($1::%3$s, $2::%3$s)',
+        v_link.tbl, v_link.col, v_link.typ
+      )
       INTO v_count
-      USING v_pair.dup;
+      USING v_pair.dup, v_pair.keep;
       v_blocking := v_blocking + v_count;
     END LOOP;
     IF v_blocking > 0 THEN
-      RAISE NOTICE 'merge %: the duplicate has % sending settings; skipped', v_pair.dup, v_blocking;
+      RAISE NOTICE 'merge %: the cards have % sending settings; skipped', v_pair.dup, v_blocking;
       CONTINUE;
     END IF;
 
@@ -136,22 +145,22 @@ BEGIN
     ON CONFLICT (source_table, row_id, reason) DO NOTHING;
 
     -- Back up every link before the first move: a move can change a linked row.
-    FOR v_link IN SELECT l.tbl, l.col FROM merge_link AS l WHERE l.tbl <> 'client_credentials' ORDER BY 1, 2 LOOP
+    FOR v_link IN SELECT l.tbl, l.col, l.typ FROM merge_link AS l WHERE l.tbl <> 'client_credentials' ORDER BY 1, 2 LOOP
       EXECUTE format(
         'INSERT INTO archive.orphan_rows (source_table, row_id, "row", reason)
          SELECT $1, COALESCE((to_jsonb(x) ->> ''id'')::uuid, gen_random_uuid()), to_jsonb(x), $2
          FROM public.%I AS x
-         WHERE x.%I = $3
+         WHERE x.%I = $3::%s
          ON CONFLICT (source_table, row_id, reason) DO NOTHING',
-        v_link.tbl, v_link.col
+        v_link.tbl, v_link.col, v_link.typ
       ) USING v_link.tbl, c_reason, v_pair.dup;
     END LOOP;
 
     v_moved := 0;
 
-    FOR v_link IN SELECT l.tbl, l.col FROM merge_link AS l WHERE l.tbl <> ALL (c_cascaded) ORDER BY 1, 2 LOOP
+    FOR v_link IN SELECT l.tbl, l.col, l.typ FROM merge_link AS l WHERE l.tbl <> ALL (c_cascaded) ORDER BY 1, 2 LOOP
       IF v_link.tbl <> ALL (c_moved) THEN
-        EXECUTE format('SELECT count(*) FROM public.%I WHERE %I = $1', v_link.tbl, v_link.col)
+        EXECUTE format('SELECT count(*) FROM public.%I WHERE %I = $1::%s', v_link.tbl, v_link.col, v_link.typ)
         INTO v_count
         USING v_pair.dup;
         IF v_count > 0 THEN
@@ -210,6 +219,15 @@ BEGIN
     FROM public.client_updates AS u
     WHERE u.client_id = v_pair.dup
     ON CONFLICT DO NOTHING;
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    SELECT count(*) - v_count
+    INTO v_count
+    FROM public.client_updates AS u
+    WHERE u.client_id = v_pair.dup;
+    IF v_count > 0 THEN
+      v_blocking := v_blocking + v_count;
+      RAISE NOTICE 'merge %: % updates have a twin on the other card and were not copied', v_pair.dup, v_count;
+    END IF;
 
     -- What the delete takes by cascade must be in the archive, and a file on an
     -- update hangs on the original: otherwise the duplicate is kept.
@@ -260,7 +278,13 @@ BEGIN
         SELECT 1
         FROM public.crm_tables AS o
         WHERE o.client_id = v_pair.keep
-          AND o.id <> t.id
+          AND NOT EXISTS (
+            SELECT 1
+            FROM archive.orphan_rows AS m
+            WHERE m.source_table = 'crm_tables'
+              AND m.reason = c_reason
+              AND m.row_id = o.id
+          )
           AND o.integration_type = t.integration_type
           AND o.campaign_active
           AND regexp_replace(
@@ -285,7 +309,8 @@ BEGIN
       AND a.reason = c_reason
       AND a.row_id = k.id;
 
-    -- Details only the duplicate had. Nothing filled in is overwritten.
+    -- Details only the duplicate had. Nothing filled in is overwritten. A
+    -- WhatsApp group is not filled: it would open the group's chat to people.
     UPDATE public.clients AS k
     SET
       contact_name = COALESCE(NULLIF(k.contact_name, ''), d.contact_name),
@@ -294,10 +319,29 @@ BEGIN
       website = COALESCE(NULLIF(k.website, ''), d.website),
       retainer = COALESCE(k.retainer, d.retainer),
       tier = COALESCE(k.tier, d.tier),
-      whatsapp_group_id = COALESCE(k.whatsapp_group_id, d.whatsapp_group_id)
+      google_ads_account_id = COALESCE(NULLIF(k.google_ads_account_id, ''), d.google_ads_account_id),
+      meta_ads_account_id = COALESCE(NULLIF(k.meta_ads_account_id, ''), d.meta_ads_account_id),
+      ga_property_id = COALESCE(NULLIF(k.ga_property_id, ''), d.ga_property_id),
+      ahrefs_domain = COALESCE(NULLIF(k.ahrefs_domain, ''), d.ahrefs_domain),
+      gsc_site_url = COALESCE(NULLIF(k.gsc_site_url, ''), d.gsc_site_url)
     FROM public.clients AS d
     WHERE k.id = v_pair.keep
       AND d.id = v_pair.dup;
+
+    -- Free text, links and files on the duplicate itself are not merged.
+    PERFORM 1
+    FROM public.clients AS d
+    WHERE d.id = v_pair.dup
+      AND (
+        COALESCE(d.notes, '') <> ''
+        OR COALESCE(to_jsonb(d) ->> 'folder_links', '') NOT IN ('', '[]', '{}')
+        OR COALESCE(to_jsonb(d) ->> 'attachments', '') NOT IN ('', '[]', '{}')
+        OR d.whatsapp_group_id IS NOT NULL
+      );
+    IF FOUND THEN
+      v_blocking := v_blocking + 1;
+      RAISE NOTICE 'merge %: the duplicate has notes, links, files or a group of its own', v_pair.dup;
+    END IF;
 
     IF v_blocking = 0 THEN
       DELETE FROM public.clients WHERE id = v_pair.dup AND tenant_id = c_tenant;

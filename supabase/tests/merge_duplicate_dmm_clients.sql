@@ -1,6 +1,6 @@
 -- One-off merge of duplicate clients (20270101100000_merge_duplicate_dmm_clients):
 -- runs the migration file itself (\ir) twice over synthetic cards that carry
--- four of its id pairs, and expects
+-- five of its id pairs, and expects
 --   * a pair with nothing in the way: rows moved, log copied with its author
 --     date, empty details filled, team not moved, duplicate deleted;
 --   * a pair with a row another tenant's check keeps: that row stays, the
@@ -8,7 +8,8 @@
 --     moves and is switched off;
 --   * every touched row archived as it was, and the second run changes nothing;
 --   * a pair in another organization is left alone;
---   * a pair whose duplicate has an automatic-send setting is left whole;
+--   * a pair with an automatic-send setting is left whole;
+--   * a memory that names the duplicate by a text id keeps it from deletion;
 --   * an SEO work item held by its program stays and does not stop the run;
 --   * no outgoing request is queued, though a task insert here queues one;
 --   * fixtures/undo_merge_duplicate_dmm_clients.sql brings every row back.
@@ -37,6 +38,14 @@ INSERT INTO public.clients (id, tenant_id, agency_id, name, status) VALUES
   ('9c7b8b68-251a-4ae7-8e62-511e1b18b1ef', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', '00000000-0000-4000-8000-0000000000a1', 'QA send keep', 'active');
 INSERT INTO public.client_auto_send_opt_ins (client_id, tenant_id, send_kind, target) VALUES
   ('e38bbe78-bf77-4f22-ba48-a0fef7a91640', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', 'lead_alert', 'email');
+
+INSERT INTO public.clients (id, tenant_id, agency_id, name, status) VALUES
+  ('a93f8f40-dd24-49ff-8bb6-cc9788946647', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', '00000000-0000-4000-8000-0000000000a2', 'QA memory dup', 'active'),
+  ('4af1d93a-3fd1-4235-8f9c-78bafadc42aa', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', '00000000-0000-4000-8000-0000000000a1', 'QA memory keep', 'active');
+INSERT INTO public.ai_agents (id, tenant_id, name) VALUES
+  ('00000000-0000-4000-8000-0000000000f3', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', 'QA agent');
+INSERT INTO public.agent_memory (tenant_id, agent_id, title, entity_type, entity_id) VALUES
+  ('6ad8f321-25db-4a04-8e44-e57a7c8961b2', '00000000-0000-4000-8000-0000000000f3', 'qa memory', 'client', 'a93f8f40-dd24-49ff-8bb6-cc9788946647');
 
 -- With these the task worker trigger really queues a request (rolled back).
 SELECT vault.create_secret(s.val, s.name)
@@ -96,7 +105,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'clients', 'client_team', 'client_updates', 'communication_logs', 'tasks', 'campaign_alerts',
     'campaign_pulse_snapshots', 'crm_tables', 'seo_monthly_updates', 'publishing_articles',
-    'client_auto_send_opt_ins', 'marketing_work_items', 'seo_geo_programs'
+    'agent_memory', 'client_auto_send_opt_ins', 'marketing_work_items', 'seo_geo_programs'
   ] LOOP
     RETURN QUERY EXECUTE format(
       'SELECT %L::text, coalesce(to_jsonb(x) ->> ''id'', to_jsonb(x) ->> ''client_id''),
@@ -196,6 +205,10 @@ BEGIN
 
   IF (SELECT client_id FROM public.marketing_work_items WHERE id = '00000000-0000-4000-8000-0000000000f2') <> c_held_dup THEN
     RAISE EXCEPTION 'merge: a work item was split from its SEO program';
+  END IF;
+
+  IF (SELECT name FROM public.clients WHERE id = 'a93f8f40-dd24-49ff-8bb6-cc9788946647') IS DISTINCT FROM 'QA memory dup (כפול, אוחד)' THEN
+    RAISE EXCEPTION 'merge: a duplicate that a memory names was deleted or left unmarked';
   END IF;
 
   -- Sending.
