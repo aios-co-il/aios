@@ -358,6 +358,7 @@
     </plurals>
     <string name="request_channel">פעולות שביקשתם מחוץ לאפליקציה</string>
     <string name="request_title">פעולה מחכה לאישור שלך</string>
+    <string name="request_list_title">פעולות מחכות לאישור שלך</string>
     <string name="request_loading">רגע…</string>
     <string name="request_run">לבצע</string>
     <string name="request_retry">לנסות שוב</string>

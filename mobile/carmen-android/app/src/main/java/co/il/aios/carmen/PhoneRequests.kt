@@ -27,10 +27,15 @@ class PhoneRequests(context: Context) {
         synchronized(LOCK) {
             // Signed out or another user signed in meanwhile: the next run shows theirs.
             if (account.choiceOwner != owner) return
-            manager.activeNotifications
-                .filter { shown -> shown.id == Notifications.REQUEST_ID && waiting.none { it.id == shown.tag } }
-                .forEach { manager.cancel(it.tag, it.id) }
+            val (kept, over) = shownIds(manager).partition { id -> waiting.any { it.id == id } }
+            over.forEach { manager.cancel(it, Notifications.REQUEST_ID) }
             val news = RequestNews.of(waiting, announced(), onScreen)
+            val shown = waiting.filter { it.id in kept || it in news.fresh }
+            if (shown.isEmpty()) {
+                manager.cancel(Notifications.REQUEST_SUMMARY_ID)
+            } else if (news.fresh.isNotEmpty()) {
+                manager.notify(Notifications.REQUEST_SUMMARY_ID, Notifications.phoneRequests(app, shown.maxOf { it.expiresAt }, now))
+            }
             news.fresh.forEach {
                 manager.notify(it.id, Notifications.REQUEST_ID, Notifications.phoneRequest(app, it, now))
             }
@@ -46,7 +51,13 @@ class PhoneRequests(context: Context) {
 
     private fun announced(): Set<String> = prefs.getStringSet(KEY_ANNOUNCED, null).orEmpty()
 
-    fun dismiss(id: String) = app.getSystemService(NotificationManager::class.java).cancel(id, Notifications.REQUEST_ID)
+    fun dismiss(id: String) {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        synchronized(LOCK) {
+            manager.cancel(id, Notifications.REQUEST_ID)
+            if ((shownIds(manager) - id).isEmpty()) manager.cancel(Notifications.REQUEST_SUMMARY_ID)
+        }
+    }
 
     companion object {
         /** The request the user is looking at, which needs no notification. */
@@ -60,10 +71,15 @@ class PhoneRequests(context: Context) {
         fun forget(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
             synchronized(LOCK) {
-                manager.activeNotifications.filter { it.id == Notifications.REQUEST_ID }.forEach { manager.cancel(it.tag, it.id) }
+                shownIds(manager).forEach { manager.cancel(it, Notifications.REQUEST_ID) }
+                manager.cancel(Notifications.REQUEST_SUMMARY_ID)
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() }
             }
         }
+
+        /** The requests whose notifications are showing. */
+        private fun shownIds(manager: NotificationManager): List<String> =
+            manager.activeNotifications.filter { it.id == Notifications.REQUEST_ID }.mapNotNull { it.tag }
 
         /** What the user reads after it ran. The tools' own answers are worded for the model and can't tell whether a screen opened. */
         fun outcome(context: Context, request: PhoneRequest): String = when (request.tool) {

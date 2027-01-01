@@ -8,12 +8,14 @@ import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import kotlin.concurrent.thread
 
 /**
  * One [PhoneRequest], opened from its notification or from the link Lilo or Zumi sent
- * (`/phone/<id>`). Any app can open this screen, so it only shows what the signed-in user asked
+ * (`/phone/<id>`), or chosen from all that wait when their bundle was tapped ([listIntent]). Any app can open this screen, so it only shows what the signed-in user asked
  * for, and nothing runs before their tap here.
  */
 class PhoneRequestActivity : AppCompatActivity() {
@@ -57,14 +59,36 @@ class PhoneRequestActivity : AppCompatActivity() {
         say(getString(R.string.request_loading))
         work {
             synced = RingSync(this).run()
-            val request = requests.open().firstOrNull { it.id == id }
-            // Reading the names of all the apps takes a moment, so it is done here too.
-            val problem = request?.takeIf { it.tool == OpenApp.TOOL }?.let { appProblem(PhoneRequestWire.appName(it)) }
-            runOnUiThread { if (request == null) gone() else ask(request, problem) }
+            val waiting = requests.open()
+            val listed = id == null && intent.data?.path == LIST_PATH
+            val request = if (listed) waiting.singleOrNull() else waiting.firstOrNull { it.id == id }
+            when {
+                request != null -> prepare(request)
+                listed && waiting.isNotEmpty() -> runOnUiThread { choose(waiting) }
+                else -> runOnUiThread(::gone)
+            }
         }
     }
 
+    /** Choosing one only shows it; it still waits for the tap on its own screen. */
+    private fun choose(waiting: List<PhoneRequest>) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.request_list_title)
+            .setItems(waiting.map { PhoneRequests.describe(this, it) }.toTypedArray()) { _, place -> work { prepare(waiting[place]) } }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    /** Off the main thread: reading the names of all the apps takes a moment. */
+    private fun prepare(request: PhoneRequest) {
+        val problem = if (request.tool == OpenApp.TOOL) appProblem(PhoneRequestWire.appName(request)) else null
+        runOnUiThread { ask(request, problem) }
+    }
+
     private fun ask(request: PhoneRequest, problem: String?) {
+        id = request.id
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) PhoneRequests.onScreen = id
         requests.seen(request)
         if (problem != null) return say(problem)
         say(PhoneRequests.describe(this, request), R.string.request_run) { run(request) }
@@ -127,6 +151,11 @@ class PhoneRequestActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "PhoneRequestActivity"
+        private const val LIST_PATH = "/phone"
+
+        /** All the requests that wait, for the user to choose one. */
+        fun listIntent(context: Context): Intent =
+            Intent(context, PhoneRequestActivity::class.java).setData(Uri.parse("${BuildConfig.WEB_URL}$LIST_PATH"))
 
         fun intent(context: Context, id: String): Intent =
             Intent(context, PhoneRequestActivity::class.java).setData(Uri.parse("${BuildConfig.WEB_URL}/phone/$id"))

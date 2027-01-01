@@ -19,6 +19,9 @@ object Notifications {
     /** Each request ([PhoneRequests]) has its own id as the tag. */
     const val REQUEST_ID = 5
 
+    /** The row Android shows for several requests together. Cancelling it cancels them too. */
+    const val REQUEST_SUMMARY_ID = 6
+
     /** Reminders count up from here ([PhoneReminders]), clear of the ids above. */
     const val FIRST_REMINDER_ID = 1_000
 
@@ -32,6 +35,9 @@ object Notifications {
 
     /** Keeps Android from bundling the calendar request with the listening notification, whose tap opens the chat. */
     private const val GROUP_SETUP = "setup"
+
+    /** Keeps the requests in a bundle of their own, whose tap opens them and not the chat. */
+    private const val GROUP_REQUESTS = "requests"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -217,7 +223,28 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setTimeoutAfter((request.expiresAt - now).coerceAtLeast(MIN_SHOWN_MS))
             .setContentIntent(PendingIntent.getActivity(context, 9, open, IMMUTABLE))
+            .setGroup(GROUP_REQUESTS)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setAutoCancel(true)
+            .build()
+    }
+
+    /**
+     * The requests' bundle, until the last of them runs out of time at [lastExpiry]. A tap shows them
+     * all. It doesn't cancel itself on a tap, which would take the requests it holds with it.
+     */
+    fun phoneRequests(context: Context, lastExpiry: Long, now: Long): Notification {
+        createChannels(context)
+        val open = PhoneRequestActivity.listIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return NotificationCompat.Builder(context, CHANNEL_REQUESTS)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.request_list_title))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setTimeoutAfter((lastExpiry - now).coerceAtLeast(MIN_SHOWN_MS))
+            .setContentIntent(PendingIntent.getActivity(context, 10, open, IMMUTABLE))
+            .setGroup(GROUP_REQUESTS)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
     }
 
