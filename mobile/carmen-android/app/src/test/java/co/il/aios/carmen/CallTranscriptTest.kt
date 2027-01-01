@@ -1,7 +1,9 @@
 package co.il.aios.carmen
 
+import android.content.Intent
 import co.il.aios.carmen.CallTranscriptRefused.Reason
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -27,6 +29,11 @@ class CallTranscriptTest {
         val missing = refusal(403, """{"error":"org_key_missing","message":"חסר מפתח"}""")
         assertEquals(Reason.MISSING_KEY, missing.reason)
         assertEquals("חסר מפתח", missing.serverText)
+    }
+
+    @Test
+    fun `asking again for a call replaces the request of its open screen`() {
+        assertNotEquals(0, CallTranscriptActivity.OPEN_FLAGS and Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
     @Test

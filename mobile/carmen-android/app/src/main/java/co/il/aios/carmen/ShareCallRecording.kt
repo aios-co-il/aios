@@ -64,11 +64,7 @@ class ShareCallRecording(private val context: Context) {
         val message = CallRecordingMessage(context).recording(file, target)
         if (message.resolveActivity(context.packageManager) == null) return "${via.spoken} לא מותקן בטלפון."
         if (args.optBoolean(WITH_TRANSCRIPT)) {
-            // Without CLEAR_TOP, Android may only bring back a screen open for the same call, with the recipient asked for before.
-            context.startActivity(
-                CallTranscriptActivity.intent(context, file, found.spoken(), target)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            )
+            context.startActivity(CallTranscriptActivity.intent(context, file, found.spoken(), target))
             return "נפתח מסך שמתמלל את ההקלטה: ${found.spoken()}. זה לוקח בדרך כלל עד דקה. עוד לא נשלח: " +
                 "כשהתמלול מוכן, המשתמש קורא אותו במסך ולוחץ שם על השליחה."
         }
