@@ -151,10 +151,17 @@ class CallTranscriptActivity : AppCompatActivity() {
         private const val EXTRA_VIA = "via"
         private const val EXTRA_ADDRESS = "address"
 
+        /**
+         * Without CLEAR_TOP, Android may only bring back a screen open for the same call, still
+         * with the recipient asked for before: it ignores the extras when it compares the two.
+         */
+        const val OPEN_FLAGS = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+
         /** [call] is how the recording is shown: its name and when it was saved. */
         fun intent(context: Context, recording: Uri, call: String, target: CallRecordingTarget): Intent =
             Intent(context, CallTranscriptActivity::class.java)
                 .setData(recording)
+                .addFlags(OPEN_FLAGS)
                 .putExtra(EXTRA_CALL, call)
                 .putExtra(EXTRA_VIA, target.via.apiName)
                 .putExtra(EXTRA_ADDRESS, target.address)
