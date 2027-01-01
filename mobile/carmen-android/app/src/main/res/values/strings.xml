@@ -358,4 +358,33 @@
     <string name="whatsapp">WhatsApp</string>
     <string name="whatsapp_business">WhatsApp Business</string>
     <string name="whatsapp_missing">וואטסאפ לא מותקן בטלפון</string>
+    <string name="tidy_close">סגירה</string>
+    <string name="tidy_tick_all">סימון הכול</string>
+    <string name="tidy_tick_none">ניקוי הסימון</string>
+    <string name="tidy_working">מחפש כפילויות…</string>
+    <string name="tidy_progress">נבדקו %1$d מתוך %2$d…</string>
+    <string name="tidy_nothing">לא נמצאו כפילויות.</string>
+    <string name="tidy_failed">הפעולה נכשלה. אפשר לנסות שוב.</string>
+    <string name="tidy_undo">ביטול הפעולה האחרונה</string>
+    <string name="tidy_permission_needed">כדי לחפש כפילויות צריך לאשר לאפליקציה גישה מלאה, ולא רק לפריטים נבחרים.</string>
+    <string name="tidy_permission_allow">אישור גישה</string>
+    <string name="tidy_contacts_title">אנשי קשר כפולים</string>
+    <string name="tidy_contacts_note">מסומנות הקבוצות שבהן השם והמספר מתאימים. בשאר כדאי לבדוק אם זה אותו אדם. האיחוד מציג אותם כאיש קשר אחד, לא מוחק שום פרט, ולפניו נשמר גיבוי בהורדות.</string>
+    <string name="tidy_contacts_approve">איחוד המסומנים (%1$d)</string>
+    <string name="tidy_contacts_done">אוחדו %1$d מתוך %2$d קבוצות. הגיבוי נשמר בהורדות: %3$s</string>
+    <string name="tidy_contacts_undone">האיחוד האחרון בוטל.</string>
+    <string name="tidy_contact_empty">בלי מספר</string>
+    <string name="tidy_photos_title">תמונות כפולות</string>
+    <string name="tidy_videos_title">סרטונים כפולים</string>
+    <string name="tidy_media_note">אלה קבצים זהים לגמרי, ומכל אחד נשאר עותק אחד. העותקים המיותרים עוברים לאשפה של הטלפון ונמחקים ממנה אחרי 30 יום. עותק שנשמר בתיקיית וואטסאפ ייעלם גם מהצ\'אט שלו.</string>
+    <!-- \u2068 and \u2069 keep a folder or a size in its own reading order inside the Hebrew. -->
+    <string name="tidy_media_details">נשאר: \u2068%1$s\u2069\nלאשפה: \u2068%2$s\u2069 · \u2068%3$s\u2069</string>
+    <string name="tidy_media_approve">העברה לאשפה של המסומנים (%1$d)</string>
+    <plurals name="tidy_media_done">
+        <item quantity="one">עותק אחד עבר לאשפה (\u2068%2$s\u2069).</item>
+        <item quantity="other">%1$d עותקים עברו לאשפה (\u2068%2$s\u2069).</item>
+    </plurals>
+    <string name="tidy_media_more">נשארו עוד %1$d, והם מופיעים שוב ברשימה.</string>
+    <string name="tidy_media_changed">הקבצים השתנו מאז החיפוש, ולכן לא הועבר כלום.</string>
+    <string name="tidy_media_undone">העותקים האחרונים חזרו מהאשפה.</string>
 </resources>

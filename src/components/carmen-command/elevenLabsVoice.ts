@@ -26,6 +26,7 @@ const PHONE_ONLY_TOOLS = [
   "open_app",
   "navigate",
   "turn_on_gps",
+  "tidy_phone",
 ];
 const PHONE_ONLY_ANSWER =
   "הכלי הזה זמין רק באפליקציה בטלפון. בבקשות כאלה העבירי ל-ask_carmen, או אמרי למשתמש שאפשר לעשות את זה מהאפליקציה.";
