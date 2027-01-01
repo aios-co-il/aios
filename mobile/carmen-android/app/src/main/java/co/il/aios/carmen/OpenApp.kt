@@ -27,6 +27,9 @@ class OpenApp(private val context: Context) {
             .getOrElse { "פתיחת האפליקציה נכשלה: ${it.message.orEmpty().take(120)}" },
     )
 
+    /** The names of the installed apps that fit [name]; the tool opens an app only when it is the one. */
+    fun matching(name: String): List<String> = AppNames.matching(installed().map { it.label }, name)
+
     private fun open(name: String): String {
         if (name.isEmpty()) return "לא נאמר איזו אפליקציה לפתוח."
         val apps = installed()

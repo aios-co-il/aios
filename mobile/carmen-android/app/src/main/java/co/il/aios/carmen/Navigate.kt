@@ -116,11 +116,11 @@ class Navigate(private val context: Context) {
         JSONObject().put("type", "string").put("description", description)
             .apply { allowed?.let { put("enum", JSONArray(it)) } }
 
-    private companion object {
-        const val TOOL = "navigate"
+    companion object {
+        private const val TOOL = "navigate"
         const val LOCATION_TOOL = "turn_on_gps"
 
         /** The voice model waits up to 20 seconds for a tool; without an address Waze searches itself. */
-        const val ADDRESS_WAIT_SECONDS = 4L
+        private const val ADDRESS_WAIT_SECONDS = 4L
     }
 }
