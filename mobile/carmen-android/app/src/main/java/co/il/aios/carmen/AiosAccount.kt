@@ -345,6 +345,10 @@ class AiosAccount(context: Context) {
         }
     }
 
+    /** Blocking. Tells the server what this phone finished and returns what it should ring ([RingSync]). Throws on failure. */
+    fun syncRings(phone: RingSyncWire.Phone, done: List<DoneRing>): RingSyncWire.Answer =
+        RingSyncWire.parse(rpc("phone_ring_sync", RingSyncWire.request(session().tenantId, phone, done)))
+
     /** Blocking. The user's own Claude projects in the app's organization ([ProjectRoutes]). Throws on a failed read. */
     fun projectRoutes(): List<ProjectRoute> {
         val session = session()

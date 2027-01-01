@@ -58,4 +58,4 @@ export async function executeCancelPhoneRing(
 }
 
 const REACHES_PHONE =
-  "הביטול מגיע לטלפון תוך כחמש דקות, כשהטלפון מחובר לאינטרנט.";
+  "הביטול מגיע לטלפון תוך עד עשר דקות, כשהטלפון מחובר לאינטרנט.";

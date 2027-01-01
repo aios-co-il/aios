@@ -11,7 +11,8 @@ import java.time.ZonedDateTime
 
 /**
  * A reminder this phone rings for: [text] at [atMillis]. [id] is also its alarm and notification id.
- * [sound] is the one asked for with this reminder; null rings with its [kind]'s sound.
+ * [sound] is the one asked for with this reminder; null rings with its [kind]'s sound. [origin] is
+ * set on one that was not set on this phone ([WantedRing]).
  */
 data class PhoneReminder(
     val id: Int,
@@ -19,6 +20,7 @@ data class PhoneReminder(
     val atMillis: Long,
     val kind: ReminderKind = ReminderKind.GENERAL,
     val sound: ReminderSound? = null,
+    val origin: String? = null,
 ) {
 
     /** "29/12/2026 14:05: לקחת תרופה", as the model hears it and may pass it back to cancel. */
@@ -33,6 +35,7 @@ data class PhoneReminder(
                 PhoneReminder(
                     row.getInt("id"), row.getString("text"), row.getLong("at"),
                     ReminderKind.of(row.optString("kind")), ReminderSound.of(row.optString("sound")),
+                    row.optString("origin").ifEmpty { null },
                 )
             }
         }.getOrDefault(emptyList())
@@ -46,6 +49,7 @@ data class PhoneReminder(
                 // org.json leaves a null value out.
                 JSONObject().put("id", it.id).put("text", it.text).put("at", it.atMillis)
                     .put("kind", it.kind.key).put("sound", it.sound?.key)
+                    .put("origin", it.origin)
             },
         ).toString()
     }

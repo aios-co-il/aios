@@ -41,8 +41,8 @@ export type PhoneRingState = z.infer<typeof stateSchema>;
 export const NO_USER =
   "הצלצול לא נשמר: לא זוהה המשתמש שמבקש, וצלצול נקבע רק בטלפון של מי שמבקש.";
 
-/** The app fetches the rings every five minutes (RingSync.kt). */
-const SYNC_MINUTES = 5;
+/** The app fetches the rings every five minutes; an idle phone may space that out (RingSyncReceiver.kt). */
+const SYNC_MINUTES = 10;
 const QUIET_PHONE_MS = 30 * 60_000;
 
 const NO_PHONE =
@@ -84,7 +84,7 @@ export function phoneNotes(
   }
   if (ring.at && ring.at.getTime() - now.getTime() < SYNC_MINUTES * 60_000) {
     notes.push(
-      `הטלפון מושך צלצולים חדשים כל ${SYNC_MINUTES} דקות, ולכן הצלצול הזה עלול לאחר בכמה דקות.`,
+      `צלצול חדש מגיע לטלפון תוך עד ${SYNC_MINUTES} דקות, ולכן הצלצול הזה עלול לאחר בכמה דקות.`,
     );
   }
   if (!phone.sounds_allowed) {
