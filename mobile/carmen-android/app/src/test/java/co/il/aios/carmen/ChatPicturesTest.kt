@@ -34,6 +34,18 @@ class ChatPicturesTest {
     }
 
     @Test
+    fun aPdfKeepsItsTypeAndStartsWithItsUploadTimeAsTheServerLooksForIt() {
+        // `lastChatPdf` takes the newest `<time>-<name>` that ends with .pdf.
+        assertEquals(
+            "$user/1700000000000-0-contract_v2.pdf",
+            ChatPictures.storagePath(user, "contract v2.PDF", now = 1700000000000, index = 0, extension = "pdf"),
+        )
+        val long = ChatPictures.storagePath(user, "a".repeat(500), now = 1, index = 0, extension = "pdf")
+        assertEquals(300, long.substringAfter('/').length)
+        assertTrue(long.endsWith(".pdf"))
+    }
+
+    @Test
     fun twoPicturesOfOneNamePickedTogetherNeverShareAPath() {
         val first = ChatPictures.storagePath(user, "IMG.jpg", now = 5, index = 0)
         val second = ChatPictures.storagePath(user, "IMG.jpg", now = 5, index = 1)
