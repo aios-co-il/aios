@@ -26,6 +26,9 @@ object Notifications {
     private const val CHANNEL_SETUP = "setup"
     private const val CHANNEL_REMINDERS = "reminders"
 
+    /** Keeps Android from bundling the calendar request with the listening notification, whose tap opens the chat. */
+    private const val GROUP_SETUP = "setup"
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(
@@ -178,6 +181,7 @@ object Notifications {
             .setContentText(context.getString(R.string.calendar_ask_text))
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.calendar_ask_text)))
             .setContentIntent(activity(context, CalendarPermissionActivity::class.java, 8))
+            .setGroup(GROUP_SETUP)
             .setAutoCancel(true)
             .build()
 
