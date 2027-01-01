@@ -9,7 +9,7 @@ class LockedRingTest {
     @Test
     fun `a ring is kept with its time and sound and nothing else`() {
         val stored = LockedRing.write(listOf(ring))
-        assertEquals(setOf("id", "at", "sound"), org.json.JSONArray(stored).getJSONObject(0).keySet())
+        assertEquals(setOf("id", "at", "sound"), org.json.JSONArray(stored).getJSONObject(0).keys().asSequence().toSet())
         assertEquals(listOf(ring), LockedRing.parse(stored))
     }
 
