@@ -167,6 +167,8 @@
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
     <string name="reminders_channel">תזכורות: %1$s</string>
     <string name="reminder_title">תזכורת</string>
+    <string name="reminder_locked_title">יש לך תזכורת</string>
+    <string name="reminder_locked_text">הטקסט יוצג אחרי פתיחת הנעילה</string>
     <string name="reminder_snooze">עוד 10 דקות</string>
     <string name="reminder_snooze_failed">התזכורת לא נדחתה. אפשר לנסות שוב</string>
     <string name="settings_appearance">מראה</string>
@@ -383,15 +385,18 @@
     <string name="whatsapp">WhatsApp</string>
     <string name="whatsapp_business">WhatsApp Business</string>
     <string name="whatsapp_missing">וואטסאפ לא מותקן בטלפון</string>
+    <string name="print_photo">תמונה</string>
+    <string name="print_document">מסמך</string>
+    <string name="print_failed">לא הצלחתי לפתוח את מסך ההדפסה</string>
     <string name="tidy_close">סגירה</string>
     <string name="tidy_tick_all">סימון הכול</string>
     <string name="tidy_tick_none">ניקוי הסימון</string>
-    <string name="tidy_working">מחפש כפילויות…</string>
+    <string name="tidy_working">מחפש…</string>
     <string name="tidy_progress">נבדקו %1$d מתוך %2$d…</string>
-    <string name="tidy_nothing">לא נמצאו כפילויות.</string>
+    <string name="tidy_nothing">לא נמצא מה לסדר.</string>
     <string name="tidy_failed">הפעולה נכשלה. אפשר לנסות שוב.</string>
     <string name="tidy_undo">ביטול הפעולה האחרונה</string>
-    <string name="tidy_permission_needed">כדי לחפש כפילויות צריך לאשר לאפליקציה גישה מלאה, ולא רק לפריטים נבחרים.</string>
+    <string name="tidy_permission_needed">כדי לחפש צריך לאשר לאפליקציה גישה מלאה, ולא רק לפריטים נבחרים.</string>
     <string name="tidy_permission_allow">אישור גישה</string>
     <string name="tidy_contacts_title">אנשי קשר כפולים</string>
     <string name="tidy_contacts_note">מסומנות הקבוצות שבהן השם והמספר מתאימים. בשאר כדאי לבדוק אם זה אותו אדם. האיחוד מציג אותם כאיש קשר אחד, לא מוחק שום פרט, ולפניו נשמר גיבוי בהורדות.</string>
@@ -401,6 +406,16 @@
     <string name="tidy_contact_empty">בלי מספר</string>
     <string name="tidy_photos_title">תמונות כפולות</string>
     <string name="tidy_videos_title">סרטונים כפולים</string>
+    <string name="tidy_files_title">קבצים כפולים</string>
+    <string name="tidy_files_note">אלה מסמכים זהים לגמרי, ומכל אחד נשאר עותק אחד. העותקים המיותרים מסומנים לאשפה ונמחקים אחרי 30 יום, ועד אז אפשר להחזיר מכאן את הפעולה האחרונה. עותק שנשמר בתיקיית וואטסאפ ייעלם גם מהצ\'אט שלו.</string>
+    <string name="tidy_files_left">%1$d קבצים לא הועברו, והם מופיעים שוב ברשימה.</string>
+    <string name="tidy_files_undone_partly">חזרו %1$d מתוך %2$d קבצים. אפשר לנסות שוב.</string>
+    <string name="tidy_recordings_title">הקלטות שיחה ישנות</string>
+    <string name="tidy_recordings_note">הקלטות של שיחות טלפון מלפני יותר מ-30 יום, מהישנה לחדשה. שום הקלטה לא מסומנת מראש, כי מכל אחת יש רק עותק אחד. מה שתסמנו יעבור לאשפה של הטלפון ויימחק ממנה אחרי 30 יום.</string>
+    <plurals name="tidy_recordings_done">
+        <item quantity="one">הקלטה אחת עברה לאשפה (\u2068%2$s\u2069).</item>
+        <item quantity="other">%1$d הקלטות עברו לאשפה (\u2068%2$s\u2069).</item>
+    </plurals>
     <string name="tidy_media_note">אלה קבצים זהים לגמרי, ומכל אחד נשאר עותק אחד. העותקים המיותרים עוברים לאשפה של הטלפון ונמחקים ממנה אחרי 30 יום. עותק שנשמר בתיקיית וואטסאפ ייעלם גם מהצ\'אט שלו.</string>
     <!-- \u2068 and \u2069 keep a folder or a size in its own reading order inside the Hebrew. -->
     <string name="tidy_media_details">נשאר: \u2068%1$s\u2069\nלאשפה: \u2068%2$s\u2069 · \u2068%3$s\u2069</string>
@@ -411,5 +426,5 @@
     </plurals>
     <string name="tidy_media_more">נשארו עוד %1$d, והם מופיעים שוב ברשימה.</string>
     <string name="tidy_media_changed">הקבצים השתנו מאז החיפוש, ולכן לא הועבר כלום.</string>
-    <string name="tidy_media_undone">העותקים האחרונים חזרו מהאשפה.</string>
+    <string name="tidy_media_undone">הקבצים האחרונים חזרו מהאשפה.</string>
 </resources>

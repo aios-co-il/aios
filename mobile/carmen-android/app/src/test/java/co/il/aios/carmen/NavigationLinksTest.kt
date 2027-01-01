@@ -39,4 +39,13 @@ class NavigationLinksTest {
         assertEquals(TravelMode.TRANSIT, TravelMode.of("transit"))
         assertEquals(null, NavigationApp.of("moovit"))
     }
+
+    @Test
+    fun `a saved place is said in Hebrew, and a place keeps its name beside the address found`() {
+        assertEquals("הבית", NavigationLinks.spoken("home", null))
+        assertEquals("העבודה", NavigationLinks.spoken("work", null))
+        assertEquals("קניון עזריאלי, דרך מנחם בגין 132", NavigationLinks.spoken("קניון עזריאלי", "דרך מנחם בגין 132"))
+        assertEquals("הרצל 5, תל אביב", NavigationLinks.spoken("הרצל 5 תל אביב", "הרצל 5, תל אביב"))
+        assertEquals("קניון עזריאלי", NavigationLinks.spoken("קניון עזריאלי", null))
+    }
 }

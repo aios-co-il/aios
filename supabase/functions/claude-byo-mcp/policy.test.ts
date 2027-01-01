@@ -64,6 +64,8 @@ Deno.test(
     assertEquals(isToolInScope("create_task", "read"), false);
     assertEquals(isToolInScope("send_message", "read"), false);
     assertEquals(isToolInScope("create_task", "write"), true);
+    assertEquals(isToolInScope("ring_phone_reminder", "read"), false);
+    assertEquals(isToolInScope("ring_phone_reminder", "write"), true);
   },
 );
 

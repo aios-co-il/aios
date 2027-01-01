@@ -1,3 +1,4 @@
+import { BYO_OWN_PHONE_TOOLS } from "../../_shared/claude-byo/own-phone-tools.ts";
 import { BYO_READ_TOOLS } from "../../_shared/claude-byo/read-tools.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
@@ -17,8 +18,9 @@ export function isMemberClaude(caller: string, scope: DirectCaller): boolean {
 }
 
 /**
- * The tools such a member is offered: the ones member-scope.ts narrows, and
- * none to a member with no role in the tenant or whose roles were not read.
+ * The tools such a member is offered: the ones member-scope.ts narrows and the
+ * ones for their own phone, and none to a member with no role in the tenant or
+ * whose roles were not read.
  */
 export function memberTools<Tool extends { name: string }>(
   pool: Array<Tool>,
@@ -27,7 +29,9 @@ export function memberTools<Tool extends { name: string }>(
   if (scope.roles.length === 0) {
     return [];
   }
-  return pool.filter((tool) => BYO_READ_TOOLS.has(tool.name));
+  return pool.filter(
+    ({ name }) => BYO_READ_TOOLS.has(name) || BYO_OWN_PHONE_TOOLS.has(name),
+  );
 }
 
 /** What such a member may read: the rows the AIOS screens show them. */

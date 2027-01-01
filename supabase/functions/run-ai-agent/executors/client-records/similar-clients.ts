@@ -1,3 +1,4 @@
+import { CLIENT_ACCESS_QUESTION } from "../../../_shared/client-access/outcome.ts";
 import type { ClientToolContext } from "../client-contracts.ts";
 
 type NewClient = { name: string; phone?: string | null; email?: string | null };
@@ -39,8 +40,8 @@ export async function similarClientWarning(
     note: [
       "לא נפתח לקוח: כבר קיים בארגון לקוח עם אותו שם, טלפון או אימייל.",
       hidden &&
-        "יש לקוח דומה שלמבקש אין הרשאה לראות. אפשר לומר רק שהוא קיים, ולהפנות למנהל הצוות או לבעל הארגון כדי לשייך אותו.",
-      "לשאול את המבקש אם לפתוח בכל זאת, ורק אחרי אישור לקרוא שוב עם open_anyway=true.",
+        `יש לקוח דומה שלמבקש אין הרשאה לראות, ואפשר לומר רק את זה. לשאול את המבקש: "${CLIENT_ACCESS_QUESTION}" אם כן, לקרוא שוב עם request_assignment=true.`,
+      "לפתוח לקוח נוסף רק אחרי שהמבקש אישר, עם open_anyway=true.",
     ]
       .filter(Boolean)
       .join(" "),

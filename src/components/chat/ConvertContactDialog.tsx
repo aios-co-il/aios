@@ -226,7 +226,7 @@ export function ConvertContactDialog({
     },
   });
 
-  const similar = useSimilarClientsCheck(tenantId);
+  const similar = useSimilarClientsCheck(tenantId, () => onOpenChange(false));
 
   function onSubmit(values: FormValues) {
     if (type !== "client") {

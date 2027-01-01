@@ -90,10 +90,15 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | A call's text, read and sent with its recording                    | `CallTranscriptActivity.kt`                    |
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
 | A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
-| Duplicates screen, opened by the assistant, approved by the user   | `TidyPhone.kt`, `TidyActivity.kt`              |
+| Tidying screen, opened by the assistant, approved by the user      | `TidyPhone.kt`, `TidyActivity.kt`              |
 | Duplicate contacts: found, backed up and linked                    | `ContactDuplicates.kt`, `ContactTidy.kt`       |
 | Photos and videos saved twice, moved to the phone's trash          | `FileDuplicates.kt`, `MediaTidy.kt`            |
+| Old call recordings, moved to the trash                            | `RecordingTidy.kt`, `MediaTrash.kt`            |
+| Documents on the phone, found and opened or shared                 | `PhoneDocuments.kt`, `OpenFile.kt`             |
+| A photo or a PDF in Android's print screen                         | `PrintFile.kt`, `PrintActivity.kt`             |
+| Documents saved twice, moved to the trash                          | `DocumentTidy.kt`                              |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Rings after a restart, before the first unlock                     | `LockedRings.kt`, `LockedRingReceiver.kt`      |
 | Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
 | Actions asked for outside the app, run after a tap                 | `PhoneRequests.kt`, `PhoneRequestActivity.kt`  |
 | Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |

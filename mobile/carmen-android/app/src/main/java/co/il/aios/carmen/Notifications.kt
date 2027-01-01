@@ -30,6 +30,9 @@ object Notifications {
     private const val CHANNEL_REQUESTS = "requests"
     private const val CHANNEL_REMINDERS = "reminders"
 
+    /** Keeps Android from bundling the calendar request with the listening notification, whose tap opens the chat. */
+    private const val GROUP_SETUP = "setup"
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(
@@ -76,7 +79,7 @@ object Notifications {
     }
 
     /** A reminder at its time: it stays until the user closes it or asks for ten more minutes. */
-    fun reminder(context: Context, reminder: PhoneReminder): Notification {
+    fun reminder(context: Context, reminder: PhoneReminder, silent: Boolean = false): Notification {
         val snooze = PendingIntent.getBroadcast(context, reminder.id, ReminderReceiver.snooze(context, reminder), IMMUTABLE)
         return NotificationCompat.Builder(context, reminderChannel(context, ReminderSounds.of(context, reminder)))
             .setSmallIcon(R.drawable.ic_carmen)
@@ -88,8 +91,22 @@ object Notifications {
             .setContentIntent(openApp(context))
             .setAutoCancel(true)
             .addAction(0, context.getString(R.string.reminder_snooze), snooze)
+            .setSilent(silent)
             .build()
     }
+
+    /** A reminder on a phone not unlocked since it restarted: it rings, and its text waits for the unlock. */
+    fun lockedReminder(context: Context, ring: LockedRing): Notification =
+        NotificationCompat.Builder(context, reminderChannel(context, ring.sound))
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.reminder_locked_title))
+            .setContentText(context.getString(R.string.reminder_locked_text))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentIntent(openApp(context))
+            .setAutoCancel(true)
+            .build()
 
     fun openApp(context: Context): PendingIntent = activity(context, MainActivity::class.java, 7)
 
@@ -185,6 +202,7 @@ object Notifications {
             .setContentText(context.getString(R.string.calendar_ask_text))
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.calendar_ask_text)))
             .setContentIntent(activity(context, CalendarPermissionActivity::class.java, 8))
+            .setGroup(GROUP_SETUP)
             .setAutoCancel(true)
             .build()
 

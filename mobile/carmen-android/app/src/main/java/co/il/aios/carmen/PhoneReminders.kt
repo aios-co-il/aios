@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import java.io.IOException
 
 /**
@@ -76,7 +77,13 @@ class PhoneReminders(context: Context) {
         if (known.isNotEmpty()) store(all(), done = done() - known.toSet())
     }
 
-    fun rescheduleAll() = synchronized(LOCK) { all().forEach(::schedule) }
+    fun rescheduleAll() = synchronized(LOCK) {
+        keepForRestart()
+        all().forEach(::schedule)
+    }
+
+    /** Also when a kind's sound changes, since [LockedRings] can't look it up. */
+    fun keepForRestart() = LockedRings(app).keep(all())
 
     private fun schedule(reminder: PhoneReminder) =
         alarms.setAlarmClock(
@@ -97,13 +104,17 @@ class PhoneReminders(context: Context) {
         val doneBefore = prefs.getString(KEY_DONE, null)
         val editor = prefs.edit().putString(KEY_LIST, PhoneReminder.write(reminders)).putInt(KEY_NEXT_ID, nextId)
             .putString(KEY_DONE, DoneRing.write(done))
-        if (editor.commit()) return
+        if (editor.commit()) {
+            runCatching(::keepForRestart).onFailure { Log.w(TAG, "Keeping the rings for a restart failed", it) }
+            return
+        }
         // A failed commit still changes the list in memory: put it back, so it matches the disk and the alarms.
         prefs.edit().putString(KEY_LIST, before).putString(KEY_DONE, doneBefore).apply()
         throw IOException("השמירה בטלפון נכשלה")
     }
 
     companion object {
+        private const val TAG = "PhoneReminders"
         private const val PREFS = "carmen_reminders"
         private const val KEY_LIST = "list"
         private const val KEY_DONE = "done"

@@ -125,7 +125,7 @@ export async function allowedConnectionUserIds(
   try {
     const { data, error } = await supabase.rpc(
       "chat_allowed_connection_user_ids",
-      { p_tenant_id: tenantId, p_user_id: userId },
+      { p_tenant_id: tenantId, p_user_id: userId, p_provider: "green_api" },
     );
     if (error) {
       throw error;
