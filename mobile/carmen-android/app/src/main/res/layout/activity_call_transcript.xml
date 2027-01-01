@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/carmen_background"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/Carmen.TopBar">
+
+        <TextView
+            style="@style/Carmen.ScreenTitle"
+            android:text="@string/call_transcript_title" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/call_transcript_call"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/carmen_text"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/call_transcript_target"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="4dp"
+        android:textColor="@color/carmen_muted"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/call_transcript_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:padding="16dp"
+        android:textColor="@color/carmen_muted"
+        android:textSize="15sp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <EditText
+            android:id="@+id/call_transcript_text"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="16dp"
+            android:background="@drawable/group_card"
+            android:gravity="top|start"
+            android:hint="@string/call_transcript_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:padding="12dp"
+            android:scrollbars="vertical"
+            android:textColor="@color/carmen_text"
+            android:textColorHint="@color/carmen_muted"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <Button
+        android:id="@+id/call_transcript_main"
+        style="@style/Carmen.PrimaryButton"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/call_transcript_second"
+        style="@style/Carmen.OutlineButton"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="12dp" />
+</LinearLayout>

@@ -103,6 +103,14 @@
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- A phone call's text, read and sent from here (ShareCallRecording). -->
+        <activity
+            android:name=".CallTranscriptActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".CommandCenterActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

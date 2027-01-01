@@ -146,6 +146,19 @@
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
     <string name="call_recording_subject">הקלטת שיחה</string>
+    <string name="call_transcript_title">הקלטה ותמלול</string>
+    <string name="call_transcript_to">אל %1$s, ב%2$s</string>
+    <string name="call_transcript_to_mail">במייל, את הכתובת ממלאים שם</string>
+    <string name="call_transcript_working">מתמללים את השיחה. זה לוקח בדרך כלל עד דקה. שום דבר לא נשלח לבד.</string>
+    <string name="call_transcript_ready">התמלול מוכן. אפשר לקרוא, לתקן ולשלוח. הוא לא נשמר במסך ההקלטות.</string>
+    <string name="call_transcript_failed">התמלול לא הצליח. אפשר לנסות שוב, או לשלוח רק את ההקלטה.</string>
+    <string name="call_transcript_limit">נגמרו התמלולים להיום. אפשר לשלוח רק את ההקלטה.</string>
+    <string name="call_transcript_hint">התמלול ריק</string>
+    <string name="call_transcript_send_both">שליחת ההקלטה והתמלול</string>
+    <string name="call_transcript_send_text">שליחת התמלול בלבד</string>
+    <string name="call_transcript_send_recording">שליחת ההקלטה בלבד</string>
+    <string name="call_transcript_no_app">לא הצלחתי לפתוח את %1$s</string>
+    <string name="call_transcript_file">תמלול שיחה.txt</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
     <string name="reminders_channel">תזכורות: %1$s</string>
     <string name="reminder_title">תזכורת</string>
