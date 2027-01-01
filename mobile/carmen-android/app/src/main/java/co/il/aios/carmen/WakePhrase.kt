@@ -22,8 +22,9 @@ data class WakeName(
  * Decides whether a final recognition result is a wake phrase: "היי כרמן" ("hey Carmen"),
  * "היי מיני מי" ("hey Mini Me"), "היי זומי" ("hey Zumi") or the whole "היי לילו שומעת", each after
  * "hey" or "hi", heard at [minConfidence]. The phrase must open the speech: right after other speech or noise it
- * is part of a sentence, not a call to her, so it wakes only after [MIN_SILENCE_BEFORE_S], and
- * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. Carmen, Mini Me and Zumi wake
+ * is part of a sentence, not a call to her, so it wakes only after [MIN_SILENCE_S], and
+ * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. While the phone plays music the
+ * singing fills that silence, so a phrase with a [WakeName.closing] then wakes without it. Carmen, Mini Me and Zumi wake
  * whichever character the organization uses; Lilo opens a call whose questions go to the user's Claude project named "לילו" (aios#1671).
  *
  * זומי's own app wakes only to the whole "היי זומי שומעת" ([ZUMI_APP_NAMES]): like Lilo's, her name
@@ -39,16 +40,22 @@ class WakePhraseMatcher(
     private val names: List<WakeName> = WAKE_NAMES,
 ) {
 
-    fun matches(words: List<RecognizedWord>): Boolean = match(words) != null
+    fun matches(words: List<RecognizedWord>, musicPlaying: Boolean = false): Boolean = match(words, musicPlaying) != null
 
     /** The wake name the result says, or null when it holds no wake phrase. */
-    fun match(words: List<RecognizedWord>): WakeName? =
-        words.indices.filter { opensSpeech(words, it) }.firstNotNullOfOrNull { start ->
-            names.firstOrNull { name -> startsWithPhrase(words.subList(start, words.size), name) }
+    fun match(words: List<RecognizedWord>, musicPlaying: Boolean = false): WakeName? =
+        words.indices.firstNotNullOfOrNull { start ->
+            names.filter { (musicPlaying && it.closing.isNotEmpty()) || standsAlone(words, start, it) }
+                .firstOrNull { startsWithPhrase(words.subList(start, words.size), it) }
         }
 
-    private fun opensSpeech(words: List<RecognizedWord>, start: Int): Boolean =
-        start == 0 || words[start].start - words[start - 1].end >= MIN_SILENCE_BEFORE_S
+    /** "היי זומי, שמעת אותי?" starts like the whole phrase and goes on; the phrase has silence around it. */
+    private fun standsAlone(words: List<RecognizedWord>, start: Int, name: WakeName): Boolean =
+        silenceBefore(words, start) && (name.closing.isEmpty() || silenceBefore(words, start + name.phrase.size + 1))
+
+    /** At either end of the result too, since a silence is what ends one. */
+    private fun silenceBefore(words: List<RecognizedWord>, at: Int): Boolean =
+        at == 0 || at >= words.size || words[at].start - words[at - 1].end >= MIN_SILENCE_S
 
     private fun startsWithPhrase(words: List<RecognizedWord>, name: WakeName): Boolean {
         val phrase = words.take(name.phrase.size + 1)
@@ -63,13 +70,8 @@ class WakePhraseMatcher(
             phrase.drop(1).map { it.word } == name.phrase &&
             phrase.take(sureWords).drop(1).all { it.confidence >= nameMin } &&
             phrase.drop(sureWords).all { it.confidence >= CLOSING_MIN_CONFIDENCE } &&
-            phrase.zipWithNext().all { (word, next) -> next.start - word.end <= MAX_PAUSE_INSIDE_S } &&
-            (name.closing.isEmpty() || endsSpeech(words, phrase.size))
+            phrase.zipWithNext().all { (word, next) -> next.start - word.end <= MAX_PAUSE_INSIDE_S }
     }
-
-    /** "היי זומי, שמעת אותי?" starts like the whole phrase and goes on; the phrase stands alone. */
-    private fun endsSpeech(words: List<RecognizedWord>, end: Int): Boolean =
-        end == words.size || words[end].start - words[end - 1].end >= MIN_SILENCE_AFTER_S
 
     /** Each word alone too, so a phrase heard only in part does not land on a wake phrase. */
     private val singleWords = (GREETINGS + names.flatMap { it.phrase + it.soundAlikes.flatMap { alike -> alike.split(" ") } } + DECOYS).distinct()
@@ -103,8 +105,7 @@ class WakePhraseMatcher(
 
         /** Lower than for the name: "hey" and "hi" split the confidence, and the closing is no English word. */
         private const val CLOSING_MIN_CONFIDENCE = 0.5
-        private const val MIN_SILENCE_BEFORE_S = 0.3
-        private const val MIN_SILENCE_AFTER_S = 0.3
+        private const val MIN_SILENCE_S = 0.3
         private const val MAX_PAUSE_INSIDE_S = 0.5
         private val GREETINGS = setOf("hey", "hi")
 
