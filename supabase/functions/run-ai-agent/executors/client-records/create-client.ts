@@ -6,22 +6,15 @@ import {
 } from "../../tool-input-schemas.ts";
 import type { ClientFields, ClientToolContext } from "../client-contracts.ts";
 
-/** Creates a client with the requested agency or the existing tenant fallback. */
+/** Creates a client under the requested agency, or the organization's default. */
 export async function executeCreateClient(
   args: ClientFields & { name: string; agency_id?: string },
   context: ClientToolContext,
 ) {
-  const { supabase, tenantId, accessibleTenantIds } = context;
+  const { supabase, tenantId } = context;
   const input = createClientInputSchema.parse(args);
 
-  // tenant-scope: agency lookup retains the caller-resolved tenant set used by this creation flow (AIO-95).
-  const { data: defaultAgency } = await supabase
-    .from("agencies")
-    .select("id")
-    .in("tenant_id", accessibleTenantIds)
-    .limit(1)
-    .single();
-  const agencyId = input.agency_id || defaultAgency?.id;
+  const agencyId = input.agency_id || (await homeAgencyId(context));
   if (agencyId == null) {
     throw new Error("clients.agency_id is required");
   }
@@ -43,6 +36,23 @@ export async function executeCreateClient(
     throw error;
   }
   return { client_id: data.id, name: data.name, status: data.status };
+}
+
+/**
+ * The agency a client opens under when none was asked for: the one marked as
+ * default on the Agencies page, else the organization's first.
+ */
+async function homeAgencyId({
+  supabase,
+  tenantId,
+}: ClientToolContext): Promise<string | null> {
+  const { data, error } = await supabase.rpc("get_tenant_home_agency_id", {
+    _tenant_id: tenantId,
+  });
+  if (error) {
+    throw error;
+  }
+  return data;
 }
 
 const createClientInputSchema = toolInputObjectSchema.pipe(

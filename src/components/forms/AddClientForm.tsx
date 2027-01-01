@@ -2,11 +2,14 @@ import { useState, useEffect, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useClientAgencies } from "./add-client/useClientAgencies";
 import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { useAgency } from "@/contexts/AgencyContext";
+import { refreshClientLists } from "@/lib/refreshClientLists";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
   Dialog,
@@ -85,64 +88,10 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
   });
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
+  const { selectedAgency, setSelectedAgency } = useAgency();
   const { getFieldLabel } = useCustomFieldLabels("client");
 
-  const { data: agencies } = useQuery({
-    queryKey: ["agencies-for-client", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [] as Array<any>;
-      }
-
-      // Get owned agencies
-      const { data: ownedAgencies, error: ownedError } = await supabase
-        .from("agencies")
-        .select("id, name")
-        .eq("tenant_id", tenantId)
-        .order("name");
-
-      if (ownedError) {
-        throw ownedError;
-      }
-
-      // Get shared agencies via agency_tenant_access
-      const { data: sharedAccess, error: sharedError } = await supabase
-        .from("agency_tenant_access")
-        .select(
-          `
-          agency_id,
-          agencies (
-            id,
-            name
-          )
-        `,
-        )
-        .eq("accessing_tenant_id", tenantId);
-
-      if (sharedError) {
-        throw sharedError;
-      }
-
-      // Extract shared agencies
-      const shared = (sharedAccess || [])
-        .map((s) => s.agencies)
-        .filter(Boolean);
-
-      // Combine and remove duplicates
-      const combined = [...(ownedAgencies || []), ...shared];
-      const uniqueMap = new Map();
-      combined.forEach((agency) => {
-        if (agency && agency.id && !uniqueMap.has(agency.id)) {
-          uniqueMap.set(agency.id, agency);
-        }
-      });
-
-      return Array.from(uniqueMap.values()).sort((a: any, b: any) =>
-        a.name.localeCompare(b.name, "he"),
-      );
-    },
-    enabled: !!tenantId,
-  });
+  const { agencies, initialAgencyId } = useClientAgencies(tenantId);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -164,12 +113,13 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
     },
   });
 
-  // Auto-select agency if there's only one
+  // Each time the dialog opens, start from the organization's default agency,
+  // or from the only one there is; the user can still pick another.
   useEffect(() => {
-    if (agencies && agencies.length === 1 && !form.getValues("agency_id")) {
-      form.setValue("agency_id", agencies[0].id);
+    if (open && initialAgencyId && !form.getValues("agency_id")) {
+      form.setValue("agency_id", initialAgencyId);
     }
-  }, [agencies, form]);
+  }, [open, initialAgencyId, form]);
 
   const mutation = useMutation({
     mutationFn: async (values: FormValues) => {
@@ -210,9 +160,14 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
         contacts: additionalContacts,
       });
     },
-    onSuccess: (unsavedContacts) => {
+    onSuccess: (unsavedContacts, { agency_id: agencyId }) => {
       contactsSave.announceNewClient(unsavedContacts);
-      queryClient.invalidateQueries({ queryKey: ["clients", tenantId] });
+      refreshClientLists(queryClient, tenantId);
+      // The header's agency filter would hide the new client.
+      if (selectedAgency !== "all" && selectedAgency !== agencyId) {
+        setSelectedAgency("all");
+        toast.info("סינון הסוכנות הוסר כדי להציג את הלקוח החדש");
+      }
       form.reset();
       setAdditionalContacts([]);
       setOpen(false);

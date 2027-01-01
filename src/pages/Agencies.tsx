@@ -182,7 +182,7 @@ export default function Agencies() {
       queryClient.invalidateQueries({ queryKey: ["agencies", tenantId] });
       toast({
         title: "סוכנות ברירת מחדל עודכנה",
-        description: "לידים חדשים ישויכו לסוכנות זו אוטומטית",
+        description: "לקוחות ולידים חדשים ייפתחו תחת סוכנות זו",
       });
     },
     onError: (error: Error) => {
@@ -283,7 +283,7 @@ export default function Agencies() {
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>הגדר כסוכנות ברירת מחדל</p>
+                              <p>הגדר כברירת מחדל ללקוחות ולידים חדשים</p>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
