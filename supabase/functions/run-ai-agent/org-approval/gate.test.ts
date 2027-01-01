@@ -203,8 +203,9 @@ Deno.test(
       global: {
         fetch: (input, init) => {
           const request = new Request(input, init);
-          const table = new URL(request.url).pathname.split("/").at(-1) ?? "";
-          if (request.method !== "GET") {
+          const path = new URL(request.url).pathname;
+          const table = path.split("/").at(-1) ?? "";
+          if (request.method !== "GET" && !path.includes("/rpc/")) {
             writes.push(`${request.method} ${table}`);
           }
           const body =

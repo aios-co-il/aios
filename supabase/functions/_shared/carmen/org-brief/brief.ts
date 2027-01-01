@@ -1,4 +1,4 @@
-import { jerusalemDayStartIso, jerusalemYmd } from "../../calendarTimeZone.ts";
+import { type TalksAsker, todaysTalks } from "./today.ts";
 import type { DbClient } from "../../supabase-clients.ts";
 
 /** One agency and the names of its current clients. */
@@ -41,21 +41,21 @@ const CURRENT_CLIENT_STATUSES = ["active", "onboarding", "paused"] as const;
 // Real orgs have up to ~200 clients and a dozen people; the caps keep the prompt short.
 const MAX_CLIENTS = 400;
 const MAX_TEAM = 60;
-const MAX_TODAY = 12;
-const MAX_SUMMARY_CHARS = 300;
 
 const LOG = "[carmen-org-brief]";
 
 /**
  * The tenant's brief, read with the service role and always filtered by the tenant (and the
  * agencies shared with it), the same org picture run-ai-agent gives the brain. Never throws:
- * a failed read leaves that part empty, so the call still starts.
+ * a failed read leaves that part empty, so the call still starts. Today's
+ * conversations are those the `asker` may be told of; without one, none.
  */
 export async function loadOrgBrief(
   db: DbClient,
   tenantId: string,
   now: Date = new Date(),
   scope: BriefScope = WHOLE_ORG,
+  asker: TalksAsker | null = null,
 ): Promise<OrgBrief> {
   const [ownAgencies, sharedAgencies, team, today] = await Promise.all([
     readRows("agencies", () =>
@@ -80,15 +80,9 @@ export async function loadOrgBrief(
         .order("full_name")
         .limit(MAX_TEAM),
     ),
-    readRows("carmen_memory_episodes", () =>
-      db
-        .from("carmen_memory_episodes")
-        .select("summary")
-        .eq("tenant_id", tenantId)
-        .gte("ref_date", jerusalemDayStartIso(jerusalemYmd(now)))
-        .order("ref_date", { ascending: true })
-        .limit(MAX_TODAY),
-    ),
+    scope.kind === "org"
+      ? todaysTalks(db, tenantId, now, asker)
+      : Promise.resolve([]),
   ]);
   const orgAgencies = [
     ...ownAgencies.map((a) => ({ id: a.id, name: a.name, shared: false })),
@@ -108,9 +102,7 @@ export async function loadOrgBrief(
     })),
     otherClients: clients.filter((c) => !c.agency_id).map((c) => c.name),
     team: team.map((m) => ({ name: m.full_name, roles: m.role ?? [] })),
-    today: (scope.kind === "org" ? today : [])
-      .map((e) => firstLine(e.summary))
-      .filter((s): s is string => Boolean(s)),
+    today,
   };
 }
 
@@ -187,10 +179,4 @@ async function readRows<T>(
     return [];
   }
   return data ?? [];
-}
-
-/** The summary's first line (the episode's one-line gist), shortened. */
-function firstLine(summary: string | null): string | null {
-  const line = summary?.split("\n")[0]?.trim();
-  return line ? line.slice(0, MAX_SUMMARY_CHARS) : null;
 }

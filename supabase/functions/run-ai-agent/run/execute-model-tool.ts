@@ -124,6 +124,7 @@ export async function executeModelTool(
           appLinkOrigin: run.input.request.origin ?? null,
           humanRequesterUserId: run.humanRequesterUserId,
           findingDraftReply: run.findingDraftReply,
+          memoryReader: await run.memoryReader,
         });
 
         const metadata = toolResultMetadata(result);

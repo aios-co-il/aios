@@ -102,7 +102,14 @@ function fakeDb(
     };
     return query;
   };
-  return { from } as unknown as DbClient;
+  // The memory gate of an organization owner.
+  function rpc() {
+    return Promise.resolve({
+      data: { audiences: ["everyone", "client"], client_ids: [] },
+      error: null,
+    });
+  }
+  return { from, rpc } as unknown as DbClient;
 }
 
 /** The client names and today's summaries the fast lane's prompt gets for this caller. */
@@ -118,6 +125,7 @@ async function briefFor(
     TENANT,
     new Date(),
     await fastLaneBriefScope(db, caller),
+    { userId: caller.userId },
   );
 }
 

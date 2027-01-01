@@ -71,8 +71,8 @@ BEGIN
   VALUES (v_other_tenant, '{"cpl_spike_pct": 50, "manager": {"mode": "observe",
     "max_alerts_per_recipient_per_day": 5, "cost": {"trend_pct": 40}}}');
   INSERT INTO public.heartbeat_logs (tenant_id) VALUES (v_tenant), (v_other_tenant);
-  INSERT INTO public.carmen_whatsapp_sessions (id, tenant_id, chat_id) VALUES
-    (v_session, v_tenant, 'qa-' || v_tag || '@c.us'), (v_other_session, v_other_tenant, 'qa-' || v_tag || '@c.us');
+  INSERT INTO public.carmen_whatsapp_sessions (id, tenant_id, chat_id, connection_user_id) VALUES
+    (v_session, v_tenant, 'qa-' || v_tag || '@c.us', v_member::text), (v_other_session, v_other_tenant, 'qa-' || v_tag || '@c.us', NULL);
   INSERT INTO public.integration_alerts_log (tenant_id, provider, alert_type)
   VALUES (v_tenant, 'qa', 'qa'), (v_other_tenant, 'qa', 'qa');
   INSERT INTO public.integration_health (tenant_id, provider) VALUES (v_tenant, 'qa'), (v_other_tenant, 'qa');
@@ -157,7 +157,7 @@ BEGIN
   END;
 
   -- ...pauses a Carmen session of tenant A only.
-  UPDATE public.carmen_whatsapp_sessions SET open_group = true WHERE id IN (v_session, v_other_session);
+  UPDATE public.carmen_whatsapp_sessions SET status = 'paused' WHERE id IN (v_session, v_other_session);
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN RAISE EXCEPTION 'member: session edit reached % rows (expected own only)', v_rows; END IF;
 
@@ -247,7 +247,8 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  FOREACH v_table IN ARRAY v_tables LOOP
+  -- (a member's own session is not among them: carmen_memory_gate.sql).
+  FOREACH v_table IN ARRAY array_remove(v_tables, 'carmen_whatsapp_sessions') LOOP
     EXECUTE format('SELECT count(*), count(*) FILTER (WHERE tenant_id = $1) FROM public.%I', v_table)
     INTO v_total, v_own USING v_tenant;
     IF v_total <> 1 OR v_own <> 1 THEN
@@ -276,7 +277,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_outsider::text, true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_outsider, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  FOREACH v_table IN ARRAY v_tables LOOP
+  FOREACH v_table IN ARRAY array_remove(v_tables, 'carmen_whatsapp_sessions') LOOP
     IF v_table = 'agent_approval_queue' THEN
       CONTINUE;
     END IF;
@@ -330,7 +331,7 @@ BEGIN
   UPDATE public.agent_tasks SET status = 'paused' WHERE id = v_other_task;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN RAISE EXCEPTION 'super admin: the acting tenant''s task is not editable'; END IF;
-  UPDATE public.carmen_whatsapp_sessions SET open_group = true WHERE id = v_other_session;
+  UPDATE public.carmen_whatsapp_sessions SET status = 'paused' WHERE id = v_other_session;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN RAISE EXCEPTION 'super admin: the acting tenant''s session is not editable'; END IF;
   UPDATE public.tenant_heartbeat_settings
@@ -385,7 +386,7 @@ BEGIN
   DELETE FROM public.agent_tasks WHERE id = v_task;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 0 THEN RAISE EXCEPTION 'super admin: another tenant''s task is deletable'; END IF;
-  UPDATE public.carmen_whatsapp_sessions SET status = 'paused' WHERE id = v_session;
+  UPDATE public.carmen_whatsapp_sessions SET status = 'active' WHERE id = v_session;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 0 THEN RAISE EXCEPTION 'super admin: another tenant''s session is editable'; END IF;
   UPDATE public.tenant_heartbeat_settings SET enabled = true WHERE tenant_id = v_tenant;
@@ -402,7 +403,7 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.goals WHERE id = v_goal AND title = 'QA goal A')
      OR NOT EXISTS (SELECT 1 FROM public.agent_tasks WHERE id = v_task AND status = 'running')
-     OR NOT EXISTS (SELECT 1 FROM public.carmen_whatsapp_sessions WHERE id = v_session AND status = 'active') THEN
+     OR NOT EXISTS (SELECT 1 FROM public.carmen_whatsapp_sessions WHERE id = v_session AND status = 'paused') THEN
     RAISE EXCEPTION 'super admin: a tenant A row changed';
   END IF;
 

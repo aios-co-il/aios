@@ -14,6 +14,7 @@ export async function appendV1RecallAndLead(run: RunState): Promise<void> {
   // Per-agent memory recall: pull relevant past episodes.
   // Carmen uses fast FTS (cheap, indexed). Other agents use embedding similarity.
   try {
+    const reader = await run.memoryReader;
     const recalled = run.deviceTurn.continuing
       ? []
       : run.isCarmenAgent
@@ -23,12 +24,14 @@ export async function appendV1RecallAndLead(run: RunState): Promise<void> {
             query_text: run.command_text,
             limit: 5,
             min_importance: 30,
+            reader,
           })
         : await recallAgentMemory(
             run.supabase,
             {
               tenantId: run.resolvedTenantId,
               agentId: run.agent_id as string,
+              reader,
             },
             run.command_text,
             6,

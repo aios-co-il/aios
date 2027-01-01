@@ -9,7 +9,7 @@ export async function executeRecordActionEpisode(
 ) {
   const input = recordActionEpisodeInputSchema.parse(args);
 
-  const { supabase, tenantId, callerPhone } = context;
+  const { supabase, tenantId, userId, conversationId, callerPhone } = context;
 
   // Persist a heavy-action result into long-term memory so future calls
   // hit recall_recent_action instead of re-running.
@@ -31,7 +31,11 @@ export async function executeRecordActionEpisode(
       importance,
       ref_date: new Date().toISOString(),
       source_table: "agent_runs",
-      participants: callerPhone ? { caller_phone: callerPhone } : {},
+      participants: {
+        user_id: userId,
+        conversation_id: conversationId,
+        ...(callerPhone ? { caller_phone: callerPhone } : {}),
+      },
     })
     .select("id")
     .single();

@@ -1,6 +1,13 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { TENANT_TABLES } from "./tenant-tables.generated.ts";
+import { partnerFilter } from "./partner-filter.ts";
 import { assertRowsAllowed } from "./tenant-guard-writes.ts";
+import {
+  MEMORY_TABLES,
+  memoryFilter,
+  type MemoryReader,
+  NO_MEMORY,
+} from "../../_shared/carmen/memory-gate.ts";
 import type { ClientScope } from "./client-scope.ts";
 
 /**
@@ -11,7 +18,8 @@ import type { ClientScope } from "./client-scope.ts";
  * agencies and clients a partner tenant shares with it, and an insert of a row
  * for another tenant throws. With a client scope, rows of `clients` and of
  * every table keyed by client_id are narrowed to the scope's clients too, and
- * a write naming another client throws. A tool cannot widen this by mistake.
+ * a write naming another client throws. Carmen's memory tables are narrowed to
+ * what the caller may be told instead. A tool cannot widen this by mistake.
  */
 export function tenantGuardedClient(
   db: DbClient,
@@ -42,6 +50,10 @@ export type TenantGuardScope = {
   sharedClients: Array<{ sourceTenantId: string; clientId: string }>;
   /** The clients the caller may touch (client-scope.ts); absent or null = every client. */
   clients?: ClientScope | null;
+  /** The memories the caller may be told (memory-gate.ts); absent = none. */
+  memory?: MemoryReader | null;
+  /** Guards the memory tables alone (the kill switch in tenant-guard-scope.ts). */
+  memoryOnly?: boolean;
 };
 
 /** The filter methods the guard adds; every PostgREST filter builder has them. */
@@ -52,43 +64,7 @@ type FilterBuilder = {
 
 const WRITES_WITH_ROWS = new Set(["insert", "upsert"]);
 
-/** Tables whose rows without a tenant are global defaults every tenant reads (never writes). */
-const GLOBAL_ROW_TABLES = new Set(["ai_skills", "agent_tools"]);
 const NARROWED = new Set(["select", "update", "delete"]);
-
-/**
- * The PostgREST `or` filter for a table's rows the caller may touch, or null
- * when its own tenant is all: partner rows of shared agencies or clients, and
- * on a read (`global`) the tenantless rows of GLOBAL_ROW_TABLES.
- */
-export function partnerFilter(
-  table: string,
-  scope: TenantGuardScope,
-  global = false,
-): string | null {
-  const keys = TENANT_TABLES[table];
-  const parts = [`tenant_id.eq.${scope.tenantId}`];
-  if (keys?.agencyId) {
-    for (const [source, ids] of groupBySource(
-      scope.sharedAgencies,
-      "agencyId",
-    )) {
-      parts.push(`and(tenant_id.eq.${source},agency_id.in.(${ids.join(",")}))`);
-    }
-  }
-  if (keys?.clientId) {
-    for (const [source, ids] of groupBySource(
-      scope.sharedClients,
-      "clientId",
-    )) {
-      parts.push(`and(tenant_id.eq.${source},client_id.in.(${ids.join(",")}))`);
-    }
-  }
-  if (global && GLOBAL_ROW_TABLES.has(table)) {
-    parts.push("tenant_id.is.null");
-  }
-  return parts.length > 1 ? parts.join(",") : null;
-}
 
 /** Wraps one table's query builder; tables without tenant_id pass through. */
 function guardTable<Builder extends object>(
@@ -96,7 +72,8 @@ function guardTable<Builder extends object>(
   table: string,
   scope: TenantGuardScope,
 ): Builder {
-  if (!TENANT_TABLES[table]) {
+  const isMemory = MEMORY_TABLES.has(table);
+  if (!TENANT_TABLES[table] || (scope.memoryOnly && !isMemory)) {
     return builder;
   }
   return new Proxy(builder, {
@@ -127,6 +104,12 @@ function narrow(
   read: boolean,
 ): unknown {
   const filters = builder as FilterBuilder;
+  if (MEMORY_TABLES.has(table)) {
+    // Memory belongs to its tenant, also where a partner shares the client.
+    return filters
+      .eq("tenant_id", scope.tenantId)
+      .or(memoryFilter(scope.memory ?? NO_MEMORY));
+  }
   const partners = partnerFilter(table, scope, read);
   const clients = clientFilter(table, scope.clients);
   if (!clients) {
@@ -171,19 +154,4 @@ export function clientFilter(
   return clients.includeUnassigned
     ? `client_id.in.(${ids}),client_id.is.null`
     : `client_id.in.(${ids})`;
-}
-
-/** Ids per source tenant. */
-function groupBySource<Key extends "agencyId" | "clientId">(
-  shares: Array<{ sourceTenantId: string } & Record<Key, string>>,
-  key: Key,
-): Map<string, Array<string>> {
-  const bySource = new Map<string, Array<string>>();
-  for (const share of shares) {
-    bySource.set(share.sourceTenantId, [
-      ...(bySource.get(share.sourceTenantId) ?? []),
-      share[key],
-    ]);
-  }
-  return bySource;
 }

@@ -2,6 +2,7 @@ import {
   type CallerKind,
   callerPolicyFor,
 } from "../_shared/carmen/caller-policy/policy.ts";
+import { phoneTalksAsker } from "./caller-user.ts";
 import { loadOrgBrief } from "../_shared/carmen/org-brief/brief.ts";
 import {
   loadPronunciations,
@@ -68,7 +69,15 @@ export async function initiateCall(
       orgName(db, line.tenantId),
       loadOrgAssistantName(db, line.tenantId),
       isStaff ? Promise.resolve([]) : loadPolicyRows(db, line.tenantId),
-      isStaff ? loadOrgBrief(db, line.tenantId) : Promise.resolve(null),
+      isStaff
+        ? loadOrgBrief(
+            db,
+            line.tenantId,
+            new Date(),
+            { kind: "org" },
+            await phoneTalksAsker(db, caller),
+          )
+        : Promise.resolve(null),
       loadPronunciations(db, line.tenantId),
     ]);
   const setup = callSetup({

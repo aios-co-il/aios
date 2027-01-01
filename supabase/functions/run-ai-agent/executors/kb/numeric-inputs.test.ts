@@ -83,6 +83,8 @@ Deno.test(
               assertEquals(fixture.calls[0].body, {
                 p_tenant_id: "t1",
                 p_query_embedding: "[0]",
+                p_audiences: [],
+                p_client_ids: [],
                 p_limit: 0,
                 ...(since_days === undefined ? {} : { p_since_days: 0 }),
               });

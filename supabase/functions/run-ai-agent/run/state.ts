@@ -1,3 +1,4 @@
+import type { MemoryReader } from "../../_shared/carmen/memory-gate.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
 import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
@@ -102,6 +103,8 @@ export class RunState {
   declare tenantName: string;
   declare sharedAgencies: Array<types.SharedAgency>;
   declare memoryTenantIds: Array<string>;
+  /** What the caller may be told from memory (open-run-memory.ts). */
+  declare memoryReader: Promise<MemoryReader>;
   declare relevantLongTermMemory: Array<{
     label: string;
     text: string;

@@ -18,13 +18,21 @@ Deno.test(
     assertEquals(f.calls[0].body, {
       p_tenant_id: "t1",
       p_query_embedding: "[0.25,-0.5]",
+      p_audiences: [],
+      p_client_ids: [],
       p_limit: 20,
     });
   },
 );
 
 Deno.test("knowledge search retains supplied semantic filters", async () => {
-  const f = executorClient([[]]);
+  const f = executorClient([[]], 200, {
+    memoryReader: {
+      audiences: ["everyone"],
+      clientIds: ["c1"],
+      ownerUserId: "u1",
+    },
+  });
   await executeKbSearch(
     { query: "hello", category: "clients", since_days: 7, limit: 4 },
     f.context,
@@ -33,6 +41,9 @@ Deno.test("knowledge search retains supplied semantic filters", async () => {
   assertEquals(f.calls[0].body, {
     p_tenant_id: "t1",
     p_query_embedding: "[1]",
+    p_audiences: ["everyone"],
+    p_client_ids: ["c1"],
+    p_owner_user_id: "u1",
     p_category: "clients",
     p_since_days: 7,
     p_limit: 4,

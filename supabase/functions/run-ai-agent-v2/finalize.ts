@@ -55,7 +55,7 @@ export async function finalizeRun(
             title: run.goal.slice(0, 120),
             summary: reflection,
             importance: 60,
-            metadata: { run_id: run.id },
+            metadata: { run_id: run.id, user_id: run.user_id },
           });
           await logStep(supabase, run, run.current_step + 1, "reflection", {
             thought: reflection,

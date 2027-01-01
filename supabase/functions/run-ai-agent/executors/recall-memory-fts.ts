@@ -5,6 +5,7 @@ import {
   optionalToolNumberSchema,
 } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { NO_MEMORY } from "../../_shared/carmen/memory-gate.ts";
 import { recallAgentMemoryFTS } from "../../_shared/agent-memory.ts";
 
 export async function executeRecallMemoryFts(
@@ -13,7 +14,7 @@ export async function executeRecallMemoryFts(
 ) {
   const input = recallMemoryFtsInputSchema.parse(args);
 
-  const { supabase, tenantId, agentId } = context;
+  const { supabase, tenantId, agentId, memoryReader } = context;
 
   // Hermes-style FTS recall across agent_memory (cross-session, importance-aware)
   const items = await recallAgentMemoryFTS(supabase, {
@@ -22,6 +23,7 @@ export async function executeRecallMemoryFts(
     query_text: input.query || "",
     limit: input.limit ?? 5,
     min_importance: input.min_importance || 0,
+    reader: memoryReader ?? NO_MEMORY,
   });
   return { count: items.length, memories: items };
 }

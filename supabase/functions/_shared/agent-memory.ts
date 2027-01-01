@@ -1,4 +1,9 @@
 // Per-agent automatic memory: summarize + embed + store after each non-Carmen run.
+import {
+  memoryFilter,
+  type MemoryReader,
+  memorySearchArgs,
+} from "./carmen/memory-gate.ts";
 import { aiChatJSON, aiEmbed } from "./ai.ts";
 
 export async function summarizeAndStoreAgentMemory(opts: {
@@ -8,6 +13,9 @@ export async function summarizeAndStoreAgentMemory(opts: {
   user_message: string;
   assistant_output: string;
   tools_used: Array<string>;
+  /** Who said it and where: decides who it is released to later. */
+  user_id: string | null;
+  conversation_id: string | null;
 }) {
   try {
     const {
@@ -43,7 +51,11 @@ export async function summarizeAndStoreAgentMemory(opts: {
       summary: String(parsed.summary).slice(0, 2000),
       summary_embedding: emb,
       importance: Math.min(100, Math.max(1, Number(parsed.importance) || 50)),
-      metadata: { tools_used },
+      metadata: {
+        tools_used,
+        user_id: opts.user_id,
+        conversation_id: opts.conversation_id,
+      },
     });
   } catch (e) {
     console.error("[agent-memory] store error:", (e as any)?.message);
@@ -52,7 +64,7 @@ export async function summarizeAndStoreAgentMemory(opts: {
 
 export async function recallAgentMemory(
   supabase: any,
-  agent: { tenantId: string; agentId: string },
+  agent: { tenantId: string; agentId: string; reader: MemoryReader },
   query_text: string,
   limit = 6,
 ): Promise<Array<{ title: string; summary: string; category: string }>> {
@@ -62,8 +74,10 @@ export async function recallAgentMemory(
       return [];
     }
     const { data } = await supabase.rpc("match_agent_memory", {
+      p_tenant_id: agent.tenantId,
       p_agent_id: agent.agentId,
       p_query_embedding: emb,
+      ...memorySearchArgs(agent.reader),
       p_limit: limit,
     });
     return Array.isArray(data) ? data : [];
@@ -85,6 +99,8 @@ export async function recallAgentMemoryFTS(
     query_text: string;
     limit?: number;
     min_importance?: number;
+    /** What the person asking may be told. */
+    reader: MemoryReader;
   },
 ): Promise<
   Array<{
@@ -109,6 +125,7 @@ export async function recallAgentMemoryFTS(
       .from("agent_memory")
       .select("id, title, summary, category, importance, created_at, fts")
       .eq("tenant_id", opts.tenant_id)
+      .or(memoryFilter(opts.reader))
       .gte("importance", minImp)
       .order("importance", { ascending: false })
       .order("created_at", { ascending: false })
@@ -137,71 +154,5 @@ export async function recallAgentMemoryFTS(
   } catch (e) {
     console.error("[agent-memory] FTS recall error:", (e as any)?.message);
     return [];
-  }
-}
-
-/**
- * Save a Carmen memory directly (used by save_memory tool to keep agent_memory in sync).
- */
-export async function saveAgentMemory(opts: {
-  supabase: any;
-  tenant_id: string;
-  agent_id: string;
-  category: string;
-  title: string;
-  summary: string;
-  importance?: number;
-  metadata?: any;
-}) {
-  try {
-    if (!opts.summary?.trim() || !opts.agent_id) {
-      return;
-    }
-    const category = opts.category || "fact";
-    const title = String(opts.title || opts.category).slice(0, 200);
-    const summary = String(opts.summary).slice(0, 2000);
-    const paidBy = opts.tenant_id;
-    const emb = await aiEmbed(`${title}\n${summary}`, { paidBy });
-    const row = {
-      tenant_id: opts.tenant_id,
-      agent_id: opts.agent_id,
-      category,
-      title,
-      summary,
-      summary_embedding: emb,
-      importance: Math.min(100, Math.max(1, opts.importance ?? 70)),
-      metadata: opts.metadata || {},
-      updated_at: new Date().toISOString(),
-    };
-    const isInstruction =
-      category === "instructions" || category === "instruction";
-    if (isInstruction) {
-      const { data: existing } = await opts.supabase
-        .from("agent_memory")
-        .select("id")
-        .eq("tenant_id", opts.tenant_id)
-        .eq("agent_id", opts.agent_id)
-        .eq("category", category)
-        .eq("title", title)
-        .maybeSingle();
-      if (existing?.id) {
-        const { error } = await opts.supabase
-          .from("agent_memory")
-          .update(row)
-          .eq("id", existing.id);
-        if (error) {
-          throw error;
-        }
-      } else {
-        const { error } = await opts.supabase.from("agent_memory").insert(row);
-        if (error) {
-          throw error;
-        }
-      }
-      return;
-    }
-    await opts.supabase.from("agent_memory").insert(row);
-  } catch (e) {
-    console.error("[agent-memory] save error:", (e as any)?.message);
   }
 }

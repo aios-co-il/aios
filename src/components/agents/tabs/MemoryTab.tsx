@@ -1,5 +1,6 @@
 import { readMemoryMetadata } from "@/hooks/useAgentMemory/memoryMetadata";
 import { CATEGORY_META } from "./memory-library/categoryMeta";
+import { ItemDetail } from "./memory-library/ItemDetail";
 import { useState, useMemo } from "react";
 import {
   useAgentMemory,
@@ -16,12 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   Folder,
   FolderOpen,
@@ -53,7 +49,7 @@ export function MemoryTab({
     <div className="space-y-3">
       <MemoryLayersPanel agentId={agent.id} />
       {isCarmenAgentRow(agent) ? (
-        <CarmenMemoryLibrary />
+        <CarmenMemoryLibrary agentId={agent.id} />
       ) : (
         <AgentMemoryLibrary agentId={agent.id} />
       )}
@@ -64,22 +60,36 @@ export function MemoryTab({
 // =========================================================================
 // Carmen
 // =========================================================================
-function CarmenMemoryLibrary() {
+/** What people taught Carmen (agent_memory), beside the categories of her pointers. */
+const TAUGHT = "taught_instructions";
+
+function CarmenMemoryLibrary({ agentId }: { agentId: string }) {
   const { data, isLoading } = useCarmenMemoryTree();
   const tree = data?.tree ?? [];
   const episodesCount = data?.episodesCount ?? 0;
 
+  const { data: agentTree } = useAgentMemoryTree(agentId);
+  const taughtCount =
+    agentTree?.find((node) => node.category === "instructions")?.count ?? 0;
+
   const fullTree: Array<MemoryTreeNode> = useMemo(
     () => [
+      ...(taughtCount > 0
+        ? [{ category: TAUGHT, count: taughtCount, subcategories: [] }]
+        : []),
       ...tree,
       ...(episodesCount > 0
         ? [{ category: "episodes", count: episodesCount, subcategories: [] }]
         : []),
     ],
-    [tree, episodesCount],
+    [tree, episodesCount, taughtCount],
   );
 
   const totalItems = fullTree.reduce((s, n) => s + n.count, 0);
+
+  function useItems(cat: string | null, sub: string | null | undefined) {
+    return useCarmenItems(agentId, cat, sub);
+  }
 
   return (
     <Library
@@ -88,15 +98,27 @@ function CarmenMemoryLibrary() {
       tree={fullTree}
       totalItems={totalItems}
       isLoading={isLoading}
-      useItems={useCarmenItems}
+      useItems={useItems}
       canDelete={false}
     />
   );
 }
 
-function useCarmenItems(cat: string | null, sub: string | null | undefined) {
+function useCarmenItems(
+  agentId: string,
+  cat: string | null,
+  sub: string | null | undefined,
+) {
+  const taught = useAgentMemory(
+    cat === TAUGHT ? agentId : null,
+    "instructions",
+  );
   const episodes = useCarmenMemoryEpisodes(cat === "episodes");
   const pointers = useCarmenMemoryPointers(cat ?? undefined, sub);
+  if (cat === TAUGHT) {
+    return { data: taught.data ?? [], isLoading: taught.isLoading };
+  }
+
   if (cat === "episodes") {
     const items: Array<MemoryItem> = (episodes.data ?? []).map((e) => ({
       id: e.id,
@@ -521,81 +543,6 @@ function ItemsPanel({
           )}
         </div>
       </ScrollArea>
-    </>
-  );
-}
-
-function ItemDetail({ item }: { item: MemoryItem }) {
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{item.title}</DialogTitle>
-      </DialogHeader>
-      <div className="space-y-3 text-sm">
-        <div className="flex flex-wrap gap-1.5">
-          <Badge variant="outline">{item.category}</Badge>
-          {item.subcategory && (
-            <Badge variant="secondary">{item.subcategory}</Badge>
-          )}
-          <Badge>★ {item.importance}</Badge>
-          {item.ref_date && (
-            <Badge variant="outline">
-              {format(new Date(item.ref_date), "dd/MM/yyyy")}
-            </Badge>
-          )}
-        </div>
-        {item.summary && (
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">
-              סיכום
-            </p>
-            <p className="whitespace-pre-wrap">{item.summary}</p>
-          </div>
-        )}
-        {item.path && (
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">
-              נתיב
-            </p>
-            <code className="text-xs bg-muted px-2 py-0.5 rounded">
-              {item.path}
-            </code>
-          </div>
-        )}
-        {(item.entity_type || item.entity_id) && (
-          <div className="flex gap-3 text-xs">
-            {item.entity_type && (
-              <span>
-                <span className="text-muted-foreground">סוג:</span>{" "}
-                {item.entity_type}
-              </span>
-            )}
-            {item.entity_id && (
-              <span>
-                <span className="text-muted-foreground">מזהה:</span>{" "}
-                {item.entity_id}
-              </span>
-            )}
-          </div>
-        )}
-        {item.metadata && Object.keys(item.metadata).length > 0 && (
-          <details className="text-xs">
-            <summary className="cursor-pointer text-muted-foreground">
-              מטא-דאטה
-            </summary>
-            <pre className="mt-2 bg-muted p-2 rounded overflow-auto max-h-60">
-              {JSON.stringify(item.metadata, null, 2)}
-            </pre>
-          </details>
-        )}
-        <p className="text-[10px] text-muted-foreground">
-          נוצר{" "}
-          {formatDistanceToNow(new Date(item.created_at), {
-            locale: he,
-            addSuffix: true,
-          })}
-        </p>
-      </div>
     </>
   );
 }

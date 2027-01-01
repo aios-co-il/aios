@@ -68,6 +68,14 @@ export const CARMEN_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🧠",
     sends: "none",
   },
+  "carmen-memory-access-prepare": {
+    label: "כרמן — הרשאות זיכרון",
+    description:
+      "כל דקה: מכין מראש אילו זיכרונות מותר לכל אדם לקבל, כדי שהבדיקה לא תאט תשובה.",
+    category: "carmen",
+    icon: "🔐",
+    sends: "none",
+  },
   "carmen-memory-consolidate-daily": {
     label: "כרמן — איחוד זיכרונות יומי",
     description: "מאחד ומקצר את הזיכרונות של כרמן פעם ביום (03:00).",

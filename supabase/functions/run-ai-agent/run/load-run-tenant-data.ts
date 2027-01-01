@@ -1,3 +1,4 @@
+import { memoryFilter } from "../../_shared/carmen/memory-gate.ts";
 import type { RosterRow } from "./contracts.ts";
 import type { RunState } from "./state.ts";
 
@@ -42,20 +43,7 @@ export async function loadRunTenantData(
           .eq("tenant_id", run.resolvedTenantId)
           .eq("status", "open"),
       ]),
-      run.tokenOptimize
-        ? run.supabase
-            .from("ai_memory")
-            .select("key, content, category")
-            .eq("tenant_id", run.resolvedTenantId)
-            .eq("category", "instructions")
-            .order("updated_at", { ascending: false })
-            .limit(25)
-        : run.supabase
-            .from("ai_memory")
-            .select("key, content, category")
-            .eq("tenant_id", run.resolvedTenantId)
-            .order("updated_at", { ascending: false })
-            .limit(30),
+      readTaughtMemory(run),
       run.tokenOptimize
         ? Promise.resolve({ data: [] as Array<RosterRow> })
         : run.supabase
@@ -89,4 +77,18 @@ export async function loadRunTenantData(
   }));
   // Memory belongs to its tenant: a shared agency never opens the partner's memory.
   run.memoryTenantIds = [run.resolvedTenantId];
+}
+
+/** What people taught Carmen, as far as the caller may be told it. */
+async function readTaughtMemory(run: RunState) {
+  const reader = await run.memoryReader;
+  const query = run.supabase
+    .from("ai_memory")
+    .select("key, content, category")
+    .eq("tenant_id", run.resolvedTenantId)
+    .or(memoryFilter(reader))
+    .order("updated_at", { ascending: false });
+  return run.tokenOptimize
+    ? await query.eq("category", "instructions").limit(25)
+    : await query.limit(30);
 }

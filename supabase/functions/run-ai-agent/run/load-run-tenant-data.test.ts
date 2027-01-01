@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
 import { loadRunTenantData } from "./load-run-tenant-data.ts";
+import { NO_MEMORY } from "../../_shared/carmen/memory-gate.ts";
 import type { RunState } from "./state.ts";
 
 Deno.test(
@@ -26,6 +27,7 @@ Deno.test(
       supabase: fixture.context.supabase,
       resolvedTenantId: "dmm",
       tokenOptimize: true,
+      memoryReader: Promise.resolve(NO_MEMORY),
     } as unknown as RunState;
 
     await loadRunTenantData(run);
@@ -61,6 +63,7 @@ Deno.test("Carmen's context carries the organisation's real name", async () => {
     supabase: fixture.context.supabase,
     resolvedTenantId: "dmm",
     tokenOptimize: true,
+    memoryReader: Promise.resolve(NO_MEMORY),
   } as unknown as RunState;
 
   await loadRunTenantData(run);

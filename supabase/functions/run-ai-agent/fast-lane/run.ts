@@ -32,7 +32,9 @@ export async function tryFastLane(
     await Promise.all([
       fastLaneTargets(supabase, turn.tenantId, turn.openRouter),
       fastLaneBriefScope(supabase, turn.caller).then((scope) =>
-        loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
+        loadOrgBrief(supabase, turn.tenantId, new Date(), scope, {
+          userId: turn.caller.userId,
+        }),
       ),
       callerAddressLine(supabase, turn.userId, turn.callerName),
       loadPersonaSpeaker(supabase, turn.tenantId, turn.personaSource),

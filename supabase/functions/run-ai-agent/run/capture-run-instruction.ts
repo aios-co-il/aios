@@ -1,6 +1,7 @@
 import type { RunState } from "./state.ts";
 import { INSTRUCTION_TRIGGER_RE } from "../instruction-trigger.ts";
-import { saveAgentMemory } from "../../_shared/agent-memory.ts";
+import { memoryOwnerId } from "./open-run-memory.ts";
+import { saveAgentMemory } from "../../_shared/agent-memory-save.ts";
 
 export async function captureRunInstruction(
   run: RunState,
@@ -42,10 +43,7 @@ export async function captureRunInstruction(
       await run.supabase.from("ai_memory").upsert(
         {
           tenant_id: run.resolvedTenantId,
-          user_id:
-            run.callerUserId ||
-            (run.resolvedUserId !== "system" ? run.resolvedUserId : null) ||
-            null,
+          user_id: memoryOwnerId(run),
           key: keyBase,
           content: sentence,
           category: "instructions",
@@ -71,6 +69,8 @@ export async function captureRunInstruction(
             surface: run.input.surface,
             key: keyBase,
             trigger: m[0],
+            user_id: memoryOwnerId(run),
+            conversation_id: run.serverConversationId,
           },
         });
       } catch {

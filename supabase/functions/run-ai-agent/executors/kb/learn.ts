@@ -15,7 +15,7 @@ export async function executeKbLearn(
 ) {
   const input = kbLearnInputSchema.parse(args);
 
-  const { supabase, tenantId } = context;
+  const { supabase, tenantId, userId, conversationId } = context;
 
   // Generate embedding (best-effort)
   let embedding: Array<number> | null = null;
@@ -39,6 +39,7 @@ export async function executeKbLearn(
       source_ids: input.source_ids || [],
       importance: Math.max(1, Math.min(10, input.importance ?? 5)),
       retention_score: 1.0,
+      participants: { user_id: userId, conversation_id: conversationId },
       ref_date: new Date().toISOString(),
     })
     .select("id, topic")

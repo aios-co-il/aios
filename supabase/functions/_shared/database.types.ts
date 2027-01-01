@@ -902,7 +902,9 @@ export type Database = {
       agent_memory: {
         Row: {
           agent_id: string
+          audience: string
           category: string
+          client_id: string | null
           contact_phone: string | null
           created_at: string
           entity_id: string | null
@@ -912,6 +914,7 @@ export type Database = {
           importance: number
           memory_type: Database["public"]["Enums"]["agent_memory_layer"]
           metadata: Json
+          owner_user_id: string | null
           path: string | null
           ref_date: string | null
           subcategory: string | null
@@ -924,7 +927,9 @@ export type Database = {
         }
         Insert: {
           agent_id: string
+          audience?: string
           category?: string
+          client_id?: string | null
           contact_phone?: string | null
           created_at?: string
           entity_id?: string | null
@@ -934,6 +939,7 @@ export type Database = {
           importance?: number
           memory_type?: Database["public"]["Enums"]["agent_memory_layer"]
           metadata?: Json
+          owner_user_id?: string | null
           path?: string | null
           ref_date?: string | null
           subcategory?: string | null
@@ -946,7 +952,9 @@ export type Database = {
         }
         Update: {
           agent_id?: string
+          audience?: string
           category?: string
+          client_id?: string | null
           contact_phone?: string | null
           created_at?: string
           entity_id?: string | null
@@ -956,6 +964,7 @@ export type Database = {
           importance?: number
           memory_type?: Database["public"]["Enums"]["agent_memory_layer"]
           metadata?: Json
+          owner_user_id?: string | null
           path?: string | null
           ref_date?: string | null
           subcategory?: string | null
@@ -972,6 +981,13 @@ export type Database = {
             columns: ["agent_id"]
             isOneToOne: false
             referencedRelation: "ai_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_memory_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
         ]
@@ -2022,36 +2038,52 @@ export type Database = {
       }
       ai_memory: {
         Row: {
+          audience: string
           category: string
+          client_id: string | null
           content: string
           created_at: string
           id: string
           key: string
+          owner_user_id: string | null
           tenant_id: string
           updated_at: string
           user_id: string | null
         }
         Insert: {
+          audience?: string
           category?: string
+          client_id?: string | null
           content: string
           created_at?: string
           id?: string
           key: string
+          owner_user_id?: string | null
           tenant_id: string
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          audience?: string
           category?: string
+          client_id?: string | null
           content?: string
           created_at?: string
           id?: string
           key?: string
+          owner_user_id?: string | null
           tenant_id?: string
           updated_at?: string
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "ai_memory_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ai_memory_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -4628,13 +4660,69 @@ export type Database = {
         }
         Relationships: []
       }
+      carmen_memory_access: {
+        Row: {
+          audiences: string[]
+          client_ids: string[]
+          computed_at: string
+          read_in: unknown
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          audiences: string[]
+          client_ids: string[]
+          computed_at?: string
+          read_in: unknown
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          audiences?: string[]
+          client_ids?: string[]
+          computed_at?: string
+          read_in?: unknown
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_memory_access_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carmen_memory_access_changes: {
+        Row: {
+          changed_in: unknown
+          id: number
+          user_id: string | null
+        }
+        Insert: {
+          changed_in?: unknown
+          id?: never
+          user_id?: string | null
+        }
+        Update: {
+          changed_in?: unknown
+          id?: never
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       carmen_memory_episodes: {
         Row: {
           access_count: number
+          audience: string
+          client_id: string | null
           created_at: string
           id: string
           importance: number
           last_accessed_at: string
+          owner_user_id: string | null
           participants: Json | null
           ref_date: string
           retention_score: number
@@ -4650,10 +4738,13 @@ export type Database = {
         }
         Insert: {
           access_count?: number
+          audience?: string
+          client_id?: string | null
           created_at?: string
           id?: string
           importance?: number
           last_accessed_at?: string
+          owner_user_id?: string | null
           participants?: Json | null
           ref_date?: string
           retention_score?: number
@@ -4669,10 +4760,13 @@ export type Database = {
         }
         Update: {
           access_count?: number
+          audience?: string
+          client_id?: string | null
           created_at?: string
           id?: string
           importance?: number
           last_accessed_at?: string
+          owner_user_id?: string | null
           participants?: Json | null
           ref_date?: string
           retention_score?: number
@@ -4686,7 +4780,15 @@ export type Database = {
           topic_tags?: string[] | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "carmen_memory_episodes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       carmen_memory_outbox: {
         Row: {
@@ -4729,13 +4831,16 @@ export type Database = {
       }
       carmen_memory_pointers: {
         Row: {
+          audience: string
           category: string
+          client_id: string | null
           created_at: string
           entity_id: string | null
           entity_type: string | null
           id: string
           importance: number
           metadata: Json
+          owner_user_id: string | null
           path: string
           ref_date: string | null
           subcategory: string | null
@@ -4748,13 +4853,16 @@ export type Database = {
           valid_until: string | null
         }
         Insert: {
+          audience?: string
           category: string
+          client_id?: string | null
           created_at?: string
           entity_id?: string | null
           entity_type?: string | null
           id?: string
           importance?: number
           metadata?: Json
+          owner_user_id?: string | null
           path: string
           ref_date?: string | null
           subcategory?: string | null
@@ -4767,13 +4875,16 @@ export type Database = {
           valid_until?: string | null
         }
         Update: {
+          audience?: string
           category?: string
+          client_id?: string | null
           created_at?: string
           entity_id?: string | null
           entity_type?: string | null
           id?: string
           importance?: number
           metadata?: Json
+          owner_user_id?: string | null
           path?: string
           ref_date?: string | null
           subcategory?: string | null
@@ -4785,7 +4896,15 @@ export type Database = {
           valid_from?: string
           valid_until?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "carmen_memory_pointers_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       carmen_persona_choices: {
         Row: {
@@ -5660,8 +5779,10 @@ export type Database = {
         Row: {
           agent_id: string | null
           ai_conversation_id: string | null
+          audience: string
           automation_id: string | null
           chat_id: string
+          client_id: string | null
           connection_user_id: string | null
           conversation_history: Json | null
           created_at: string | null
@@ -5671,6 +5792,7 @@ export type Database = {
           integration_id: string | null
           last_message_at: string | null
           open_group: boolean
+          owner_user_id: string | null
           phone: string | null
           sender_name: string | null
           started_by_keyword: string | null
@@ -5680,8 +5802,10 @@ export type Database = {
         Insert: {
           agent_id?: string | null
           ai_conversation_id?: string | null
+          audience?: string
           automation_id?: string | null
           chat_id: string
+          client_id?: string | null
           connection_user_id?: string | null
           conversation_history?: Json | null
           created_at?: string | null
@@ -5691,6 +5815,7 @@ export type Database = {
           integration_id?: string | null
           last_message_at?: string | null
           open_group?: boolean
+          owner_user_id?: string | null
           phone?: string | null
           sender_name?: string | null
           started_by_keyword?: string | null
@@ -5700,8 +5825,10 @@ export type Database = {
         Update: {
           agent_id?: string | null
           ai_conversation_id?: string | null
+          audience?: string
           automation_id?: string | null
           chat_id?: string
+          client_id?: string | null
           connection_user_id?: string | null
           conversation_history?: Json | null
           created_at?: string | null
@@ -5711,6 +5838,7 @@ export type Database = {
           integration_id?: string | null
           last_message_at?: string | null
           open_group?: boolean
+          owner_user_id?: string | null
           phone?: string | null
           sender_name?: string | null
           started_by_keyword?: string | null
@@ -5730,6 +5858,13 @@ export type Database = {
             columns: ["automation_id"]
             isOneToOne: false
             referencedRelation: "automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_whatsapp_sessions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
         ]
@@ -20979,6 +21114,14 @@ export type Database = {
         Args: { p_connection_id: string; p_secret: string }
         Returns: undefined
       }
+      carmen_chat_client_id: {
+        Args: { _chat_id: string; _tenant_id: string }
+        Returns: string
+      }
+      carmen_conversation_scope: {
+        Args: { _source_id: string; _tenant_id: string }
+        Returns: Record<string, unknown>
+      }
       carmen_delivery_went_out: { Args: { p_status: string }; Returns: boolean }
       carmen_finding_apply_route: {
         Args: { p_decisions: Json; p_round_id: string; p_tenant_id: string }
@@ -21150,6 +21293,10 @@ export type Database = {
         Args: { p_url: string }
         Returns: boolean
       }
+      carmen_group_memory_gate: {
+        Args: { p_group_chat_id: string; p_tenant_id: string }
+        Returns: Record<string, unknown>
+      }
       carmen_is_client_phone: {
         Args: { p_phone: string; p_tenant_id: string }
         Returns: boolean
@@ -21191,10 +21338,30 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      carmen_memory_access_current: {
+        Args: {
+          p_row: Database["public"]["Tables"]["carmen_memory_access"]["Row"]
+        }
+        Returns: boolean
+      }
+      carmen_memory_access_live: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: Record<string, unknown>
+      }
+      carmen_memory_access_prepare: { Args: never; Returns: number }
       carmen_memory_decay_episodes: {
         Args: { p_lambda?: number }
         Returns: number
       }
+      carmen_memory_gate: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: Record<string, unknown>
+      }
+      carmen_memory_share: {
+        Args: { p_everyone: boolean; p_memory_id: string }
+        Returns: string
+      }
+      carmen_memory_uuid: { Args: { _text: string }; Returns: string }
       carmen_normalize_staff_phone: { Args: { value: string }; Returns: string }
       carmen_org_avatar_style: {
         Args: { p_tenant_id: string }
@@ -22412,8 +22579,11 @@ export type Database = {
       }
       kb_match_pointers: {
         Args: {
+          p_audiences: string[]
           p_category?: string
+          p_client_ids: string[]
           p_limit?: number
+          p_owner_user_id?: string
           p_query_embedding: string
           p_since_days?: number
           p_tenant_id: string
@@ -22565,8 +22735,12 @@ export type Database = {
       match_agent_memory: {
         Args: {
           p_agent_id: string
+          p_audiences: string[]
+          p_client_ids: string[]
           p_limit?: number
+          p_owner_user_id?: string
           p_query_embedding: string
+          p_tenant_id: string
         }
         Returns: {
           category: string
