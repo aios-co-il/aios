@@ -57,7 +57,7 @@ signed with another key to the Production app needs one uninstall first.
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
 5. Say "היי כרמן" (or "היי מיני מי") or tap the wave button in the chat: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
-   silence or saying "סיימנו" also ends it, and its transcript joins the chat. "סיים האזנה" ends it and turns the wake word off. In the chat the mic button dictates into
+   silence or saying "סיימנו" also ends it, and its transcript joins the chat. "סיים האזנה" ends it and turns the wake word off. While the phone plays music, "היי לילו שומעת" and "היי זומי שומעת" need no silence around them. In the chat the mic button dictates into
    the input; **הגדרות → פתיחת מרכז הפיקוד** opens the system's Command Center.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
