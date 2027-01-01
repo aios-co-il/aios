@@ -19,6 +19,11 @@ import {
   sendStatus,
 } from "./send-status-tool.ts";
 import {
+  callMediaLibraryTool,
+  isMediaLibraryTool,
+  MEDIA_LIBRARY_TOOLS,
+} from "./media-library-tools.ts";
+import {
   createSignatureDocument,
   isSignatureDocumentTool,
 } from "./signature-document-tool.ts";
@@ -28,12 +33,13 @@ import type { Ctx } from "./direct-runner.ts";
 
 const MAX_RESULT = 60_000;
 
-/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads, send status and signature documents. */
+/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads, send status, the media library and signature documents. */
 export const LOCAL_TOOLS = [
   ...CURSOR_HANDOFF_TOOLS,
   ...TEAM_MEMORY_TOOLS,
   ...FILE_UPLOAD_TOOLS,
   ...SEND_STATUS_TOOLS,
+  ...MEDIA_LIBRARY_TOOLS,
   ...SIGNATURE_DOCUMENT_TOOLS,
 ];
 
@@ -43,6 +49,7 @@ export function isLocalTool(name: string): boolean {
     isTeamMemoryTool(name) ||
     isFileUploadTool(name) ||
     isSendStatusTool(name) ||
+    isMediaLibraryTool(name) ||
     isSignatureDocumentTool(name)
   );
 }
@@ -64,6 +71,10 @@ export async function callLocalTool(
   if (isSendStatusTool(name)) {
     const status = await sendStatus(serviceClient(), ctx.tenantId, args);
     return JSON.stringify(status);
+  }
+  if (isMediaLibraryTool(name)) {
+    const result = await callMediaLibraryTool(serviceClient(), ctx, name, args);
+    return JSON.stringify(result);
   }
   if (isSignatureDocumentTool(name)) {
     return JSON.stringify(

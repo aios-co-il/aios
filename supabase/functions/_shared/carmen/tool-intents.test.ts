@@ -39,3 +39,19 @@ Deno.test("a request for another voice asks for change_carmen_voice", () => {
     assertFalse(intentToolNames(text).includes("change_carmen_voice"), text);
   }
 });
+
+Deno.test("a request for a drive asks for get_navigation_link", () => {
+  for (const text of [
+    "תנווטי לי לרמת גן",
+    "תפתחי ווייז לפגישה עם דנה",
+    "לנווט הביתה",
+    "ניווט לחיפה",
+    "איך מגיעים למשרד של הלקוח?",
+    "open Waze to Haifa",
+  ]) {
+    assert(intentToolNames(text).includes("get_navigation_link"), text);
+  }
+  for (const text of ["מה שלומך", "כמה לידים הגיעו היום?"]) {
+    assertFalse(intentToolNames(text).includes("get_navigation_link"), text);
+  }
+});
