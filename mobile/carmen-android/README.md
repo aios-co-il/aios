@@ -81,6 +81,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
 | Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |
 | Call routing (audio focus, Bluetooth/LE Audio/car, wired, speaker) | `CallAudioRoute.kt`, `CallDevicePick.kt`       |
+| Music paused from the wake to the end of the call                  | `HeldAudioFocus.kt`                            |
 | Chat input focus (keyboard closes on send, cursor stays)           | `ChatInputFocus.kt`                            |
 | Call screen frame (glow around the screen while a call runs)       | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -33,6 +34,9 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     private var engine: WakeWordEngine? = null
     private var conversation: LiveConversation? = null
     private var cue: ActivationCue? = null
+
+    /** Pauses music from the wake itself to the session's end, so the cue is heard before the call connects. */
+    private lateinit var focus: HeldAudioFocus
 
     /** The stored voice this activation speaks in, read once so the cue and the call agree. */
     private var callVoice: VoicePreference.Choice? = null
@@ -64,6 +68,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         voice = CarmenVoice(this, log)
         account = AiosAccount(this)
         bubble = CallBubble(this)
+        focus = HeldAudioFocus(getSystemService(AudioManager::class.java), AudioAttributes.USAGE_ASSISTANT)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -139,6 +144,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         }
         callProject = projectWord
         engine?.setPaused(true)
+        focus.take()
         status = Status.ACTIVE
         log.record(EventLog.Event.WAKE_DETECTED, detail)
         CarmenSession.begin()
@@ -307,6 +313,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         conversation?.also { conversation = null }?.stop(reason)
         cue?.release()
         cue = null
+        focus.release()
         handler.removeCallbacks(showCallNotification)
         watchPhoneCalls(false)
         bubble.hide()
