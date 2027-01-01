@@ -1,4 +1,4 @@
--- The campaigner merge functions (20270101121000_campaigner_merge_functions_service_role_only) run
+-- The campaigner merge functions (20270101151000_campaigner_merge_functions_service_role_only) run
 -- for service_role only: anon and a signed-in user are refused, and the merge that invite-user
 -- runs with the service role still works. Synthetic data, rolled back.
 BEGIN;
