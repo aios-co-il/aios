@@ -117,6 +117,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
 | Vault search and saved entries                                     | `VaultEntries.kt`                              |
 | Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
+| One thread with a project from WhatsApp, calls, Claude and the app | `SharedThread.kt`, `ThreadSync.kt`             |
 | A text handed to the phone's WhatsApp                              | `WhatsAppShare.kt`                             |
 | Settings tab and test log                                          | `SettingsActivity.kt`                          |
 | Sign-in screen and Google sign-in callback                         | `SignInActivity.kt`, `AuthCallbackActivity.kt` |

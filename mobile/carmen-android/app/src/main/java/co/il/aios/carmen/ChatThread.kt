@@ -33,8 +33,16 @@ class ChatThread(var project: ProjectRoute?, private val restored: OrgConversati
     fun question(text: String, pictures: Int): String =
         ConversationTools.projectQuestion(project?.word, ChatPictures.turnText(text, pictures))
 
-    /** The conversation as the brain reads it: a message of pictures alone reads as the label sent with it. */
-    fun history(): List<Pair<String, String>> = messages.map { it.role.api to ChatPictures.turnText(it.text, it.pictures.size) }
+    /**
+     * The conversation as the brain reads it: a message of pictures alone reads as the label sent
+     * with it. What was said elsewhere stays out: the project knows it, and the server would keep
+     * it again as said here.
+     */
+    fun history(): List<Pair<String, String>> = messages.filter { it.typedHere }.map { it.role.api to ChatPictures.turnText(it.text, it.pictures.size) }
+
+    /** Whether the shared thread already brought the project's [answer] here. */
+    fun hasFromServer(answer: String): Boolean =
+        messages.takeLast(RECENT).any { it.surface != null && it.role == CarmenChat.Role.CARMEN && it.text == answer.trim() }
 
     /** Keeps [watch], with the typed conversation's own and the latest few of the calls. */
     fun keep(watch: ReplyWatch) {
@@ -46,6 +54,7 @@ class ChatThread(var project: ProjectRoute?, private val restored: OrgConversati
 
     private companion object {
         const val MAX_CALL_WATCHES = 3
+        const val RECENT = 20
     }
 }
 

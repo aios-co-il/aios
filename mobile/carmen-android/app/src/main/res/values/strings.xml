@@ -17,6 +17,9 @@
     <string name="chat_open_full_system">פתיחת המערכת המלאה</string>
     <string name="chat_live">שיחה חיה</string>
     <string name="chat_call_mark">שיחה חיה</string>
+    <string name="chat_from_whatsapp">וואטסאפ</string>
+    <string name="chat_from_app">האפליקציה</string>
+    <string name="chat_from_claude">קלוד</string>
     <string name="tasks_today">היום</string>
     <string name="tasks_open">פתוחות</string>
     <string name="tasks_done">הושלמו</string>

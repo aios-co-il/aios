@@ -167,6 +167,9 @@ class AiosAccount(context: Context) {
     /** Blocking. `carmen_project_replies` rows (a JSON array) for [body] ([ProjectReplies]). Throws on failure. */
     fun projectReplies(body: JSONObject): String = rpc("carmen_project_replies", body)
 
+    /** Blocking. `carmen_project_thread` rows (a JSON array) for [body] ([SharedThread]). Throws on failure. */
+    fun projectThread(body: JSONObject): String = rpc("carmen_project_thread", body)
+
     /** Blocking. The organizations the user belongs to, in the server's order. Throws on a failed read. */
     fun organizations(): List<Organization> {
         val session = session()
