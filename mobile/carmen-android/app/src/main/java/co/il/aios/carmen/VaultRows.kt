@@ -7,8 +7,8 @@ import android.widget.BaseAdapter
 import android.widget.TextView
 
 /**
- * The vault's list. A tap shows a row's password, site and notes, one row at a time, and another
- * tap hides them.
+ * The vault's list: each row's name, user and site. A tap shows its password and notes, one row at a
+ * time, and another tap hides them.
  */
 class VaultRows(private val onSend: (VaultEntry) -> Unit, private val onEdit: (VaultEntry) -> Unit) : BaseAdapter() {
     private var entries: List<VaultEntry> = emptyList()
@@ -32,10 +32,14 @@ class VaultRows(private val onSend: (VaultEntry) -> Unit, private val onEdit: (V
 
         row.findViewById<TextView>(R.id.vault_row_name).text = entry.name
         row.findViewById<TextView>(R.id.vault_row_password).apply {
-            if (entry == shown) text = entry.password else setText(R.string.vault_password_hidden)
+            val password = if (entry == shown) entry.password else context.getString(R.string.vault_password_hidden)
+            text = context.getString(R.string.vault_row_password, password)
         }
-        row.showText(R.id.vault_row_user, entry.user)
-        row.showText(R.id.vault_row_site, if (entry == shown) entry.site else "")
+        // Shown also when empty, so an entry saved before users were kept says what it lacks.
+        row.findViewById<TextView>(R.id.vault_row_user).apply {
+            text = context.getString(R.string.vault_row_user, entry.user.ifEmpty { "—" })
+        }
+        row.showText(R.id.vault_row_site, if (entry.site.isEmpty()) "" else row.context.getString(R.string.vault_row_site, entry.site))
         row.showText(R.id.vault_row_notes, if (entry == shown) entry.notes else "")
         row.findViewById<View>(R.id.vault_row_edit).apply {
             visibility = if (entry == shown) View.VISIBLE else View.GONE

@@ -98,6 +98,12 @@
                 android:text="@string/vault_import" />
 
             <Button
+                android:id="@+id/vault_template"
+                style="@style/Carmen.OutlineButton"
+                android:layout_marginTop="8dp"
+                android:text="@string/vault_template" />
+
+            <Button
                 android:id="@+id/vault_clear"
                 style="@style/Carmen.OutlineButton"
                 android:layout_marginTop="8dp"

@@ -8,6 +8,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doAfterTextChanged
@@ -26,15 +27,22 @@ class VaultEntryDialog(
 ) {
 
     fun show(): AlertDialog {
-        val name = field(R.string.vault_field_name, entry?.name)
-        val user = field(R.string.vault_field_user, entry?.user)
+        val name = field(entry?.name).apply { setHint(R.string.vault_field_name_hint) }
+        val user = field(entry?.user)
         // Shown as typed: the vault is open, and a hidden typing mistake would lock the user out.
-        val password = field(R.string.vault_field_password, entry?.password, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
-        val site = field(R.string.vault_field_site, entry?.site, InputType.TYPE_TEXT_VARIATION_URI)
-        val notes = field(R.string.vault_field_notes, entry?.notes, InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        val password = field(entry?.password, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD).leftToRight()
+        val site = field(entry?.site, InputType.TYPE_TEXT_VARIATION_URI).leftToRight()
+        val notes = field(entry?.notes, InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        val labelled = listOf(
+            R.string.vault_field_name to name,
+            R.string.vault_field_user to user,
+            R.string.vault_field_password to password,
+            R.string.vault_field_site to site,
+            R.string.vault_field_notes to notes,
+        )
         val dialog = AlertDialog.Builder(activity)
             .setTitle(if (entry == null) R.string.vault_add else R.string.vault_edit_title)
-            .setView(content(listOf(name, user, password, site, notes)))
+            .setView(content(labelled))
             .setPositiveButton(R.string.vault_save, null)
             .setNegativeButton(R.string.recordings_cancel, null)
             .apply { if (entry != null) setNeutralButton(R.string.vault_delete, null) }
@@ -45,13 +53,14 @@ class VaultEntryDialog(
         dialog.show()
 
         val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        fun savedName() = VaultEntries.nameOf(name.trimmed(), site.trimmed(), user.trimmed())
         fun render() {
-            save.isEnabled = name.text.isNotBlank() && password.text.isNotBlank()
+            save.isEnabled = savedName() != null && password.text.isNotBlank()
         }
-        name.doAfterTextChanged { render() }
-        password.doAfterTextChanged { render() }
+        listOf(name, user, password, site).forEach { field -> field.doAfterTextChanged { render() } }
         save.setOnClickListener {
-            val edited = VaultEntry(name.trimmed(), password.text.toString(), user.trimmed(), site.trimmed(), notes.trimmed())
+            val savedAs = savedName() ?: return@setOnClickListener
+            val edited = VaultEntry(savedAs, password.text.toString(), user.trimmed(), site.trimmed(), notes.trimmed())
             if (onSave(edited)) dialog.dismiss()
         }
         if (entry != null) {
@@ -61,8 +70,8 @@ class VaultEntryDialog(
         return dialog
     }
 
-    private fun field(@StringRes label: Int, value: String?, type: Int = 0) = EditText(activity).apply {
-        setHint(label)
+    private fun field(value: String?, type: Int = 0) = EditText(activity).apply {
+        id = View.generateViewId()
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or type
         imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         // Its state holds the password, and the activity's would be written down by Android.
@@ -70,14 +79,29 @@ class VaultEntryDialog(
         setText(value.orEmpty())
     }
 
-    private fun content(fields: List<EditText>) = ScrollView(activity).apply {
+    /** Signs at the ends of a password or an address keep their place, at the screen's own side. */
+    private fun EditText.leftToRight() = apply {
+        textDirection = View.TEXT_DIRECTION_LTR
+        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+    }
+
+    /** The label stays above its field also once the field is filled. */
+    private fun label(@StringRes text: Int, field: EditText) = TextView(activity).apply {
+        setText(text)
+        labelFor = field.id
+    }
+
+    private fun content(fields: List<Pair<Int, EditText>>) = ScrollView(activity).apply {
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         val side = (SIDE_DP * resources.displayMetrics.density).toInt()
         val column = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(side, side / 2, side, 0)
         }
-        fields.forEach(column::addView)
+        fields.forEach { (text, field) ->
+            column.addView(label(text, field))
+            column.addView(field)
+        }
         addView(column)
     }
 

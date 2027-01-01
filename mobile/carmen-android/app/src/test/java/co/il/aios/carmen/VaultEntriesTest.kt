@@ -70,6 +70,14 @@ class VaultEntriesTest {
     }
 
     @Test
+    fun `an entry without a name goes by its site, then by its user`() {
+        assertEquals("בנק", VaultEntries.nameOf("בנק", "bank.test", "dana"))
+        assertEquals("bank.test", VaultEntries.nameOf("", "bank.test", "dana"))
+        assertEquals("dana", VaultEntries.nameOf("", "", "dana"))
+        assertEquals(null, VaultEntries.nameOf("", "", ""))
+    }
+
+    @Test
     fun `every field is stored, and a vault saved before them still opens`() {
         val entries = listOf(VaultEntry("a", "test-1", "dana", "site.test", "שורה\nשנייה"), VaultEntry("b", "test-2"))
 

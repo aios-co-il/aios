@@ -66,6 +66,21 @@ class VaultActivity : AppCompatActivity() {
         if (vault != null) importPicked()
     }
 
+    /** Writes the sample file ([R.raw.vault_template]) where the user chose. It holds no saved password. */
+    private val saveTemplate = registerForActivityResult(ActivityResultContracts.CreateDocument(XLSX)) { uri ->
+        if (uri == null) return@registerForActivityResult
+        thread(name = "carmen-vault-template") {
+            val written = runCatching {
+                val target = contentResolver.openOutputStream(uri) ?: throw IOException("No file at the chosen address")
+                target.use { file -> resources.openRawResource(R.raw.vault_template).use { it.copyTo(file) } }
+            }.onFailure { logFailure(it) }
+            runOnUiThread {
+                val message = if (written.isSuccess) R.string.vault_template_saved else R.string.vault_template_failed
+                Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -81,6 +96,9 @@ class VaultActivity : AppCompatActivity() {
         findViewById<Button>(R.id.vault_add).setOnClickListener { edit(null) }
         // Any type: phones name a CSV's type in many ways, and the content decides (VaultImport).
         findViewById<Button>(R.id.vault_import).setOnClickListener { pick.launch(arrayOf("*/*")) }
+        findViewById<Button>(R.id.vault_template).setOnClickListener {
+            saveTemplate.launch(getString(R.string.vault_template_file))
+        }
         findViewById<Button>(R.id.vault_clear).setOnClickListener { askClear() }
         findViewById<Button>(R.id.vault_lock).setOnClickListener { lock() }
         render()
@@ -266,18 +284,25 @@ class VaultActivity : AppCompatActivity() {
         }
     }
 
+    /** Shows how the file's columns were understood, and saves nothing before the user's choice. */
     private fun askHowToAdd(imported: VaultImported, source: Source) {
-        if (entries.isEmpty()) return finishImport(imported.entries, imported, source)
-
+        val understood = VaultImportSummary.text(this, imported)
         val question = AlertDialog.Builder(this)
             .setTitle(getString(R.string.vault_import_found, imported.entries.size))
-            .setMessage(R.string.vault_import_how)
+            .setMessage(if (entries.isEmpty()) understood else understood + "\n\n" + getString(R.string.vault_import_how))
             .setPositiveButton(R.string.vault_import_add) { _, _ ->
                 finishImport(VaultEntries.add(entries, imported.entries, imported.savedBefore), imported, source)
             }
-            .setNegativeButton(R.string.vault_import_replace) { _, _ -> finishImport(imported.entries, imported, source) }
             .setNeutralButton(R.string.recordings_cancel, null)
-            .show()
+            .apply {
+                if (entries.isNotEmpty()) {
+                    setNegativeButton(R.string.vault_import_replace) { _, _ -> finishImport(imported.entries, imported, source) }
+                }
+            }
+            .create()
+        // A dialog is a window of its own, so the screen's flag does not cover it.
+        question.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        question.show()
         closeOnLock(question)
     }
 
@@ -389,6 +414,7 @@ class VaultActivity : AppCompatActivity() {
 
     private companion object {
         const val TAG = "VaultActivity"
+        const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         const val LOCK_AFTER_MS = 30_000L
     }
 }

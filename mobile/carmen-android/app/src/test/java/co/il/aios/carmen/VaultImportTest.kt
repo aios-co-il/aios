@@ -78,6 +78,23 @@ class VaultImportTest {
     }
 
     @Test
+    fun `a password's name, user, password and address are found by their Hebrew titles`() {
+        val found = csv("שם הססמה,שם משתמש,ססמה,כתובת אתר\nבנק,dana,test-1,bank.test\nמייל,avi,test-2,\n,rina,test-3,site.test")
+        val expected = listOf(
+            VaultEntry("בנק", "test-1", "dana", "bank.test"),
+            VaultEntry("מייל", "test-2", "avi"),
+            // Without a name, the entry goes by its site.
+            VaultEntry("site.test", "test-3", "rina", "site.test"),
+        )
+        assertEquals(expected, found.entries)
+        assertTrue(csv("שם הססמה,ססמה\nבנק,test-1").complete)
+
+        // Versions 0.9.55 to 0.9.63 named these rows by the site, or without one by the user.
+        val before = listOf(VaultEntry("bank.test", "test-1", "dana", "bank.test"), VaultEntry("avi", "test-2", "avi"))
+        assertEquals(expected, VaultEntries.add(before, found.entries, found.savedBefore))
+    }
+
+    @Test
     fun `notes never name an entry`() {
         assertEquals(VaultImportProblem.NO_PASSWORDS, problem("notes,password\nקוד 4321,test-1".toByteArray()))
         assertEquals(VaultImportProblem.NO_PASSWORDS, problem("notes,comments,password\nישן,קוד 4321,test-1".toByteArray()))
