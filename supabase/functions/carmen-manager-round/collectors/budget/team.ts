@@ -1,10 +1,10 @@
 /**
  * The people we know change budgets for us. The platforms name a person by
  * their own id, which AIOS does not store, so a person is known when their
- * Google email or full Meta name is a member's of the tenant, when they
+ * Google email or full Meta name is a member's of the tenant, or when they
  * changed budgets in two or more of the tenant's ad accounts before the days
- * being checked, or when the owner dismissed a finding about them as a false
- * alarm. A stranger who enters several accounts today is still a stranger.
+ * being checked. A stranger who enters several accounts today is still a
+ * stranger. Being known never silences a large change (findings.ts).
  */
 import { throwIf } from "../../../_shared/manager-round/db-error.ts";
 import { asRecord } from "../../../_shared/reconcile/json.ts";
@@ -59,32 +59,6 @@ export function isMember(event: BudgetEvent, members: Set<string>): boolean {
 function metaNameKey(name: string | null): string | null {
   const words = (name ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   return words.length > 1 ? `meta-name:${words.join(" ")}` : null;
-}
-
-/** The people of findings the tenant's owner dismissed as false alarms, as known since then. */
-export async function loadConfirmedPeople(
-  db: Pick<DbClient, "from">,
-  tenantId: string,
-  now: Date,
-): Promise<KnownPeople> {
-  const { data, error } = await db
-    .from("carmen_findings")
-    .select("evidence, resolved_at")
-    .eq("tenant_id", tenantId)
-    .eq("kind", "budget_change")
-    .eq("status", "dismissed")
-    .not("resolved_by", "is", null)
-    .gte("resolved_at", new Date(now.getTime() - FORGET_AFTER_MS).toISOString())
-    .order("resolved_at");
-  throwIf(error, "carmen_findings dismissed");
-  const confirmed: KnownPeople = {};
-  for (const { evidence, resolved_at } of data ?? []) {
-    const keys = asRecord(evidence).unknown_actors;
-    for (const key of Array.isArray(keys) ? keys : []) {
-      confirmed[String(key)] = String(resolved_at);
-    }
-  }
-  return confirmed;
 }
 
 /** The people stored by earlier runs plus those the histories show at work before `windowStart`. */

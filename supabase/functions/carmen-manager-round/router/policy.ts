@@ -50,6 +50,6 @@ export const KIND_POLICY: Record<FindingKind, KindPolicy> = {
   unlinked_group: OPS_OWNER,
   no_campaigner: OPS_OWNER,
   missing_phone: OPS_OWNER,
-  // To the owner: at once when critical (unknown doer), else with the brief.
+  // To the owner, always at once: its findings are always critical.
   budget_change: OPS_OWNER,
 };

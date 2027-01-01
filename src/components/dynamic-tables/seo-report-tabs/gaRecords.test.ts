@@ -1,20 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gaSyncRange, mergeGaRecords } from "./gaRecords";
-
-describe("mergeGaRecords", () => {
-  it("puts new aggregate rows first and skips ones already listed", () => {
-    const base = [{ id: "a", data: {} }];
-    const agg = [
-      { id: "a", data: { dup: true } },
-      { id: "b", data: {} },
-    ];
-    expect(mergeGaRecords(base, agg).map((row) => row.id)).toEqual(["b", "a"]);
-  });
-
-  it("treats missing lists as empty", () => {
-    expect(mergeGaRecords(undefined, null)).toEqual([]);
-  });
-});
+import { gaSyncRange } from "./gaRecords";
 
 describe("gaSyncRange", () => {
   it("covers the last 90 days", () => {

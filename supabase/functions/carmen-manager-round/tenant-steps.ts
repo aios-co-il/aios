@@ -4,7 +4,10 @@
  * messages. A dry run reads and composes, and writes or sends nothing.
  */
 import { jerusalemYmd } from "../_shared/calendarTimeZone.ts";
-import { sendsAnything } from "../_shared/manager-round/modes.ts";
+import {
+  isSendingMode,
+  sendsAnything,
+} from "../_shared/manager-round/modes.ts";
 import {
   type ManagerSettings,
   resolveManagerSettings,
@@ -111,7 +114,8 @@ export async function runSteps(
 
 /**
  * The morning brief, then the due messages, when the tenant sends at all; a
- * dry run only previews the brief.
+ * dry run only previews the brief. The brief sums up the whole round, so a
+ * tenant where only single kinds send gets their messages without it.
  */
 async function deliver(
   deps: RoundDeps,
@@ -120,7 +124,9 @@ async function deliver(
   if (!sendsAnything(run.settings)) {
     return { brief: null, dispatch: null };
   }
-  const brief = await sendBriefIfDue(deps, run);
+  const brief = isSendingMode(run.settings.mode)
+    ? await sendBriefIfDue(deps, run)
+    : null;
   const dispatch = run.dryRun
     ? null
     : await dispatchDue(deps, {
