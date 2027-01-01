@@ -287,10 +287,11 @@ class VaultActivity : AppCompatActivity() {
 
     /** Shows how the file's columns were understood, and saves nothing before the user's choice. */
     private fun askHowToAdd(imported: VaultImported, source: Source) {
+        val count = imported.entries.size
         val understood = VaultImportSummary.text(this, imported)
         val question = AlertDialog.Builder(this)
-            .setTitle(resources.getQuantityString(R.plurals.vault_import_found, imported.entries.size, imported.entries.size))
-            .setMessage(if (entries.isEmpty()) understood else understood + "\n\n" + getString(R.string.vault_import_how))
+            .setTitle(resources.getQuantityString(R.plurals.vault_import_found, count, count))
+            .setMessage(if (entries.isEmpty()) understood else understood + "\n\n" + resources.getQuantityString(R.plurals.vault_import_how, count))
             .setPositiveButton(R.string.vault_import_add) { _, _ ->
                 finishImport(VaultEntries.add(entries, imported.entries, imported.savedBefore), imported, source)
             }

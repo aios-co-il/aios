@@ -322,7 +322,10 @@
     <string name="vault_template_file">כספת סיסמאות לדוגמה.xlsx</string>
     <string name="vault_template_saved">הקובץ נשמר. ממלאים אותו, מוחקים את שורות הדוגמה ומייבאים לכאן.</string>
     <string name="vault_template_failed">שמירת הקובץ נכשלה, אפשר לנסות שוב</string>
-    <string name="vault_import_how">להוסיף אותן לכספת, או להחליף בהן את כל מה ששמור?</string>
+    <plurals name="vault_import_how">
+        <item quantity="one">להוסיף אותה לכספת, או להחליף בה את כל מה ששמור?</item>
+        <item quantity="other">להוסיף אותן לכספת, או להחליף בהן את כל מה ששמור?</item>
+    </plurals>
     <string name="vault_import_add">הוספה</string>
     <string name="vault_import_replace">החלפה</string>
     <plurals name="vault_import_done">
