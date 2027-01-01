@@ -1,4 +1,4 @@
--- One-off data fix: twelve clients of one organization were opened twice. Move
+-- One-off data fix: eleven clients of one organization were opened twice. Move
 -- what hangs on the duplicate card to the card that stays, then delete the
 -- duplicate. Ids only, no names: the repository is public. A pair whose cards
 -- are not both in that organization is skipped, so this is a no-op on Staging,
@@ -8,7 +8,7 @@
 --   with reason dmm_duplicate_merge before anything moves or goes by cascade.
 --   The way back is supabase/tests/fixtures/undo_merge_duplicate_dmm_clients.sql,
 --   which the test runs against this file.
--- * Only the tables in c_moved move: the ones these cards have rows in. A row
+-- * Only the tables in c_moved move: the ones these cards have rows in, and tasks. A row
 --   anywhere else, or one that a guard or unique key refuses to move, stays,
 --   and then the duplicate is not deleted: it is ended and marked in its name.
 --   That holds articles of another organization, saved passwords, and contacts
@@ -32,8 +32,8 @@ DECLARE
   c_sends constant text[] := ARRAY['client_auto_send_opt_ins', 'report_schedules', 'campaign_schedules'];
   c_cascaded constant text[] := ARRAY['client_updates', 'client_team', 'campaign_pulse_snapshots'];
   c_moved constant text[] := ARRAY[
-    'ahrefs_reports', 'campaign_alerts', 'chat_messages', 'client_tenant_financial_data',
-    'communication_logs', 'crm_tables', 'gsc_keyword_snapshots', 'maskyoo_numbers',
+    'ahrefs_reports', 'campaign_alerts', 'chat_messages', 'communication_logs',
+    'crm_tables', 'gsc_keyword_snapshots', 'maskyoo_numbers',
     'marketing_pipelines', 'marketing_work_items', 'pulse_instant_alert_log',
     'reconcile_findings', 'reconcile_runs', 'seo_call_snapshots', 'seo_monthly_updates', 'tasks'
   ];
@@ -93,7 +93,6 @@ BEGIN
       ('a93f8f40-dd24-49ff-8bb6-cc9788946647'::uuid, '4af1d93a-3fd1-4235-8f9c-78bafadc42aa'::uuid),
       ('595389fb-7afc-4768-9dda-defd25607d00'::uuid, '93b61475-8a95-452f-a1a7-3fb5143381a5'::uuid),
       ('a6343182-48fa-4029-8e0d-bb108dd3b732'::uuid, 'e791f759-e834-4138-9b78-4b0c4146864a'::uuid),
-      ('c925a6b2-ea64-4316-bf2b-c3b9c4268dde'::uuid, '1b87dfaf-8fe1-4874-9b57-dcffe2f1a86c'::uuid),
       ('7f7ed121-12c5-467f-86c1-8743a9331646'::uuid, 'c73c5e50-84c7-460a-bbbb-07356b5246f5'::uuid),
       ('a8017cff-70a4-4bcf-9995-da2a93869fbc'::uuid, '496e649a-1a0d-4724-8761-84bff81c44fd'::uuid),
       ('218b92cd-5c5c-47c4-86bf-bceb00f8e7ed'::uuid, 'eaee2310-5e20-43b5-8008-77792a840e7c'::uuid)
