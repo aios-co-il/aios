@@ -1,6 +1,7 @@
 package co.il.aios.carmen
 
 import android.content.Context
+import android.media.AudioManager
 import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
@@ -40,6 +41,7 @@ class VoskWakeWordEngine(
     private var listener: WakeWordEngine.Listener? = null
     @Volatile private var stopped = false
     private val main = Handler(Looper.getMainLooper())
+    private val audio = context.getSystemService(AudioManager::class.java)
 
     override fun start(listener: WakeWordEngine.Listener) {
         this.listener = listener
@@ -81,7 +83,7 @@ class VoskWakeWordEngine(
 
         override fun onResult(hypothesis: String?) {
             val words = parseWords(hypothesis ?: return)
-            matcher.match(words)?.let { listener.onWakeWord(words, it) }
+            matcher.match(words, musicPlaying = audio.isMusicActive)?.let { listener.onWakeWord(words, it) }
         }
 
         override fun onError(exception: Exception?) {
