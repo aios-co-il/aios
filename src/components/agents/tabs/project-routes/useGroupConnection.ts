@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-/** The org's group connection: whether it is saved, and the groups it answers. */
+/** The org's group connection: whether it is saved, the groups it answers and which came from a project. */
 export function useGroupConnection(tenantId: string) {
   return useQuery({
     queryKey: ["claude-group-connection", tenantId],
@@ -20,7 +20,7 @@ export function useGroupConnection(tenantId: string) {
               .maybeSingle(),
             supabase
               .from("claude_group_chats")
-              .select("group_chat_id")
+              .select("group_chat_id, work_route_id")
               .eq("tenant_id", tenantId),
           ]);
           const error = connection.error ?? chats.error;
@@ -29,14 +29,17 @@ export function useGroupConnection(tenantId: string) {
           }
           return {
             connected: connection.data?.active === true,
-            groups: (chats.data ?? []).map((chat) => chat.group_chat_id),
+            groups: (chats.data ?? []).map((chat) => ({
+              chatId: chat.group_chat_id,
+              fromProject: chat.work_route_id !== null,
+            })),
           };
         }
       : skipToken,
   });
 }
 
-/** Saves the routine's address and token, and connects or disconnects a group. */
+/** Saves the routine's address and token, and connects, disconnects or returns a group. */
 export function useGroupConnectionMutations(tenantId: string) {
   const queryClient = useQueryClient();
 
@@ -78,5 +81,18 @@ export function useGroupConnectionMutations(tenantId: string) {
     onSuccess: refresh,
   });
 
-  return { save, setGroup };
+  const returnGroup = useMutation({
+    mutationFn: async (chatId: string) => {
+      const { error } = await supabase.rpc("claude_group_chat_return", {
+        p_tenant_id: tenantId,
+        p_group_chat_id: chatId,
+      });
+      if (error) {
+        throw error;
+      }
+    },
+    onSuccess: refresh,
+  });
+
+  return { save, setGroup, returnGroup };
 }

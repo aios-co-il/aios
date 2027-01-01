@@ -1,7 +1,8 @@
 -- A WhatsApp group's own Claude connection (20270101140000_claude_group_connection): only an org
 -- admin sets it up, a key opens its own message's group and nothing else, an answer needs the
 -- key and comes at most 5 times. A project route takes new groups until the org has a connection, and
--- none after. Synthetic users and orgs inside one transaction that is rolled back; the runs' pg_net requests are rolled back with it.
+-- none after, except a group returned to the project it was moved from
+-- (20270101165000_claude_group_chat_return). Synthetic users and orgs inside one transaction that is rolled back; the runs' pg_net requests are rolled back with it.
 BEGIN;
 
 -- Signs in as the user; the caller then switches to the authenticated role.
@@ -63,6 +64,7 @@ DECLARE
   v_url constant text := 'https://api.anthropic.com/v1/claude_code/routines/trig_QA' || 'test/fire';
   v_save constant text := 'SELECT public.claude_group_connection_save(%L, %L, %L)';
   v_set constant text := 'SELECT public.claude_group_chat_set(%L, %L, %L)';
+  v_return constant text := 'SELECT public.claude_group_chat_return(%L, %L)';
 BEGIN
   INSERT INTO auth.users (id, email)
   SELECT u, 'qa-claude-group-' || u || '@example.invalid'
@@ -124,7 +126,8 @@ BEGIN
     RAISE EXCEPTION 'must be service role only: %', v_text;
   END IF;
   IF has_function_privilege('anon', 'public.claude_group_connection_save(uuid, text, text)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.claude_group_chat_set(uuid, text, boolean)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.claude_group_chat_set(uuid, text, boolean)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.claude_group_chat_return(uuid, text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'setup must be closed to the anonymous';
   END IF;
 
@@ -303,6 +306,35 @@ BEGIN
   END LOOP;
   IF EXISTS (SELECT 1 FROM public.claude_group_request_work(v_first, v_first_key)) THEN
     RAISE EXCEPTION 'a third hand-off must be refused';
+  END IF;
+
+  -- Only the project's owner returns the group, only one that came from it, and the connection
+  -- answers it no more. Another new group stays refused.
+  PERFORM pg_temp.qa_sign_in(v_member);
+  IF pg_temp.qa_error(format(v_return, v_own, v_listed)) NOT LIKE '%only an org admin%' THEN
+    RAISE EXCEPTION 'a member must not return a group';
+  END IF;
+  PERFORM pg_temp.qa_sign_in(v_admin);
+  IF pg_temp.qa_error(format(v_return, v_own, v_listed)) NOT LIKE '%project of yours%' THEN
+    RAISE EXCEPTION 'another admin must not return the group';
+  END IF;
+  PERFORM pg_temp.qa_sign_in(v_owner);
+  IF pg_temp.qa_error(format(v_return, v_other, v_listed)) NOT LIKE '%project of yours%'
+     OR pg_temp.qa_error(format(v_return, v_own, v_group)) NOT LIKE '%project of yours%' THEN
+    RAISE EXCEPTION 'a group of another org or of no project must not be returned';
+  END IF;
+  v_text := pg_temp.qa_error(format(v_return, v_own, v_listed));
+  IF v_text IS NOT NULL
+     OR (SELECT allowed_groups FROM public.carmen_project_routes WHERE id = v_route) <> ARRAY[v_listed]
+     OR EXISTS (
+       SELECT 1 FROM public.claude_group_chats WHERE tenant_id = v_own AND group_chat_id = v_listed)
+     OR EXISTS (SELECT 1 FROM public.claude_group_request_chat(v_first, v_first_key)) THEN
+    RAISE EXCEPTION 'the owner must return the group: %', v_text;
+  END IF;
+  IF pg_temp.qa_error(format(
+    'UPDATE public.carmen_project_routes SET allowed_groups = ARRAY[%L, %L] WHERE id = %L',
+    v_listed, v_group, v_route)) NOT LIKE '%through the group connection%' THEN
+    RAISE EXCEPTION 'the project must still take no other group';
   END IF;
 END;
 $test$;

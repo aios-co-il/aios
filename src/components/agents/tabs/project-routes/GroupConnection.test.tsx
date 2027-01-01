@@ -65,7 +65,9 @@ describe("GroupConnection", () => {
 
   it("shows the connected groups and adds one by search", async () => {
     db.tables.claude_group_connections = { active: true };
-    db.tables.claude_group_chats = [{ group_chat_id: "1@g.us" }];
+    db.tables.claude_group_chats = [
+      { group_chat_id: "1@g.us", work_route_id: null },
+    ];
     const user = userEvent.setup();
     render(withTestQuery(<GroupConnection tenantId="tenant" />));
 
@@ -78,6 +80,24 @@ describe("GroupConnection", () => {
       p_tenant_id: "tenant",
       p_group_chat_id: "2@g.us",
       p_connected: true,
+    });
+  });
+
+  it("returns only a group that came from a project", async () => {
+    db.tables.claude_group_connections = { active: true };
+    db.tables.claude_group_chats = [
+      { group_chat_id: "1@g.us", work_route_id: "route" },
+      { group_chat_id: "2@g.us", work_route_id: null },
+    ];
+    const user = userEvent.setup();
+    render(withTestQuery(<GroupConnection tenantId="tenant" />));
+
+    expect(await screen.findByLabelText("קבוצה שנייה")).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "החזרה לפרויקט" }));
+
+    expect(db.rpc).toHaveBeenCalledWith("claude_group_chat_return", {
+      p_tenant_id: "tenant",
+      p_group_chat_id: "1@g.us",
     });
   });
 });

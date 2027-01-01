@@ -21811,6 +21811,10 @@ export type Database = {
         Args: { p_group_chat_id: string; p_tenant_id: string }
         Returns: boolean
       }
+      claude_group_chat_return: {
+        Args: { p_group_chat_id: string; p_tenant_id: string }
+        Returns: undefined
+      }
       claude_group_chat_set: {
         Args: {
           p_connected: boolean
