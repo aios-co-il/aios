@@ -5,6 +5,7 @@ import {
   nullableToolTextSchema,
 } from "../../tool-input-schemas.ts";
 import type { ClientFields, ClientToolContext } from "../client-contracts.ts";
+import { assertAgencyOfTenant } from "./assert-agency.ts";
 
 /** Creates a client under the requested agency, or the organization's default. */
 export async function executeCreateClient(
@@ -14,6 +15,9 @@ export async function executeCreateClient(
   const { supabase, tenantId } = context;
   const input = createClientInputSchema.parse(args);
 
+  if (input.agency_id) {
+    await assertAgencyOfTenant(input.agency_id, context);
+  }
   const agencyId = input.agency_id || (await homeAgencyId(context));
   if (agencyId == null) {
     throw new Error("clients.agency_id is required");
