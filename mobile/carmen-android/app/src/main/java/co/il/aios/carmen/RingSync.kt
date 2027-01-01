@@ -18,13 +18,19 @@ class RingSync(context: Context) {
     private val account = AiosAccount(app)
     private val reminders = PhoneReminders(app)
 
-    /** Blocking. Without a network only the calendar is followed, by the rules last read. */
-    fun run() {
+    /**
+     * Blocking. Without a network only the calendar is followed, by the rules last read. Returns
+     * whether the server answered.
+     */
+    fun run(): Boolean {
         synchronized(LOCK) {
-            val owner = account.choiceOwner ?: return
-            runCatching { fetch(owner) }.onFailure { Log.w(TAG, "Reading the rings failed", it) }
+            val owner = account.choiceOwner ?: return false
+            val fetched = runCatching { fetch(owner) }
+                .onSuccess { announceRequests(owner) }
+                .onFailure { Log.w(TAG, "Reading the rings failed", it) }
             runCatching { followCalendar(storedRules(owner)) }.onFailure { Log.w(TAG, "Following the calendar failed", it) }
             prefs.edit { putLong(KEY_RAN_AT, System.currentTimeMillis()) }
+            return fetched.isSuccess
         }
     }
 
@@ -54,7 +60,7 @@ class RingSync(context: Context) {
         val done = reminders.done()
         val answer = account.syncRings(
             RingSyncWire.Phone(
-                deviceId = deviceId(),
+                deviceId = deviceId(app),
                 calendarAllowed = PhoneCalendar.isAllowed(app),
                 soundsAllowed = Notifications.remindersAllowed(app, ReminderSounds.of(app, ReminderKind.GENERAL)),
             ),
@@ -65,6 +71,11 @@ class RingSync(context: Context) {
         prefs.edit { putString(KEY_RULES, answer.rules).putString(KEY_OWNER, owner) }
         reminders.replace(WantedRing.SERVER, answer.rings)
         reminders.forgetDone(done.filter { it.origin.startsWith(WantedRing.SERVER) })
+    }
+
+    /** After [fetch], which is how the server knows this phone. A failure leaves the rings as they are. */
+    private fun announceRequests(owner: String) {
+        runCatching { PhoneRequests(app).announce(owner) }.onFailure { Log.w(TAG, "Reading the phone requests failed", it) }
     }
 
     private fun followCalendar(rules: List<MeetingRule>) {
@@ -98,20 +109,25 @@ class RingSync(context: Context) {
     private fun storedRules(owner: String): List<MeetingRule> =
         if (prefs.getString(KEY_OWNER, null) == owner) RingSyncWire.rules(prefs.getString(KEY_RULES, null)) else emptyList()
 
-    private fun deviceId(): String = prefs.getString(KEY_DEVICE, null)
-        ?: UUID.randomUUID().toString().also { prefs.edit { putString(KEY_DEVICE, it) } }
+    companion object {
+        /** This installation's own id, the same in every call about this phone. */
+        fun deviceId(context: Context): String = synchronized(DEVICE_LOCK) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            prefs.getString(KEY_DEVICE, null)
+                ?: UUID.randomUUID().toString().also { prefs.edit { putString(KEY_DEVICE, it) } }
+        }
 
-    private companion object {
-        const val TAG = "RingSync"
-        const val PREFS = "carmen_ring_sync"
-        const val KEY_DEVICE = "device"
-        const val KEY_OWNER = "owner"
-        const val KEY_RULES = "rules"
-        const val KEY_RAN_AT = "ran_at"
-        const val KEY_ASKED_FOR = "asked_for"
-        const val KEY_ASKED_AT = "asked_at"
-        const val FRESH_MS = 30_000L
-        const val ASK_AGAIN_MS = 24 * 60 * 60_000L
-        val LOCK = Any()
+        private const val TAG = "RingSync"
+        private const val PREFS = "carmen_ring_sync"
+        private const val KEY_DEVICE = "device"
+        private const val KEY_OWNER = "owner"
+        private const val KEY_RULES = "rules"
+        private const val KEY_RAN_AT = "ran_at"
+        private const val KEY_ASKED_FOR = "asked_for"
+        private const val KEY_ASKED_AT = "asked_at"
+        private const val FRESH_MS = 30_000L
+        private const val ASK_AGAIN_MS = 24 * 60 * 60_000L
+        private val LOCK = Any()
+        private val DEVICE_LOCK = Any()
     }
 }

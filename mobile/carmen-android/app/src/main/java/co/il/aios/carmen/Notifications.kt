@@ -16,6 +16,12 @@ object Notifications {
     const val RESUME_ID = 3
     const val CALENDAR_ID = 4
 
+    /** Each request ([PhoneRequests]) has its own id as the tag. */
+    const val REQUEST_ID = 5
+
+    /** The row Android shows for several requests together. Cancelling it cancels them too. */
+    const val REQUEST_SUMMARY_ID = 6
+
     /** Reminders count up from here ([PhoneReminders]), clear of the ids above. */
     const val FIRST_REMINDER_ID = 1_000
 
@@ -24,10 +30,17 @@ object Notifications {
     private const val CHANNEL_ACTIVE = "active"
     private const val CHANNEL_RESUME = "resume"
     private const val CHANNEL_SETUP = "setup"
+    private const val CHANNEL_REQUESTS = "requests"
     private const val CHANNEL_REMINDERS = "reminders"
 
     /** Keeps Android from bundling the calendar request with the listening notification, whose tap opens the chat. */
     private const val GROUP_SETUP = "setup"
+
+    /** Keeps the requests in a bundle of their own, whose tap opens them and not the chat. */
+    private const val GROUP_REQUESTS = "requests"
+
+    /** Keeps the silent resume prompt out of the group Android gives every silent notification, reminders included. */
+    private const val GROUP_RESUME = "resume"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -39,6 +52,9 @@ object Notifications {
                 NotificationChannel(CHANNEL_RESUME, "Resume listening", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(
                     CHANNEL_SETUP, context.getString(R.string.setup_channel), NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+                NotificationChannel(
+                    CHANNEL_REQUESTS, context.getString(R.string.request_channel), NotificationManager.IMPORTANCE_HIGH,
                 ),
             ),
         )
@@ -178,12 +194,14 @@ object Notifications {
         PendingIntent.getService(context, requestCode, WakeWordService.intent(context, action), IMMUTABLE)
 
     /** After reboot Android does not let an app start the microphone by itself; ask for one tap. */
-    fun resume(context: Context): Notification =
+    fun resume(context: Context, silent: Boolean = false): Notification =
         NotificationCompat.Builder(context, CHANNEL_RESUME)
             .setSmallIcon(R.drawable.ic_carmen)
             .setContentTitle(CarmenLook.voice(context).line(context.getString(R.string.resume_title)))
             .setContentText(context.getString(R.string.resume_text))
             .setContentIntent(activity(context, MainActivity::class.java, 3))
+            .setGroup(GROUP_RESUME)
+            .setSilent(silent)
             .setAutoCancel(true)
             .build()
 
@@ -199,6 +217,42 @@ object Notifications {
             .setAutoCancel(true)
             .build()
 
+    /** An action asked for outside the app: a tap opens the screen that runs it, until it runs out of time. */
+    fun phoneRequest(context: Context, request: PhoneRequest, now: Long): Notification {
+        createChannels(context)
+        val open = PhoneRequestActivity.intent(context, request.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return NotificationCompat.Builder(context, CHANNEL_REQUESTS)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.request_title))
+            .setContentText(PhoneRequests.describe(context, request))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setTimeoutAfter((request.expiresAt - now).coerceAtLeast(MIN_SHOWN_MS))
+            .setContentIntent(PendingIntent.getActivity(context, 9, open, IMMUTABLE))
+            .setGroup(GROUP_REQUESTS)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setAutoCancel(true)
+            .build()
+    }
+
+    /**
+     * The requests' bundle, until the last of them runs out of time at [lastExpiry]. A tap shows them
+     * all. It doesn't cancel itself on a tap, which would take the requests it holds with it.
+     */
+    fun phoneRequests(context: Context, lastExpiry: Long, now: Long): Notification {
+        createChannels(context)
+        val open = PhoneRequestActivity.listIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return NotificationCompat.Builder(context, CHANNEL_REQUESTS)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.request_list_title))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setTimeoutAfter((lastExpiry - now).coerceAtLeast(MIN_SHOWN_MS))
+            .setContentIntent(PendingIntent.getActivity(context, 10, open, IMMUTABLE))
+            .setGroup(GROUP_REQUESTS)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .build()
+    }
+
     private fun activity(context: Context, target: Class<*>, requestCode: Int): PendingIntent {
         val intent = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(context, requestCode, intent, IMMUTABLE)
@@ -208,6 +262,9 @@ object Notifications {
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
+
+    /** A phone whose clock runs ahead still shows the request for a while. */
+    private const val MIN_SHOWN_MS = 60_000L
 
     const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 }
