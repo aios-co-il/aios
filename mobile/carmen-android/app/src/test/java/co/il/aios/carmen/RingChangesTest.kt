@@ -27,6 +27,11 @@ class RingChangesTest {
     }
 
     @Test
+    fun `only a ring asked for elsewhere is checked with the server before it sounds`() {
+        assertEquals(listOf(set(wanted)), listOf(own, meeting, set(wanted)).filter { it.isFromServer })
+    }
+
+    @Test
     fun `a ring with a new time or sound is set again`() {
         val moved = wanted.copy(atMillis = 2_000L, sound = ReminderSound.HARP)
         assertEquals(RingChanges(listOf(set(wanted)), listOf(moved)), changes(listOf(set(wanted)), listOf(moved)))

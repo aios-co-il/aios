@@ -7,7 +7,7 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One set of duplicates on [TidyActivity]: what it is, and whether it comes ticked ([sure]). */
+/** One row on [TidyActivity], such as a set of duplicates: what it is, and whether it comes ticked ([sure]). */
 data class TidyGroup(val title: String, val details: String, val sure: Boolean, val picture: Uri? = null)
 
 /** What approving did: it is done, or Android's own dialog has to be accepted first. */
@@ -18,12 +18,15 @@ sealed interface TidyOutcome {
     data class AskSystem(val dialog: IntentSender, val accepted: () -> String) : TidyOutcome
 }
 
-/** One kind of duplicates that [TidyActivity] shows. All but [permissions] is blocking, off the main thread. */
+/** One kind of tidying that [TidyActivity] shows. All but [permissions] is blocking, off the main thread. */
 interface TidyJob {
     /** Asked together; the job works once the phone granted all of them. */
     val permissions: List<String>
 
-    /** Finds the groups; [progress] gets done and total, and [stopped] ends the scan early. */
+    /** Needs "all files access" too, which only the phone's settings give ([PhoneDocuments]). */
+    val allFilesAccess: Boolean get() = false
+
+    /** Finds the rows; [progress] gets done and total, and [stopped] ends the scan early. */
     fun scan(progress: (Int, Int) -> Unit, stopped: () -> Boolean): List<TidyGroup>
 
     /** Handles the groups the user ticked, by their place in the last [scan]. */
@@ -40,10 +43,12 @@ enum class TidyKind(val apiName: String, val title: Int, val note: Int, val appr
     CONTACTS("contacts", R.string.tidy_contacts_title, R.string.tidy_contacts_note, R.string.tidy_contacts_approve, ::ContactTidy),
     PHOTOS("photos", R.string.tidy_photos_title, R.string.tidy_media_note, R.string.tidy_media_approve, { MediaTidy(it, MediaTidy.Library.PHOTOS) }),
     VIDEOS("videos", R.string.tidy_videos_title, R.string.tidy_media_note, R.string.tidy_media_approve, { MediaTidy(it, MediaTidy.Library.VIDEOS) }),
+    FILES("files", R.string.tidy_files_title, R.string.tidy_files_note, R.string.tidy_media_approve, ::DocumentTidy),
+    CALL_RECORDINGS("call_recordings", R.string.tidy_recordings_title, R.string.tidy_recordings_note, R.string.tidy_media_approve, ::RecordingTidy),
 }
 
 /**
- * The assistant's tool that opens the duplicates screen. The tool itself merges and deletes
+ * The assistant's tool that opens the tidying screen. The tool itself merges and deletes
  * nothing: only the user does, on that screen, so no misheard word can change the phone.
  */
 class TidyPhone(private val context: Context) {
@@ -51,7 +56,7 @@ class TidyPhone(private val context: Context) {
     /** The Realtime function definition; ElevenLabs keeps the same one on its agent. */
     fun definition(): JSONObject = PhoneTools.tool(
         TOOL,
-        "סידור כפילויות בטלפון: פותח מסך שמחפש אותן ומציג מה נמצא. הכלי לא מאחד ולא מוחק כלום: המשתמש מסמן ומאשר במסך. " +
+        "סידור בטלפון: פותח מסך שמחפש כפילויות, או הקלטות ישנות של שיחות טלפון (call_recordings), ומציג מה נמצא. הכלי לא מאחד ולא מוחק כלום: המשתמש מסמן ומאשר במסך. " +
             "אמרי לו שהמסך נפתח ושהאישור שם, ואל תגידי שמשהו סודר.",
         JSONObject().put(
             "what",

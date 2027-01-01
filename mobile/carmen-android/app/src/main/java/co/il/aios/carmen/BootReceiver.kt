@@ -18,6 +18,8 @@ import android.util.Log
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in REMINDER_ACTIONS) return
+        runCatching { showRungWhileLocked(context) }
+            .onFailure { Log.w(TAG, "Showing the reminders that rang before the unlock failed", it) }
         // A refused alarm keeps the reminders stored and must not hide the listening prompt below.
         runCatching { PhoneReminders(context).rescheduleAll() }
             .onFailure { Log.w(TAG, "Setting the reminders again failed", it) }
@@ -27,6 +29,15 @@ class BootReceiver : BroadcastReceiver() {
         EventLog(context).record(EventLog.Event.BOOT_RESUME_PROMPT)
         context.getSystemService(NotificationManager::class.java)
             .notify(Notifications.RESUME_ID, Notifications.resume(context))
+    }
+
+    /** A reminder that rang before the unlock showed no text; now it does, without ringing again. */
+    private fun showRungWhileLocked(context: Context) {
+        val reminders = PhoneReminders(context)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        LockedRings(context).takeRang().forEach { id ->
+            reminders.ring(id) { manager.notify(id, Notifications.reminder(context, it, silent = true)) }
+        }
     }
 
     internal companion object {

@@ -67,7 +67,7 @@ class Navigate(private val context: Context) {
         context.startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).setPackage(app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        val where = address?.text ?: destination
+        val where = NavigationLinks.spoken(destination, address?.text)
         val opened = when {
             link.startsAtOnce -> "${app.spoken} נפתחה עם ניווט ל: $where."
             app == NavigationApp.WAZE -> "Waze נפתחה עם תוצאות החיפוש של \"$where\". המשתמש בוחר בה את המקום ומתחיל לנסוע."

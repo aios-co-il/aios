@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
 import java.util.UUID
+import kotlin.concurrent.thread
 
 /**
  * Keeps this phone's alarms in step with the rings its user asked for elsewhere, and with the
@@ -26,6 +27,15 @@ class RingSync(context: Context) {
             prefs.edit { putLong(KEY_RAN_AT, System.currentTimeMillis()) }
         }
     }
+
+    /**
+     * Blocking, for [millis] at most. Run just before a ring of the server sounds: one cancelled or
+     * moved there, or whose task was closed, is then off the list. Without an answer it rings.
+     */
+    fun runWithin(millis: Long) =
+        thread(name = "ring-check") {
+            runCatching { run() }.onFailure { Log.w(TAG, "Checking a ring failed", it) }
+        }.join(millis)
 
     /** Whether the last run is recent enough to skip one when a screen opens. */
     fun isFresh(now: Long): Boolean = now - prefs.getLong(KEY_RAN_AT, 0) in 0 until FRESH_MS

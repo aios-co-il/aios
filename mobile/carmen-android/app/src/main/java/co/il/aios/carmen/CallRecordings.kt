@@ -2,6 +2,7 @@ package co.il.aios.carmen
 
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 
 /** A sound file on the phone: [folder] as Android lists it ("Recordings/Call/"), [addedAt] in milliseconds. */
 data class PhoneAudio(val id: Long, val name: String, val folder: String, val addedAt: Long) {
@@ -17,11 +18,18 @@ object CallRecordings {
     private val FOLDERS = setOf("call", "calls", "phonerecord")
     private const val FOLDER_PART = "callrec"
 
+    /** Newer ones may still be wanted, so "tick all" never reaches them. */
+    private const val OLD_DAYS = 30L
+
     /** The newest call recording, or the newest whose name holds [with]; null when there is none. */
     fun latest(audio: List<PhoneAudio>, with: String = ""): PhoneAudio? {
         val wanted = plain(with)
         return audio.filter { isCall(it.folder) && plain(it.name).contains(wanted) }.maxByOrNull { it.addedAt }
     }
+
+    /** The call recordings saved more than [OLD_DAYS] days before [now] (in seconds), oldest first. */
+    fun old(audio: List<StoredFile>, now: Long): List<StoredFile> =
+        audio.filter { isCall(it.folder) && it.addedAt < now - TimeUnit.DAYS.toSeconds(OLD_DAYS) }.sortedBy { it.addedAt }
 
     private fun isCall(folder: String): Boolean = folder.split('/').map(::plain).any { it in FOLDERS || FOLDER_PART in it }
 
