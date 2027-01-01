@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { useDefaultAgencyId } from "@/hooks/useDefaultAgencyId";
+import { refreshClientLists } from "@/lib/refreshClientLists";
 import { useTerminology } from "@/hooks/useTerminology";
 import { toast } from "sonner";
+import { useConvertChatProvider } from "./useConvertChatProvider";
 import { setNewClientChatProvider } from "./set-new-client-chat-provider";
 import {
   Dialog,
@@ -99,35 +102,21 @@ export function ConvertContactDialog({
     enabled: !!tenantId && open,
   });
 
-  // Fetch active chat provider for the tenant
-  const { data: activeChatProvider } = useQuery({
-    queryKey: ["active-chat-provider-for-convert", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return null;
-      }
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("integration_type")
-        .eq("tenant_id", tenantId)
-        .eq("is_active", true)
-        .in("integration_type", [
-          "manychat",
-          "green_api",
-          "manus_wa",
-          "meta_whatsapp",
-        ])
-        .limit(1)
-        .maybeSingle();
-      if (error) {
-        console.error("Error fetching active provider:", error);
-        return null;
-      }
-      return data?.integration_type as
-        "manychat" | "green_api" | "manus_wa" | "meta_whatsapp" | null;
-    },
-    enabled: !!tenantId && open,
-  });
+  // A new client starts on the organization's default agency; the user can
+  // still pick another.
+  const defaultAgencyId = useDefaultAgencyId(tenantId);
+  useEffect(() => {
+    if (
+      open &&
+      type === "client" &&
+      defaultAgencyId &&
+      !form.getValues("agency_id")
+    ) {
+      form.setValue("agency_id", defaultAgencyId);
+    }
+  }, [open, type, defaultAgencyId, form]);
+
+  const activeChatProvider = useConvertChatProvider(tenantId, open);
 
   const createMutation = useMutation({
     mutationFn: async (
@@ -234,6 +223,9 @@ export function ConvertContactDialog({
         );
       }
 
+      if (result.type === "client") {
+        refreshClientLists(queryClient, tenantId);
+      }
       queryClient.invalidateQueries({ queryKey: ["chat-contacts", tenantId] });
       queryClient.invalidateQueries({ queryKey: ["chat-messages", tenantId] });
       queryClient.invalidateQueries({

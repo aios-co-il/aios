@@ -24,6 +24,8 @@ const PHONE_ONLY_TOOLS = [
   "set_reminder_sound",
   "share_call_recording",
   "open_app",
+  "navigate",
+  "turn_on_gps",
 ];
 const PHONE_ONLY_ANSWER =
   "הכלי הזה זמין רק באפליקציה בטלפון. בבקשות כאלה העבירי ל-ask_carmen, או אמרי למשתמש שאפשר לעשות את זה מהאפליקציה.";

@@ -12,9 +12,9 @@ export type Reminder = Pick<
 /** A reminder for "now" may reach the tool a moment after its time. */
 const LATE_MS = 2 * 60_000;
 
-/** A brief about the person ("המשתמש ביקש…") instead of a message to them. */
+/** A brief about the person ("המשתמש ביקש…") instead of a message to them; "למשתמש החדש" is someone else. */
 const BRIEF =
-  /המשתמש\s+(ביקש|מבקש|רוצה|צריך)|(להזכיר|להודיע|לשלוח|לדווח)\s+למשתמש|\bthe user\s+(asked|wants|needs)/i;
+  /המשתמש\s+(ביקש|מבקש|רוצה|צריך)|(להזכיר|להודיע|לשלוח|לדווח)\s+למשתמש(?!ת?\s+ה?(?:חדש|אחר(?!\s+(?:ה?צהריים|כך)))[הת]?(?![א-ת]))|\bthe user\s+(asked|wants|needs)/i;
 
 const NOT_A_MESSAGE =
   'התזכורת לא נשמרה: description נשלח למשתמש מילה במילה, ונשלחה בו הוראה פנימית. קראי שוב לכלי, ובתוך description רק את מה שהמשתמש יקרא, בפנייה אליו (לדוגמה: "להתקשר לאמא").';

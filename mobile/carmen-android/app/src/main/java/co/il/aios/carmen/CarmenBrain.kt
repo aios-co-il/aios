@@ -26,19 +26,27 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
     @Volatile var conversation: OrgConversation? = conversation
         private set
 
+    /** The last answer came from the phone's own tools, so the next message may continue it. */
+    @Volatile private var phoneAnswered = false
+
     /** The question being answered now, so the chat's stop button can stop it. */
     @Volatile private var runId: String? = null
+
+    /** The question the user stopped: the phone runs no more tools for it. */
+    @Volatile private var stopped: String? = null
 
     /**
      * Blocking: streams the brain's answer and returns it as text. [history] is the earlier
      * typed conversation (role to text), sent like the web chat sends it. [onPartial] gets the
      * answer so far as it streams in (at most every [PARTIAL_EVERY_MS]), so a chat can show it live.
-     * [pictures] are the user's uploaded pictures for this question (AIO-684).
+     * [pictures] are the user's uploaded pictures for this question (AIO-684). With [phone], a
+     * typed question may use the phone's own tools ([TypedPhoneTurn]); the live call runs them itself.
      */
     fun ask(
         question: String,
         history: List<Pair<String, String>> = emptyList(),
         pictures: List<TurnPicture> = emptyList(),
+        phone: PhoneActions? = null,
         onPartial: ((String) -> Unit)? = null,
     ): String {
         val text = ChatPictures.turnText(question, pictures.size)
@@ -46,27 +54,44 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
         val session = runCatching { account.session() }.getOrElse { return "שגיאת התחברות למערכת." }
         if (pictures.any { !ChatPictures.inOwnFolder(session.userId, it.path) }) return PICTURES_OF_ANOTHER_ACCOUNT
         val run = java.util.UUID.randomUUID().toString().also { runId = it }
-        val body = requestBody(text, session.tenantId, conversation?.idIn(session.tenantId), run, history, pictures)
-        return runCatching {
-            account.callFunction("run-ai-agent", body, streamingHttp).use { response ->
-                val source = response.body?.source()
-                if (!response.isSuccessful || source == null) return "לא הצלחתי לגשת למערכת כרגע."
-                val stream = BrainStream()
-                var lastPartialAt = 0L
-                while (!source.exhausted()) {
-                    val grew = stream.accept(source.readUtf8Line() ?: break)
-                    val now = System.currentTimeMillis()
-                    if (grew && onPartial != null && now - lastPartialAt >= PARTIAL_EVERY_MS) {
-                        lastPartialAt = now
-                        onPartial(stream.partial())
-                    }
-                }
-                stream.conversationId?.let { conversation = OrgConversation(session.tenantId, it) }
-                stream.answer()
+        val turn = phone?.let { TypedPhoneTurn(it.definitions(), phoneAnswered, it::run) }
+        fun send(): BrainStream? {
+            val conversationId = conversation?.idIn(session.tenantId)
+            val body = requestBody(text, session.tenantId, conversationId, run, history, pictures, turn?.requestField())
+            return stream(body, onPartial)?.also { sent ->
+                sent.conversationId?.let { conversation = OrgConversation(session.tenantId, it) }
             }
-        }.getOrElse { "לא הצלחתי לגשת למערכת כרגע: ${it.message.orEmpty().take(120)}" }
+        }
+        return runCatching {
+            var answered = send()
+            while (answered != null && turn?.run(answered.phoneCalls) { stopped == run } == true) answered = send()
+            phoneAnswered = answered?.phoneAnswered == true
+            when {
+                answered == null -> turn?.interrupted() ?: NO_ACCESS
+                turn == null -> answered.answer()
+                else -> turn.close(answered, stopped = stopped == run)
+            }
+        }.getOrElse { turn?.interrupted() ?: "$NO_ACCESS ${it.message.orEmpty().take(120)}".trim() }
             .also { runId = null }
     }
+
+    /** Sends one request and reads its whole answer; null when the server refused it. */
+    private fun stream(body: JSONObject, onPartial: ((String) -> Unit)?): BrainStream? =
+        account.callFunction("run-ai-agent", body, streamingHttp).use { response ->
+            val source = response.body?.source()
+            if (!response.isSuccessful || source == null) return null
+            val stream = BrainStream()
+            var lastPartialAt = 0L
+            while (!source.exhausted()) {
+                val grew = stream.accept(source.readUtf8Line() ?: break)
+                val now = System.currentTimeMillis()
+                if (grew && onPartial != null && now - lastPartialAt >= PARTIAL_EVERY_MS) {
+                    lastPartialAt = now
+                    onPartial(stream.partial())
+                }
+            }
+            stream
+        }
 
     /**
      * Blocking. Stops the answer in progress: the brain stops before its next step and says what
@@ -74,6 +99,7 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
      */
     fun stop(): Boolean {
         val running = runId ?: return false
+        stopped = running
         return runCatching {
             account.restWrite(
                 "POST",
@@ -94,6 +120,7 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
          */
         const val USE_BRAIN_PICK = "use_brain_pick"
         private const val MAX_HISTORY = 24
+        private const val NO_ACCESS = "לא הצלחתי לגשת למערכת כרגע."
         private const val PARTIAL_EVERY_MS = 80L
 
         /** The answer when the pictures were uploaded by an account other than the one signed in now. */
@@ -103,6 +130,7 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
          * The `run-ai-agent` body for one question. It names no brain: with [USE_BRAIN_PICK] the
          * server runs the one the user picked on the web when they may use it, else the default.
          * [pictures] go as the site's `attachments` field, paths only, and only when there are some.
+         * [phone] is the phone's own tools and what they did for this question ([TypedPhoneTurn]).
          */
         fun requestBody(
             question: String,
@@ -111,6 +139,7 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
             runId: String,
             history: List<Pair<String, String>>,
             pictures: List<TurnPicture> = emptyList(),
+            phone: JSONObject? = null,
         ): JSONObject = JSONObject()
             .put("command_text", question)
             .put("tenant_id", tenantId)
@@ -124,6 +153,7 @@ class CarmenBrain(private val account: AiosAccount, conversation: OrgConversatio
                 JSONArray(history.takeLast(MAX_HISTORY).map { (role, content) -> JSONObject().put("role", role).put("content", content) }),
             )
             .apply { if (pictures.isNotEmpty()) put(ChatPictures.FIELD, ChatPictures.attachments(pictures)) }
+            .apply { phone?.let { put("phone", it) } }
 
         // Long tool runs stream for minutes; the SSE stream keeps the connection alive.
         private val streamingHttp: OkHttpClient = OkHttpClient.Builder()
@@ -138,10 +168,22 @@ class BrainStream {
     private val tokens = StringBuilder()
     private var status = ""
     private var error: String? = null
+    private var done = false
+
+    /** The answer ended in an error, was cut before the server's `done`, or said nothing. */
+    val failed: Boolean get() = !done || error != null || (tokens.isEmpty() && handOff == null)
 
     /** The hand-off line in the app's own words once the server said a Claude has the message. */
     private var handOff: String? = null
     var conversationId: String? = null
+        private set
+
+    /** What the server asks the phone to do before it answers ([TypedPhoneTurn]). */
+    var phoneCalls: List<PhoneCall> = emptyList()
+        private set
+
+    /** The answer is about the phone's own tools. */
+    var phoneAnswered = false
         private set
 
     /** Reads one stream line; true when it changed what a chat should show (text or progress). */
@@ -167,9 +209,15 @@ class BrainStream {
                 return true
             }
             "conversation_id" -> event.optString("id").takeIf { it.isNotEmpty() }?.let { conversationId = it }
+            "phone_calls" -> phoneCalls = event.optJSONArray("calls").orEmpty()
+                .map { PhoneCall(it.optString("name"), it.optString("arguments")) }
+            "phone_answer" -> phoneAnswered = true
             // The function answers 200 and reports failures inside the stream.
             "error" -> error = event.optString("message").ifEmpty { event.optString("error", "שגיאה במערכת") }
-            "done" -> if (!event.optBoolean("success", true) && error == null) error = "הפעולה נכשלה"
+            "done" -> {
+                done = true
+                if (!event.optBoolean("success", true) && error == null) error = "הפעולה נכשלה"
+            }
         }
         return false
     }
@@ -188,4 +236,6 @@ class BrainStream {
             else -> "$text\n(שים לב: הפעולה נקטעה בשגיאה: $failure)"
         }
     }
+
+    private fun JSONArray?.orEmpty(): List<JSONObject> = this?.let { all -> (0 until all.length()).mapNotNull { index -> all.optJSONObject(index) } }.orEmpty()
 }

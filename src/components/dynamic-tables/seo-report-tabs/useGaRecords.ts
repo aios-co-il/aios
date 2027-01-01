@@ -1,11 +1,13 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { gaSyncRange, mergeGaRecords } from "./gaRecords";
+import { type GaRecord, gaSyncRange } from "./gaRecords";
+
+const NO_RECORDS: Array<GaRecord> = [];
 
 /** Rows of the GA table from crm-records (daily, top pages, sources...). */
-async function fetchGaRecords(tableId: string): Promise<Array<unknown>> {
+async function fetchGaRecords(tableId: string): Promise<Array<GaRecord>> {
   if (!tableId) {
     return [];
   }
@@ -26,31 +28,6 @@ async function fetchGaRecords(tableId: string): Promise<Array<unknown>> {
 }
 
 /**
- * The small aggregate sets read directly, since many daily_source rows can
- * push them out of the crm-records response.
- */
-async function fetchGaAggregates(tableId: string) {
-  if (!tableId) {
-    return [];
-  }
-  const { data, error } = await supabase
-    .from("crm_records")
-    .select("id, data")
-    .eq("table_id", tableId)
-    .in("data->>report_type", [
-      "channel_group",
-      "event_aggregate",
-      "monthly_organic",
-    ])
-    .order("created_at", { ascending: false })
-    .limit(600);
-  if (error) {
-    throw error;
-  }
-  return data || [];
-}
-
-/**
  * GA records of the selected table, and a sync that refreshes them. A table
  * that loads with no rows is synced once automatically.
  */
@@ -62,16 +39,7 @@ export function useGaRecords(tableId: string) {
     enabled: !!tableId,
     staleTime: 5 * 60 * 1000,
   });
-  const { data: aggregates } = useQuery({
-    queryKey: ["crm-records-aggregate", tableId],
-    queryFn: () => fetchGaAggregates(tableId),
-    enabled: !!tableId,
-    staleTime: 5 * 60 * 1000,
-  });
-  const gaRecords = useMemo(
-    () => mergeGaRecords(recordsQuery.data, aggregates),
-    [recordsQuery.data, aggregates],
-  );
+  const gaRecords = recordsQuery.data ?? NO_RECORDS;
 
   const syncGa = useMutation({
     mutationFn: async (syncTableId: string) => {
@@ -87,9 +55,6 @@ export function useGaRecords(tableId: string) {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["crm-records", tableId] });
-      queryClient.invalidateQueries({
-        queryKey: ["crm-records-aggregate", tableId],
-      });
       toast.success(
         `נתוני Analytics סונכרנו (${data?.records_synced || 0} שורות)`,
       );
@@ -106,7 +71,6 @@ export function useGaRecords(tableId: string) {
       tableId &&
       recordsQuery.isSuccess &&
       !recordsQuery.isError &&
-      gaRecords &&
       gaRecords.length === 0 &&
       !syncGa.isPending
     ) {

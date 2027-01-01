@@ -52,7 +52,9 @@ import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
+import { phoneCard } from "./phone-card.ts";
 import { recordSendEvent } from "./send-event.ts";
+import { forwardReplyInBackground } from "./reply-forward/forward.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1774,31 +1776,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       }
     }
 
-    // Look up client/lead by phone (last 9 digits)
-    let clientId: string | null = null;
-    let leadId: string | null = null;
-
-    const { data: client } = await supabase
-      .from("clients")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .or(`phone.ilike.%${normalized}%,phone.ilike.%${counterpartPhone}%`)
-      .maybeSingle();
-    if (client) {
-      clientId = client.id;
-    }
-
-    if (!clientId) {
-      const { data: lead } = await supabase
-        .from("leads")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .or(`phone.ilike.%${normalized}%,phone.ilike.%${counterpartPhone}%`)
-        .maybeSingle();
-      if (lead) {
-        leadId = lead.id;
-      }
-    }
+    const { clientId, leadId } = await phoneCard(supabase, tenantId, [
+      normalized,
+      counterpartPhone,
+    ]);
 
     const { error: insertError } = await saveChatMessage(supabase, payload, {
       client_id: clientId,
@@ -1851,6 +1832,19 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       });
       if (direct.handled) {
         return ok({ received: true, direct: direct.provider });
+      }
+      if (!isOutgoingFromPhone) {
+        forwardReplyInBackground(supabase, {
+          tenantId,
+          integrationId: integ.id,
+          phone: counterpartPhone,
+          quotedBody: inbound.quotedBody,
+          payload,
+          messageText,
+          senderName,
+          clientId,
+          leadId,
+        });
       }
     }
 

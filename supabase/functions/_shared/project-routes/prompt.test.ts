@@ -99,10 +99,8 @@ Deno.test("buildProjectPrompt", async (t) => {
       memoryItem("long", "rules.format", "שורות קצרות"),
     ]);
 
-    assertStringIncludes(
-      text,
-      "[open · open.whatsapp-round · לילו, updated 10.12 08:00] סבב וואטסאפ, אצל לילו",
-    );
+    assertStringIncludes(text, "[open · open.whatsapp-round · לילו, updated ");
+    assertStringIncludes(text, "] סבב וואטסאפ, אצל לילו");
     assertStringIncludes(text, "☀️ *בוקר טוב דוד*");
     assertStringIncludes(text, "שורות קצרות");
     assert(!prompt.includes("Shared memory"));
@@ -131,17 +129,33 @@ Deno.test("buildProjectPrompt", async (t) => {
 
   await t.step("keeps a long memory short and says what is left", () => {
     const text = withMemory([
-      ...Array.from({ length: 6 }, (_, i) =>
+      ...Array.from({ length: 60 }, (_, i) =>
         memoryItem("medium", `work.${i}`, `${i}`.padEnd(900, "א")),
       ),
-      memoryItem("short", "today.note", "פריט קצר"),
     ]);
 
     assertStringIncludes(
       text,
-      "2 more: select public.claude_project_memory('chan_abc');",
+      "more: select public.claude_project_memory('chan_abc');",
     );
-    assertStringIncludes(text, "פריט קצר");
+    assert(text.length - withMemory([]).length < 4200);
+  });
+
+  await t.step("sends a WhatsApp round to check the oldest stale work", () => {
+    const text = withMemory([
+      memoryItem("medium", "open.new", "חדש"),
+      { ...memoryItem("medium", "open.old", "ישן"), updated_at: daysAgo(9) },
+      { ...memoryItem("medium", "open.older", "ישן"), updated_at: daysAgo(10) },
+    ]);
+
+    assertStringIncludes(text, "- 2 open items were not updated for days");
+    assertStringIncludes(
+      text,
+      "The oldest: open.older, open.old. In your next",
+    );
+    assertStringIncludes(text, "[open · open.new ·");
+    assert(!text.includes("[stale"));
+    assert(!withMemory([]).includes("were not updated for days"));
   });
 
   await t.step("keeps group answers free of sensitive data", () => {
@@ -170,7 +184,12 @@ Deno.test("buildProjectPrompt", async (t) => {
   });
 });
 
-/** A shared memory item Lilo saved at 08:00 Israel time. */
+/** The time `days` ago. */
+function daysAgo(days: number): string {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/** A shared memory item Lilo saved just now. */
 function memoryItem(
   scope: SharedMemoryItem["scope"],
   key: string,
@@ -181,7 +200,7 @@ function memoryItem(
     key,
     content,
     source_label: "לילו",
-    updated_at: "2026-12-10T06:00:00Z",
+    updated_at: daysAgo(0),
   };
 }
 

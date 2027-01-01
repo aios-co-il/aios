@@ -91,9 +91,15 @@ Deno.test("an app is opened on the phone when the app has the tool", () => {
   assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי open_app");
 });
 
+Deno.test("a drive is started on the phone when the app has the tool", () => {
+  assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי navigate");
+});
+
 Deno.test("a song asked for on a call always goes to the brain", () => {
   const text = orgBriefInstructions(brief);
   assertStringIncludes(text, "קודם open_app עם Spotify");
   assertStringIncludes(text, "גם אם הפתיחה נכשלה, קראי ל-ask_carmen");
+  assertStringIncludes(text, "שוב ask_carmen עם אותו שיר");
+  assertStringIncludes(text, "רק אחרי ש-ask_carmen ענה כך");
   assertStringIncludes(text, "media_control לא יודע לבחור שיר");
 });

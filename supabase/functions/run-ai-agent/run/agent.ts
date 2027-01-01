@@ -1,6 +1,7 @@
 import { initializeRun } from "./initialize-run.ts";
 import { loadRunAgent } from "./load-run-agent.ts";
 import { resolveRunCaller } from "./resolve-run-caller.ts";
+import { answerPhoneTurn } from "../phone-turn/turn.ts";
 import { routeRunToProject } from "./route-run-to-project.ts";
 import { loadRunConversation } from "./load-run-conversation.ts";
 import { captureRunInstruction } from "./capture-run-instruction.ts";
@@ -38,6 +39,7 @@ const OPENING_STAGES: Array<RunStage> = [
   initializeRun,
   loadRunAgent,
   resolveRunCaller,
+  answerPhoneTurn,
   routeRunToProject,
   loadRunConversation,
 ];

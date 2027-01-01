@@ -121,6 +121,20 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "a reminder turn also gets the phone rings, which the kind can do without",
+  () => {
+    const picked = new Set<string>();
+    promoteKeptTools({ keptTurn: "reminder" }, picked);
+    assertEquals(picked.has("create_agent_task"), true);
+    assertEquals(picked.has("ring_phone_reminder"), true);
+    assertEquals(offeredTo({ disabled_tools: ["ring_phone_reminder"] }), [
+      "spotify",
+      "reminder",
+    ]);
+  },
+);
+
 Deno.test("a Spotify turn gets its tools whatever its words are", () => {
   const picked = new Set<string>();
   promoteKeptTools({ keptTurn: undefined }, picked);

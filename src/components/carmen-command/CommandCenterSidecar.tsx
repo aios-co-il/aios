@@ -12,7 +12,7 @@ import { CommandCenterExpandButton } from "./CommandCenterExpandButton";
 import { useSidecarSessionDefaults } from "./useSidecarSessionDefaults";
 import { useCarmenChoicesRealtime } from "./choices/useCarmenChoicesRealtime";
 import { useExtensionPanel } from "./useExtensionPanel";
-import { ProjectRouteSelector } from "./ProjectRouteSelector";
+import { ProjectPickRow } from "./project-thread/ProjectPickRow";
 import { useProjectRoutes } from "@/components/agents/tabs/project-routes/useProjectRoutes";
 import { pickableRoutes } from "@/lib/chatProjectPick";
 import { WorkshopModeToggle } from "@/components/workshop/WorkshopModeToggle";
@@ -116,11 +116,10 @@ export function CommandCenterSidecar({
             session || workshopProjectId ? (
               <div className="flex w-full flex-col gap-2">
                 {session && projects.length > 0 ? (
-                  <ProjectRouteSelector
+                  <ProjectPickRow
                     routes={projects}
                     value={picked?.id ?? null}
                     onChange={setProjectId}
-                    className="h-9 w-full min-w-0"
                   />
                 ) : null}
                 {session && choosesBrain ? (

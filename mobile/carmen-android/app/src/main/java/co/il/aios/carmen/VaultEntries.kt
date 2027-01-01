@@ -23,6 +23,9 @@ object VaultEntries {
     private const val SITE = "s"
     private const val NOTES = "t"
 
+    /** What an entry is saved under: its own [name], or without one its [site], or its [user]. Null when all are empty. */
+    fun nameOf(name: String, site: String, user: String): String? = listOf(name, site, user).firstOrNull(String::isNotEmpty)
+
     /**
      * The entries whose name, user and site contain every word of [query], in any order; names that
      * start with it come first. All of them for an empty query. Notes can hold a secret, so like

@@ -52,6 +52,8 @@ export type TeamBriefResult = {
   /** What is new in the last Production release (release.latest). */
   latest_release: Array<TeamMemoryItem>;
   open: Array<TeamMemoryItem>;
+  /** Open work nobody updated for days: it may be finished and never closed. */
+  stale_open: Array<TeamMemoryItem>;
   recently_done: Array<TeamMemoryItem>;
   standing_rules: Array<TeamMemoryItem>;
   medium: Array<TeamMemoryItem>;
