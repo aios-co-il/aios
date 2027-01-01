@@ -129,6 +129,7 @@ export async function handleDirectTool(
       memberScope: asMember
         ? await memberScopeOf(supabase, tenantId, scope)
         : null,
+      sendLogged: ownSends.has(name),
     });
   }
 
@@ -176,8 +177,7 @@ export async function handleDirectTool(
 
     return json({ result });
   } catch (e) {
-    return json({
-      result: { error: String((e as Error | null)?.message ?? e) },
-    });
+    const error = String((e as Error | null)?.message ?? e);
+    return json({ result: { error } });
   }
 }
