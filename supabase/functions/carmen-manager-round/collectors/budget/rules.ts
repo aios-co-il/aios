@@ -16,9 +16,6 @@ export const BUDGET_DEFAULTS: BudgetRules = {
   minChangeAmount: 20,
 };
 
-/** An increase of this many percent goes out at once, whoever made it. */
-const SHARP_INCREASE_PCT = 100;
-
 /** Budget rules from stored pulse_alert_rules (any shape), with defaults. */
 export function budgetRules(pulseAlertRules: unknown): BudgetRules {
   const budget = record(record(record(pulseAlertRules).manager).budget);
@@ -46,9 +43,4 @@ export function isLargeChange(
     Math.abs(to - from) >= rules.minChangeAmount &&
     Math.abs(changePct(from, to)) >= rules.minChangePct
   );
-}
-
-/** True for an increase that doubles the budget or more. */
-export function isSharpIncrease(from: number, to: number): boolean {
-  return changePct(from, to) >= SHARP_INCREASE_PCT;
 }

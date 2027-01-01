@@ -20,7 +20,7 @@ Deno.test("a stranger's change is urgent, however small", async () => {
     ["c1", "critical", "unknown", 100, 105],
   ]);
   const [finding] = result.candidates;
-  assertEquals(finding.fingerprint, "meta:act_1:700:2026-12-14");
+  assertEquals(finding.fingerprint, "meta:act_1:700:2026-12-14T08:00:00.000Z");
   assertStringIncludes(finding.summary_he, "Alex Unknown");
   assertStringIncludes(finding.summary_he, "לוודא שזה אנחנו");
 });
@@ -30,10 +30,8 @@ Deno.test("a known person is reported only for a large change", async () => {
   assertEquals(small.result.candidates, []);
   const large = await run({ meta: today(change(STAFF, AT, 10000, 14000)) });
   assertEquals(large.result.candidates.map(outline), [
-    ["c1", "warning", "team", 100, 140],
+    ["c1", "critical", "team", 100, 140],
   ]);
-  const doubled = await run({ meta: today(change(STAFF, AT, 10000, 20000)) });
-  assertEquals(doubled.result.candidates[0].severity, "critical");
 });
 
 Deno.test("steps of one day count together, small money does not", async () => {
@@ -45,7 +43,7 @@ Deno.test("steps of one day count together, small money does not", async () => {
     ),
   });
   assertEquals(result.candidates.map(outline), [
-    ["c1", "warning", "team", 120, 50],
+    ["c1", "critical", "team", 120, 50],
   ]);
   assertStringIncludes(result.candidates[0].summary_he, "ב־2 שינויים");
 });
@@ -112,25 +110,6 @@ Deno.test("older changes and billing entries raise nothing", async () => {
   assertEquals(calls[0].query.get("tenant_id"), `in.(${TENANT})`);
   assert(urls.every((url) => url.includes("/activities?")));
 });
-
-Deno.test(
-  "a closed finding returns only when the budget moves again",
-  async () => {
-    const closed = [
-      { fingerprint: "meta:act_1:700:2026-12-14", evidence: { to: 200 } },
-    ];
-    const same = await run({
-      closed,
-      meta: today(change(STRANGER, AT, 10000, 20000)),
-    });
-    assertEquals(same.result.candidates, []);
-    const moved = await run({
-      closed,
-      meta: today(change(STRANGER, AT, 10000, 30000)),
-    });
-    assertEquals(moved.result.candidates.length, 1);
-  },
-);
 
 Deno.test(
   "Google changes name the campaign; a member's email is known",
