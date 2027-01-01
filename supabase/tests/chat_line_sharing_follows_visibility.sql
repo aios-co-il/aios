@@ -1,4 +1,4 @@
--- Chat line sharing (20270101123000_chat_line_sharing_follows_visibility): who reads, updates and
+-- Chat line sharing (20270101152000_chat_line_sharing_follows_visibility): who reads, updates and
 -- shares the messages of each kind of line: private, org-wide, shared with one person, assigned,
 -- the organization's own line, and a line of another organization. Synthetic data, rolled back.
 BEGIN;
