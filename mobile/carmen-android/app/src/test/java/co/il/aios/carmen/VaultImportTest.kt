@@ -89,7 +89,7 @@ class VaultImportTest {
         assertEquals(expected, found.entries)
         assertTrue(csv("שם הססמה,ססמה\nבנק,test-1").complete)
 
-        // Versions 0.9.55 to 0.9.63 named these rows by the site, or without one by the user.
+        // Versions 0.9.55 to 0.9.60 named these rows by the site, or without one by the user.
         val before = listOf(VaultEntry("bank.test", "test-1", "dana", "bank.test"), VaultEntry("avi", "test-2", "avi"))
         assertEquals(expected, VaultEntries.add(before, found.entries, found.savedBefore))
     }

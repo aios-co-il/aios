@@ -14,7 +14,7 @@ class VaultImportRefused(val problem: VaultImportProblem) : IOException(problem.
 /**
  * What a file held: its passwords, how many rows were left out, and whether it has more sheets that
  * were not read. [savedBefore] is how older app versions saved the same rows: with only a name and a
- * password (before 0.9.55), or named by the site in a file titled "שם הסיסמה" (before 0.9.64).
+ * password (before 0.9.55), or named by the site in a file titled "שם הסיסמה" (up to 0.9.60).
  * [matches] is how its columns were understood.
  */
 class VaultImported(
