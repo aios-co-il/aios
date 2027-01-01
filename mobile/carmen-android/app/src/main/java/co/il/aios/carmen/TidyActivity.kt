@@ -101,6 +101,7 @@ class TidyActivity : AppCompatActivity() {
             }
             is TidyOutcome.AskSystem -> {
                 afterSystem = outcome.accepted
+                render()
                 askSystem.launch(IntentSenderRequest.Builder(outcome.dialog).build())
             }
         }
@@ -150,6 +151,7 @@ class TidyActivity : AppCompatActivity() {
             visibility = if (rows.count == 0) View.GONE else View.VISIBLE
             text = getString(kind.approve, picked)
             isEnabled = !busy && picked > 0
+            alpha = if (isEnabled) 1f else DISABLED_ALPHA
         }
         findViewById<Button>(R.id.tidy_undo).apply {
             visibility = if (job.canUndo()) View.VISIBLE else View.GONE
@@ -177,6 +179,9 @@ class TidyActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "TidyActivity"
         private const val KIND = "kind"
+
+        /** The button's own background looks the same when it can't be pressed. */
+        private const val DISABLED_ALPHA = 0.4f
 
         fun intent(context: Context, kind: TidyKind): Intent =
             Intent(context, TidyActivity::class.java).putExtra(KIND, kind.name)

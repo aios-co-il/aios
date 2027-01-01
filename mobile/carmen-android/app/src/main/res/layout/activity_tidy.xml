@@ -17,7 +17,8 @@
             android:id="@+id/tidy_all"
             style="@style/Carmen.Pill"
             android:layout_height="40dp"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginEnd="8dp"
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/tidy_close"
@@ -33,7 +34,8 @@
         android:paddingHorizontal="16dp"
         android:paddingBottom="8dp"
         android:textAlignment="viewStart"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/tidy_note"
@@ -67,12 +69,14 @@
 
         <Button
             android:id="@+id/tidy_approve"
-            style="@style/Carmen.PrimaryButton" />
+            style="@style/Carmen.PrimaryButton"
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/tidy_undo"
             style="@style/Carmen.OutlineButton"
             android:layout_marginTop="8dp"
-            android:text="@string/tidy_undo" />
+            android:text="@string/tidy_undo"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

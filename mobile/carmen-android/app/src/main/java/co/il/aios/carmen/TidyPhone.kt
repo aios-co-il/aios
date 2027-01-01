@@ -70,7 +70,10 @@ class TidyPhone(private val context: Context) {
     private fun open(what: String): String {
         val kind = TidyKind.entries.firstOrNull { it.apiName == what } ?: return "לא נאמר מה לסדר. שאלי את המשתמש."
         OtherApps.blocked(context)?.let { return it }
-        context.startActivity(TidyActivity.intent(context, kind).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // CLEAR_TOP replaces a list that is still open: without it Android may only bring that one back, whatever was asked now.
+        context.startActivity(
+            TidyActivity.intent(context, kind).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
         return "המסך \"${context.getString(kind.title)}\" נפתח ומחפש. עוד לא שונה כלום: המשתמש בודק את הרשימה ומאשר שם."
     }
 

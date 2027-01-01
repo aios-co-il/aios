@@ -58,7 +58,7 @@ class MediaTidy(private val context: Context, private val library: Library) : Ti
         return TidyOutcome.AskSystem(request.intentSender) {
             prefs.edit().putString(library.name, now.joinToString(",") { it.id.toString() }).apply()
             val freed = Formatter.formatShortFileSize(context, now.sumOf { it.size })
-            val moved = context.getString(R.string.tidy_media_done, now.size, freed)
+            val moved = context.resources.getQuantityString(R.plurals.tidy_media_done, now.size, now.size, freed)
             if (now.size < extra.size) "$moved ${context.getString(R.string.tidy_media_more, extra.size - now.size)}" else moved
         }
     }
