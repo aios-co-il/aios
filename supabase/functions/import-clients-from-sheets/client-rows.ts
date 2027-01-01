@@ -1,10 +1,14 @@
 /** The sheet's data rows as clients rows of the tenant, and the rows skipped. */
 import { readSheetRow, type SheetRow } from "./sheet-columns.ts";
 
-/** Rows with a name and an agency id; the others as numbered errors. */
+/**
+ * Rows with a name and an agency id; the others as numbered errors. A row
+ * without an agency opens under the organization's default one, when it has one.
+ */
 export function collectClients(
   headers: Array<string>,
   dataRows: Array<Array<string>>,
+  defaultAgencyId: string | null,
 ): { clients: Array<SheetRow>; errors: Array<string> } {
   const clients: Array<SheetRow> = [];
   const errors: Array<string> = [];
@@ -18,6 +22,7 @@ export function collectClients(
       errors.push(`Row ${i + 2}: Missing client name`);
       continue;
     }
+    client.agency_id ||= defaultAgencyId;
     if (!client.agency_id) {
       errors.push(`Row ${i + 2}: Missing agency ID for client ${client.name}`);
       continue;
