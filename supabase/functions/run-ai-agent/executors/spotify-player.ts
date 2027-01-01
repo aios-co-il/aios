@@ -12,12 +12,13 @@ import {
   saveSpotifyStateNonce,
 } from "../../_shared/spotify/connection.ts";
 import { toSpotifyUri } from "../../_shared/spotify/player.ts";
+import { ringUserId as certainUserId } from "./phone-ring-user.ts";
 import { runPlayerAction } from "./spotify-player-action.ts";
 
 type PlayerArgs = { action?: string; link?: string; device?: string };
 type Context = Pick<
   ToolExecutionContext,
-  "tenantId" | "actorUserId" | "supabase"
+  "tenantId" | "actorUserId" | "supabase" | "callerPhone" | "surface"
 >;
 
 /** What the executors need from outside; tests pass fakes. */
@@ -31,7 +32,7 @@ export type SpotifyPorts = {
 const NOT_CONNECTED =
   "ספוטיפיי עוד לא מחובר: חסרים המפתחות SPOTIFY_CLIENT_ID ו-SPOTIFY_CLIENT_SECRET של אפליקציית AIOS בספוטיפיי.";
 const NO_USER =
-  "החיבור לספוטיפיי אישי, וצריך משתמש מחובר ב-AIOS כדי להשתמש בו.";
+  "החיבור לספוטיפיי אישי, ולא זוהה המשתמש שמבקש. צריך משתמש מחובר ב-AIOS, ובוואטסאפ שמספר הטלפון שלו יהיה רשום בכרטיס העובד.";
 
 const ALREADY_CONNECTED =
   "הספוטיפיי של המשתמש כבר מחובר, אז אין צורך בקישור. לנגן או לעצור: spotify_player. קישור חדש רק עם reconnect=true.";
@@ -54,7 +55,8 @@ export async function executeConnectSpotify(
   if (!keys) {
     return { error: NOT_CONNECTED };
   }
-  const { supabase, tenantId, actorUserId: userId } = context;
+  const { supabase, tenantId } = context;
+  const userId = await certainUserId(context);
   if (!userId) {
     return { error: NO_USER };
   }
@@ -83,9 +85,6 @@ export async function executeSpotifyPlayer(
   if (!keys) {
     return { error: NOT_CONNECTED };
   }
-  if (!context.actorUserId) {
-    return { error: NO_USER };
-  }
   const action = String(args.action ?? "play");
   const uri = action === "play" ? toSpotifyUri(String(args.link ?? "")) : null;
   if (action === "play" && !uri) {
@@ -94,8 +93,12 @@ export async function executeSpotifyPlayer(
         "צריך link בספוטיפיי: שיר, אמן, אלבום או פלייליסט מ-find_spotify_music, או פרק מ-find_spotify_episode",
     };
   }
-  const owner = { tenantId: context.tenantId, userId: context.actorUserId };
   try {
+    const userId = await certainUserId(context);
+    if (!userId) {
+      return { error: NO_USER };
+    }
+    const owner = { tenantId: context.tenantId, userId };
     const refresh = await loadSpotifyRefreshToken(
       context.supabase,
       owner.tenantId,
