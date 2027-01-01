@@ -189,6 +189,16 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Rings reminders after a restart, before the phone is first unlocked. -->
+        <receiver
+            android:name=".LockedRingReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

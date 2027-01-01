@@ -94,6 +94,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Duplicate contacts: found, backed up and linked                    | `ContactDuplicates.kt`, `ContactTidy.kt`       |
 | Photos and videos saved twice, moved to the phone's trash          | `FileDuplicates.kt`, `MediaTidy.kt`            |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Rings after a restart, before the first unlock                     | `LockedRings.kt`, `LockedRingReceiver.kt`      |
 | Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
 | Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |
 | Phone tools, the same in a live call and in the typed chat         | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
