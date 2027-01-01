@@ -66,11 +66,11 @@ object RecordingList {
 
     /**
      * `<organization>/app/<user>/<time>.<extension>`: the only folder the functions accept
-     * (`carmen_app_recordings_folder`).
+     * (`carmen_app_recordings_folder`). [prefix] opens the file's name.
      */
-    fun storagePath(tenantId: String, userId: String, fileName: String, contentType: String, now: Long): String {
+    fun storagePath(tenantId: String, userId: String, fileName: String, contentType: String, now: Long, prefix: String = ""): String {
         val extension = extensionOf(fileName) ?: TYPES.entries.firstOrNull { it.value == contentType }?.key ?: "m4a"
-        return "$tenantId/app/$userId/$now.$extension"
+        return "$tenantId/app/$userId/$prefix$now.$extension"
     }
 
     /** Copies [source] to [target], refusing a file of more than [limit] bytes. */
