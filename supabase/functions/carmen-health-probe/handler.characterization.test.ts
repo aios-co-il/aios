@@ -20,8 +20,9 @@ import { scenarios } from "./characterization.test-fixture.ts";
 // Re-pinned 2026-12-28 for the added read of failed recurring agent tasks.
 // Re-pinned 2026-12-30: one credit alert, only when no AI provider answers; Claude always checked.
 // Re-pinned 2026-12-30: the last chain link reads the OpenAI secret per call, so it is tried here too.
+// Re-pinned 2027-01-01: the budget guard reads the settings of AIOS's own org only.
 const EXPECTED_DIGEST =
-  "371fe77a3abc1f303b33b19d5f819930f5f4aa52aa69ca5db455946105c27a89";
+  "538789466f97d2a12de80d5b11aff304306f1406d5d4f817707029a0dc6f0358";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(
