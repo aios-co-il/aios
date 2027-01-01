@@ -93,14 +93,15 @@ function isUnusual(change: DayChange, rules: BudgetRules): boolean {
 /**
  * The day's change as a finding of its client. Always critical, so it is sent
  * at once whoever made it: an account can be broken into under the name of
- * one of ours. The last change's time is part of the fingerprint, so a budget
- * that moves again after its alert raises a new one.
+ * one of ours. The fingerprint holds the last change's second and how many
+ * changes it had, so a budget that moves again after its alert raises a new one.
  */
 function candidate(change: DayChange): FindingCandidate {
   const { account, events, first, last, doer } = change;
+  const atLast = events.filter((event) => event.at === last.at).length;
   return {
     kind: "budget_change",
-    fingerprint: `${account.key}:${last.objectId}:${last.at}`,
+    fingerprint: `${account.key}:${last.objectId}:${last.at}:${atLast}`,
     severity: "critical",
     client_id: account.clientId,
     agency_id: null,

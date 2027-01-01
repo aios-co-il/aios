@@ -53,23 +53,27 @@ function run(w: World) {
   });
 }
 
-Deno.test(
-  "one sending kind: its alert goes out, no morning brief",
-  async () => {
-    const change = finding({
-      kind: "budget_change",
-      severity: "critical",
-      source_event_at: "2026-11-01T05:00:00Z",
-    });
-    const w = world({
-      now: new Date("2026-11-01T06:07:00Z"),
-      staff: [owner],
-      findings: [change],
-    });
-    const early = await run(w);
-    assertEquals([early.brief, w.sent.length], [null, 0]);
-    w.now = new Date("2026-11-01T07:15:00Z");
-    await run(w);
-    assertEquals(w.sent.length, 1);
-  },
-);
+/** The brief slot, then the opened business day, for one finding of this severity. */
+async function morning(severity: "warning" | "critical") {
+  const w = world({
+    now: new Date("2026-11-01T06:07:00Z"),
+    staff: [owner],
+    findings: [
+      finding({
+        kind: "budget_change",
+        severity,
+        source_event_at: "2026-11-01T05:00:00Z",
+      }),
+    ],
+  });
+  const early = await run(w);
+  assertEquals([early.brief, w.sent.length], [null, 0]);
+  w.now = new Date("2026-11-01T07:15:00Z");
+  await run(w);
+  return w.sent.length;
+}
+
+Deno.test("one sending kind: its findings go out, no brief", async () => {
+  assertEquals(await morning("critical"), 1);
+  assertEquals(await morning("warning"), 1);
+});
