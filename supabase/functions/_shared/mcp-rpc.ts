@@ -1,4 +1,4 @@
-// JSON-RPC responses and CORS headers of claude-byo-mcp.
+// JSON-RPC responses and CORS headers of the MCP servers a Claude connector signs in to.
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -6,8 +6,6 @@ export const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Expose-Headers": "Mcp-Session-Id, WWW-Authenticate",
 };
-
-export const SERVER_INFO = { name: "claude-byo-mcp", version: "1.0.0" };
 
 const MAX_RESULT = 60_000;
 
