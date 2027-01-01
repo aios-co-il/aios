@@ -78,12 +78,14 @@ class ChatActivity : AppCompatActivity() {
     private val live = LivePermissions(this)
     private val wakeWord = WakeWordSwitch(this, live) { showProjects() }
     private val inbox = ProjectInbox()
+    private val sync by lazy { ThreadSync(account) }
     private lateinit var account: AiosAccount
 
-    /** The conversation the list shows, and how many of its messages; the rest join in [showNew]. */
+    /** The conversation the list shows, and its messages there; the rest join in [showNew]. */
     private var shownChat: ChatThread? = null
     private var shownProject: ProjectRoute? = null
-    private var shown = 0
+    private var shown: List<CarmenChat.Message> = emptyList()
+    private var greeted = false
 
     /** The project at work on its answer, under the messages. */
     private var waitingRow: TypingRow? = null
@@ -207,6 +209,7 @@ class ChatActivity : AppCompatActivity() {
         showNew()
         CarmenChat.refreshRoutes(account)
         inbox.start()
+        sync.start()
         if (!ChatCallMode.inCall(CarmenSession.snapshot.state)) ChatInputFocus.ready(window, input)
     }
 
@@ -216,6 +219,7 @@ class ChatActivity : AppCompatActivity() {
         callMode.stop()
         wakeWord.stop()
         inbox.stop()
+        sync.stop()
         if (CarmenChat.onChanged === chatsChanged) CarmenChat.onChanged = null
         super.onPause()
     }
@@ -228,15 +232,25 @@ class ChatActivity : AppCompatActivity() {
     private fun showNew() {
         CarmenChat.open(account)
         val chat = CarmenChat.current
-        if (chat !== shownChat || chat.project != shownProject) return showConversation()
-        if (shown == chat.messages.size && (waitingRow == null) == (chat.waitingLine == null)) return showProjects()
+        if (chat !== shownChat || chat.project != shownProject || !continuesShown(chat.messages)) return showConversation()
+        if (shown.size == chat.messages.size && (waitingRow == null) == (chat.waitingLine == null)) return showProjects()
 
         waitingRow?.let(::removeRow)
         waitingRow = null
-        chat.messages.drop(shown).forEach(::addBubble)
-        shown = chat.messages.size
+        chat.messages.drop(shown.size).fold(shown.lastOrNull()) { previous, message ->
+            addBubble(message, previous)
+            message
+        }
+        shown = chat.messages.toList()
         if (chat.waitingLine != null) waitingRow = addCheckingRow()
         showProjects()
+    }
+
+    /** Whether [messages] only add to the list on screen, so it need not be drawn again. */
+    private fun continuesShown(messages: List<CarmenChat.Message>): Boolean {
+        // The greeting is for an empty conversation; what was said elsewhere takes its place.
+        if (greeted && messages.firstOrNull()?.surface != null) return false
+        return messages.size >= shown.size && shown.indices.all { SharedThread.looksSame(shown[it], messages[it]) }
     }
 
     private fun addCheckingRow(): TypingRow = addTypingRow(voice.line(getString(R.string.chat_checking)))
@@ -284,9 +298,11 @@ class ChatActivity : AppCompatActivity() {
         waitingRow = null
         list.removeAllViews()
         lastMine = null
-        shown = 0
+        shown = emptyList()
+        greeted = false
         showNew()
         if (chat.messages.isEmpty()) {
+            greeted = true
             val greeting = if (chat.project == null) R.string.chat_greeting else R.string.chat_project_greeting
             val name = chat.project?.label ?: voice.name
             addBubble(CarmenChat.Message(CarmenChat.Role.CARMEN, voice.copy(name = name).line(getString(greeting))))
@@ -719,8 +735,8 @@ class ChatActivity : AppCompatActivity() {
         clipToOutline = true
     }
 
-    private fun addBubble(message: CarmenChat.Message) {
-        if (message.callStart) list.addView(callMark(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
+    private fun addBubble(message: CarmenChat.Message, previous: CarmenChat.Message? = null) {
+        SharedThread.markOf(previous, message)?.let { from -> list.addView(surfaceMark(from, message.at), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) }) }
         val mine = message.role == CarmenChat.Role.USER
         val signed = if (mine) MessageAuthor.Signed(null, message.text) else MessageAuthor.split(message.text) { label, emoji -> CarmenChat.routeNamed(label, emoji) != null }
         val bubble = messageView(signed.body, message.pictures, mine)
@@ -729,9 +745,16 @@ class ChatActivity : AppCompatActivity() {
         ChatInputFocus.scrollToEnd(scroll)
     }
 
-    /** The line above a live conversation's transcript. */
-    private fun callMark(): TextView = TextView(this).apply {
-        setText(R.string.chat_call_mark)
+    /** The line above messages from another place: where they were said, and when. */
+    private fun surfaceMark(from: Surface, at: Long): TextView = TextView(this).apply {
+        val place = when (from) {
+            Surface.WHATSAPP -> R.string.chat_from_whatsapp
+            Surface.APP -> R.string.chat_from_app
+            Surface.CALL -> R.string.chat_call_mark
+            Surface.CLAUDE -> R.string.chat_from_claude
+        }
+        val time = SharedThread.timeOf(at, System.currentTimeMillis())
+        text = if (time.isEmpty()) getString(place) else "${getString(place)} · $time"
         textSize = 12f
         gravity = Gravity.CENTER
         setTextColor(getColor(R.color.carmen_accent))

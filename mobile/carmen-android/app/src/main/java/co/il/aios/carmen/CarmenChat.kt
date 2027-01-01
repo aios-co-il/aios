@@ -22,9 +22,20 @@ object CarmenChat {
 
     /**
      * One message; [pictures] are the thumbnails of the pictures sent with it. [callStart] marks
-     * the first turn of a live conversation's transcript.
+     * the first turn of a live conversation's transcript and [inCall] every turn of it. [surface]
+     * is where the server says it was said, null until the server has it ([SharedThread]); [at]
+     * is its time, 0 when not known; [typedHere] is false for what came from the server only.
      */
-    data class Message(val role: Role, val text: String, val pictures: List<Bitmap> = emptyList(), val callStart: Boolean = false)
+    data class Message(
+        val role: Role,
+        val text: String,
+        val pictures: List<Bitmap> = emptyList(),
+        val callStart: Boolean = false,
+        val inCall: Boolean = false,
+        val surface: Surface? = null,
+        val at: Long = 0,
+        val typedHere: Boolean = true,
+    )
 
     /**
      * One entry of the project picker; [project] is null for the organization's assistant, and
@@ -141,7 +152,7 @@ object CarmenChat {
     }
 
     fun add(chat: ChatThread, role: Role, text: String, pictures: List<Bitmap> = emptyList()) {
-        chat.messages += Message(role, text, pictures)
+        chat.messages += Message(role, text, pictures, at = System.currentTimeMillis())
         changed()
     }
 
@@ -176,15 +187,28 @@ object CarmenChat {
             val chat = chats.values.firstOrNull { watch in it.watches } ?: return@forEach
             watch.readAt = now
             val line = ChatHandOff.SLOW.takeIf { replies.isEmpty() && watch.gaveUp(now) }
-            val news = replies.map { it.content } + listOfNotNull(line)
-            if (news.isEmpty()) return@forEach
+            val answers = replies.map { it.content } + listOfNotNull(line)
+            if (answers.isEmpty()) return@forEach
 
             watch.waitingLine = null
-            chat.messages += news.map { Message(Role.CARMEN, it) }
-            chat.arrived(news.size, onScreen = chat === current)
             added = true
+            // The shared thread may have brought an answer a moment earlier.
+            val news = answers.filterNot(chat::hasFromServer)
+            chat.messages += news.map { Message(Role.CARMEN, it, at = now) }
+            chat.arrived(news.size, onScreen = chat === current)
         }
         if (added) changed()
+    }
+
+    /** Shows what the user and the project of route [key] said everywhere; not while an answer is written. */
+    fun showThread(key: String, said: List<Message>) {
+        val chat = chats[key] ?: return
+        if (busy) return
+        val merged = SharedThread.merge(said, chat.messages, System.currentTimeMillis())
+        if (merged == chat.messages) return
+        chat.messages.clear()
+        chat.messages += merged
+        changed()
     }
 
     /**
@@ -204,7 +228,7 @@ object CarmenChat {
             val chat = chat(project?.id ?: firstKey())
             said.forEachIndexed { index, (role, text) ->
                 val who = if (role == Role.USER.api) Role.USER else Role.CARMEN
-                chat.messages += Message(who, text, callStart = index == 0)
+                chat.messages += Message(who, text, callStart = index == 0, inCall = true, at = System.currentTimeMillis())
             }
             if (routes.isNotEmpty() && call.conversation != null) {
                 chat.keep(ReplyWatch(call.conversation, call.replies, System.currentTimeMillis()))
