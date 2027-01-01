@@ -16,10 +16,14 @@ const VOICE_CHANGE_INTENT =
 const PHONE_RING_INTENT =
   /צלצ|התרא(?:ה|ות|ת)|תתריע|להתריע|חליל|ריקוד אירי|נבל(?![א-ת])|מרימבה|\b(?:ring|alarm|ringtone)\b/i;
 
+/** A drive, or a navigation app by name (get_navigation_link). */
+const NAVIGATION_INTENT =
+  /ני?ווט|ווי?יז(?!ה)|גוגל מפות|איך מגיעים|\b(?:waze|google maps|navigat\w*)\b/i;
+
 /**
  * Tools a message's wording asks for, which the lazy router adds even when the
  * semantic match misses them: the pulse, chat media links, supplier invoices, her
- * own voice, rings on the phone.
+ * own voice, rings on the phone, navigation.
  */
 export function intentToolNames(userText: string): Array<string> {
   const names: Array<string> = [];
@@ -42,6 +46,9 @@ export function intentToolNames(userText: string): Array<string> {
       "list_phone_rings",
       "cancel_phone_ring",
     );
+  }
+  if (NAVIGATION_INTENT.test(userText)) {
+    names.push("get_navigation_link");
   }
   return names;
 }
