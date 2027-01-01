@@ -95,6 +95,18 @@ Deno.test("a drive is started on the phone when the app has the tool", () => {
   assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי navigate");
 });
 
+Deno.test("duplicates on the phone open its own screen", () => {
+  assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי tidy_phone");
+});
+
+Deno.test("a document on the phone is opened there", () => {
+  assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי open_file");
+});
+
+Deno.test("printing opens the phone's print screen", () => {
+  assertStringIncludes(orgBriefInstructions(brief), "כשיש לך הכלי print_file");
+});
+
 Deno.test("a song asked for on a call always goes to the brain", () => {
   const text = orgBriefInstructions(brief);
   assertStringIncludes(text, "קודם open_app עם Spotify");

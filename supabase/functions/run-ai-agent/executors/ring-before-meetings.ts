@@ -5,7 +5,12 @@ import {
   toolInputObjectSchema,
 } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import { loadRingState, NO_USER, phoneNotes } from "./phone-ring-state.ts";
+import {
+  loadRingState,
+  NO_USER,
+  notSaved,
+  phoneNotes,
+} from "./phone-ring-state.ts";
 import { ringUserId } from "./phone-ring-user.ts";
 import { PHONE_RING_SOUND_KEYS, soundName } from "./phone-ring-sounds.ts";
 
@@ -43,7 +48,7 @@ export async function executeRingBeforeMeetings(
   const state = await loadRingState(context, userId);
   const phone = phoneNotes(state, { needsCalendar: true }, now);
   if ("refusal" in phone) {
-    return { error: phone.refusal };
+    return notSaved(phone.refusal);
   }
   const { meetings, sound } = parsed.data;
   const { data, error } = await supabase

@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { viewPicture } from "./file-tools.ts";
-import { toolResult } from "./rpc.ts";
+import { toolResult } from "../_shared/mcp-rpc.ts";
 
 const FILE = "aios-file:11111111-2222-4333-8444-555555555555.png";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

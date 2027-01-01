@@ -39,6 +39,20 @@ Deno.test("a step that was done is kept, however long its text", () => {
 
 Deno.test("phone requests are noticed, other messages go straight on", () => {
   for (const message of [
+    "מה הטלפון של דנה?",
+    "מה מספר הטלפון של יוסי כהן",
+    "יש לך את הנייד שלו?",
+    "תני לי את המספר של המוסך",
+    "איך מתקשרים לרופא?",
+    "טלפני לדנה",
+    "של מי המספר הזה?",
+    "מי זה 0501234567",
+    "תעירי אותי בשבע",
+    "אל תתני לי לשכוח את הפגישה",
+    "איך מגיעים לדיזנגוף 50?",
+    "קחי אותי הביתה",
+    "What is Dana's number?",
+    "Phone number for the garage",
     "תזכירי לי בעוד דקה לשתות מים",
     "אני רוצה התראה מצלצלת בשמונה",
     "תפתחי את ספוטיפיי",
@@ -57,6 +71,11 @@ Deno.test("phone requests are noticed, other messages go straight on", () => {
     "תדליקי GPS",
     "תדליקי את המיקום",
     "Google Maps to Haifa",
+    "תסדרי את אנשי הקשר",
+    "יש לי המון תמונות כפולות",
+    "תשלחי לי את הקובץ חוזה מהטלפון",
+    "איפה ה-PDF שהורדתי",
+    "תדפיסי את התמונה הזאת",
   ]) {
     assertEquals(maybeForPhone(message, phone), true, message);
   }
@@ -64,6 +83,9 @@ Deno.test("phone requests are noticed, other messages go straight on", () => {
     "מה מצב הקמפיינים?",
     "איפה המפתח של OpenAI?",
     "כמה עולה השירות",
+    "הטלפון שלי לא נטען",
+    "מה מספר הלידים החודש?",
+    "תקחי את הדוח של אתמול",
     "כן",
   ]) {
     assertEquals(maybeForPhone(message, phone), false, message);

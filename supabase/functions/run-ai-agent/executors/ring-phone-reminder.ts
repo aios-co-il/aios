@@ -9,6 +9,7 @@ import {
   israelLabel,
   loadRingState,
   NO_USER,
+  notSaved,
   phoneNotes,
   type PhoneRingState,
 } from "./phone-ring-state.ts";
@@ -55,7 +56,7 @@ export async function executeRingPhoneReminder(
   }
   const phone = phoneNotes(await loadRingState(context, userId), {}, now);
   if ("refusal" in phone) {
-    return { error: phone.refusal };
+    return notSaved(phone.refusal);
   }
   const row = await ringRow(input, context, now);
   if ("error" in row) {

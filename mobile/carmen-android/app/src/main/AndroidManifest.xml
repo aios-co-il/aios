@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Links duplicate contacts once the user approves (ContactTidy); asked for on its first use. -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Calling is optional: the app still installs on devices without telephony. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -29,6 +32,15 @@
 
     <!-- Finds the last phone call's recording (ShareCallRecording); asked for on its first use. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Finds photos and videos saved twice (MediaTidy); asked for on its first use. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Declared so that access to a few picked photos does not pass for access to all of them. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Finds and opens documents (PhoneDocuments); the user turns it on in the settings on its first use. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -121,10 +133,22 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
+            android:name=".PrintActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".CommandCenterActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:parentActivityName=".SettingsActivity" />
+
+        <activity
+            android:name=".TidyActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false" />
 
         <activity
             android:name=".VaultActivity"
@@ -176,6 +200,16 @@
             android:name=".MeetingRecorderService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- Rings reminders after a restart, before the phone is first unlocked. -->
+        <receiver
+            android:name=".LockedRingReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".BootReceiver"

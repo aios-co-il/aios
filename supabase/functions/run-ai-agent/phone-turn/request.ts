@@ -7,18 +7,22 @@
 import { z } from "npm:zod@3.25.76";
 
 /** The live call's tools that a typed message may use too, in the names the app gives them. */
-const PHONE_TOOLS = [
+export const PHONE_TOOLS = [
   "set_reminder",
   "cancel_reminder",
   "set_reminder_sound",
   "open_app",
+  "open_file",
+  "print_file",
   "navigate",
   "turn_on_gps",
+  "tidy_phone",
   "share_call_recording",
   "find_contact",
   "call_phone",
   "media_control",
 ] as const;
+export type PhoneToolName = (typeof PHONE_TOOLS)[number];
 
 /** Rounds of phone steps one message may take: a contact, a sound, a retry and an answer fit. */
 export const MAX_STEPS = 6;
@@ -81,12 +85,21 @@ export function phoneRequestOf(body: unknown): PhoneRequest | null {
 
 /** What people write when they mean the phone; the exact words keep "מפתח" and "שירות" out. */
 const PHONE_WORDS = [
+  // A person's number: "מה הטלפון של דנה?", "יש לך את הנייד שלו?". "הטלפון שלי" stays out.
+  /(?:טלפון|פלאפון|נייד|סלולרי|מספר) של(?:ו|ה|הם|הן)?(?![א-ת])/,
+  /(?:של מי|מי זה) (?:ה?מספר|ה?טלפון|[+0]\d)/,
+  /(?:phone|mobile|cell)(?: number)? (?:of|for)\b|['’]s (?:phone|mobile|cell|number)\b|\b(?:contacts?|directions|wake me)\b/i,
+  /מתקשרים ל|(?<![א-ת])[תל]?טלפני?(?![א-ת])|(?:להעיר|העירי) אותי|לשכוח|שלא אשכח/,
+  /(?<![א-ת])ת?י?קחי? אותי|איך (?:אני )?(?:מגיע|נוסע)/,
   /תזכיר|תזכור|הזכיר|תתריע|להתריע|התרא|צלצ|תעיר|חייג|תתקשר|התקשר|אנשי? (?:ה)?קשר|הקלט|תמלל|תמלול/,
   /נגן|לנגן|מוזיקה|פודקאסט|עצור|תעצר|ווליום|תגביר|הגביר|תנמיכ|הנמי[כך]|ספוטיפיי/,
   /(?<![א-ת])ו?[תל]?פתחי?(?![א-ת])/,
   /(?<![א-ת])ו?[הלב]?שיר(?:ים)?(?![א-ת])/,
   /נווט|ניווט|תובילי|(?<![א-ת])[ובל]{0,2}ווי+ז(?![א-ת])|גוגל מ(?:פות|אפ)|ג'?י ?פי ?א?ס|תדליקי? (?:את )?ה?מיקום|הדליקי? (?:את )?ה?מיקום/,
-  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume|navigate|gps|google maps?)\b/i,
+  /(?:קובץ|קבצים|מסמך|מסמכים).*טלפון|טלפון.*(?:קובץ|קבצים|מסמך|מסמכים)|שהורדתי|(?<![א-ת])[במ]?ה?הורדות(?![א-ת])/,
+  /דפיס|הדפס/,
+  /כפיל|כפול|גלריה|תמונות (?:ש?ב|של ה)טלפון/,
+  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume|navigate|gps|google maps?|duplicates?|print)\b/i,
 ];
 
 /** Whether the phone's tools may be what the message asks for; the model then decides. */

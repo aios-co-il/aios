@@ -72,15 +72,15 @@ object ChatPictures {
     private val UNSAFE = Regex("[^a-zA-Z0-9._-]")
 
     /**
-     * `<user id>/<time>-<index>-<name>.jpg`: the site's rule (`uploadCommandCenterAttachments`)
+     * `<user id>/<time>-<index>-<name>.<extension>`: the site's rule (`uploadCommandCenterAttachments`)
      * with the picture's place in the pick, so two pictures of the same name picked in one
      * moment never collide on an upload that must not overwrite.
      */
-    fun storagePath(userId: String, displayName: String, now: Long, index: Int): String {
+    fun storagePath(userId: String, displayName: String, now: Long, index: Int, extension: String = "jpg"): String {
         val prefix = "$now-$index-"
         val stem = displayName.substringBeforeLast('.').replace(UNSAFE, "_").ifEmpty { "picture" }
-        val room = MAX_FILE_NAME - prefix.length - ".jpg".length
-        return "$userId/$prefix${stem.take(room)}.jpg"
+        val room = MAX_FILE_NAME - prefix.length - extension.length - 1
+        return "$userId/$prefix${stem.take(room)}.$extension"
     }
 
     /**

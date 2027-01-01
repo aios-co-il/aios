@@ -20,16 +20,16 @@ data class WakeName(
 
 /**
  * Decides whether a final recognition result is a wake phrase: "היי כרמן" ("hey Carmen"),
- * "היי מיני מי" ("hey Mini Me"), "היי זומי" ("hey Zumi") or the whole "היי לילו שומעת", each after
+ * "היי מיני מי" ("hey Mini Me") or the whole "היי לילו שומעת", each after
  * "hey" or "hi", heard at [minConfidence]. The phrase must open the speech: right after other speech or noise it
  * is part of a sentence, not a call to her, so it wakes only after [MIN_SILENCE_S], and
  * its own words may not be further apart than [MAX_PAUSE_INSIDE_S]. While the phone plays music the
- * singing fills that silence, so a phrase with a [WakeName.closing] then wakes without it. Carmen, Mini Me and Zumi wake
+ * singing fills that silence, so a phrase with a [WakeName.closing] then wakes without it. Carmen and Mini Me wake
  * whichever character the organization uses; Lilo opens a call whose questions go to the user's Claude project named "לילו" (aios#1671).
  *
  * זומי's own app wakes only to the whole "היי זומי שומעת" ([ZUMI_APP_NAMES]): like Lilo's, her name
  * is also said when talking to her elsewhere. The recognizer hears "היי זומי שומע" as the same words,
- * so that wakes her too.
+ * so that wakes her too. The shared app has no wake phrase with her name, since it would answer hers.
  *
  * The recognizer runs an English model restricted to [grammar]. The phrases sound the same in
  * Hebrew and English, and the look-alike words (Carmel, Karen, many, mommy, Mimi…) give similar
@@ -129,13 +129,12 @@ class WakePhraseMatcher(
             WakeName(listOf("carmen")),
             WakeName(listOf("mini", "me")),
             WakeName(listOf("lilo"), LILO_PROJECT_WORD, SHOMAAT, LILO_SOUND_ALIKES),
-            // זומי, the assistant of organizations that pick her, answers herself like Carmen.
-            // "zoomie" may be missing from the small model too, so "zoo me" wakes her as well.
-            WakeName(listOf("zoomie")),
-            WakeName(listOf("zoo", "me")),
         )
 
-        /** The only wake phrase of זומי's own app: "היי זומי שומעת". */
+        /**
+         * The only wake phrase of זומי's own app: "היי זומי שומעת". "zoomie" may be missing from the
+         * small model, so "zoo me" wakes her as well.
+         */
         val ZUMI_APP_NAMES = listOf(listOf("zoomie"), listOf("zoo", "me")).map { WakeName(it, closing = SHOMAAT) }
 
         /** The wake names of this app: [appLook] is the one character it was built as, or empty. */

@@ -5085,6 +5085,7 @@ export type Database = {
           created_at: string
           error: string | null
           fallback_at: string | null
+          group_request_id: string | null
           id: string
           kind: string
           last_reply_at: string | null
@@ -5103,6 +5104,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           fallback_at?: string | null
+          group_request_id?: string | null
           id?: string
           kind?: string
           last_reply_at?: string | null
@@ -5121,6 +5123,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           fallback_at?: string | null
+          group_request_id?: string | null
           id?: string
           kind?: string
           last_reply_at?: string | null
@@ -5139,6 +5142,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_group_request_id_fkey"
+            columns: ["group_request_id"]
+            isOneToOne: false
+            referencedRelation: "claude_group_requests"
             referencedColumns: ["id"]
           },
           {
@@ -6096,6 +6106,137 @@ export type Database = {
           },
         ]
       }
+      claude_group_chats: {
+        Row: {
+          created_at: string
+          group_chat_id: string
+          tenant_id: string
+          work_route_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          group_chat_id: string
+          tenant_id: string
+          work_route_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          group_chat_id?: string
+          tenant_id?: string
+          work_route_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_group_chats_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "claude_group_connections"
+            referencedColumns: ["tenant_id"]
+          },
+          {
+            foreignKeyName: "claude_group_chats_work_route_id_fkey"
+            columns: ["work_route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_group_connections: {
+        Row: {
+          active: boolean
+          fire_token_secret: string
+          fire_url_secret: string
+          saved_by: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          fire_token_secret: string
+          fire_url_secret: string
+          saved_by?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          fire_token_secret?: string
+          fire_url_secret?: string
+          saved_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_group_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_group_requests: {
+        Row: {
+          created_at: string
+          expires_at: string
+          fire_log_id: string | null
+          group_chat_id: string
+          hand_offs: number
+          id: string
+          message: string
+          replied_at: string | null
+          replies: number
+          reply_key_hash: string
+          reply_whatsapp: Json
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          fire_log_id?: string | null
+          group_chat_id: string
+          hand_offs?: number
+          id?: string
+          message: string
+          replied_at?: string | null
+          replies?: number
+          reply_key_hash: string
+          reply_whatsapp: Json
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          fire_log_id?: string | null
+          group_chat_id?: string
+          hand_offs?: number
+          id?: string
+          message?: string
+          replied_at?: string | null
+          replies?: number
+          reply_key_hash?: string
+          reply_whatsapp?: Json
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_group_requests_fire_log_id_fkey"
+            columns: ["fire_log_id"]
+            isOneToOne: false
+            referencedRelation: "claude_fire_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_group_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claude_send_as_lines: {
         Row: {
           hourly_limit: number
@@ -6267,6 +6408,64 @@ export type Database = {
           },
           {
             foreignKeyName: "claude_session_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_access_requests: {
+        Row: {
+          campaigner_id: string
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          requested_name: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          campaigner_id: string
+          client_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          requested_name: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          campaigner_id?: string
+          client_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          requested_name?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_access_requests_campaigner_id_fkey"
+            columns: ["campaigner_id"]
+            isOneToOne: false
+            referencedRelation: "campaigners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_access_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_access_requests_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -13108,12 +13307,57 @@ export type Database = {
           },
         ]
       }
+      phone_requests: {
+        Row: {
+          arguments: Json
+          created_at: string
+          expires_at: string
+          id: string
+          needs: string
+          taken_at: string | null
+          tenant_id: string
+          tool: string
+          user_id: string
+        }
+        Insert: {
+          arguments: Json
+          created_at?: string
+          expires_at?: string
+          id?: string
+          needs: string
+          taken_at?: string | null
+          tenant_id: string
+          tool: string
+          user_id: string
+        }
+        Update: {
+          arguments?: Json
+          created_at?: string
+          expires_at?: string
+          id?: string
+          needs?: string
+          taken_at?: string | null
+          tenant_id?: string
+          tool?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_requests_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
       phone_ring_devices: {
         Row: {
           app: string
           app_version: string
           calendar_allowed: boolean
           device_id: string
+          request_tools: string[]
           sounds_allowed: boolean
           synced_at: string
           tenant_id: string
@@ -13124,6 +13368,7 @@ export type Database = {
           app_version: string
           calendar_allowed: boolean
           device_id: string
+          request_tools?: string[]
           sounds_allowed: boolean
           synced_at?: string
           tenant_id: string
@@ -13134,6 +13379,7 @@ export type Database = {
           app_version?: string
           calendar_allowed?: boolean
           device_id?: string
+          request_tools?: string[]
           sounds_allowed?: boolean
           synced_at?: string
           tenant_id?: string
@@ -21362,7 +21608,11 @@ export type Database = {
         Returns: boolean
       }
       chat_allowed_connection_user_ids: {
-        Args: { p_tenant_id: string; p_user_id: string }
+        Args: {
+          p_provider?: Database["public"]["Enums"]["chat_provider"]
+          p_tenant_id: string
+          p_user_id: string
+        }
         Returns: string[]
       }
       chat_message_sender_is_hidden: {
@@ -21557,6 +21807,49 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_group_chat_claim: {
+        Args: { p_group_chat_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      claude_group_chat_set: {
+        Args: {
+          p_connected: boolean
+          p_group_chat_id: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
+      claude_group_connection_save: {
+        Args: { p_fire_token: string; p_fire_url: string; p_tenant_id: string }
+        Returns: undefined
+      }
+      claude_group_fire: {
+        Args: { p_message: string; p_reply_whatsapp: Json }
+        Returns: string
+      }
+      claude_group_request_chat: {
+        Args: { p_reply_key: string; p_request_id: string }
+        Returns: {
+          group_chat_id: string
+          tenant_id: string
+        }[]
+      }
+      claude_group_request_reply: {
+        Args: { p_reply_key: string; p_request_id: string }
+        Returns: {
+          reply_whatsapp: Json
+        }[]
+      }
+      claude_group_request_work: {
+        Args: { p_reply_key: string; p_request_id: string }
+        Returns: {
+          group_chat_id: string
+          message: string
+          reply_whatsapp: Json
+          tenant_id: string
+          work_route_id: string
+        }[]
+      }
       claude_mcp_token_issue: {
         Args: { p_label: string; p_link_id: string; p_scope?: string }
         Returns: string
@@ -21708,6 +22001,10 @@ export type Database = {
             }
             Returns: Json
           }
+      claude_project_reply_next: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
       claude_project_set_voice: {
         Args: { p_route_id: string; p_voice: string }
         Returns: string
@@ -21757,6 +22054,10 @@ export type Database = {
       claude_session_worker_busy: { Args: never; Returns: boolean }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
+      client_access_card: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
+      }
       client_agency_in_tenant: {
         Args: { p_agency_id: string; p_tenant_id: string }
         Returns: boolean
@@ -21856,6 +22157,10 @@ export type Database = {
         }
         Returns: Json
       }
+      decide_client_access_request: {
+        Args: { p_approve: boolean; p_request_id: string }
+        Returns: boolean
+      }
       decline_signature_by_token:
         | { Args: { _token: string }; Returns: Json }
         | { Args: { _ip: string; _token: string }; Returns: Json }
@@ -21902,6 +22207,20 @@ export type Database = {
         Returns: {
           client_id: string
           lead_id: string
+        }[]
+      }
+      find_similar_clients: {
+        Args: {
+          p_email?: string
+          p_name: string
+          p_phone?: string
+          p_tenant_id: string
+        }
+        Returns: {
+          agency_name: string
+          id: string
+          name: string
+          status: Database["public"]["Enums"]["client_status"]
         }[]
       }
       format_client_mood_status_label: {
@@ -22612,6 +22931,7 @@ export type Database = {
         Args: { p_item_id?: string }
         Returns: number
       }
+      my_chat_line_ids: { Args: never; Returns: string[] }
       next_task_recurrence_date: {
         Args: {
           as_of_date?: string
@@ -22692,6 +23012,24 @@ export type Database = {
         Returns: number
       }
       phone_match_key: { Args: { p_phone: string }; Returns: string }
+      phone_request_add: {
+        Args: {
+          p_arguments: Json
+          p_needs: string
+          p_tenant_id: string
+          p_tool: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      phone_request_take: {
+        Args: { p_device_id: string; p_id: string }
+        Returns: Json
+      }
+      phone_requests_open: {
+        Args: { p_device_id: string; p_tenant_id: string; p_tools: string[] }
+        Returns: Json
+      }
       phone_ring_state: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: Json
@@ -23057,6 +23395,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      request_client_access: {
+        Args: {
+          p_email?: string
+          p_name: string
+          p_phone?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          outcome: string
+          request_ids: string[]
+        }[]
+      }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
       reserve_line_send_slot: {
         Args: {
@@ -23193,6 +23544,16 @@ export type Database = {
         Returns: boolean
       }
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
+      similar_client_exists: {
+        Args: {
+          p_email?: string
+          p_known?: string[]
+          p_name: string
+          p_phone?: string
+          p_tenant_id: string
+        }
+        Returns: boolean
+      }
       site_assert_editor: {
         Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
         Returns: undefined
@@ -23827,6 +24188,38 @@ export type Database = {
           p_ttl_hours?: number
         }
         Returns: Json
+      }
+      wa_gateway_media_add: {
+        Args: {
+          p_auth_user_id: string
+          p_file_key: string
+          p_mime_type: string
+          p_name: string
+          p_size: number
+          p_tenant_id: string
+          p_url: string
+        }
+        Returns: number
+      }
+      wa_gateway_media_list: {
+        Args: {
+          p_auth_user_id: string
+          p_limit: number
+          p_search: string
+          p_tenant_id: string
+        }
+        Returns: {
+          created_at: string
+          id: number
+          mime_type: string
+          name: string
+          size: number
+          url: string
+        }[]
+      }
+      wa_gateway_media_owner: {
+        Args: { p_auth_user_id: string }
+        Returns: number
       }
       wa_gateway_needs_line: { Args: { p_number: unknown }; Returns: boolean }
       wa_gateway_open_line: {

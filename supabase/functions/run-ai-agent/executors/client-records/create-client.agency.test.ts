@@ -24,7 +24,7 @@ function respond(request: Request, { owned = [], shared = [] }: Agencies) {
       .filter((id) => searchParams.get("agency_id") === `eq.${id}`)
       .map((id) => ({ agency_id: id }));
   }
-  return ROW;
+  return pathname.endsWith("/rpc/find_similar_clients") ? [] : ROW;
 }
 
 /** Runs create_client for tenant t1 behind the tenant guard, as production does. */
@@ -52,7 +52,7 @@ async function create(agencyId: string, agencies: Agencies) {
     refusal,
     lookups: calls.filter((call) => call.method === "GET").map(lookupOf),
     opened: calls
-      .filter((call) => call.method === "POST")
+      .filter((call) => call.method === "POST" && !call.url.includes("/rpc/"))
       .map((call) => (call.body as { agency_id: string }).agency_id),
   };
 }

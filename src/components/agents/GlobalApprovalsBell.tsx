@@ -13,6 +13,8 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
+import { ClientAccessBellItem } from "@/components/client-access/ClientAccessBellItem";
+import { useClientAccessRequests } from "@/components/client-access/useClientAccessRequests";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -77,7 +79,9 @@ export function GlobalApprovalsBell() {
     };
   }, [currentTenantId, qc]);
 
-  const count = items.length;
+  const { data: accessRequests = [] } =
+    useClientAccessRequests(currentTenantId);
+  const count = items.length + accessRequests.length;
   const slug = currentTenant?.slug;
 
   return (
@@ -87,7 +91,7 @@ export function GlobalApprovalsBell() {
           variant="ghost"
           size="icon"
           className="relative"
-          title="אישורי סוכן ממתינים"
+          title="אישורים ממתינים"
         >
           <ShieldAlert className="h-5 w-5" />
           {count > 0 && (
@@ -99,7 +103,7 @@ export function GlobalApprovalsBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 p-0">
         <div className="p-3 border-b">
-          <h4 className="font-semibold text-sm">אישורי סוכן ממתינים</h4>
+          <h4 className="font-semibold text-sm">אישורים ממתינים</h4>
           <p className="text-xs text-muted-foreground">{count} בקשות פתוחות</p>
         </div>
         <ScrollArea className="max-h-[60vh]">
@@ -109,6 +113,7 @@ export function GlobalApprovalsBell() {
                 אין בקשות
               </p>
             )}
+            <ClientAccessBellItem count={accessRequests.length} slug={slug} />
             {items.map((it) => (
               <button
                 key={it.id}

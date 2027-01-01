@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "co.il.aios.carmen",
+      "sha256_cert_fingerprints": [
+        "8A:E2:D6:2B:10:C9:FE:2D:CB:2D:DD:9E:82:8F:C3:D9:FF:B7:6E:33:07:BC:6F:11:B1:0D:20:1E:A4:5B:17:4C"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "co.il.aios.zumi",
+      "sha256_cert_fingerprints": [
+        "8A:E2:D6:2B:10:C9:FE:2D:CB:2D:DD:9E:82:8F:C3:D9:FF:B7:6E:33:07:BC:6F:11:B1:0D:20:1E:A4:5B:17:4C"
+      ]
+    }
+  }
+]

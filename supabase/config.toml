@@ -265,6 +265,10 @@ verify_jwt = false
 entrypoint = "./functions/claude-byo-mcp/entry.ts"
 verify_jwt = false
 
+[functions.claude-group-mcp]
+entrypoint = "./functions/claude-group-mcp/entry.ts"
+verify_jwt = false
+
 [functions.supplier-invoice-intake]
 entrypoint = "./functions/supplier-invoice-intake/entry.ts"
 # Called by the daily Claude task with x-intake-secret, not a user or service JWT.
@@ -1454,4 +1458,8 @@ verify_jwt = true
 # The keys screen's button that copies the live-call agent to an org's ElevenLabs account; super admins only.
 [functions.org-voice-agent]
 entrypoint = "./functions/org-voice-agent/entry.ts"
+verify_jwt = true
+
+[functions.client-access-request]
+entrypoint = "./functions/client-access-request/entry.ts"
 verify_jwt = true

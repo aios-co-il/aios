@@ -13,6 +13,16 @@ export const clientMutationsTools = [
         email: { type: "string" },
         agency_id: { type: "string", description: "מזהה סוכנות (אופציונלי)" },
         notes: { type: "string" },
+        open_anyway: {
+          type: "boolean",
+          description:
+            "true רק אחרי שהכלי ענה שקיים לקוח דומה והמבקש אישר לפתוח לקוח נוסף",
+        },
+        request_assignment: {
+          type: "boolean",
+          description:
+            "true רק אחרי שהכלי ענה שקיים לקוח שאין למבקש הרשאה לראות, והמבקש ביקש שישייכו אותו אליו. לא נפתח לקוח; הבקשה נשלחת לאישור בעלי הארגון",
+        },
       },
       required: ["name"],
     },

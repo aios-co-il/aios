@@ -43,10 +43,17 @@ export const NO_USER =
 
 /** The app fetches the rings every five minutes; an idle phone may space that out (RingSyncReceiver.kt). */
 const SYNC_MINUTES = 10;
-const QUIET_PHONE_MS = 30 * 60_000;
+export const QUIET_PHONE_MS = 30 * 60_000;
 
 const NO_PHONE =
-  'לא נשמר: אף טלפון של המשתמש לא מושך עדיין צלצולים מהמערכת. צריך את אפליקציית AIOS לאנדרואיד בגרסה האחרונה, ולפתוח אותה פעם אחת כשהוא מחובר. אמרי זאת, והציעי בינתיים תזכורת בוואטסאפ (create_agent_task עם task_skills ["reminder"]).';
+  "אף טלפון של המשתמש לא מושך עדיין צלצולים מהמערכת. צריך את אפליקציית AIOS לאנדרואיד בגרסה האחרונה, ולפתוח אותה פעם אחת כשהוא מחובר.";
+
+/** The answer to a ring or a rule that no phone would sound, so nothing was saved. */
+export function notSaved(refusal: string): { error: string } {
+  return {
+    error: `לא נשמר: ${refusal} אמרי זאת, והציעי בינתיים תזכורת בוואטסאפ (create_agent_task עם task_skills ["reminder"]).`,
+  };
+}
 
 /** The caller's own rings, meeting rules and phones in this org. */
 export async function loadRingState(

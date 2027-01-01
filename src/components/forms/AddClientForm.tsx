@@ -5,10 +5,12 @@ import * as z from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { NEW_CLIENT_DEFAULTS } from "./add-client/newClientDefaults";
 import { useClientAgencies } from "./add-client/useClientAgencies";
 import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useAgency } from "@/contexts/AgencyContext";
+import { useSimilarClientsCheck } from "./similar-clients/useSimilarClientsCheck";
 import { refreshClientLists } from "@/lib/refreshClientLists";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
@@ -28,13 +30,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Trash2, Users, Check, ChevronsUpDown } from "lucide-react";
 import {
@@ -95,22 +90,7 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      contact_name: "",
-      agency_id: "",
-      phone: "",
-      email: "",
-      folder_link: "",
-      retainer: "",
-      monthly_budget: "",
-      website: "",
-      notes: "",
-      is_seo_client: false,
-      services: [],
-      meta_ads_account_id: "",
-      google_ads_account_id: "",
-    },
+    defaultValues: NEW_CLIENT_DEFAULTS,
   });
 
   // Each time the dialog opens, start from the organization's default agency,
@@ -168,17 +148,24 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
         setSelectedAgency("all");
         toast.info("סינון הסוכנות הוסר כדי להציג את הלקוח החדש");
       }
-      form.reset();
-      setAdditionalContacts([]);
-      setOpen(false);
+      resetAndClose();
     },
     onError: (error) => {
       toast.error("שגיאה בהוספת לקוח: " + error.message);
     },
   });
 
+  const similar = useSimilarClientsCheck(tenantId, resetAndClose);
+
+  /** Empties the form for the next client and closes the dialog. */
+  function resetAndClose() {
+    form.reset();
+    setAdditionalContacts([]);
+    setOpen(false);
+  }
+
   function onSubmit(values: FormValues) {
-    mutation.mutate(values);
+    return similar.checkThenOpen(values, () => mutation.mutate(values));
   }
 
   return (
@@ -620,12 +607,13 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
             <Button
               type="submit"
               className="w-full"
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || similar.checking}
             >
               {mutation.isPending ? "מוסיף..." : "הוסף לקוח"}
             </Button>
           </form>
         </Form>
+        {similar.dialog}
       </DialogContent>
     </Dialog>
   );

@@ -3,6 +3,7 @@ import { describe, it } from "jsr:@std/testing/bdd";
 import { executeTool } from "../tool-execution/execute.ts";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
 import { NO_CLIENT } from "../tool-execution/tenant-guard.ts";
+import { BYO_OWN_PHONE_TOOLS } from "../../_shared/claude-byo/own-phone-tools.ts";
 import { BYO_READ_TOOLS } from "../../_shared/claude-byo/read-tools.ts";
 import { handleDirectTool } from "./handle.ts";
 
@@ -105,7 +106,7 @@ describe("a member's own Claude", () => {
     assertEquals(filterOf("leads"), "");
   });
 
-  it("offers a member read tools only and refuses any other", async () => {
+  it("offers a member the read tools and their own phone, and refuses any other", async () => {
     const listed = await call("campaigner", { action: "list" });
     const names = listed.body.tools.map((tool: { name: string }) => tool.name);
     const write = await call("campaigner", {
@@ -114,8 +115,10 @@ describe("a member's own Claude", () => {
       args: {},
     });
 
-    assertEquals(names.includes("list_clients"), true);
-    assertEquals(names.includes("update_lead_status"), false);
+    assertEquals(
+      names.toSorted(),
+      [...BYO_READ_TOOLS, ...BYO_OWN_PHONE_TOOLS].toSorted(),
+    );
     assertEquals(write.response.status, 403);
   });
 
@@ -176,7 +179,7 @@ describe("a member's own Claude", () => {
     const listed = await call(null, { action: "list" });
 
     assertEquals(listed.body.tools, []);
-    for (const name of BYO_READ_TOOLS) {
+    for (const name of [...BYO_READ_TOOLS, ...BYO_OWN_PHONE_TOOLS]) {
       const { response, wasRead } = await call(null, {
         action: "call",
         name,
