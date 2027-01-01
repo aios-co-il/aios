@@ -189,17 +189,20 @@ class WakePhraseMatcherTest {
     }
 
     @Test
-    fun `hey zoomie and hi zoo me wake the assistant herself`() {
-        assertNotNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9)))
-        assertNull(matcher.match(words("hey" to 0.95, "zoomie" to 0.9))?.projectWord)
-        assertNotNull(matcher.match(words("hi" to 1.0, "zoo" to 0.9, "me" to 0.9)))
+    fun `zumi's name and her app's phrase do not wake the shared app`() {
+        listOf("hey zoomie", "hi zoo me", "hey zoomie show matt", "hi zoo me show matt").forEach { said ->
+            val heard = words(*said.split(" ").map { it to 1.0 }.toTypedArray())
+            assertNull(said, matcher.match(heard))
+            assertNull("$said over music", matcher.match(heard, musicPlaying = true))
+        }
     }
 
     @Test
     fun `look-alikes of zumi do not wake`() {
-        assertNull(matcher.match(words("hey" to 1.0, "zoom" to 1.0)))
-        assertNull(matcher.match(words("hey" to 1.0, "zombie" to 1.0)))
-        assertNull(matcher.match(words("hey" to 1.0, "zoo" to 1.0)))
+        listOf("zoom", "zombie", "zoo").forEach { name ->
+            assertNull(matcher.match(words("hey" to 1.0, name to 1.0)))
+            assertNull(zumiApp.match(words("hey" to 1.0, name to 1.0, "show" to 1.0, "matt" to 1.0)))
+        }
     }
 
     private val zumiApp = WakePhraseMatcher(minConfidence = 0.8, names = WakePhraseMatcher.namesFor("zumi"))

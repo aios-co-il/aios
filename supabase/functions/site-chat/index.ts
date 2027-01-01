@@ -10,7 +10,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { SITE_CHAT_MODEL } from "./limits.ts";
 import { askLilo } from "./llm.ts";
 import { type ChatTurn, checkTurn, hashIp, visitorIp } from "./request.ts";
-import { offerOnboarding } from "./onboarding.ts";
+import { offerOnboarding, visitorWords } from "./onboarding.ts";
 import { saveLeadOnce } from "./save-lead.ts";
 import { claimTurn, loadMessages, saveReply, siteTenantId } from "./store.ts";
 
@@ -99,7 +99,10 @@ async function handleTurn(request: Request, turn: ChatTurn): Promise<Response> {
     session_id: sessionId,
     lead_saved: leadId !== null,
     ...(leadId
-      ? await offerOnboarding(db, tenantId, leadId, answer.lead ?? {})
+      ? await offerOnboarding(db, tenantId, leadId, {
+          ...answer.lead,
+          said: visitorWords(history),
+        })
       : {}),
   });
 }
