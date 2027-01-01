@@ -360,6 +360,9 @@
     <string name="whatsapp">WhatsApp</string>
     <string name="whatsapp_business">WhatsApp Business</string>
     <string name="whatsapp_missing">וואטסאפ לא מותקן בטלפון</string>
+    <string name="print_photo">תמונה</string>
+    <string name="print_document">מסמך</string>
+    <string name="print_failed">לא הצלחתי לפתוח את מסך ההדפסה</string>
     <string name="tidy_close">סגירה</string>
     <string name="tidy_tick_all">סימון הכול</string>
     <string name="tidy_tick_none">ניקוי הסימון</string>

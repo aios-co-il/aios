@@ -25,6 +25,7 @@ const PHONE_ONLY_TOOLS = [
   "share_call_recording",
   "open_app",
   "open_file",
+  "print_file",
   "navigate",
   "turn_on_gps",
   "tidy_phone",
