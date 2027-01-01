@@ -20,6 +20,10 @@ vi.mock("./OrgVoiceAgentSection", () => ({
   OrgVoiceAgentSection: () => <p>voice agent</p>,
 }));
 
+vi.mock("./OrgAppVoiceSwitch", () => ({
+  OrgAppVoiceSwitch: () => <p>app voice</p>,
+}));
+
 vi.mock("@/hooks/useUserRole", () => ({
   useUserRole: () => ({ isSuperAdmin: state.superAdmin }),
 }));
@@ -76,6 +80,7 @@ describe("OrgKeySourceCard", () => {
     const user = userEvent.setup();
     const { aios, own } = await renderCard();
     expect(aios).toBeChecked();
+    expect(screen.getByText("app voice")).toBeInTheDocument();
 
     await user.click(own);
 
@@ -89,9 +94,11 @@ describe("OrgKeySourceCard", () => {
 
   it("anyone else only sees it", async () => {
     state.superAdmin = false;
+    state.source = "aios";
     const { aios, own } = await renderCard();
     expect(aios).toBeDisabled();
     expect(own).toBeDisabled();
+    expect(screen.queryByText("app voice")).not.toBeInTheDocument();
     expect(screen.queryByText("voice agent")).not.toBeInTheDocument();
   });
 

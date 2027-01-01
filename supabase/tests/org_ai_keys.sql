@@ -52,6 +52,13 @@ BEGIN
     RAISE EXCEPTION 'A super admin cannot choose an org''s keys';
   END IF;
 
+  -- Voice in the app on AIOS's keys: open unless a super admin closes it.
+  UPDATE public.org_ai_keys SET aios_app_voice = false WHERE tenant_id = t_a;
+  IF (SELECT aios_app_voice FROM public.org_ai_keys WHERE tenant_id = t_a)
+    OR NOT (SELECT aios_app_voice FROM public.org_ai_keys WHERE tenant_id = t_b) THEN
+    RAISE EXCEPTION 'Voice in the app is not one org''s own setting, open by default';
+  END IF;
+
   -- The daily limits.
   IF has_function_privilege('authenticated', 'public.claim_org_ai_key_use(uuid, text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'A client can spend an org''s daily uses';
