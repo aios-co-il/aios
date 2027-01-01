@@ -200,8 +200,11 @@ object CarmenChat {
         if (added) changed()
     }
 
-    /** Shows what the user and the project of route [key] said everywhere; not while an answer is written. */
-    fun showThread(key: String, said: List<Message>) {
+    /**
+     * Shows what the user said everywhere with the project of route [key], or with their own
+     * Claude when it is null; not while an answer is written.
+     */
+    fun showThread(key: String?, said: List<Message>) {
         val chat = chats[key] ?: return
         if (busy) return
         val merged = SharedThread.merge(said, chat.messages, System.currentTimeMillis())

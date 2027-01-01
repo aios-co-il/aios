@@ -12,6 +12,7 @@ import { CommandCenterExpandButton } from "./CommandCenterExpandButton";
 import { useSidecarSessionDefaults } from "./useSidecarSessionDefaults";
 import { useCarmenChoicesRealtime } from "./choices/useCarmenChoicesRealtime";
 import { useExtensionPanel } from "./useExtensionPanel";
+import { OwnClaudeThread } from "./project-thread/OwnClaudeThread";
 import { ProjectPickRow } from "./project-thread/ProjectPickRow";
 import { useProjectRoutes } from "@/components/agents/tabs/project-routes/useProjectRoutes";
 import { pickableRoutes } from "@/lib/chatProjectPick";
@@ -121,6 +122,8 @@ export function CommandCenterSidecar({
                     value={picked?.id ?? null}
                     onChange={setProjectId}
                   />
+                ) : session ? (
+                  <OwnClaudeThread tenantId={tenantId} />
                 ) : null}
                 {session && choosesBrain ? (
                   <div className="grid w-full gap-2">

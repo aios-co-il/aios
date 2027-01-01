@@ -13,12 +13,12 @@ import java.time.format.DateTimeFormatter
 enum class Surface(val api: String) { WHATSAPP("whatsapp"), APP("app"), CALL("call"), CLAUDE("claude") }
 
 /**
- * The one thread the user has with a Claude project on WhatsApp, in the app, on calls and in
- * Claude (`carmen_project_thread`, which only the project's owner can read), and how it joins
- * what this phone already shows. Pure.
+ * The one thread the user has with a Claude project, or with their own Claude, on WhatsApp, in the
+ * app, on calls and in Claude (`carmen_project_thread` and `own_claude_thread`, which show each
+ * user only their own), and how it joins what this phone already shows. Pure.
  */
 object SharedThread {
-    private const val LIMIT = 80
+    const val LIMIT = 80
     private const val MAX_SHOWN = 200
 
     /** How long a message only this phone has stays: until the server has it, or it never got there. */

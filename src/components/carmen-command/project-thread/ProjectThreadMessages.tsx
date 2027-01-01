@@ -9,7 +9,7 @@ import {
   type ThreadPart,
   threadParts,
 } from "./projectThread";
-import { useProjectThread } from "./useProjectThread";
+import { type ThreadWith, useProjectThread } from "./useProjectThread";
 
 const FIRST_PAGE = 60;
 /** The most the server returns in one read. */
@@ -17,14 +17,14 @@ const MOST = 200;
 
 /** The thread itself, opened at its end, where things stopped. */
 export function ProjectThreadMessages({
-  routeId,
+  talksTo,
   label,
 }: {
-  routeId: string;
+  talksTo: ThreadWith;
   label: string;
 }) {
   const [limit, setLimit] = useState(FIRST_PAGE);
-  const { data, error, isPending } = useProjectThread(routeId, limit);
+  const { data, error, isPending } = useProjectThread(talksTo, limit);
   const listRef = useRef<HTMLDivElement>(null);
   const newestId = data?.[0]?.id;
 

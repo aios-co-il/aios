@@ -171,6 +171,14 @@ class AiosAccount(context: Context) {
     /** Blocking. `carmen_project_thread` rows (a JSON array) for [body] ([SharedThread]). Throws on failure. */
     fun projectThread(body: JSONObject): String = rpc("carmen_project_thread", body)
 
+    /** Blocking. Whether the user has their own Claude in the app's organization. Throws on failure. */
+    fun hasOwnClaude(): Boolean = rpc("own_claude_label", ownOrganization()).trim() != "null"
+
+    /** Blocking. `own_claude_thread` rows (a JSON array), as [projectThread]'s. Throws on failure. */
+    fun ownClaudeThread(): String = rpc("own_claude_thread", ownOrganization().put("p_limit", SharedThread.LIMIT))
+
+    private fun ownOrganization(): JSONObject = JSONObject().put("p_tenant_id", session().tenantId)
+
     /** Blocking. The organizations the user belongs to, in the server's order. Throws on a failed read. */
     fun organizations(): List<Organization> {
         val session = session()

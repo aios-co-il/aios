@@ -9,15 +9,18 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ProjectThreadMessages } from "./ProjectThreadMessages";
+import type { ThreadWith } from "./useProjectThread";
 
-/** Opens everything the user and their project said, on WhatsApp, in the app, on calls and in Claude. */
+/** Opens everything the user said with a Claude, on WhatsApp, in the app, on calls and in Claude. */
 export function ProjectThreadButton({
-  route,
+  talksTo,
+  label,
 }: {
-  route: { id: string; label: string };
+  talksTo: ThreadWith;
+  label: string;
 }) {
   const [open, setOpen] = useState(false);
-  const title = `כל השיחה עם ${route.label}`;
+  const title = `כל השיחה עם ${label}`;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -39,9 +42,7 @@ export function ProjectThreadButton({
             וואטסאפ, האפליקציה, שיחות קוליות וקלוד, לפי הזמן. רק לך.
           </SheetDescription>
         </SheetHeader>
-        {open && (
-          <ProjectThreadMessages routeId={route.id} label={route.label} />
-        )}
+        {open && <ProjectThreadMessages talksTo={talksTo} label={label} />}
       </SheetContent>
     </Sheet>
   );

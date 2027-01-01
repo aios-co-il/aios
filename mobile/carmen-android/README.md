@@ -68,73 +68,73 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 
 ## How it works
 
-| Piece                                                              | File                                           |
-| ------------------------------------------------------------------ | ---------------------------------------------- |
-| Wake phrase rule and grammar ("היי לילו שומעת", "היי זומי שומעת")  | `WakePhrase.kt`                                |
-| Double-activation guard (session + cooldown)                       | `ActivationGate.kt`                            |
-| Offline recognizer (Vosk, English small model, grammar-restricted) | `WakeWordEngine.kt`                            |
-| Microphone foreground service, activation flow                     | `WakeWordService.kt`                           |
-| Hebrew Android Text-to-Speech                                      | `CarmenVoice.kt`                               |
-| CSV event log for the test report                                  | `EventLog.kt`                                  |
-| Resume prompt after a reboot or an app update                      | `BootReceiver.kt`                              |
-| AIOS sign-in (Supabase Auth) and active tenant                     | `AiosAccount.kt`, `AccountSection.kt`          |
-| Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
-| Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |
-| Call routing (audio focus, Bluetooth/LE Audio/car, wired, speaker) | `CallAudioRoute.kt`, `CallDevicePick.kt`       |
-| Music paused from the wake to the end of the call                  | `HeldAudioFocus.kt`                            |
-| Chat input focus (keyboard closes on send, cursor stays)           | `ChatInputFocus.kt`                            |
-| Call screen frame (glow around the screen while a call runs)       | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
-| Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
-| Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
-| Last phone call's recording, attached in WhatsApp or mail          | `ShareCallRecording.kt`, `CallRecordings.kt`   |
-| A call's text, read and sent with its recording                    | `CallTranscriptActivity.kt`                    |
-| Another app opened by name during a call                           | `OpenApp.kt`                                   |
-| A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
-| Tidying screen, opened by the assistant, approved by the user      | `TidyPhone.kt`, `TidyActivity.kt`              |
-| Duplicate contacts: found, backed up and linked                    | `ContactDuplicates.kt`, `ContactTidy.kt`       |
-| Photos and videos saved twice, moved to the phone's trash          | `FileDuplicates.kt`, `MediaTidy.kt`            |
-| Old call recordings, moved to the trash                            | `RecordingTidy.kt`, `MediaTrash.kt`            |
-| Documents on the phone, found and opened or shared                 | `PhoneDocuments.kt`, `OpenFile.kt`             |
-| A photo or a PDF in Android's print screen                         | `PrintFile.kt`, `PrintActivity.kt`             |
-| Documents saved twice, moved to the trash                          | `DocumentTidy.kt`                              |
-| Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
-| Rings after a restart, before the first unlock                     | `LockedRings.kt`, `LockedRingReceiver.kt`      |
-| Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
-| Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |
-| Phone tools, the same in a live call and in the typed chat         | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
-| Reminder sounds, picked by number or name, in settings or by voice | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
-| Typing heard while a call checks something, and its switch         | `WaitingSound.kt`, `TypingSound.kt`            |
-| "תזכרי …" saved to the shared memory by the app itself             | `SpokenRemember.kt`, `SharedMemory.kt`         |
-| "תעבירי לפיתוח" in a project call goes to that project             | `ProjectHandOver.kt`                           |
-| Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
-| Launcher entry: sign-in or the chat                                | `MainActivity.kt`                              |
-| Bottom tabs: chat, tasks, recordings, settings                     | `AppTabs.kt`, `layout/app_tabs.xml`            |
-| Chat tab: typing, dictation, live call button, call transcripts    | `ChatActivity.kt`, `LivePermissions.kt`        |
-| Conversations of the chat tab, one per Claude project              | `CarmenChat.kt`, `ChatThread.kt`               |
-| The user's Claude projects (`carmen_project_routes`)               | `ProjectRoutes.kt`                             |
-| Project answers joining the chat, conversations kept on the phone  | `ProjectInbox.kt`, `ChatArchive.kt`            |
-| Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
-| Add a task by hand (client, campaigner, due date)                  | `NewTaskDialog.kt`, `NewTaskForm.kt`           |
-| Recordings tab: upload, transcription status, transcript           | `RecordingsActivity.kt`, `RecordingUploads.kt` |
-| Requests and rows of the recordings tab                            | `RecordingList.kt`, `ProgressBody.kt`          |
-| Recording menu: rename, assign to a client or lead, delete         | `RecordingMenu.kt`, `RecordingTargetPicker.kt` |
-| Requests of the recording menu                                     | `RecordingTargets.kt`                          |
-| A recording shared from another app                                | `ShareRecordingActivity.kt`                    |
-| Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
-| Dictated words in the input: replaced as heard, never after a send | `DictatedText.kt`                              |
-| Typing mistakes: a fix offered under the input, taken with a tap   | `TypingSuggestion.kt`                          |
-| Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
-| Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
-| Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
-| Add, edit or delete one saved password                             | `VaultEntryDialog.kt`                          |
-| Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
-| Which column of an import is what, and its summary before saving   | `VaultColumns.kt`, `VaultImportSummary.kt`     |
-| Vault search and saved entries                                     | `VaultEntries.kt`                              |
-| Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
-| One thread with a project from WhatsApp, calls, Claude and the app | `SharedThread.kt`, `ThreadSync.kt`             |
-| A text handed to the phone's WhatsApp                              | `WhatsAppShare.kt`                             |
-| Settings tab and test log                                          | `SettingsActivity.kt`                          |
-| Sign-in screen and Google sign-in callback                         | `SignInActivity.kt`, `AuthCallbackActivity.kt` |
+| Piece                                                               | File                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------- |
+| Wake phrase rule and grammar ("היי לילו שומעת", "היי זומי שומעת")   | `WakePhrase.kt`                                |
+| Double-activation guard (session + cooldown)                        | `ActivationGate.kt`                            |
+| Offline recognizer (Vosk, English small model, grammar-restricted)  | `WakeWordEngine.kt`                            |
+| Microphone foreground service, activation flow                      | `WakeWordService.kt`                           |
+| Hebrew Android Text-to-Speech                                       | `CarmenVoice.kt`                               |
+| CSV event log for the test report                                   | `EventLog.kt`                                  |
+| Resume prompt after a reboot or an app update                       | `BootReceiver.kt`                              |
+| AIOS sign-in (Supabase Auth) and active tenant                      | `AiosAccount.kt`, `AccountSection.kt`          |
+| Live conversation: Realtime WebSocket, `ask_carmen` tool            | `RealtimeConversation.kt`                      |
+| Call audio (echo cancellation)                                      | `ConversationAudio.kt`                         |
+| Call routing (audio focus, Bluetooth/LE Audio/car, wired, speaker)  | `CallAudioRoute.kt`, `CallDevicePick.kt`       |
+| Music paused from the wake to the end of the call                   | `HeldAudioFocus.kt`                            |
+| Chat input focus (keyboard closes on send, cursor stays)            | `ChatInputFocus.kt`                            |
+| Call screen frame (glow around the screen while a call runs)        | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
+| Carmen's brain (`run-ai-agent` stream)                              | `CarmenBrain.kt`                               |
+| Project answers read aloud during a call, "היי לילו" calls          | `ProjectReplies.kt`, `ProjectCall.kt`          |
+| Last phone call's recording, attached in WhatsApp or mail           | `ShareCallRecording.kt`, `CallRecordings.kt`   |
+| A call's text, read and sent with its recording                     | `CallTranscriptActivity.kt`                    |
+| Another app opened by name during a call                            | `OpenApp.kt`                                   |
+| A drive in Waze or Google Maps, and the location switch             | `Navigate.kt`, `NavigationLinks.kt`            |
+| Tidying screen, opened by the assistant, approved by the user       | `TidyPhone.kt`, `TidyActivity.kt`              |
+| Duplicate contacts: found, backed up and linked                     | `ContactDuplicates.kt`, `ContactTidy.kt`       |
+| Photos and videos saved twice, moved to the phone's trash           | `FileDuplicates.kt`, `MediaTidy.kt`            |
+| Old call recordings, moved to the trash                             | `RecordingTidy.kt`, `MediaTrash.kt`            |
+| Documents on the phone, found and opened or shared                  | `PhoneDocuments.kt`, `OpenFile.kt`             |
+| A photo or a PDF in Android's print screen                          | `PrintFile.kt`, `PrintActivity.kt`             |
+| Documents saved twice, moved to the trash                           | `DocumentTidy.kt`                              |
+| Reminders that ring on the phone                                    | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Rings after a restart, before the first unlock                      | `LockedRings.kt`, `LockedRingReceiver.kt`      |
+| Rings asked for outside the phone, fetched every few minutes        | `RingSync.kt`, `RingSyncReceiver.kt`           |
+| Rings before meetings in the phone's calendar                       | `MeetingRings.kt`, `PhoneCalendar.kt`          |
+| Phone tools, the same in a live call and in the typed chat          | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
+| Reminder sounds, picked by number or name, in settings or by voice  | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
+| Typing heard while a call checks something, and its switch          | `WaitingSound.kt`, `TypingSound.kt`            |
+| "תזכרי …" saved to the shared memory by the app itself              | `SpokenRemember.kt`, `SharedMemory.kt`         |
+| "תעבירי לפיתוח" in a project call goes to that project              | `ProjectHandOver.kt`                           |
+| Carmen screen state and transcript                                  | `CarmenSession.kt`, `CarmenActivity.kt`        |
+| Launcher entry: sign-in or the chat                                 | `MainActivity.kt`                              |
+| Bottom tabs: chat, tasks, recordings, settings                      | `AppTabs.kt`, `layout/app_tabs.xml`            |
+| Chat tab: typing, dictation, live call button, call transcripts     | `ChatActivity.kt`, `LivePermissions.kt`        |
+| Conversations of the chat tab, one per Claude project               | `CarmenChat.kt`, `ChatThread.kt`               |
+| The user's Claude projects (`carmen_project_routes`)                | `ProjectRoutes.kt`                             |
+| Project answers joining the chat, conversations kept on the phone   | `ProjectInbox.kt`, `ChatArchive.kt`            |
+| Tasks tab (user's tasks in the app's organization)                  | `TasksActivity.kt`, `TaskList.kt`              |
+| Add a task by hand (client, campaigner, due date)                   | `NewTaskDialog.kt`, `NewTaskForm.kt`           |
+| Recordings tab: upload, transcription status, transcript            | `RecordingsActivity.kt`, `RecordingUploads.kt` |
+| Requests and rows of the recordings tab                             | `RecordingList.kt`, `ProgressBody.kt`          |
+| Recording menu: rename, assign to a client or lead, delete          | `RecordingMenu.kt`, `RecordingTargetPicker.kt` |
+| Requests of the recording menu                                      | `RecordingTargets.kt`                          |
+| A recording shared from another app                                 | `ShareRecordingActivity.kt`                    |
+| Chat dictation (record, `transcribe-voice`, text into the input)    | `ChatDictation.kt`, `ChatActivity.kt`          |
+| Dictated words in the input: replaced as heard, never after a send  | `DictatedText.kt`                              |
+| Typing mistakes: a fix offered under the input, taken with a tap    | `TypingSuggestion.kt`                          |
+| Command Center web view, one sign-in for both                       | `CommandCenterActivity.kt`                     |
+| Carmen portrait animation                                           | `CarmenPortrait.kt`                            |
+| Password vault: screen and list                                     | `VaultActivity.kt`, `VaultRows.kt`             |
+| Add, edit or delete one saved password                              | `VaultEntryDialog.kt`                          |
+| Vault import (CSV, xlsx)                                            | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
+| Which column of an import is what, and its summary before saving    | `VaultColumns.kt`, `VaultImportSummary.kt`     |
+| Vault search and saved entries                                      | `VaultEntries.kt`                              |
+| Vault encryption and its file                                       | `VaultFile.kt`, `VaultStore.kt`                |
+| One thread with a project or the user's own Claude, from everywhere | `SharedThread.kt`, `ThreadSync.kt`             |
+| A text handed to the phone's WhatsApp                               | `WhatsAppShare.kt`                             |
+| Settings tab and test log                                           | `SettingsActivity.kt`                          |
+| Sign-in screen and Google sign-in callback                          | `SignInActivity.kt`, `AuthCallbackActivity.kt` |
 
 The wake word runs on the phone only (`SpeechModelStore.kt` downloads its model once). Audio goes to OpenAI only during a conversation after the
 wake word, using a short-lived key from `carmen-realtime-session`; the OpenAI key never reaches the

@@ -40,12 +40,15 @@ export function fakeDb(
     chatError?: string;
     lastError?: string;
     fireError?: string;
+    /** What the database returns as the owner's thread, for their own message. */
+    thread?: Array<Record<string, unknown>>;
   } = {},
 ) {
   const fired: Array<string> = [];
   const filters: Array<string> = [];
   const updates: Array<unknown> = [];
   const uploads: Array<string> = [];
+  const threadReads: Array<unknown> = [];
   /** The storage a sent picture is kept in. */
   const storage = {
     from: () => ({
@@ -100,8 +103,12 @@ export function fakeDb(
     }
     return chain;
   }
-  /** The fire RPC. */
-  function rpc(_name: string, args: { p_message: string }) {
+  /** The fire RPC, and the read of the owner's thread. */
+  function rpc(name: string, args: { p_message: string }) {
+    if (name === "own_claude_thread_for_message") {
+      threadReads.push(args);
+      return Promise.resolve({ data: options.thread ?? [], error: null });
+    }
     fired.push(args.p_message);
     return Promise.resolve(
       options.fireError
@@ -115,5 +122,6 @@ export function fakeDb(
     filters,
     updates,
     uploads,
+    threadReads,
   };
 }
