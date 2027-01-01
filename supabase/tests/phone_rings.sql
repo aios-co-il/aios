@@ -1,4 +1,4 @@
--- Rings on the phone app (20270101100000): an ordinary member gets only their own reminders and
+-- Rings on the phone app (20270101101000): an ordinary member gets only their own reminders and
 -- meeting rules, in each org they belong to; a task's ring follows the task; what rang or was
 -- cancelled does not come back; two apps of one person do not both ring; another member, an admin,
 -- an outsider and anon are kept out. Rolls back.

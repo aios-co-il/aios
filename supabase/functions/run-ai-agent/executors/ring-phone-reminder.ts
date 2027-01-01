@@ -15,6 +15,7 @@ import {
 import { PHONE_RING_SOUND_KEYS, soundName } from "./phone-ring-sounds.ts";
 import { cancelRing, type RingRow, saveRing } from "./phone-ring-rows.ts";
 import { findRingTask } from "./phone-ring-task.ts";
+import { ringUserId } from "./phone-ring-user.ts";
 
 const MAX_TEXT = 300;
 const MAX_MINUTES_BEFORE = 7 * 24 * 60;
@@ -45,7 +46,7 @@ export async function executeRingPhoneReminder(
     return { error: `הצלצול לא נשמר: ${parsed.error.issues[0]?.message}` };
   }
   const input = parsed.data;
-  const userId = context.actorUserId;
+  const userId = await ringUserId(context);
   if (!userId) {
     return { error: NO_USER };
   }

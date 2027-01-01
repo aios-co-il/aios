@@ -6,6 +6,7 @@ import {
 } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { loadRingState, NO_USER, phoneNotes } from "./phone-ring-state.ts";
+import { ringUserId } from "./phone-ring-user.ts";
 import { PHONE_RING_SOUND_KEYS, soundName } from "./phone-ring-sounds.ts";
 
 const MAX_MINUTES_BEFORE = 24 * 60;
@@ -34,7 +35,8 @@ export async function executeRingBeforeMeetings(
   if (!parsed.success) {
     return { error: `הכלל לא נשמר: ${parsed.error.issues[0]?.message}` };
   }
-  const { supabase, tenantId, actorUserId: userId } = context;
+  const { supabase, tenantId } = context;
+  const userId = await ringUserId(context);
   if (!userId) {
     return { error: NO_USER };
   }

@@ -6,6 +6,7 @@ import {
   NO_USER,
   phoneNotes,
 } from "./phone-ring-state.ts";
+import { ringUserId } from "./phone-ring-user.ts";
 
 /** The caller's own rings and meeting rules, and whether a phone of theirs will sound them. */
 export async function executeListPhoneRings(
@@ -13,7 +14,7 @@ export async function executeListPhoneRings(
   context: ToolExecutionContext,
   now = new Date(),
 ) {
-  const { actorUserId: userId } = context;
+  const userId = await ringUserId(context);
   if (!userId) {
     return { error: NO_USER };
   }

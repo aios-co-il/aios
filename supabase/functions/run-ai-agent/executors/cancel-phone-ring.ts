@@ -5,6 +5,7 @@ import {
 } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { NO_USER } from "./phone-ring-state.ts";
+import { ringUserId } from "./phone-ring-user.ts";
 
 const inputSchema = toolInputObjectSchema.pipe(
   z.object({ id: optionalToolTextSchema.pipe(z.string().uuid()) }),
@@ -19,7 +20,8 @@ export async function executeCancelPhoneRing(
   if (!parsed.success) {
     return { error: "לא בוטל: חסר id של צלצול או כלל מ-list_phone_rings." };
   }
-  const { supabase, tenantId, actorUserId: userId } = context;
+  const { supabase, tenantId } = context;
+  const userId = await ringUserId(context);
   if (!userId) {
     return { error: NO_USER };
   }

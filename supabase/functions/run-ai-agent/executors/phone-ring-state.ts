@@ -39,7 +39,7 @@ const stateSchema = z.object({
 export type PhoneRingState = z.infer<typeof stateSchema>;
 
 export const NO_USER =
-  "הצלצול לא נשמר: לא זוהה המשתמש שמבקש, וצלצול נקבע רק בטלפון של מי שמבקש.";
+  "לא בוצע: לא זוהה המשתמש שמבקש, וצלצולים נקבעים ומוצגים רק בטלפון של מי שמבקש. אם הוא איש צוות, מנהל הארגון יכול לרשום את מספר הוואטסאפ שלו בכרטיס העובד.";
 
 /** The app fetches the rings every five minutes; an idle phone may space that out (RingSyncReceiver.kt). */
 const SYNC_MINUTES = 10;
