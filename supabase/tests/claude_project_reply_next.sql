@@ -1,4 +1,4 @@
--- 20270101160000_claude_project_reply_next: the result of an answer tells the project to bring the
+-- 20270101164000_claude_project_reply_next: the result of an answer tells the project to bring the
 -- exchange to its main chat only for the route owner's own private request; a group's message,
 -- another person's request and a meeting summary get nothing, and no client role may call the
 -- helper. Synthetic rows inside one transaction that is rolled back.

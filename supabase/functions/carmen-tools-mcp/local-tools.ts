@@ -23,24 +23,18 @@ import {
   isMediaLibraryTool,
   MEDIA_LIBRARY_TOOLS,
 } from "./media-library-tools.ts";
-import {
-  callOwnerThreadTool,
-  isOwnerThreadTool,
-  OWNER_THREAD_TOOLS,
-} from "./owner-thread-tools.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import type { Ctx } from "./direct-runner.ts";
 
 const MAX_RESULT = 60_000;
 
-/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads, send status, the media library and the owner's conversation. */
+/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads, send status and the media library. */
 export const LOCAL_TOOLS = [
   ...CURSOR_HANDOFF_TOOLS,
   ...TEAM_MEMORY_TOOLS,
   ...FILE_UPLOAD_TOOLS,
   ...SEND_STATUS_TOOLS,
   ...MEDIA_LIBRARY_TOOLS,
-  ...OWNER_THREAD_TOOLS,
 ];
 
 export function isLocalTool(name: string): boolean {
@@ -49,8 +43,7 @@ export function isLocalTool(name: string): boolean {
     isTeamMemoryTool(name) ||
     isFileUploadTool(name) ||
     isSendStatusTool(name) ||
-    isMediaLibraryTool(name) ||
-    isOwnerThreadTool(name)
+    isMediaLibraryTool(name)
   );
 }
 
@@ -74,10 +67,6 @@ export async function callLocalTool(
   }
   if (isMediaLibraryTool(name)) {
     const result = await callMediaLibraryTool(serviceClient(), ctx, name, args);
-    return JSON.stringify(result);
-  }
-  if (isOwnerThreadTool(name)) {
-    const result = await callOwnerThreadTool(serviceClient(), ctx, name, args);
     return JSON.stringify(result);
   }
   return teamMemoryText(ctx, name, args);

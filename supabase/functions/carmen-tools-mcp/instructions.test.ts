@@ -1,6 +1,5 @@
 import { assertStringIncludes } from "jsr:@std/assert@1";
 import { SERVER_INSTRUCTIONS } from "./instructions.ts";
-import { OWNER_THREAD_TOOLS } from "./owner-thread-tools.ts";
 import { TEAM_MEMORY_TOOLS } from "./team-memory-tools.ts";
 import { metaAdsTools } from "../run-ai-agent/tool-schemas/meta-ads.ts";
 import { messagingTools } from "../run-ai-agent/tool-schemas/messaging.ts";
@@ -83,11 +82,5 @@ Deno.test("the instructions name the ad tools that need a yes first", () => {
   for (const name of ["fb_create_ad", "fb_resume"]) {
     assertStringIncludes(names, name);
     assertStringIncludes(SERVER_INSTRUCTIONS, name);
-  }
-});
-
-Deno.test("the instructions name the owner's conversation tools", () => {
-  for (const tool of OWNER_THREAD_TOOLS) {
-    assertStringIncludes(SERVER_INSTRUCTIONS, tool.name);
   }
 });
