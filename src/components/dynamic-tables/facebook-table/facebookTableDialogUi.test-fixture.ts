@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- userEvent instance */
+import type userEvent from "@testing-library/user-event";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { fb, rec } from "./facebookTableDialog.test-fixture";
 
@@ -8,7 +8,11 @@ export function html(): string {
 }
 
 /** Opens a Radix select by its index and picks the option at `index`. */
-export async function choose(user: any, combo: number, index: number) {
+export async function choose(
+  user: ReturnType<typeof userEvent.setup>,
+  combo: number,
+  index: number,
+) {
   const boxes = screen.queryAllByRole("combobox");
   if (!boxes[combo]) {
     return rec("no-combobox", combo);
@@ -31,7 +35,10 @@ export async function settle() {
 }
 
 /** Fills, validates and submits the open dialog's form as the case says. */
-export async function runFormSteps(user: any, shots: Array<string>) {
+export async function runFormSteps(
+  user: ReturnType<typeof userEvent.setup>,
+  shots: Array<string>,
+) {
   const form = document.querySelector("form");
   if (form) {
     const c = fb.c;

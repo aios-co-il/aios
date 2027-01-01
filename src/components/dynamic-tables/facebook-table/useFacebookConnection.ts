@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration rows are untyped here */
 import { useEffect, useState } from "react";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 
@@ -27,14 +26,13 @@ export function useFacebookConnection(
     if (
       !selectedIntegrationId ||
       !fbIntegrations.some(
-        (integration: any) => integration.id === selectedIntegrationId,
+        (integration) => integration.id === selectedIntegrationId,
       )
     ) {
       const preferred =
-        (fbIntegrations as Array<any>).find(
-          (integration) => integration._isOwn,
-        ) || fbIntegrations[0];
-      setSelectedIntegrationId((preferred as any).id);
+        fbIntegrations.find((integration) => integration._isOwn) ||
+        fbIntegrations[0];
+      setSelectedIntegrationId(preferred.id);
     }
   }, [fbIntegrations, open, selectedIntegrationId]);
 

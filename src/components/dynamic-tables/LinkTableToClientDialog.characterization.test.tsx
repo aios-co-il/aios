@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose fakes */
 import { createHash } from "node:crypto";
 import { useState } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -62,7 +61,7 @@ async function digestOf(seed: number): Promise<string> {
   lc.log = [];
   const { queryClient, wrapper: Wrapper } = createTestQueryHarness();
   vi.spyOn(queryClient, "invalidateQueries").mockImplementation(
-    async (f: any) => void rec("invalidate", f),
+    async (f) => void rec("invalidate", f),
   );
   const user = userEvent.setup();
   render(

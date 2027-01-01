@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- edge function errors are untyped */
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -75,8 +75,10 @@ export function useFacebookTableForm(
       setValidatedAccount(account);
       setAdAccountInput(account.id || `act_${normalizedId}`);
       toast.success("חשבון המודעות אומת בהצלחה");
-    } catch (error: any) {
-      setValidationError(error?.message || "לא ניתן לאמת את חשבון המודעות");
+    } catch (error) {
+      const message =
+        typeof error === "string" ? "" : getErrorMessage(error, "");
+      setValidationError(message || "לא ניתן לאמת את חשבון המודעות");
     } finally {
       setIsValidating(false);
     }

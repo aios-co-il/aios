@@ -1,10 +1,16 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- client rows with joined agency */
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
+export type LinkableClient = Awaited<
+  ReturnType<typeof loadSharedClients>
+>[number];
+
 /** Own clients first, then shared ones, each id once, sorted by Hebrew name. */
-export function mergeClients(own: Array<any>, shared: Array<any>): Array<any> {
-  const map = new Map<string, any>();
+export function mergeClients(
+  own: Array<LinkableClient>,
+  shared: Array<LinkableClient>,
+): Array<LinkableClient> {
+  const map = new Map<string, LinkableClient>();
   for (const c of [...own, ...shared]) {
     if (!map.has(c.id)) {
       map.set(c.id, c);
@@ -16,14 +22,14 @@ export function mergeClients(own: Array<any>, shared: Array<any>): Array<any> {
 }
 
 /** Clients of agencies another tenant shared with this one. */
-async function loadSharedClients(tenantId: string): Promise<Array<any>> {
+async function loadSharedClients(tenantId: string) {
   const { data: sharedAccess } = await supabase
     .from("agency_tenant_access")
     .select("agency_id")
     .eq("accessing_tenant_id", tenantId);
 
   const sharedAgencyIds = (sharedAccess || [])
-    .map((s: any) => s.agency_id)
+    .map((s) => s.agency_id)
     .filter(Boolean);
   if (sharedAgencyIds.length === 0) {
     return [];

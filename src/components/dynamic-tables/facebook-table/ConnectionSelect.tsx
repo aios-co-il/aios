@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration rows are untyped here */
+import { z } from "zod";
+import type { ClientIntegration } from "@/lib/tenantIntegrationsClient";
 import { Globe, Lock, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -22,7 +23,7 @@ function visibilityIcon(value: string | null) {
 }
 
 interface Props {
-  integrations: Array<any>;
+  integrations: Array<ClientIntegration>;
   value: string;
   onChange: (id: string) => void;
 }
@@ -38,7 +39,9 @@ export function ConnectionSelect({ integrations, value, onChange }: Props) {
         </SelectTrigger>
         <SelectContent>
           {integrations.map((integration) => {
-            const settings = integration.settings as any;
+            const { data: settings } = pageSettings.safeParse(
+              integration.settings,
+            );
             const visibility =
               integration.connection_visibility ||
               (integration._isOwn ? "private" : null);
@@ -61,3 +64,5 @@ export function ConnectionSelect({ integrations, value, onChange }: Props) {
     </div>
   );
 }
+
+const pageSettings = z.object({ page_name: z.string().nullish() });

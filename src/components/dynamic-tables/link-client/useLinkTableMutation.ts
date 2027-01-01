@@ -1,16 +1,23 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- FunctionsHttpError context */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { invalidateClientCrmTablesQueries } from "@/lib/reportQueryCache";
 
 /** The edge function's own error text when it sent one, else the generic one. */
-async function errorMessage(error: { message: string }): Promise<string> {
+async function errorMessage(error: {
+  message: string;
+  context?: { json: () => Promise<unknown> };
+}): Promise<string> {
   let message = error.message;
   try {
-    const details = await (error as any).context?.json();
-    if (details?.error) {
-      message = details.error;
+    const details = await error.context?.json();
+    if (
+      details &&
+      typeof details === "object" &&
+      "error" in details &&
+      details.error
+    ) {
+      message = String(details.error);
     }
   } catch {
     /* keep generic message */

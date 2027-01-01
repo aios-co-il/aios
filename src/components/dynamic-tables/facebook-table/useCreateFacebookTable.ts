@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- edge function errors are untyped */
 import type { FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -81,8 +80,7 @@ export function useCreateFacebookTable(
       handleClose();
       navigate(buildPath(`/table/${data.slug}`));
     },
-    onError: (error: any) =>
-      toast.error(`שגיאה ביצירת הטבלה: ${error.message}`),
+    onError: (error) => toast.error(`שגיאה ביצירת הטבלה: ${error.message}`),
   });
 
   /** Checks the required fields, then creates the table. */
