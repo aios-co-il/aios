@@ -1,4 +1,4 @@
--- "Mark all as read" (20270101124000_chat_screen_functions_follow_line_access): a member marks their own
+-- "Mark all as read" (20270101153000_chat_screen_functions_follow_line_access): a member marks their own
 -- organization's unread inbound messages and no other organization's. Synthetic data, rolled back.
 BEGIN;
 DO $test$

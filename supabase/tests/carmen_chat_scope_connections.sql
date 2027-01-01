@@ -1,5 +1,5 @@
 -- Chat scope connections (20261026125000_carmen_chat_scope_connections, per provider since
--- 20270101124000_chat_screen_functions_follow_line_access):
+-- 20270101153000_chat_screen_functions_follow_line_access):
 -- synthetic WhatsApp lines inside one transaction that is rolled back.
 BEGIN;
 DO $test$
