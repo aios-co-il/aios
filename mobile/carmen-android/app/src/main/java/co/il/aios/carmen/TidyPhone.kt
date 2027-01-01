@@ -38,6 +38,8 @@ interface TidyJob {
 /** What can be tidied, by the name the model gives it, with its words on the screen. */
 enum class TidyKind(val apiName: String, val title: Int, val note: Int, val approve: Int, val job: (Context) -> TidyJob) {
     CONTACTS("contacts", R.string.tidy_contacts_title, R.string.tidy_contacts_note, R.string.tidy_contacts_approve, ::ContactTidy),
+    PHOTOS("photos", R.string.tidy_photos_title, R.string.tidy_media_note, R.string.tidy_media_approve, { MediaTidy(it, MediaTidy.Library.PHOTOS) }),
+    VIDEOS("videos", R.string.tidy_videos_title, R.string.tidy_media_note, R.string.tidy_media_approve, { MediaTidy(it, MediaTidy.Library.VIDEOS) }),
 }
 
 /**
