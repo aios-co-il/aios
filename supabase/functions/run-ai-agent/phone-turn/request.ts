@@ -14,6 +14,7 @@ export const PHONE_TOOLS = [
   "open_app",
   "navigate",
   "turn_on_gps",
+  "tidy_phone",
   "share_call_recording",
   "find_contact",
   "call_phone",
@@ -93,7 +94,8 @@ const PHONE_WORDS = [
   /(?<![א-ת])ו?[תל]?פתחי?(?![א-ת])/,
   /(?<![א-ת])ו?[הלב]?שיר(?:ים)?(?![א-ת])/,
   /נווט|ניווט|תובילי|(?<![א-ת])[ובל]{0,2}ווי+ז(?![א-ת])|גוגל מ(?:פות|אפ)|ג'?י ?פי ?א?ס|תדליקי? (?:את )?ה?מיקום|הדליקי? (?:את )?ה?מיקום/,
-  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume|navigate|gps|google maps?)\b/i,
+  /כפיל|כפול|גלריה|תמונות (?:ש?ב|של ה)טלפון/,
+  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume|navigate|gps|google maps?|duplicates?)\b/i,
 ];
 
 /** Whether the phone's tools may be what the message asks for; the model then decides. */

@@ -71,6 +71,8 @@ Deno.test("phone requests are noticed, other messages go straight on", () => {
     "תדליקי GPS",
     "תדליקי את המיקום",
     "Google Maps to Haifa",
+    "תסדרי את אנשי הקשר",
+    "יש לי המון תמונות כפולות",
   ]) {
     assertEquals(maybeForPhone(message, phone), true, message);
   }
