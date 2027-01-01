@@ -141,5 +141,6 @@ Deno.test(
     const text = buildVoiceInstructions(null, "");
     assertStringIncludes(text, "אל תקריאי בקול שורות בסוגריים מרובעים, JSON");
     assertStringIncludes(text, "אל תמציאי תוצאה של כלי לפני שחזרה");
+    assertStringIncludes(text, "את הטקסט הזה אמרי כמו שהוא");
   },
 );
