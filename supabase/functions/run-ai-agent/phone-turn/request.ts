@@ -7,7 +7,7 @@
 import { z } from "npm:zod@3.25.76";
 
 /** The live call's tools that a typed message may use too, in the names the app gives them. */
-const PHONE_TOOLS = [
+export const PHONE_TOOLS = [
   "set_reminder",
   "cancel_reminder",
   "set_reminder_sound",
@@ -22,6 +22,7 @@ const PHONE_TOOLS = [
   "call_phone",
   "media_control",
 ] as const;
+export type PhoneToolName = (typeof PHONE_TOOLS)[number];
 
 /** Rounds of phone steps one message may take: a contact, a sound, a retry and an answer fit. */
 export const MAX_STEPS = 6;
@@ -84,6 +85,12 @@ export function phoneRequestOf(body: unknown): PhoneRequest | null {
 
 /** What people write when they mean the phone; the exact words keep "מפתח" and "שירות" out. */
 const PHONE_WORDS = [
+  // A person's number: "מה הטלפון של דנה?", "יש לך את הנייד שלו?". "הטלפון שלי" stays out.
+  /(?:טלפון|פלאפון|נייד|סלולרי|מספר) של(?:ו|ה|הם|הן)?(?![א-ת])/,
+  /(?:של מי|מי זה) (?:ה?מספר|ה?טלפון|[+0]\d)/,
+  /(?:phone|mobile|cell)(?: number)? (?:of|for)\b|['’]s (?:phone|mobile|cell|number)\b|\b(?:contacts?|directions|wake me)\b/i,
+  /מתקשרים ל|(?<![א-ת])[תל]?טלפני?(?![א-ת])|(?:להעיר|העירי) אותי|לשכוח|שלא אשכח/,
+  /(?<![א-ת])ת?י?קחי? אותי|איך (?:אני )?(?:מגיע|נוסע)/,
   /תזכיר|תזכור|הזכיר|תתריע|להתריע|התרא|צלצ|תעיר|חייג|תתקשר|התקשר|אנשי? (?:ה)?קשר|הקלט|תמלל|תמלול/,
   /נגן|לנגן|מוזיקה|פודקאסט|עצור|תעצר|ווליום|תגביר|הגביר|תנמיכ|הנמי[כך]|ספוטיפיי/,
   /(?<![א-ת])ו?[תל]?פתחי?(?![א-ת])/,

@@ -68,3 +68,19 @@ Deno.test("a PDF to sign offers the signature tool", () => {
     assert(!intentToolNames(text).includes("create_signature_document"), text);
   }
 });
+
+Deno.test("something to do on the phone asks for run_on_phone", () => {
+  for (const text of [
+    "תפתחי לי את האפליקציה של הבנק",
+    "תפתחי בטלפון את Spotify",
+    "יש לי אנשי קשר כפולים",
+    "תסדרי כפילויות בתמונות",
+    "תגבירי את המוזיקה",
+    "תדליקי GPS",
+  ]) {
+    assert(intentToolNames(text).includes("run_on_phone"), text);
+  }
+  for (const text of ["תפתחי משימה לדנה", "יש לידים כפולים?"]) {
+    assertFalse(intentToolNames(text).includes("run_on_phone"), text);
+  }
+});
