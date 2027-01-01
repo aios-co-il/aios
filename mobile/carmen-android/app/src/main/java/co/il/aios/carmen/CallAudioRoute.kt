@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -20,15 +19,7 @@ import android.util.Log
 class CallAudioRoute(context: Context) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build(),
-        )
-        .setOnAudioFocusChangeListener({ change -> Log.i(TAG, "audio focus changed: $change") }, handler)
-        .build()
+    private val focus = HeldAudioFocus(audioManager, AudioAttributes.USAGE_VOICE_COMMUNICATION)
     private val devices = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = route()
         override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = route()
@@ -36,9 +27,7 @@ class CallAudioRoute(context: Context) {
     private var scoStarted = false
 
     fun start() {
-        if (audioManager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            Log.w(TAG, "audio focus refused; the call goes on, other sound may keep playing")
-        }
+        focus.take()
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         route()
         audioManager.registerAudioDeviceCallback(devices, handler)
@@ -51,7 +40,7 @@ class CallAudioRoute(context: Context) {
         @Suppress("DEPRECATION")
         audioManager.isSpeakerphoneOn = false
         audioManager.mode = AudioManager.MODE_NORMAL
-        audioManager.abandonAudioFocusRequest(focus)
+        focus.release()
     }
 
     private fun route() {
