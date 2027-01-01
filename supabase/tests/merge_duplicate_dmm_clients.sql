@@ -1,4 +1,4 @@
--- One-off merge of duplicate clients (20270101100000_merge_duplicate_dmm_clients):
+-- One-off merge of duplicate clients (20270101103000_merge_duplicate_dmm_clients):
 -- runs the migration file itself (\ir) twice over synthetic cards that carry
 -- five of its id pairs, and expects
 --   * a pair with nothing in the way: rows moved, log copied with its author
@@ -117,8 +117,8 @@ $state$;
 CREATE TEMP TABLE qa_before ON COMMIT DROP AS SELECT * FROM pg_temp.qa_state();
 INSERT INTO qa_queue SELECT 'before', count(*) FROM net.http_request_queue;
 
-\ir ../migrations/20270101100000_merge_duplicate_dmm_clients.sql
-\ir ../migrations/20270101100000_merge_duplicate_dmm_clients.sql
+\ir ../migrations/20270101103000_merge_duplicate_dmm_clients.sql
+\ir ../migrations/20270101103000_merge_duplicate_dmm_clients.sql
 INSERT INTO qa_queue SELECT 'after', count(*) FROM net.http_request_queue;
 
 DO $test$

@@ -1,4 +1,4 @@
--- The way back from 20270101100000_merge_duplicate_dmm_clients. To use it,
+-- The way back from 20270101103000_merge_duplicate_dmm_clients. To use it,
 -- copy it into a new migration. It reads the archive (reason
 -- dmm_duplicate_merge) and brings back deleted cards, rows that went by
 -- cascade, and each moved row's card, agency and active switch. Details of the
