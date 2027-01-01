@@ -9,6 +9,7 @@ import { useClientAgencies } from "./add-client/useClientAgencies";
 import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useAgency } from "@/contexts/AgencyContext";
+import { useSimilarClientsCheck } from "./similar-clients/useSimilarClientsCheck";
 import { refreshClientLists } from "@/lib/refreshClientLists";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
@@ -28,13 +29,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Trash2, Users, Check, ChevronsUpDown } from "lucide-react";
 import {
@@ -177,8 +171,10 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
     },
   });
 
+  const similar = useSimilarClientsCheck(tenantId);
+
   function onSubmit(values: FormValues) {
-    mutation.mutate(values);
+    return similar.checkThenOpen(values, () => mutation.mutate(values));
   }
 
   return (
@@ -620,12 +616,13 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
             <Button
               type="submit"
               className="w-full"
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || similar.checking}
             >
               {mutation.isPending ? "מוסיף..." : "הוסף לקוח"}
             </Button>
           </form>
         </Form>
+        {similar.dialog}
       </DialogContent>
     </Dialog>
   );

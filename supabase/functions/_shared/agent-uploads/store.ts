@@ -15,8 +15,8 @@ export const MAX_SEND_FILES = 6;
  * 400 seconds at most.
  */
 export const OPEN_SEND_MS = 7 * 60 * 1000;
-/** WhatsApp's own limit for a video. */
-const MAX_FILE_BYTES = 16 * 1024 * 1024;
+/** The most one upload holds: WhatsApp's own limit for a video. */
+export const MAX_FILE_BYTES = 16 * 1024 * 1024;
 /** How long a read link works: an approver opens it, and the line may fetch it late. */
 const READ_LINK_SECONDS = 24 * 60 * 60;
 

@@ -8,6 +8,7 @@ import { ConvertContactDialog } from "./ConvertContactDialog";
 const mocks = vi.hoisted(() => ({
   rpcBody: "",
   defaultAgency: [] as Array<{ id: string }>,
+  similar: [] as Array<{ id: string; name: string }>,
   provider: null as null | { integration_type: string },
   updatedRows: [] as Array<{ id: string }>,
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -41,6 +42,10 @@ vi.mock("@/integrations/supabase/client", async () => {
             request.method === "PATCH"
           ) {
             response = mocks.updatedRows;
+          } else if (path === "/rest/v1/rpc/find_similar_clients") {
+            response = mocks.similar;
+          } else if (path === "/rest/v1/rpc/similar_client_exists") {
+            response = false;
           } else if (path === "/rest/v1/rpc/create_client_with_assignment") {
             mocks.rpcBody = await request.text();
             response = "client-1";
@@ -192,5 +197,39 @@ describe("ConvertContactDialog agency of a new client", () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
     expect(JSON.parse(mocks.rpcBody).p_agency_id).toBe("agency-1");
     mocks.defaultAgency = [];
+  });
+});
+
+describe("ConvertContactDialog with a client that already exists", () => {
+  it("opens it only after the warning is confirmed", async () => {
+    mocks.rpcBody = "";
+    mocks.provider = null;
+    mocks.defaultAgency = [{ id: "agency-1" }];
+    mocks.similar = [{ id: "client-9", name: "Existing client" }];
+    const user = userEvent.setup();
+    const onSuccess = vi.fn();
+    render(
+      withTestQuery(
+        <ConvertContactDialog
+          open
+          type="client"
+          senderName="New client"
+          senderPhone=""
+          onOpenChange={vi.fn()}
+          onSuccess={onSuccess}
+        />,
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("combobox")).toHaveTextContent("Test agency"),
+    );
+    await user.click(screen.getByRole("button", { name: "המר" }));
+    expect(await screen.findByText("Existing client")).toBeInTheDocument();
+    expect(mocks.rpcBody).toBe("");
+
+    await user.click(screen.getByRole("button", { name: "לפתוח בכל זאת" }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    mocks.defaultAgency = [];
+    mocks.similar = [];
   });
 });

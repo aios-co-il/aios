@@ -36,16 +36,16 @@ import {
   jsonResponse,
   rpcError,
   rpcResult,
-  SERVER_INFO,
   toolResult,
   toolText,
-} from "./rpc.ts";
+} from "../_shared/mcp-rpc.ts";
 import { type Ctx, listTools, memoryTool, runDirect } from "./store.ts";
 import { REPLY_TOOL_DEFS, replyHandler } from "./reply-tools.ts";
 import { withFileLinks } from "../_shared/claude-byo/own-files.ts";
 import { projectFileStore } from "../_shared/project-routes/files.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 
+const SERVER_INFO = { name: "claude-byo-mcp", version: "1.0.0" };
 const PROTOCOL_VERSION = "2024-11-05";
 
 type RpcParams = {

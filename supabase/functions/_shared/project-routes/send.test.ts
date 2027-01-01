@@ -18,4 +18,9 @@ Deno.test("isOwnersOwnRequest", async (t) => {
     assertEquals(group("client"), false);
     assertEquals(group("unknown"), false);
   });
+
+  await t.step("never counts work a group's run hands over", () => {
+    const send = { userId: "owner", route, groupSenderRole: "owner" } as const;
+    assertEquals(isOwnersOwnRequest({ ...send, groupRequestId: "id" }), false);
+  });
 });
