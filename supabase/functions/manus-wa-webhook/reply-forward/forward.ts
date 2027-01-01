@@ -18,8 +18,6 @@ import { forwardText } from "./text.ts";
 
 /** A private message that reached an org's line, already stored. */
 export type PrivateReply = Reply & {
-  /** The gateway's payload, which names the picture or file that came with the text. */
-  payload: unknown;
   messageText: string;
   /** The name on the sender's WhatsApp. */
   senderName: string | null;

@@ -126,6 +126,25 @@ describe("forwardReply", () => {
     );
   });
 
+  it("stays silent once someone typed in that chat on the line's own phone", async () => {
+    const payload = { chatId: "111222333444555@lid" };
+    const typed = {
+      ...outbound("נדבר בערב", 5),
+      sender_phone: "",
+      raw_provider_data: payload,
+    };
+    const elsewhere = {
+      ...typed,
+      raw_provider_data: { chatId: "999888777666555@lid" },
+    };
+
+    assertEquals(await forwarded({ chat_messages: [typed] }, { payload }), []);
+    assertEquals(
+      (await forwarded({ chat_messages: [elsewhere] }, { payload })).length,
+      1,
+    );
+  });
+
   it("follows a quote past later messages", async () => {
     const sends = await forwarded(
       { chat_messages: [outbound("תזכורת לפגישה", 5)] },
