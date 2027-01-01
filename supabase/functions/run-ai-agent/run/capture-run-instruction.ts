@@ -1,5 +1,5 @@
 import type { RunState } from "./state.ts";
-import { INSTRUCTION_TRIGGER_RE } from "../instruction-trigger.ts";
+import { instructionTriggerOf } from "../instruction-trigger.ts";
 import { saveAgentMemory } from "../../_shared/agent-memory.ts";
 
 export async function captureRunInstruction(
@@ -9,7 +9,7 @@ export async function captureRunInstruction(
 
   try {
     const cmdRaw = String(run.command_text || "").trim();
-    const m = cmdRaw.match(INSTRUCTION_TRIGGER_RE);
+    const m = instructionTriggerOf(cmdRaw);
     const looksLikeInstruction =
       !!m && cmdRaw.length > 0 && cmdRaw.length < 1500;
 
