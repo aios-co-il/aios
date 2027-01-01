@@ -4,10 +4,28 @@ import {
   onboardingPageUrl,
 } from "../_shared/onboarding/link.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { ChatMessage } from "./llm.ts";
 
 /** What the chat shows under Lilo's reply once the visitor's details are saved. */
 export const ONBOARDING_OFFER =
-  "רוצה כבר עכשיו להתחיל אונבורדינג קצר? 8 שאלות על העסק, כדי שהצוות יגיע לשיחה מוכן.";
+  "רוצה כבר עכשיו להתחיל אונבורדינג? כמה שאלות על העסק, כדי שהצוות יגיע לשיחה מוכן.";
+
+/** An Israeli phone number in a message, as typed: 05..., 03-..., +972 ... */
+const PHONE_IN_TEXT = /(?<!\d)(?:\+?972|0)(?:[\s-]?\d){8,9}(?!\d)/g;
+
+/**
+ * What the visitor wrote in the chat, oldest first, without Lilo's own words and without phone
+ * numbers: the lead's card holds the phone, and the onboarding has no use for it.
+ */
+export function visitorWords(history: Array<ChatMessage>): string {
+  return history
+    .filter((message) => message.role === "visitor")
+    .map((message) =>
+      message.content.replace(PHONE_IN_TEXT, "").replace(/\s+/g, " ").trim(),
+    )
+    .filter(Boolean)
+    .join(" | ");
+}
 
 /**
  * The onboarding offer for a lead the chat just created: a personal link to the separate
