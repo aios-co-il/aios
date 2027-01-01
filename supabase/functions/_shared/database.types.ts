@@ -20464,6 +20464,10 @@ export type Database = {
         Args: { p_file_id: string; p_tenant_id: string }
         Returns: Json
       }
+      ai_conversation_stamp_messages: {
+        Args: { p_new: Json; p_old: Json }
+        Returns: Json
+      }
       ai_usage_summary: {
         Args: { p_days?: number }
         Returns: {
@@ -21102,6 +21106,16 @@ export type Database = {
         Args: { p_route_id: string; p_secret_id: string }
         Returns: boolean
       }
+      carmen_project_thread: {
+        Args: { p_before?: string; p_limit?: number; p_route_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          surface: string
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -21148,6 +21162,21 @@ export type Database = {
       carmen_round_try_lease: {
         Args: { p_seconds?: number; p_tenant_id: string }
         Returns: boolean
+      }
+      carmen_route_thread: {
+        Args: {
+          p_after: string
+          p_before: string
+          p_limit: number
+          p_route_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          surface: string
+        }[]
       }
       carmen_save_voice_conversation: {
         Args: {
@@ -21447,6 +21476,42 @@ export type Database = {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
       }
+      claude_project_chat_route: {
+        Args: { p_project_id: string }
+        Returns: {
+          active: boolean
+          aliases: string[]
+          allowed_groups: string[]
+          allowed_phones: string[]
+          claude_project_id: string | null
+          cloud_session_id: string
+          created_at: string
+          description: string | null
+          emoji: string | null
+          engine: string
+          grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
+          grok_webhook_secret_last4: string | null
+          grok_webhook_signature_header: string | null
+          grok_webhook_url: string | null
+          id: string
+          is_default: boolean
+          label: string
+          owner_user_id: string
+          purpose: string
+          session_failed_at: string | null
+          tenant_id: string
+          trigger_word: string
+          updated_at: string
+          voice: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "carmen_project_routes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claude_project_finish: {
         Args: { p_key: string; p_outcome: string; p_project_id: string }
         Returns: Json
@@ -21457,6 +21522,15 @@ export type Database = {
       }
       claude_project_forget: {
         Args: { p_key: string; p_project_id: string }
+        Returns: Json
+      }
+      claude_project_log: {
+        Args: {
+          p_answer: string
+          p_owner_text: string
+          p_project_id: string
+          p_ref: string
+        }
         Returns: Json
       }
       claude_project_memory: { Args: { p_project_id: string }; Returns: Json }
@@ -21495,6 +21569,15 @@ export type Database = {
       claude_project_set_voice: {
         Args: { p_route_id: string; p_voice: string }
         Returns: string
+      }
+      claude_project_thread: {
+        Args: { p_after?: string; p_limit?: number; p_project_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          role: string
+          surface: string
+        }[]
       }
       claude_queue_group_send_as_david: {
         Args: {
