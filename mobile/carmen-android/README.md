@@ -81,13 +81,18 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
 | Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |
 | Call routing (audio focus, Bluetooth/LE Audio/car, wired, speaker) | `CallAudioRoute.kt`, `CallDevicePick.kt`       |
+| Music paused from the wake to the end of the call                  | `HeldAudioFocus.kt`                            |
 | Chat input focus (keyboard closes on send, cursor stays)           | `ChatInputFocus.kt`                            |
 | Call screen frame (glow around the screen while a call runs)       | `CallScreenFrame.kt`, `CallFrameGlow.kt`       |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Last phone call's recording, attached in WhatsApp or mail          | `ShareCallRecording.kt`, `CallRecordings.kt`   |
+| A call's text, read and sent with its recording                    | `CallTranscriptActivity.kt`                    |
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
+| A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
+| Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |
 | Phone tools, the same in a live call and in the typed chat         | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
 | Reminder sounds, picked by number or name, in settings or by voice | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
 | Typing heard while a call checks something, and its switch         | `WaitingSound.kt`, `TypingSound.kt`            |
@@ -115,8 +120,10 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
 | Add, edit or delete one saved password                             | `VaultEntryDialog.kt`                          |
 | Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
+| Which column of an import is what, and its summary before saving   | `VaultColumns.kt`, `VaultImportSummary.kt`     |
 | Vault search and saved entries                                     | `VaultEntries.kt`                              |
 | Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
+| One thread with a project from WhatsApp, calls, Claude and the app | `SharedThread.kt`, `ThreadSync.kt`             |
 | A text handed to the phone's WhatsApp                              | `WhatsAppShare.kt`                             |
 | Settings tab and test log                                          | `SettingsActivity.kt`                          |
 | Sign-in screen and Google sign-in callback                         | `SignInActivity.kt`, `AuthCallbackActivity.kt` |
@@ -129,7 +136,8 @@ The password vault (**הגדרות → פתיחת הכספת**) keeps its passwo
 backups. Its key lives in the Android Keystore and works once for each opening of the phone's lock,
 so removing the screen lock makes the saved passwords unreadable. The vault locks 30 seconds after
 leaving its screen, and blocks screenshots. Vault code never logs, uploads or puts in an error
-message anything read from the vault or an imported file.
+message anything read from the vault or an imported file. An import finds its columns by fixed title
+rules on the phone, and its sample file is written by `VaultTemplate.kt`.
 
 ## Checks
 

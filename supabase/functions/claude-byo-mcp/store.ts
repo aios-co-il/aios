@@ -62,7 +62,8 @@ const TOOL_HINTS: Record<string, string> = {
     "received. For the same message to more than 3 people call send_whatsapp_list once: past 30 " +
     "sends an hour each single message waits for its own approval.] ",
   create_agent_task:
-    "[Use this for every 'remind me' request, instead of a timer or alarm on the phone: AIOS sends " +
+    "[Use this for every 'remind me' request, instead of a timer or alarm on the phone, unless they " +
+    "asked for it to ring on the phone or named a sound (ring_phone_reminder, if you have it): AIOS sends " +
     "the reminder at that time to the user's own WhatsApp chat with you, with no approval, also as " +
     'a voice note if they last wrote by voice. Pass task_skills ["reminder"], and in description ' +
     "the exact words to send them, with their own title for each reminder. Confirm the time only " +

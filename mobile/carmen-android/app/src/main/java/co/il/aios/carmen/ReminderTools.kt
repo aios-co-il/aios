@@ -93,10 +93,10 @@ class ReminderTools(private val context: Context) {
         val found = if (words.isEmpty()) emptyList() else PhoneReminder.matching(all, words, zone)
         val single = found.singleOrNull()
         if (single != null) {
-            reminders.take(single.id) ?: return "התזכורת \"${single.text}\" כבר צלצלה."
-            return "התזכורת \"${single.text}\" בוטלה."
+            reminders.take(single.id) ?: return "${single.name} כבר צלצלה."
+            return "${single.name} בוטלה."
         }
-        val listed = found.ifEmpty { all }.joinToString("\n") { it.line(zone) }
+        val listed = PhoneReminder.listed(found.ifEmpty { all }, zone)
         return "לא בוטל כלום. התזכורות:\n$listed"
     }
 

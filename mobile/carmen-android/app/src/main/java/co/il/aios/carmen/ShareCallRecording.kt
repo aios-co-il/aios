@@ -1,12 +1,10 @@
 package co.il.aios.carmen
 
 import android.Manifest
-import android.content.ClipData
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import org.json.JSONArray
@@ -14,7 +12,8 @@ import org.json.JSONObject
 
 /**
  * The live conversation's tool that takes the last phone call's recording and opens WhatsApp or
- * the mail app with it attached. The app never sends it: the user presses send there.
+ * the mail app with it attached, or [CallTranscriptActivity] when its text goes along. The app
+ * never sends it: the user presses send.
  */
 class ShareCallRecording(private val context: Context) {
 
@@ -23,16 +22,22 @@ class ShareCallRecording(private val context: Context) {
         TOOL,
         "הכנת הודעה עם הקלטת שיחת הטלפון האחרונה: הכלי מוצא את ההקלטה בקבצים ופותח וואטסאפ או מייל כשהיא מצורפת. " +
             "הוא לא שולח: אמרי למשתמש איזו הקלטה צורפה ומתי נשמרה, ושעליו לבדוק את הנמען וללחוץ שלח. " +
-            "לוואטסאפ מצאי קודם את המספר עם find_contact. אם המשתמש לא אמר איך לשלוח, שאלי.",
+            "לוואטסאפ מצאי קודם את המספר עם find_contact. אם המשתמש לא אמר איך לשלוח, שאלי. " +
+            "ביקש תמלול של השיחה: with_transcript.",
         JSONObject()
             .put(
                 "via",
-                JSONObject().put("type", "string").put("enum", JSONArray(Via.entries.map { it.apiName }))
+                JSONObject().put("type", "string").put("enum", JSONArray(CallRecordingVia.entries.map { it.apiName }))
                     .put("description", "whatsapp_business רק כשהמשתמש ביקש וואטסאפ עסקי"),
             )
             .put("phone_number", prop("לוואטסאפ: מספר הנמען כפי שהחזיר find_contact"))
             .put("email", prop("למייל: הכתובת, אם המשתמש אמר אותה. בלי כתובת המשתמש ימלא אותה במייל"))
-            .put("call_with", prop("רק כשהמשתמש ביקש שיחה עם אדם מסוים: שמו או המספר, כפי שמופיע בשם הקובץ")),
+            .put("call_with", prop("רק כשהמשתמש ביקש שיחה עם אדם מסוים: שמו או המספר, כפי שמופיע בשם הקובץ"))
+            .put(
+                WITH_TRANSCRIPT,
+                JSONObject().put("type", "boolean")
+                    .put("description", "true כשהמשתמש ביקש גם תמלול של השיחה: נפתח מסך שמתמלל אותה, ומשם הוא שולח"),
+            ),
         listOf("via"),
     )
 
@@ -42,9 +47,9 @@ class ShareCallRecording(private val context: Context) {
     )
 
     private fun prepare(args: JSONObject): String {
-        val via = Via.entries.firstOrNull { it.apiName == args.words("via") } ?: return "לא נאמר אם לשלוח בוואטסאפ או במייל. שאלי את המשתמש."
+        val via = CallRecordingVia.fromApiName(args.words("via")) ?: return "לא נאמר אם לשלוח בוואטסאפ או במייל. שאלי את המשתמש."
         val number = args.words("phone_number")
-        if (via != Via.EMAIL && !PhoneNumber.isDialable(number)) return "חסר מספר תקין של הנמען. חפשי קודם עם find_contact."
+        if (via != CallRecordingVia.EMAIL && !PhoneNumber.isDialable(number)) return "חסר מספר תקין של הנמען. חפשי קודם עם find_contact."
         OtherApps.blocked(context)?.let { return it }
         if (context.checkSelfPermission(AUDIO_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
             context.startActivity(Intent(context, AudioPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -55,8 +60,14 @@ class ShareCallRecording(private val context: Context) {
         val found = CallRecordings.latest(audioFiles(), with)
             ?: return if (with.isEmpty()) NOT_FOUND else "לא נמצאה הקלטה של שיחה עם \"$with\". אפשר לבקש את ההקלטה האחרונה."
         val file = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, found.id)
-        val message = if (via == Via.EMAIL) mail(file, args.words("email")) else whatsApp(file, via, number)
+        val target = CallRecordingTarget(via, if (via == CallRecordingVia.EMAIL) args.words("email") else number)
+        val message = CallRecordingMessage(context).recording(file, target)
         if (message.resolveActivity(context.packageManager) == null) return "${via.spoken} לא מותקן בטלפון."
+        if (args.optBoolean(WITH_TRANSCRIPT)) {
+            context.startActivity(CallTranscriptActivity.intent(context, file, found.spoken(), target))
+            return "נפתח מסך שמתמלל את ההקלטה: ${found.spoken()}. זה לוקח בדרך כלל עד דקה. עוד לא נשלח: " +
+                "כשהתמלול מוכן, המשתמש קורא אותו במסך ולוחץ שם על השליחה."
+        }
         context.startActivity(message.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return "${via.spoken} נפתח עם ההקלטה: ${found.spoken()}. עוד לא נשלח: המשתמש בודק את הנמען ולוחץ שלח."
     }
@@ -77,42 +88,14 @@ class ShareCallRecording(private val context: Context) {
         return files
     }
 
-    /** WhatsApp opens the chat of `jid`; a version that ignores it asks the user to pick the chat. */
-    private fun whatsApp(file: Uri, via: Via, number: String): Intent =
-        attach(file)
-            .setType(context.contentResolver.getType(file) ?: "audio/*")
-            .setPackage(via.app)
-            .putExtra("jid", "${PhoneNumber.international(number)}@s.whatsapp.net")
-
-    /**
-     * The selector keeps apps that are not mail apps out. The message has no type: Android matches
-     * the selector together with it, and no app takes a `mailto:` of an audio type.
-     */
-    private fun mail(file: Uri, address: String): Intent = attach(file).apply {
-        selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.call_recording_subject))
-        if (address.isNotEmpty()) putExtra(Intent.EXTRA_EMAIL, arrayOf(address))
-    }
-
-    private fun attach(file: Uri): Intent = Intent(Intent.ACTION_SEND)
-        .putExtra(Intent.EXTRA_STREAM, file)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        .apply { clipData = ClipData.newRawUri(null, file) }
-
     /** A text argument, empty when the model left it out or sent null. */
     private fun JSONObject.words(key: String): String = if (isNull(key)) "" else optString(key).trim()
 
     private fun prop(description: String) = JSONObject().put("type", "string").put("description", description)
 
-    /** The WhatsApp apps are also in the manifest's `queries`, and so is `mailto:`. */
-    private enum class Via(val apiName: String, val spoken: String, val app: String? = null) {
-        WHATSAPP("whatsapp", "וואטסאפ", "com.whatsapp"),
-        WHATSAPP_BUSINESS("whatsapp_business", "וואטסאפ עסקי", "com.whatsapp.w4b"),
-        EMAIL("email", "אפליקציית מייל"),
-    }
-
     companion object {
         const val TOOL = "share_call_recording"
+        private const val WITH_TRANSCRIPT = "with_transcript"
         private const val NOT_FOUND = "לא נמצאו הקלטות של שיחות טלפון. הן קיימות רק כשהקלטת שיחות פעילה באפליקציית הטלפון, ושיחות וואטסאפ לא מוקלטות שם."
 
         val AUDIO_PERMISSION: String =

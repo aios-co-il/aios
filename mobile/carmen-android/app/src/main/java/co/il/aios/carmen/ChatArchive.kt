@@ -90,10 +90,22 @@ class ChatArchive(context: Context) {
             .put("role", message.role.api)
             .put("text", ChatPictures.turnText(message.text, message.pictures.size))
             .put("call", message.callStart)
+            .put("in_call", message.inCall)
+            .put("surface", message.surface?.api ?: JSONObject.NULL)
+            .put("at", message.at)
+            .put("here", message.typedHere)
 
         private fun readMessage(row: JSONObject): CarmenChat.Message {
             val role = CarmenChat.Role.entries.first { it.api == row.getString("role") }
-            return CarmenChat.Message(role, row.getString("text"), callStart = row.optBoolean("call"))
+            return CarmenChat.Message(
+                role = role,
+                text = row.getString("text"),
+                callStart = row.optBoolean("call"),
+                inCall = row.optBoolean("in_call"),
+                surface = row.text("surface")?.let { name -> Surface.entries.firstOrNull { it.api == name } },
+                at = row.optLong("at"),
+                typedHere = row.optBoolean("here", true),
+            )
         }
 
         private fun watch(watch: StoredWatch): JSONObject = JSONObject()

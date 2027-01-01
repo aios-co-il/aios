@@ -13,14 +13,16 @@ class VaultImportRefused(val problem: VaultImportProblem) : IOException(problem.
 
 /**
  * What a file held: its passwords, how many rows were left out, and whether it has more sheets that
- * were not read. [savedBefore] is how app versions that kept only a name and a password (before
- * 0.9.55) saved the same rows.
+ * were not read. [savedBefore] is how older app versions saved the same rows: with only a name and a
+ * password (before 0.9.55), or named by the site in a file titled "שם הסיסמה" (up to 0.9.60).
+ * [matches] is how its columns were understood.
  */
 class VaultImported(
     val entries: List<VaultEntry>,
     val skipped: Int,
     val hasMoreSheets: Boolean,
     val savedBefore: Set<VaultEntry> = emptySet(),
+    val matches: VaultMatches = VaultMatches(emptyMap(), emptyList()),
 ) {
     /** Every row was saved, so the file is not the only place that holds a password. */
     val complete get() = skipped == 0 && !hasMoreSheets
@@ -28,8 +30,8 @@ class VaultImported(
 
 /**
  * Reads names and passwords, with their users, sites and notes, from a CSV or an Excel (xlsx) file.
- * The columns are found by their titles, in Hebrew or English; without titles, the first column is
- * the name and the second the password. Passwords are kept exactly as written.
+ * The columns are found by their titles ([VaultColumns]); without titles, the first column is the
+ * name and the second the password. Passwords are kept exactly as written.
  */
 object VaultImport {
     /** The largest file read. */
@@ -39,15 +41,6 @@ object VaultImport {
 
     /** An xls file, and also an xlsx that Excel locked with a password. */
     private val OLD_EXCEL_START = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte())
-
-    private val PASSWORD_TITLES = setOf("password", "pass", "סיסמה", "ססמה", "סיסמא", "ססמא")
-    private val NAME_TITLES = setOf(
-        "name", "title", "site", "website", "url", "service", "account", "client", "customer",
-        "שם", "אתר", "שירות", "חשבון", "לקוח", "שם האתר", "שם השירות", "שם הלקוח",
-    )
-    private val SITE_TITLES = setOf("site", "website", "url", "אתר", "כתובת", "כתובת אתר", "כתובת האתר")
-    private val NOTES_TITLES = setOf("note", "notes", "comment", "comments", "הערה", "הערות")
-    private val USER_TITLES = setOf("username", "user", "login", "email", "שם משתמש", "משתמש", "אימייל", "מייל")
 
     fun read(file: ByteArray): VaultImported {
         val table = when {
@@ -59,70 +52,34 @@ object VaultImport {
         return fromTable(table)
     }
 
-    /** Whether [row] titles a password column. */
-    fun hasPasswordTitle(row: List<String>): Boolean = row.any { it.trim().lowercase() in PASSWORD_TITLES }
-
     private fun fromTable(table: VaultTable): VaultImported {
         val rows = table.rows.filter { row -> row.any(String::isNotBlank) }
-        val titles = rows.firstOrNull()?.map { it.trim().lowercase() }.orEmpty()
-        val titled = titles.indexOfFirst { it in PASSWORD_TITLES }
-        val password = if (titled >= 0) titled else 1
-        val columns = if (titled >= 0) Columns.of(titles, password) else Columns(name = 0)
+        val titles = rows.firstOrNull().orEmpty()
+        val columns = VaultColumns.find(titles)
 
-        val body = if (titled >= 0) rows.drop(1) else rows
+        val body = if (columns.titled) rows.drop(1) else rows
         val savedBefore = mutableSetOf<VaultEntry>()
         val entries = body.mapNotNull { row ->
             fun cell(column: Int) = row.getOrNull(column).orEmpty().trim()
 
-            val name = listOf(columns.name, columns.site, columns.user).map(::cell).firstOrNull(String::isNotEmpty)
-            val secret = row.getOrNull(password).orEmpty()
+            val name = VaultEntries.nameOf(cell(columns.name), cell(columns.site), cell(columns.user))
+            val secret = row.getOrNull(columns.password).orEmpty()
             if (name == null || secret.isBlank()) {
                 null
             } else {
                 val oldName = columns.oldName.map(::cell).filter(String::isNotEmpty).joinToString(" · ")
                 savedBefore.add(VaultEntry(oldName, secret))
-                VaultEntry(name, secret, cell(columns.user), cell(columns.site), cell(columns.notes))
+                val entry = VaultEntry(name, secret, cell(columns.user), cell(columns.site), cell(columns.notes))
+                VaultEntries.nameOf("", entry.site, entry.user)?.let { savedBefore.add(entry.copy(name = it)) }
+                entry
             }
         }
         if (entries.isEmpty()) throw VaultImportRefused(VaultImportProblem.NO_PASSWORDS)
 
         // "Dana,password" with no known title beside it can be a password that is a common word: the
         // row still serves as titles, but counts as left out.
-        val unclearTitles = titled >= 0 && titles.none { it in NAME_TITLES || it in SITE_TITLES || it in USER_TITLES }
-        val skipped = body.size - entries.size + if (unclearTitles) 1 else 0
-        return VaultImported(entries.distinct(), skipped, table.hasMore, savedBefore)
-    }
-
-    /**
-     * Where each part of a row is; -1 for one the file does not have. A site or a user that also
-     * serves as the name keeps its own place. [oldName]: see [VaultImported.savedBefore].
-     */
-    private class Columns(
-        val name: Int,
-        val user: Int = -1,
-        val site: Int = -1,
-        val notes: Int = -1,
-        val oldName: List<Int> = listOf(name),
-    ) {
-        companion object {
-            fun of(titles: List<String>, password: Int): Columns {
-                fun titled(names: Set<String>) = titles.indexOfFirst { it in names }
-
-                val user = titled(USER_TITLES)
-                val site = titled(SITE_TITLES)
-                val notes = titled(NOTES_TITLES)
-
-                fun other(without: Set<String> = emptySet()) =
-                    titles.indices.firstOrNull { it != password && it != user && titles[it] !in without } ?: -1
-
-                // A site names the entry only in a file with no better name, and notes never do:
-                // names are shown and searched.
-                val name = listOf(titled(NAME_TITLES - SITE_TITLES), site, other(without = NOTES_TITLES), user)
-                    .firstOrNull { it >= 0 } ?: -1
-                val oldName = listOf(titled(NAME_TITLES), other(), user).firstOrNull { it >= 0 } ?: -1
-                return Columns(name, user, site, notes, listOf(oldName, user).distinct())
-            }
-        }
+        val skipped = body.size - entries.size + if (columns.titled && !columns.clear) 1 else 0
+        return VaultImported(entries.distinct(), skipped, table.hasMore, savedBefore, columns.matches(titles))
     }
 
     /** UTF-8, or what Excel writes: UTF-16 with its mark, and windows-1255 for a Hebrew CSV. */
@@ -156,7 +113,7 @@ object VaultCsv {
         if (named != null) return split(text.substring(named.range.last + 1), named.groupValues[1].single())
 
         val tables = SEPARATORS.map { split(text, it) }.filter { regularRows(it) > 0 }
-        tables.firstOrNull { VaultImport.hasPasswordTitle(it.first()) }?.let { return it }
+        tables.firstOrNull { VaultColumns.hasPasswordTitle(it.first()) }?.let { return it }
 
         val best = tables.filter { table -> regularRows(table) == tables.maxOf(::regularRows) }
         // Two separators fit equally well: a guess could save half a password.

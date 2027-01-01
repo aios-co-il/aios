@@ -12742,6 +12742,7 @@ export type Database = {
       }
       org_ai_keys: {
         Row: {
+          aios_app_voice: boolean
           chats_per_day: number | null
           created_at: string
           key_source: string
@@ -12750,6 +12751,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          aios_app_voice?: boolean
           chats_per_day?: number | null
           created_at?: string
           key_source: string
@@ -12758,6 +12760,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aios_app_voice?: boolean
           chats_per_day?: number | null
           created_at?: string
           key_source?: string
@@ -13004,6 +13007,145 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_meeting_rules: {
+        Row: {
+          created_at: string
+          id: string
+          meetings: string
+          minutes_before: number
+          sound: string | null
+          tenant_id: string
+          title_contains: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          meetings?: string
+          minutes_before: number
+          sound?: string | null
+          tenant_id: string
+          title_contains?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          meetings?: string
+          minutes_before?: number
+          sound?: string | null
+          tenant_id?: string
+          title_contains?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_meeting_rules_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
+      phone_reminders: {
+        Row: {
+          cancelled_at: string | null
+          created_at: string
+          done_for: string | null
+          id: string
+          minutes_before: number
+          ring_at: string | null
+          sound: string | null
+          task_id: string | null
+          tenant_id: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          created_at?: string
+          done_for?: string | null
+          id?: string
+          minutes_before?: number
+          ring_at?: string | null
+          sound?: string | null
+          task_id?: string | null
+          tenant_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          created_at?: string
+          done_for?: string | null
+          id?: string
+          minutes_before?: number
+          ring_at?: string | null
+          sound?: string | null
+          task_id?: string | null
+          tenant_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_reminders_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "phone_reminders_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_ring_devices: {
+        Row: {
+          app: string
+          app_version: string
+          calendar_allowed: boolean
+          device_id: string
+          sounds_allowed: boolean
+          synced_at: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          app: string
+          app_version: string
+          calendar_allowed: boolean
+          device_id: string
+          sounds_allowed: boolean
+          synced_at?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          app?: string
+          app_version?: string
+          calendar_allowed?: boolean
+          device_id?: string
+          sounds_allowed?: boolean
+          synced_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_ring_devices_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
           },
         ]
       }
@@ -20464,6 +20606,10 @@ export type Database = {
         Args: { p_file_id: string; p_tenant_id: string }
         Returns: Json
       }
+      ai_conversation_stamp_messages: {
+        Args: { p_new: Json; p_old: Json }
+        Returns: Json
+      }
       ai_usage_summary: {
         Args: { p_days?: number }
         Returns: {
@@ -21102,6 +21248,16 @@ export type Database = {
         Args: { p_route_id: string; p_secret_id: string }
         Returns: boolean
       }
+      carmen_project_thread: {
+        Args: { p_before?: string; p_limit?: number; p_route_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          surface: string
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -21148,6 +21304,21 @@ export type Database = {
       carmen_round_try_lease: {
         Args: { p_seconds?: number; p_tenant_id: string }
         Returns: boolean
+      }
+      carmen_route_thread: {
+        Args: {
+          p_after: string
+          p_before: string
+          p_limit: number
+          p_route_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          surface: string
+        }[]
       }
       carmen_save_voice_conversation: {
         Args: {
@@ -21447,6 +21618,42 @@ export type Database = {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
       }
+      claude_project_chat_route: {
+        Args: { p_project_id: string }
+        Returns: {
+          active: boolean
+          aliases: string[]
+          allowed_groups: string[]
+          allowed_phones: string[]
+          claude_project_id: string | null
+          cloud_session_id: string
+          created_at: string
+          description: string | null
+          emoji: string | null
+          engine: string
+          grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
+          grok_webhook_secret_last4: string | null
+          grok_webhook_signature_header: string | null
+          grok_webhook_url: string | null
+          id: string
+          is_default: boolean
+          label: string
+          owner_user_id: string
+          purpose: string
+          session_failed_at: string | null
+          tenant_id: string
+          trigger_word: string
+          updated_at: string
+          voice: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "carmen_project_routes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claude_project_finish: {
         Args: { p_key: string; p_outcome: string; p_project_id: string }
         Returns: Json
@@ -21457,6 +21664,15 @@ export type Database = {
       }
       claude_project_forget: {
         Args: { p_key: string; p_project_id: string }
+        Returns: Json
+      }
+      claude_project_log: {
+        Args: {
+          p_answer: string
+          p_owner_text: string
+          p_project_id: string
+          p_ref: string
+        }
         Returns: Json
       }
       claude_project_memory: { Args: { p_project_id: string }; Returns: Json }
@@ -21495,6 +21711,15 @@ export type Database = {
       claude_project_set_voice: {
         Args: { p_route_id: string; p_voice: string }
         Returns: string
+      }
+      claude_project_thread: {
+        Args: { p_after?: string; p_limit?: number; p_project_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          role: string
+          surface: string
+        }[]
       }
       claude_queue_group_send_as_david: {
         Args: {
@@ -22467,6 +22692,33 @@ export type Database = {
         Returns: number
       }
       phone_match_key: { Args: { p_phone: string }; Returns: string }
+      phone_ring_state: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: Json
+      }
+      phone_ring_sync: {
+        Args: {
+          p_app: string
+          p_app_version: string
+          p_calendar_allowed: boolean
+          p_device_id: string
+          p_done?: Json
+          p_sounds_allowed: boolean
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      phone_rings_active: {
+        Args: { p_tenant_ids: string[]; p_user_id: string }
+        Returns: {
+          id: string
+          rings_at: string
+          sound: string
+          task_id: string
+          tenant_id: string
+          text: string
+        }[]
+      }
       produce_video:
         | {
             Args: {

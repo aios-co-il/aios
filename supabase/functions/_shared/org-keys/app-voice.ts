@@ -1,7 +1,8 @@
 /**
  * Whose keys a member's voice in the app runs on (live calls and read-aloud), when they have no
- * personal key of their own: the org's choice, and where nobody chose, AIOS's keys for the owner
- * and outside Production only.
+ * personal key of their own: the org's choice. Where nobody chose, or the org is on AIOS's keys
+ * without voice in the app (`org_ai_keys.aios_app_voice`), AIOS's keys for the owner and outside
+ * Production only.
  */
 import { orgVoiceKeyAllowed } from "../carmen/voice-access.ts";
 import { type DbClient, serviceClient } from "../supabase-clients.ts";
@@ -30,7 +31,23 @@ export async function appVoiceKeys(
     const own = await orgSpeechKeys(db, tenantId);
     return own ? { payer: "org", tenantId, ...own } : { payer: "none" };
   }
-  return source === "aios" || orgVoiceKeyAllowed(caller.email, appEnv)
-    ? { payer: "aios", tenantId }
-    : { payer: "none" };
+  const open =
+    orgVoiceKeyAllowed(caller.email, appEnv) ||
+    (tenantId !== null &&
+      source === "aios" &&
+      (await aiosAppVoice(db, tenantId)));
+  return open ? { payer: "aios", tenantId } : { payer: "none" };
+}
+
+/** Whether an org on AIOS's keys opens voice in the app to its members. Throws on a failed read. */
+async function aiosAppVoice(db: DbClient, tenantId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("org_ai_keys")
+    .select("aios_app_voice")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`org app voice read failed: ${error.message}`);
+  }
+  return data?.aios_app_voice === true;
 }

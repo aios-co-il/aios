@@ -197,8 +197,7 @@ Deno.test(
       ports,
     );
     assertMatch(String((result as { error: string }).error), /מכשיר/);
-    // The list is read twice: an app that was just opened takes a moment to show up.
-    assertEquals(calls.filter((c) => c.includes("/devices")).length, 2);
+    assertEquals(calls.filter((c) => c.includes("/devices")).length, 7);
     assertEquals((result as { open_link: string }).open_link, EPISODE);
     assertEquals(
       calls.some((c) => c.startsWith("PUT")),

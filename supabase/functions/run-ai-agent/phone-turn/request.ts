@@ -12,6 +12,8 @@ const PHONE_TOOLS = [
   "cancel_reminder",
   "set_reminder_sound",
   "open_app",
+  "navigate",
+  "turn_on_gps",
   "share_call_recording",
   "find_contact",
   "call_phone",
@@ -79,11 +81,12 @@ export function phoneRequestOf(body: unknown): PhoneRequest | null {
 
 /** What people write when they mean the phone; the exact words keep "מפתח" and "שירות" out. */
 const PHONE_WORDS = [
-  /תזכיר|תזכור|הזכיר|תתריע|להתריע|התרא|צלצ|תעיר|חייג|תתקשר|התקשר|אנשי? (?:ה)?קשר|הקלט/,
+  /תזכיר|תזכור|הזכיר|תתריע|להתריע|התרא|צלצ|תעיר|חייג|תתקשר|התקשר|אנשי? (?:ה)?קשר|הקלט|תמלל|תמלול/,
   /נגן|לנגן|מוזיקה|פודקאסט|עצור|תעצר|ווליום|תגביר|הגביר|תנמיכ|הנמי[כך]|ספוטיפיי/,
   /(?<![א-ת])ו?[תל]?פתחי?(?![א-ת])/,
   /(?<![א-ת])ו?[הלב]?שיר(?:ים)?(?![א-ת])/,
-  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume)\b/i,
+  /נווט|ניווט|תובילי|(?<![א-ת])[ובל]{0,2}ווי+ז(?![א-ת])|גוגל מ(?:פות|אפ)|ג'?י ?פי ?א?ס|תדליקי? (?:את )?ה?מיקום|הדליקי? (?:את )?ה?מיקום/,
+  /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume|navigate|gps|google maps?)\b/i,
 ];
 
 /** Whether the phone's tools may be what the message asks for; the model then decides. */

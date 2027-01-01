@@ -16,7 +16,12 @@ class ReminderReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(NotificationManager::class.java)
         when (intent.action) {
             ACTION_RING -> runCatching {
-                reminders.ring(id) { reminder -> manager.notify(id, Notifications.reminder(context, reminder)) }
+                reminders.ring(id) { reminder ->
+                    // A meeting cancelled or moved since the last sync doesn't ring.
+                    if (RingSync(context).stillWanted(reminder, System.currentTimeMillis())) {
+                        manager.notify(id, Notifications.reminder(context, reminder))
+                    }
+                }
             }.onFailure { Log.w(TAG, "Ringing a reminder failed", it) }
             ACTION_SNOOZE -> {
                 val text = intent.getStringExtra(EXTRA_TEXT) ?: return

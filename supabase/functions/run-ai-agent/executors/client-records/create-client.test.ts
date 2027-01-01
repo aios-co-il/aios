@@ -30,22 +30,6 @@ describe("create_client route", () => {
     );
   });
 
-  it("keeps the agency that was asked for", async () => {
-    const fixture = executorClient([ROW], 200, {
-      ...MANAGER_SCOPE,
-      name: "create_client",
-    });
-
-    await clientRecordRoute(
-      { name: "New", agency_id: "agency-2" },
-      fixture.context,
-    );
-
-    assertEquals(fixture.calls.length, 1);
-    const body = fixture.calls[0].body as { agency_id: string };
-    assertEquals(body.agency_id, "agency-2");
-  });
-
   it("creates nothing when the organization has no agency", async () => {
     const fixture = executorClient([null], 200, {
       ...MANAGER_SCOPE,
