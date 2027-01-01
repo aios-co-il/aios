@@ -90,6 +90,10 @@ BEGIN
   -- Table 1 is the member's own, table 2 comes through the shared agency and
   -- table 3 is the source tenant's own. Each has 2 campaigns and 1 ad a day for
   -- 40 days up to 2026-12-24, so 36 days and 72 campaign rows fall in the period.
+  INSERT INTO public.crm_tables (id, tenant_id, agency_id, name, slug) VALUES
+    (v_tables[1], v_own, NULL, 'QA', 'qa-pulse-1-' || v_tag),
+    (v_tables[2], v_source, v_shared_agency, 'QA', 'qa-pulse-2-' || v_tag),
+    (v_tables[3], v_source, v_private_agency, 'QA', 'qa-pulse-3-' || v_tag);
   INSERT INTO public.crm_records (table_id, tenant_id, agency_id, data)
   SELECT owned.table_id, owned.tenant_id, owned.agency_id,
     jsonb_build_object('date', to_char(date '2026-12-24' - d, 'YYYY-MM-DD'))
@@ -139,6 +143,20 @@ BEGIN
       RAISE EXCEPTION '%: the pages differ from the rows row security allows', v_case.caller;
     END IF;
   END LOOP;
+
+  -- The report moved to an agency that is not shared: its rows leave with it.
+  UPDATE public.crm_tables SET agency_id = v_private_agency WHERE id = v_tables[2];
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_member, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_paged := pg_temp.read_pages(v_tables);
+  v_direct := pg_temp.read_direct(v_tables);
+  RESET ROLE;
+  IF cardinality(v_paged) <> 72 OR v_paged IS DISTINCT FROM v_direct THEN
+    RAISE EXCEPTION 'moved report: expected the 72 own rows, got % and %',
+      cardinality(v_paged), cardinality(v_direct);
+  END IF;
+  UPDATE public.crm_tables SET agency_id = v_shared_agency WHERE id = v_tables[2];
 
   -- One page costs what the page holds, not what the table holds (over 1,000 pages).
   PERFORM set_config('request.jwt.claims',
