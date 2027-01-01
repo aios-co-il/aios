@@ -94,3 +94,28 @@ Deno.test("cancelling reaches only the caller's own ring or rule", async () => {
     );
   }
 });
+
+Deno.test(
+  "without a phone the list says so, and only a new rule says it was not saved",
+  async () => {
+    const empty = { reminders: [], rules: [], phones: [] };
+    const listed = await executeListPhoneRings(
+      {},
+      executorClient([empty], 200, MEMBER).context,
+      NOW,
+    );
+    assert("notes" in listed);
+    assertStringIncludes(listed.notes[0], "אף טלפון");
+    assert(!listed.notes[0].includes("נשמר"));
+
+    const fixture = executorClient([empty], 200, MEMBER);
+    const rule = await executeRingBeforeMeetings(
+      { minutes_before: 5, meetings: "zoom" },
+      fixture.context,
+      NOW,
+    );
+    assert("error" in rule);
+    assertStringIncludes(String(rule.error), "לא נשמר: אף טלפון");
+    assertEquals(fixture.calls.length, 1);
+  },
+);
