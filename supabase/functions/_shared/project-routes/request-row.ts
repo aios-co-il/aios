@@ -22,6 +22,7 @@ export async function recordRequest(
       watch: send.watch
         ? { text: send.content, integration_id: send.watch.integrationId }
         : null,
+      group_request_id: send.groupRequestId ?? null,
     })
     .select("id")
     .single();

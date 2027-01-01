@@ -22,7 +22,8 @@ import {
   toolText,
 } from "../_shared/mcp-rpc.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import { callGroupTool, GROUP_TOOL_DEFS } from "./tools.ts";
+import { GROUP_TOOL_DEFS } from "./tool-defs.ts";
+import { callGroupTool } from "./tools.ts";
 
 const SERVER_INFO = { name: "claude-group-mcp", version: "1.0.0" };
 const PROTOCOL_VERSION = "2024-11-05";

@@ -1,5 +1,5 @@
-/** The recent messages of one WhatsApp group, as its Claude run reads them. */
-import type { DbClient } from "../_shared/supabase-clients.ts";
+/** The recent messages of one WhatsApp group, as its Claude run and the check on a project's answer read them. */
+import type { DbClient } from "../supabase-clients.ts";
 
 const HISTORY_MS = 14 * 24 * 60 * 60_000;
 const MAX_MESSAGES = 60;

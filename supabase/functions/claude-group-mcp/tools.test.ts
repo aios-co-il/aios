@@ -1,6 +1,7 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { callGroupTool, GROUP_TOOL_DEFS } from "./tools.ts";
+import { GROUP_TOOL_DEFS } from "./tool-defs.ts";
+import { callGroupTool } from "./tools.ts";
 
 const KEY = "a".repeat(36);
 const ARGS = {
@@ -28,7 +29,7 @@ function fakeDb(opens: boolean) {
       {
         direction: "inbound",
         message_text: "שאלה",
-        sender_name: "Felix",
+        sender_name: "Dana",
         sender_phone: "972521234567",
         created_at: "2027-01-01T10:00:00Z",
       },
@@ -108,7 +109,12 @@ Deno.test("group tools without a valid key", async (t) => {
           { ...ARGS, text: "היי" },
           send,
         );
-        assertStringIncludes(JSON.stringify(result), "this request is closed");
+        assertStringIncludes(
+          JSON.stringify(result),
+          name === "group_work"
+            ? "nothing was handed over"
+            : "this request is closed",
+        );
       }
       assertEquals(sent, []);
       assertEquals(
@@ -140,7 +146,7 @@ Deno.test("group_messages", async (t) => {
       });
       assertEquals(result, {
         messages: [
-          { at: "2027-01-01T10:00:00Z", from: "Felix", text: "שאלה" },
+          { at: "2027-01-01T10:00:00Z", from: "Dana", text: "שאלה" },
           { at: "2027-01-01T10:01:00Z", from: "הקו שלנו", text: "תשובה" },
         ],
       });

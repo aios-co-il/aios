@@ -13,7 +13,7 @@ const LILO: ProjectRoute = {
   label: "לילו",
   description: null,
   cloud_session_id: "session_abc",
-  allowed_phones: ["0507677613"],
+  allowed_phones: ["0500000001"],
   emoji: "🐙",
   is_default: true,
   engine: "claude",
@@ -26,7 +26,7 @@ Deno.test(
   "claimingRoute: the owner naming the project brings the group",
   () => {
     assertEquals(
-      claimingRoute("לילו, תכירי את הקבוצה", "972507677613", [LILO])?.id,
+      claimingRoute("לילו, תכירי את הקבוצה", "972500000001", [LILO])?.id,
       "lilo",
     );
   },
@@ -36,7 +36,7 @@ Deno.test("claimingRoute: anyone else, or no name, claims nothing", () => {
   // A client in the group writes Lilo's name: the group stays unbound.
   assertEquals(claimingRoute("לילו מה המצב", "972521234567", [LILO]), null);
   // The owner without the project's name: Carmen's as before.
-  assertEquals(claimingRoute("מה המצב", "972507677613", [LILO]), null);
+  assertEquals(claimingRoute("מה המצב", "972500000001", [LILO]), null);
   // No resolvable phone.
   assertEquals(claimingRoute("לילו היי", null, [LILO]), null);
 });
@@ -84,7 +84,7 @@ Deno.test(
         integrationId: null,
         connectionUserId: null,
         groupChatId: "120363000000000001@g.us",
-        authorPhone: "972507677613",
+        authorPhone: "972500000001",
         senderName: null,
         messageText: "לילו, תכירי את הקבוצה",
       },

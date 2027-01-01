@@ -101,6 +101,8 @@ type HandOff = {
   files?: ReadonlyArray<ProjectFile>;
   /** Keep a refused message to send later (send.ts); off when Carmen answers it instead. */
   park?: boolean;
+  /** Set when a group's run hands work over (send.ts). */
+  groupRequestId?: string;
   /** A private WhatsApp message the reply watchdog may resend (send.ts). */
   watch?: ProjectSend["watch"];
 };
@@ -129,6 +131,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
     voiceNote: args.voiceNote,
     files: args.files,
     park: args.park,
+    groupRequestId: args.groupRequestId,
     watch: args.watch,
   });
 

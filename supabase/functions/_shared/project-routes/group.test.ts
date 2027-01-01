@@ -4,14 +4,14 @@ import type { DbClient } from "../supabase-clients.ts";
 
 const GROUP = "120363000000000001@g.us";
 
-/** A group message from Felix. */
+/** A group message from Dana. */
 const MESSAGE: GroupMessage = {
   tenantId: "tenant",
   integrationId: "11111111-1111-4111-8111-111111111111",
   connectionUserId: "line-owner",
   groupChatId: GROUP,
   authorPhone: "972521234567",
-  senderName: "Felix",
+  senderName: "Dana",
   messageText: "תבנה לי אוטומציה",
 };
 
@@ -146,10 +146,7 @@ Deno.test("routeGroupToProject", async (t) => {
       assertEquals(await routeGroupToProject(db, MESSAGE), true);
       assertEquals(fires.length, 1);
       assertEquals(fires[0].name, "claude_group_fire");
-      assertEquals(
-        fires[0].p_message,
-        "Felix (972521234567): תבנה לי אוטומציה",
-      );
+      assertEquals(fires[0].p_message, "Dana (972521234567): תבנה לי אוטומציה");
       const target = fires[0].p_reply_whatsapp as Record<string, unknown>;
       assertEquals(target.chat_id, GROUP);
       assertEquals(target.tenant_id, "tenant");

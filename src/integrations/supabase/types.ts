@@ -5085,6 +5085,7 @@ export type Database = {
           created_at: string
           error: string | null
           fallback_at: string | null
+          group_request_id: string | null
           id: string
           kind: string
           last_reply_at: string | null
@@ -5103,6 +5104,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           fallback_at?: string | null
+          group_request_id?: string | null
           id?: string
           kind?: string
           last_reply_at?: string | null
@@ -5121,6 +5123,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           fallback_at?: string | null
+          group_request_id?: string | null
           id?: string
           kind?: string
           last_reply_at?: string | null
@@ -5139,6 +5142,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_group_request_id_fkey"
+            columns: ["group_request_id"]
+            isOneToOne: false
+            referencedRelation: "claude_group_requests"
             referencedColumns: ["id"]
           },
           {
@@ -6101,16 +6111,19 @@ export type Database = {
           created_at: string
           group_chat_id: string
           tenant_id: string
+          work_route_id: string | null
         }
         Insert: {
           created_at?: string
           group_chat_id: string
           tenant_id: string
+          work_route_id?: string | null
         }
         Update: {
           created_at?: string
           group_chat_id?: string
           tenant_id?: string
+          work_route_id?: string | null
         }
         Relationships: [
           {
@@ -6119,6 +6132,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "claude_group_connections"
             referencedColumns: ["tenant_id"]
+          },
+          {
+            foreignKeyName: "claude_group_chats_work_route_id_fkey"
+            columns: ["work_route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6163,7 +6183,9 @@ export type Database = {
           expires_at: string
           fire_log_id: string | null
           group_chat_id: string
+          hand_offs: number
           id: string
+          message: string
           replied_at: string | null
           replies: number
           reply_key_hash: string
@@ -6175,7 +6197,9 @@ export type Database = {
           expires_at?: string
           fire_log_id?: string | null
           group_chat_id: string
+          hand_offs?: number
           id?: string
+          message: string
           replied_at?: string | null
           replies?: number
           reply_key_hash: string
@@ -6187,7 +6211,9 @@ export type Database = {
           expires_at?: string
           fire_log_id?: string | null
           group_chat_id?: string
+          hand_offs?: number
           id?: string
+          message?: string
           replied_at?: string | null
           replies?: number
           reply_key_hash?: string
@@ -21699,6 +21725,16 @@ export type Database = {
         Args: { p_reply_key: string; p_request_id: string }
         Returns: {
           reply_whatsapp: Json
+        }[]
+      }
+      claude_group_request_work: {
+        Args: { p_reply_key: string; p_request_id: string }
+        Returns: {
+          group_chat_id: string
+          message: string
+          reply_whatsapp: Json
+          tenant_id: string
+          work_route_id: string
         }[]
       }
       claude_mcp_token_issue: {

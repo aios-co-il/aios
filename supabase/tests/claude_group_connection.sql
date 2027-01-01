@@ -101,6 +101,7 @@ BEGIN
     'public.claude_group_chat_claim(uuid, text)',
     'public.claude_group_fire(jsonb, text)',
     'public.claude_group_request_chat(uuid, text)',
+    'public.claude_group_request_work(uuid, text)',
     'public.claude_group_request_reply(uuid, text)']::regprocedure[]) AS f
   WHERE has_function_privilege('authenticated', f, 'EXECUTE')
      OR has_function_privilege('anon', f, 'EXECUTE')
@@ -213,6 +214,11 @@ BEGIN
     RAISE EXCEPTION 'another message''s key must open nothing';
   END IF;
 
+  -- A group with no work project hands nothing over.
+  IF EXISTS (SELECT 1 FROM public.claude_group_request_work(v_first, v_first_key)) THEN
+    RAISE EXCEPTION 'a group without a work project must hand nothing over';
+  END IF;
+
   -- Five answers, to the group itself, and no sixth.
   FOR i IN 1..5 LOOP
     SELECT reply_whatsapp ->> 'chat_id' INTO v_text
@@ -260,6 +266,23 @@ BEGIN
      OR NOT EXISTS (
        SELECT 1 FROM public.claude_group_chats WHERE tenant_id = v_own AND group_chat_id = v_listed) THEN
     RAISE EXCEPTION 'the owner must move the group: %', v_text;
+  END IF;
+
+  -- The project it came from does its work: twice per message, with the message as written, and
+  -- only for the message's own key.
+  v_first := public.claude_group_fire(jsonb_build_object('tenant_id', v_own, 'chat_id', v_listed), 'fix it');
+  v_first_key := pg_temp.qa_key(v_first);
+  IF EXISTS (SELECT 1 FROM public.claude_group_request_work(v_first, v_second_key)) THEN
+    RAISE EXCEPTION 'another message''s key must hand nothing over';
+  END IF;
+  FOR i IN 1..2 LOOP
+    IF (SELECT row(group_chat_id, message, work_route_id) FROM public.claude_group_request_work(v_first, v_first_key))
+       IS DISTINCT FROM row(v_listed, 'fix it'::text, v_route) THEN
+      RAISE EXCEPTION 'hand-off % must name the group''s message and its project', i;
+    END IF;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM public.claude_group_request_work(v_first, v_first_key)) THEN
+    RAISE EXCEPTION 'a third hand-off must be refused';
   END IF;
 END;
 $test$;

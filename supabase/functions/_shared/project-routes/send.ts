@@ -50,6 +50,11 @@ export type ProjectSend = {
    * answers it instead (the default route, aios#1736), so it is never answered twice.
    */
   park?: boolean;
+  /**
+   * The group run's request this work comes from (claude_group_requests). The answer is checked
+   * before the group sees it, and the project gets no private memory with the message.
+   */
+  groupRequestId?: string;
   /** A private WhatsApp message the reply watchdog may resend (project-reply-watchdog). */
   watch?: { integrationId: string };
 };
@@ -101,7 +106,8 @@ export async function sendToProject(
 }
 
 /**
- * The route owner's shared memory; null for anyone else, since it belongs to the owner alone.
+ * The route owner's shared memory; null for anyone else, since it belongs to the owner alone,
+ * and for a group's work, whose answer the whole group reads.
  * A failed read is logged and leaves the list empty.
  */
 async function ownerSharedMemory(sb: DbClient, send: ProjectSend) {
@@ -113,12 +119,16 @@ async function ownerSharedMemory(sb: DbClient, send: ProjectSend) {
 
 /**
  * True when the route's owner wrote the request. A group message runs as the owner, so there
- * only the author's role says whether the owner wrote it.
+ * only the author's role says whether the owner wrote it. Work that a group's run hands over is
+ * never the owner's own: its answer goes back to the whole group.
  */
 export function isOwnersOwnRequest(
-  send: Pick<ProjectSend, "userId" | "route" | "groupSenderRole">,
+  send: Pick<
+    ProjectSend,
+    "userId" | "route" | "groupSenderRole" | "groupRequestId"
+  >,
 ): boolean {
-  if (send.userId !== send.route.owner_user_id) {
+  if (send.userId !== send.route.owner_user_id || send.groupRequestId) {
     return false;
   }
   return send.groupSenderRole === undefined || send.groupSenderRole === "owner";

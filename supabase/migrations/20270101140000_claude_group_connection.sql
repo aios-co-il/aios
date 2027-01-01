@@ -14,6 +14,12 @@
 -- claude_group_fire:            service role, opens a request and starts the run.
 -- claude_group_request_chat:    service role, the group a request's key opens.
 -- claude_group_request_reply:   service role, the same and counts one answer.
+-- claude_group_request_work:    service role, the same and counts one hand-off to the project that
+--                               does the group's work.
+--
+-- A group moved from a project keeps it as the group's work project: the run may hand it the
+-- group's message, and carmen-project-reply checks the project's answer before the group sees it
+-- (carmen_project_requests.group_request_id marks such a request).
 --
 -- carmen_project_routes takes no new group from here on (trg_carmen_project_routes_no_new_groups):
 -- those sessions also serve their owner's private requests. Groups already listed stay until they
@@ -38,6 +44,8 @@ CREATE TABLE IF NOT EXISTS public.claude_group_connections (
 CREATE TABLE IF NOT EXISTS public.claude_group_chats (
   tenant_id uuid NOT NULL REFERENCES public.claude_group_connections(tenant_id) ON DELETE CASCADE,
   group_chat_id text NOT NULL CHECK (group_chat_id ~ '^[0-9-]+@g\.us$'),
+  -- The project that does this group's work; NULL when the group only gets answers.
+  work_route_id uuid REFERENCES public.carmen_project_routes(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, group_chat_id)
 );
@@ -48,9 +56,12 @@ CREATE TABLE IF NOT EXISTS public.claude_group_requests (
   group_chat_id text NOT NULL CHECK (group_chat_id ~ '^[0-9-]+@g\.us$'),
   -- Where the answer goes (wa_notify): this group, through the line the message arrived on.
   reply_whatsapp jsonb NOT NULL,
+  -- The message that started the run, as it was written.
+  message text NOT NULL,
   reply_key_hash text NOT NULL CHECK (reply_key_hash ~ '^[0-9a-f]{64}$'),
   fire_log_id uuid REFERENCES public.claude_fire_log(id) ON DELETE SET NULL,
   replies integer NOT NULL DEFAULT 0,
+  hand_offs integer NOT NULL DEFAULT 0,
   replied_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL DEFAULT now() + interval '2 hours',
@@ -62,6 +73,17 @@ CREATE TABLE IF NOT EXISTS public.claude_group_requests (
 
 CREATE INDEX IF NOT EXISTS claude_group_requests_tenant_created_idx
   ON public.claude_group_requests (tenant_id, created_at DESC);
+
+-- A project's request that came from a group's run: its answer is checked before the group sees it.
+ALTER TABLE public.carmen_project_requests
+  ADD COLUMN IF NOT EXISTS group_request_id uuid REFERENCES public.claude_group_requests(id);
+
+CREATE INDEX IF NOT EXISTS carmen_project_requests_group_request_idx
+  ON public.carmen_project_requests (group_request_id)
+  WHERE group_request_id IS NOT NULL;
+
+COMMENT ON COLUMN public.carmen_project_requests.group_request_id IS
+  'Set when a group''s run handed the work over; the answer is then checked before the group sees it.';
 
 COMMENT ON TABLE public.claude_group_connections IS
   'The Claude routine that answers an org''s WhatsApp groups, apart from its members'' own projects.';
@@ -152,7 +174,8 @@ REVOKE ALL ON FUNCTION public.claude_group_connection_save(uuid, text, text) FRO
 GRANT EXECUTE ON FUNCTION public.claude_group_connection_save(uuid, text, text) TO authenticated;
 
 -- Adds a group of the org to its connection, or removes it. A group that a project route lists
--- leaves that route in the same step, and only the route's owner may move it.
+-- leaves that route in the same step and keeps it as its work project; only the route's owner may
+-- move it.
 CREATE OR REPLACE FUNCTION public.claude_group_chat_set(
   p_tenant_id uuid,
   p_group_chat_id text,
@@ -163,6 +186,8 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
+DECLARE
+  v_work_route uuid;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.caller_is_tenant_admin(p_tenant_id) THEN
     RAISE EXCEPTION 'claude_group_chat_set: only an org admin can choose the groups';
@@ -197,12 +222,22 @@ BEGIN
     RAISE EXCEPTION 'claude_group_chat_set: the group is on another user''s project';
   END IF;
 
+  -- The route that answered the group until now: the oldest one, as the webhook picks it.
+  SELECT r.id INTO v_work_route
+  FROM public.carmen_project_routes r
+  WHERE r.tenant_id = p_tenant_id
+    AND p_group_chat_id = ANY (r.allowed_groups)
+    AND r.active
+    AND r.purpose = 'chat'
+  ORDER BY r.created_at
+  LIMIT 1;
   UPDATE public.carmen_project_routes
   SET allowed_groups = array_remove(allowed_groups, p_group_chat_id)
   WHERE tenant_id = p_tenant_id AND p_group_chat_id = ANY (allowed_groups);
-  INSERT INTO public.claude_group_chats (tenant_id, group_chat_id)
-  VALUES (p_tenant_id, p_group_chat_id)
-  ON CONFLICT DO NOTHING;
+  INSERT INTO public.claude_group_chats (tenant_id, group_chat_id, work_route_id)
+  VALUES (p_tenant_id, p_group_chat_id, v_work_route)
+  ON CONFLICT (tenant_id, group_chat_id) DO UPDATE
+    SET work_route_id = COALESCE(EXCLUDED.work_route_id, claude_group_chats.work_route_id);
 END;
 $fn$;
 
@@ -261,8 +296,10 @@ DECLARE
   v_request uuid;
   v_net_request bigint;
   v_log uuid;
+  v_has_work boolean;
 BEGIN
-  SELECT url.decrypted_secret, token.decrypted_secret INTO v_url, v_token
+  SELECT url.decrypted_secret, token.decrypted_secret, chat.work_route_id IS NOT NULL
+  INTO v_url, v_token, v_has_work
   FROM public.claude_group_chats chat
   JOIN public.claude_group_connections c ON c.tenant_id = chat.tenant_id AND c.active
   JOIN vault.decrypted_secrets url ON url.name = c.fire_url_secret
@@ -275,8 +312,8 @@ BEGIN
     RAISE EXCEPTION 'claude_group_fire: the saved URL is not a routine fire URL';
   END IF;
 
-  INSERT INTO public.claude_group_requests (tenant_id, group_chat_id, reply_whatsapp, reply_key_hash)
-  VALUES (v_tenant, v_group, p_reply_whatsapp, encode(sha256(convert_to(v_key, 'UTF8')), 'hex'))
+  INSERT INTO public.claude_group_requests (tenant_id, group_chat_id, reply_whatsapp, message, reply_key_hash)
+  VALUES (v_tenant, v_group, p_reply_whatsapp, v_message, encode(sha256(convert_to(v_key, 'UTF8')), 'hex'))
   RETURNING id INTO v_request;
 
   SELECT net.http_post(
@@ -291,8 +328,12 @@ BEGIN
       E'A message from a WhatsApp group:\n\n%s\n\n---\n'
       'request_id "%s", reply_key "%s". Every AIOS tool takes both; they open this group only. '
       'Answer with group_reply, up to 5 times within 2 hours. Everyone in the group reads the '
-      'answer. Never show the reply_key.',
-      v_message, v_request, v_key
+      'answer. Never show the reply_key.\n%s',
+      v_message, v_request, v_key,
+      CASE WHEN v_has_work
+        THEN 'This group has a work project: hand it work with group_work.'
+        ELSE 'This group has no work project: group_work is not available.'
+      END
     )),
     timeout_milliseconds := 30000
   ) INTO v_net_request;
@@ -358,6 +399,33 @@ $fn$;
 
 REVOKE ALL ON FUNCTION public.claude_group_request_reply(uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claude_group_request_reply(uuid, text) TO service_role;
+
+-- Counts one hand-off and returns the message and the project that does the group's work; no row
+-- when the key opens nothing, the group has no work project or the request handed over twice.
+CREATE OR REPLACE FUNCTION public.claude_group_request_work(
+  p_request_id uuid,
+  p_reply_key text
+)
+RETURNS TABLE (tenant_id uuid, group_chat_id text, reply_whatsapp jsonb, message text, work_route_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+  UPDATE public.claude_group_requests r
+  SET hand_offs = r.hand_offs + 1
+  FROM public.claude_group_request_chat(p_request_id, p_reply_key) AS opened
+  JOIN public.claude_group_chats chat
+    ON chat.tenant_id = opened.tenant_id AND chat.group_chat_id = opened.group_chat_id
+  JOIN public.carmen_project_routes route
+    ON route.id = chat.work_route_id AND route.tenant_id = chat.tenant_id AND route.active
+  WHERE r.id = p_request_id
+    AND r.tenant_id = opened.tenant_id
+    AND r.hand_offs < 2
+  RETURNING r.tenant_id, r.group_chat_id, r.reply_whatsapp, r.message, route.id;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.claude_group_request_work(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claude_group_request_work(uuid, text) TO service_role;
 
 -- ── Project routes take no new group ───────────────────────────────────────────────────────
 
