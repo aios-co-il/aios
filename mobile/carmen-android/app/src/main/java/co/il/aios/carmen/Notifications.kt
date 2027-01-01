@@ -39,6 +39,9 @@ object Notifications {
     /** Keeps the requests in a bundle of their own, whose tap opens them and not the chat. */
     private const val GROUP_REQUESTS = "requests"
 
+    /** Keeps the silent resume prompt out of the group Android gives every silent notification, reminders included. */
+    private const val GROUP_RESUME = "resume"
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(
@@ -191,12 +194,14 @@ object Notifications {
         PendingIntent.getService(context, requestCode, WakeWordService.intent(context, action), IMMUTABLE)
 
     /** After reboot Android does not let an app start the microphone by itself; ask for one tap. */
-    fun resume(context: Context): Notification =
+    fun resume(context: Context, silent: Boolean = false): Notification =
         NotificationCompat.Builder(context, CHANNEL_RESUME)
             .setSmallIcon(R.drawable.ic_carmen)
             .setContentTitle(CarmenLook.voice(context).line(context.getString(R.string.resume_title)))
             .setContentText(context.getString(R.string.resume_text))
             .setContentIntent(activity(context, MainActivity::class.java, 3))
+            .setGroup(GROUP_RESUME)
+            .setSilent(silent)
             .setAutoCancel(true)
             .build()
 

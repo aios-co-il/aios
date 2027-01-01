@@ -18,26 +18,34 @@ import android.util.Log
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in REMINDER_ACTIONS) return
-        runCatching { showRungWhileLocked(context) }
+        val rang = runCatching { showRungWhileLocked(context) }
             .onFailure { Log.w(TAG, "Showing the reminders that rang before the unlock failed", it) }
+            .getOrDefault(false)
         // A refused alarm keeps the reminders stored and must not hide the listening prompt below.
         runCatching { PhoneReminders(context).rescheduleAll() }
             .onFailure { Log.w(TAG, "Setting the reminders again failed", it) }
+        // A ring asked for while the phone was off may be due before the next regular sync.
+        RingSyncReceiver.syncNow(context)
         val stopped = WakeWordService.status == WakeWordService.Status.STOPPED
         if (!stopped || !asksToResume(intent.action, ListeningPrefs.isEnabled(context))) return
         Notifications.createChannels(context)
         EventLog(context).record(EventLog.Event.BOOT_RESUME_PROMPT)
         context.getSystemService(NotificationManager::class.java)
-            .notify(Notifications.RESUME_ID, Notifications.resume(context))
+            .notify(Notifications.RESUME_ID, Notifications.resume(context, silent = rang))
     }
 
-    /** A reminder that rang before the unlock showed no text; now it does, without ringing again. */
-    private fun showRungWhileLocked(context: Context) {
+    /**
+     * A reminder that rang before the unlock showed no text; now it does, without ringing again.
+     * Returns whether there was one: a sound right after it would pass for the reminder ringing again.
+     */
+    private fun showRungWhileLocked(context: Context): Boolean {
         val reminders = PhoneReminders(context)
         val manager = context.getSystemService(NotificationManager::class.java)
-        LockedRings(context).takeRang().forEach { id ->
+        val rang = LockedRings(context).takeRang()
+        rang.forEach { id ->
             reminders.ring(id) { manager.notify(id, Notifications.reminder(context, it, silent = true)) }
         }
+        return rang.isNotEmpty()
     }
 
     internal companion object {
