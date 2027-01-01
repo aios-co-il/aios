@@ -22,7 +22,7 @@ class PrintFile(private val context: Context) {
                 "what",
                 JSONObject().put("type", "string").put("enum", JSONArray(listOf(PHOTO, DOCUMENT))).put("description", "מה להדפיס"),
             )
-            .put("name", JSONObject().put("type", "string").put("description", "במסמך: מילים משם הקובץ. ריק: המשתמש יבחר את הקובץ במסך")),
+            .put("name", JSONObject().put("type", "string").put("description", "במסמך: מילים משם הקובץ, או התיקייה והשם שהכלי החזיר. ריק: המשתמש יבחר את הקובץ במסך")),
         listOf("what"),
     )
 
@@ -48,7 +48,8 @@ class PrintFile(private val context: Context) {
         val file = found.singleOrNull() ?: return if (found.isEmpty()) {
             "לא נמצא בטלפון מסמך שמתאים ל\"$name\". אפשר לקרוא שוב בלי שם, והמשתמש יבחר את הקובץ."
         } else {
-            "נמצאו כמה קבצים: ${found.take(MAX_LISTED).joinToString("; ") { it.name }}. שאלי את המשתמש איזה, וקראי שוב עם השם המלא שלו."
+            "נמצאו כמה קבצים: ${found.take(MAX_LISTED).joinToString("; ", transform = DocumentNames::spoken)}. " +
+                "שאלי את המשתמש איזה, וקראי שוב עם התיקייה והשם כמו שהם כתובים כאן."
         }
         if (!file.name.endsWith(".pdf", ignoreCase = true)) {
             return "אי אפשר להדפיס מכאן את \"${file.name}\", רק PDF ותמונות. אפשר לפתוח אותו עם open_file ולהדפיס מהתפריט של האפליקציה שלו."

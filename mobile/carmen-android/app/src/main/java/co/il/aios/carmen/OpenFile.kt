@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * The assistant's tool that finds a document on the phone and opens it, or opens Android's share
@@ -22,7 +19,7 @@ class OpenFile(private val context: Context) {
         "מציאת קובץ או מסמך ששמור בטלפון עצמו (PDF, וורד, אקסל) ופתיחה שלו, או פתיחת רשימת השיתוף איתו. " +
             "הכלי לא שולח: בשיתוף המשתמש בוחר אפליקציה ונמען ולוחץ שלח. קבצים ששמורים במערכת או בדרייב לא נמצאים כאן.",
         JSONObject()
-            .put("name", prop("מילים משם הקובץ, כפי שהמשתמש אמר. ריק: הקובץ האחרון שנשמר בטלפון"))
+            .put("name", prop("מילים משם הקובץ, כפי שהמשתמש אמר, או התיקייה והשם שהכלי החזיר. ריק: הקובץ האחרון שנשמר בטלפון"))
             .put("action", prop("share רק כשהמשתמש ביקש לשלוח או לשתף").put("enum", JSONArray(listOf(OPEN, SHARE)))),
         listOf("name", "action"),
     )
@@ -43,8 +40,8 @@ class OpenFile(private val context: Context) {
         if (found.isEmpty()) return "לא נמצא בטלפון מסמך שמתאים ל\"$name\". נסי פעם אחת פחות מילים, ואם גם אז לא נמצא אמרי למשתמש."
         if (found.size > 1) {
             val more = if (found.size > MAX_LISTED) " ועוד ${found.size - MAX_LISTED}" else ""
-            return "נמצאו כמה קבצים, מהחדש לישן: ${found.take(MAX_LISTED).joinToString("; ", transform = ::spoken)}$more. " +
-                "שאלי את המשתמש איזה, וקראי שוב עם השם המלא שלו."
+            return "נמצאו כמה קבצים, מהחדש לישן: ${found.take(MAX_LISTED).joinToString("; ", transform = DocumentNames::spoken)}$more. " +
+                "שאלי את המשתמש איזה, וקראי שוב עם התיקייה והשם כמו שהם כתובים כאן."
         }
         return if (share) share(found.single()) else view(found.single())
     }
@@ -56,7 +53,7 @@ class OpenFile(private val context: Context) {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // The list of apps says so itself when none of them opens this kind of file.
         start(Intent.createChooser(view, file.name))
-        return "הקובץ ${spoken(file)} נמצא, ונפתחה הבחירה באיזו אפליקציה לפתוח אותו."
+        return "הקובץ ${DocumentNames.spoken(file)} נמצא, ונפתחה הבחירה באיזו אפליקציה לפתוח אותו."
     }
 
     private fun share(file: StoredFile): String {
@@ -67,13 +64,10 @@ class OpenFile(private val context: Context) {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .apply { clipData = ClipData.newRawUri(null, uri) }
         start(Intent.createChooser(send, file.name))
-        return "רשימת השיתוף נפתחה עם הקובץ ${spoken(file)}. עוד לא נשלח: המשתמש בוחר לאן ולוחץ שלח."
+        return "רשימת השיתוף נפתחה עם הקובץ ${DocumentNames.spoken(file)}. עוד לא נשלח: המשתמש בוחר לאן ולוחץ שלח."
     }
 
     private fun start(chooser: Intent) = context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-
-    private fun spoken(file: StoredFile): String =
-        "\"${file.name}\" (${file.folder.trimEnd('/')}, ${SimpleDateFormat("d.M.yyyy", Locale.US).format(Date(file.addedAt * 1000))})"
 
     /** A text argument, empty when the model left it out or sent null. */
     private fun JSONObject.words(key: String): String = if (isNull(key)) "" else optString(key).trim()

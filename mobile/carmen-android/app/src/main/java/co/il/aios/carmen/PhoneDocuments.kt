@@ -9,6 +9,9 @@ import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
 import android.provider.Settings
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * The documents on the phone: PDF, Office, text, archives. Android shows an app other apps'
@@ -61,16 +64,35 @@ object DocumentNames {
     fun isDocument(name: String): Boolean = !name.startsWith(".") && name.substringAfterLast('.', "").lowercase() in EXTENSIONS
 
     /**
-     * The files that fit [asked] best, newest first: the same name, with or without its ending, else
-     * every word of it in the name. Nothing asked means the newest file.
+     * The files that fit [asked] best, newest first: its exact [path], the same words as its
+     * folder and name, as its name, every word in the name, and last in the folder and name
+     * together. Names count with or without their ending. Nothing asked means the newest file.
      */
     fun matching(files: List<StoredFile>, asked: String): List<StoredFile> {
         val newest = files.sortedByDescending { it.addedAt }
         val wanted = words(asked)
         if (wanted.isEmpty()) return newest.take(1)
-        val same = newest.filter { words(it.name) == wanted || words(it.name.substringBeforeLast('.')) == wanted }
-        return same.ifEmpty { newest.filter { file -> plain(file.name).let { name -> wanted.all { it in name } } } }
+        val rules = listOf<(StoredFile) -> Boolean>(
+            { path(it).equals(asked.trim(), ignoreCase = true) },
+            // A file outside any folder has only its name here, which may fit others too.
+            { it.folder.isNotEmpty() && isCalled(path(it), wanted) },
+            { isCalled(it.name, wanted) },
+            { holds(it.name, wanted) },
+            { holds(path(it), wanted) },
+        )
+        return rules.firstNotNullOfOrNull { rule -> newest.filter(rule).ifEmpty { null } }.orEmpty()
     }
+
+    /** The folder and the name ("Download/a.pdf", or "/a.pdf" outside any folder), which no two files share. */
+    fun path(file: StoredFile): String = file.folder.ifEmpty { "/" } + file.name
+
+    /** How the assistant hears of a file: asked for by this path, [matching] finds it alone. */
+    fun spoken(file: StoredFile): String =
+        "\"${path(file)}\" (${SimpleDateFormat("d.M.yyyy", Locale.US).format(Date(file.addedAt * 1000))})"
+
+    private fun isCalled(name: String, wanted: List<String>) = words(name) == wanted || words(name.substringBeforeLast('.')) == wanted
+
+    private fun holds(text: String, wanted: List<String>) = plain(text).let { here -> wanted.all { it in here } }
 
     private fun plain(text: String): String = text.lowercase().map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("")
 
