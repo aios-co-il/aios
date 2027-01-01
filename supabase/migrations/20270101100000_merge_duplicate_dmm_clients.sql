@@ -4,41 +4,84 @@
 -- are not both in that organization is skipped, so this is a no-op on Staging,
 -- Preview branches and a second run.
 --
--- * Backup: every row is copied to archive.orphan_rows, as it was, with reason
---   dmm_duplicate_merge, before anything moves or goes by cascade. The way
---   back is supabase/tests/fixtures/undo_merge_duplicate_dmm_clients.sql, which
---   the test runs against this file.
--- * No guard is switched off. A row that a unique key or a tenant check keeps
---   on the duplicate stays there, and that duplicate is not deleted: it is
---   ended and marked in its name.
+-- * Backup: both cards and every linked row are copied to archive.orphan_rows
+--   with reason dmm_duplicate_merge before anything moves or goes by cascade.
+--   The way back is supabase/tests/fixtures/undo_merge_duplicate_dmm_clients.sql,
+--   which the test runs against this file.
+-- * Only the tables in c_moved move: the ones these cards have rows in. A row
+--   anywhere else, or one that a guard or unique key refuses to move, stays,
+--   and then the duplicate is not deleted: it is ended and marked in its name.
+--   That holds articles of another organization, saved passwords, and contacts
+--   or groups that may talk to Carmen about the client (access).
+-- * A linked row of another organization that shares the card follows it.
 -- * client_updates cannot change client (client_updates_keep_owner), so the
 --   card that stays gets copies with the same author, date and text.
--- * client_team stays behind: moving it would give people access to a client
---   they are not on today. campaign_pulse_snapshots is rebuilt by the pulse.
--- * Nothing is sent. Of the triggers on these tables only
---   notify_task_notification_worker calls out, and it fires on a task's
---   assignee, status or dates, which are not touched. Settings that make the
---   system send (c_held: automatic sends, report and campaign schedules) and
---   saved passwords never change card: a duplicate that has one is kept.
+-- * client_team is not moved: it would give people access to a client they are
+--   not on today. campaign_pulse_snapshots is rebuilt by the pulse.
+-- * Nothing is sent. Of the triggers on the moved tables only
+--   notify_task_notification_worker calls out, and only for a change of a
+--   task's assignee, status or dates, which are not touched. A pair whose
+--   duplicate has a sending setting (c_sends) is left whole.
+-- * Not covered, checked read-only to have no row for these cards:
+--   crm_records.client_id and carmen_phone_calls.client_ids.
 DO $merge$
 DECLARE
   c_tenant constant uuid := '6ad8f321-25db-4a04-8e44-e57a7c8961b2';
   c_reason constant text := 'dmm_duplicate_merge';
   c_mark constant text := ' (כפול, אוחד)';
-  c_not_moved constant text[] := ARRAY['client_updates', 'client_team', 'campaign_pulse_snapshots'];
-  c_held constant text[] := ARRAY[
-    'client_auto_send_opt_ins', 'report_schedules', 'campaign_schedules', 'client_credentials'
+  c_sends constant text[] := ARRAY['client_auto_send_opt_ins', 'report_schedules', 'campaign_schedules'];
+  c_cascaded constant text[] := ARRAY['client_updates', 'client_team', 'campaign_pulse_snapshots'];
+  c_moved constant text[] := ARRAY[
+    'ahrefs_reports', 'campaign_alerts', 'chat_messages', 'client_tenant_financial_data',
+    'communication_logs', 'crm_tables', 'gsc_keyword_snapshots', 'maskyoo_numbers',
+    'marketing_pipelines', 'marketing_work_items', 'pulse_instant_alert_log',
+    'reconcile_findings', 'reconcile_runs', 'seo_call_snapshots', 'seo_monthly_updates', 'tasks'
   ];
   v_pair record;
   v_link record;
   v_row record;
   v_moved integer;
-  v_left integer;
+  v_blocking integer;
   v_count integer;
   v_dup_agency uuid;
   v_keep_agency uuid;
   v_set text;
 BEGIN
+  -- Every column that points at a client: the foreign keys, and the tables
+  -- that hold a client id without one.
+  CREATE TEMP TABLE merge_link ON COMMIT DROP AS
+  SELECT t.relname::text AS tbl, a.attname::text AS col
+  FROM pg_constraint AS f
+  JOIN pg_class AS t ON t.oid = f.conrelid
+  JOIN pg_attribute AS a ON a.attrelid = f.conrelid AND a.attnum = f.conkey[1]
+  WHERE f.contype = 'f'
+    AND f.confrelid = 'public.clients'::regclass
+    AND cardinality(f.conkey) = 1
+    AND t.relnamespace = 'public'::regnamespace
+  UNION
+  SELECT c.table_name::text, c.column_name::text
+  FROM information_schema.columns AS c
+  WHERE c.table_schema = 'public'
+    AND c.data_type = 'uuid'
+    AND (c.table_name, c.column_name) IN (
+      ('agent_memory', 'entity_id'),
+      ('automation_delayed_runs', 'entity_id'),
+      ('broadcast_list_members', 'entity_id'),
+      ('campaign_alerts', 'client_id'),
+      ('campaign_schedules', 'client_id'),
+      ('carmen_whatsapp_identities', 'entity_id'),
+      ('client_send_refusals', 'subject_client_id'),
+      ('gsc_keyword_snapshots', 'client_id'),
+      ('marketing_media_library', 'client_id'),
+      ('marketing_pipelines', 'client_id'),
+      ('marketing_triggers', 'client_id'),
+      ('marketing_work_items', 'client_id'),
+      ('seo_call_snapshots', 'client_id'),
+      ('social_comments', 'client_id'),
+      ('social_pages', 'client_id'),
+      ('social_publications', 'client_id')
+    );
+
   FOR v_pair IN
     SELECT p.dup, p.keep
     FROM (VALUES
@@ -68,6 +111,18 @@ BEGIN
       CONTINUE;
     END IF;
 
+    v_blocking := 0;
+    FOR v_link IN SELECT l.tbl, l.col FROM merge_link AS l WHERE l.tbl = ANY (c_sends) LOOP
+      EXECUTE format('SELECT count(*) FROM public.%I WHERE %I = $1', v_link.tbl, v_link.col)
+      INTO v_count
+      USING v_pair.dup;
+      v_blocking := v_blocking + v_count;
+    END LOOP;
+    IF v_blocking > 0 THEN
+      RAISE NOTICE 'merge %: the duplicate has % sending settings; skipped', v_pair.dup, v_blocking;
+      CONTINUE;
+    END IF;
+
     SELECT d.agency_id, k.agency_id
     INTO v_dup_agency, v_keep_agency
     FROM public.clients AS d
@@ -81,41 +136,32 @@ BEGIN
     WHERE c.id IN (v_pair.dup, v_pair.keep)
     ON CONFLICT (source_table, row_id, reason) DO NOTHING;
 
-    v_moved := 0;
-    v_left := 0;
+    -- Back up every link before the first move: a move can change a linked row.
+    FOR v_link IN SELECT l.tbl, l.col FROM merge_link AS l WHERE l.tbl <> 'client_credentials' ORDER BY 1, 2 LOOP
+      EXECUTE format(
+        'INSERT INTO archive.orphan_rows (source_table, row_id, "row", reason)
+         SELECT $1, COALESCE((to_jsonb(x) ->> ''id'')::uuid, gen_random_uuid()), to_jsonb(x), $2
+         FROM public.%I AS x
+         WHERE x.%I = $3
+         ON CONFLICT (source_table, row_id, reason) DO NOTHING',
+        v_link.tbl, v_link.col
+      ) USING v_link.tbl, c_reason, v_pair.dup;
+    END LOOP;
 
-    -- Every column that points at a client: the foreign keys, and the tables
-    -- that hold a client id without one.
-    FOR v_link IN
-      SELECT t.relname AS tbl, a.attname AS col
-      FROM pg_constraint AS k
-      JOIN pg_class AS t ON t.oid = k.conrelid
-      JOIN pg_attribute AS a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1]
-      WHERE k.contype = 'f'
-        AND k.confrelid = 'public.clients'::regclass
-        AND cardinality(k.conkey) = 1
-        AND t.relnamespace = 'public'::regnamespace
-      UNION
-      SELECT c.table_name, c.column_name
-      FROM information_schema.columns AS c
-      WHERE c.table_schema = 'public'
-        AND c.data_type = 'uuid'
-        AND (c.table_name, c.column_name) IN (
-          ('campaign_alerts', 'client_id'),
-          ('campaign_schedules', 'client_id'),
-          ('client_send_refusals', 'subject_client_id'),
-          ('gsc_keyword_snapshots', 'client_id'),
-          ('marketing_media_library', 'client_id'),
-          ('marketing_pipelines', 'client_id'),
-          ('marketing_triggers', 'client_id'),
-          ('marketing_work_items', 'client_id'),
-          ('seo_call_snapshots', 'client_id'),
-          ('social_comments', 'client_id'),
-          ('social_pages', 'client_id'),
-          ('social_publications', 'client_id')
-        )
-      ORDER BY 1, 2
-    LOOP
+    v_moved := 0;
+
+    FOR v_link IN SELECT l.tbl, l.col FROM merge_link AS l WHERE l.tbl <> ALL (c_cascaded) ORDER BY 1, 2 LOOP
+      IF v_link.tbl <> ALL (c_moved) THEN
+        EXECUTE format('SELECT count(*) FROM public.%I WHERE %I = $1', v_link.tbl, v_link.col)
+        INTO v_count
+        USING v_pair.dup;
+        IF v_count > 0 THEN
+          v_blocking := v_blocking + v_count;
+          RAISE NOTICE 'merge %: % rows of %.% are not moved', v_pair.dup, v_count, v_link.tbl, v_link.col;
+        END IF;
+        CONTINUE;
+      END IF;
+
       -- A row that carries the duplicate's agency takes the other card's.
       v_set := CASE
         WHEN EXISTS (
@@ -128,39 +174,28 @@ BEGIN
         ELSE ''
       END;
 
+      -- Row by row, so that one refused row does not hold the others.
       FOR v_row IN EXECUTE format(
-        'SELECT x.ctid AS tid, to_jsonb(x) AS data FROM public.%I AS x WHERE x.%I = $1',
+        'SELECT x.ctid AS tid, to_jsonb(x) ->> ''id'' AS id FROM public.%I AS x WHERE x.%I = $1',
         v_link.tbl, v_link.col
       ) USING v_pair.dup
       LOOP
-        IF v_link.tbl = ANY (c_held) THEN
-          v_left := v_left + 1;
-          CONTINUE;
-        END IF;
-
-        INSERT INTO archive.orphan_rows (source_table, row_id, "row", reason)
-        VALUES (
-          v_link.tbl,
-          COALESCE((v_row.data ->> 'id')::uuid, gen_random_uuid()),
-          v_row.data,
-          c_reason
-        )
-        ON CONFLICT (source_table, row_id, reason) DO NOTHING;
-
-        CONTINUE WHEN v_link.tbl = ANY (c_not_moved);
-
         BEGIN
           EXECUTE format('UPDATE public.%I SET %I = $1%s WHERE ctid = $2', v_link.tbl, v_link.col, v_set)
           USING v_pair.keep, v_row.tid, v_dup_agency, v_keep_agency;
           GET DIAGNOSTICS v_count = ROW_COUNT;
           v_moved := v_moved + v_count;
-          -- A row a trigger rewrote meanwhile is not lost: it keeps the card.
-          v_left := v_left + 1 - v_count;
+          IF v_count = 0 THEN
+            v_blocking := v_blocking + 1;
+            RAISE NOTICE 'merge %: %.% row % was rewritten meanwhile and stays',
+              v_pair.dup, v_link.tbl, v_link.col, v_row.id;
+          END IF;
         EXCEPTION
-          WHEN unique_violation OR insufficient_privilege THEN
-            v_left := v_left + 1;
+          WHEN integrity_constraint_violation OR insufficient_privilege
+            OR invalid_parameter_value OR raise_exception THEN
+            v_blocking := v_blocking + 1;
             RAISE NOTICE 'merge %: %.% row % stays: %',
-              v_pair.dup, v_link.tbl, v_link.col, v_row.data ->> 'id', SQLERRM;
+              v_pair.dup, v_link.tbl, v_link.col, v_row.id, SQLERRM;
         END;
       END LOOP;
     END LOOP;
@@ -179,31 +214,37 @@ BEGIN
 
     -- What the delete takes by cascade must be in the archive, and a file on an
     -- update hangs on the original: otherwise the duplicate is kept.
-    SELECT count(*)
-    INTO v_count
-    FROM (
-      SELECT 'client_updates' AS tbl, u.id FROM public.client_updates AS u WHERE u.client_id = v_pair.dup
-      UNION ALL
-      SELECT 'client_team', m.id FROM public.client_team AS m WHERE m.client_id = v_pair.dup
-      UNION ALL
-      SELECT 'campaign_pulse_snapshots', s.id
-      FROM public.campaign_pulse_snapshots AS s
-      WHERE s.client_id = v_pair.dup
-    ) AS x
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM archive.orphan_rows AS a
-      WHERE a.source_table = x.tbl
-        AND a.row_id = x.id
-        AND a.reason = c_reason
-    );
-    v_left := v_left + v_count;
-    SELECT count(*)
-    INTO v_count
-    FROM public.client_update_attachments AS f
-    JOIN public.client_updates AS u ON u.id = f.update_id
-    WHERE u.client_id = v_pair.dup;
-    v_left := v_left + v_count;
+    SELECT
+      (
+        SELECT count(*)
+        FROM (
+          SELECT 'client_updates' AS tbl, u.id FROM public.client_updates AS u WHERE u.client_id = v_pair.dup
+          UNION ALL
+          SELECT 'client_team', m.id FROM public.client_team AS m WHERE m.client_id = v_pair.dup
+          UNION ALL
+          SELECT 'campaign_pulse_snapshots', s.id
+          FROM public.campaign_pulse_snapshots AS s
+          WHERE s.client_id = v_pair.dup
+        ) AS x
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM archive.orphan_rows AS a
+          WHERE a.source_table = x.tbl
+            AND a.row_id = x.id
+            AND a.reason = c_reason
+        )
+      ) + (
+        SELECT count(*)
+        FROM public.client_update_attachments AS f
+        JOIN public.client_updates AS u ON u.id = f.update_id
+        WHERE u.client_id = v_pair.dup
+      )
+    INTO v_count;
+    IF v_count > 0 THEN
+      v_blocking := v_blocking + v_count;
+      RAISE NOTICE 'merge %: % rows would go by cascade without a backup, or are files on updates',
+        v_pair.dup, v_count;
+    END IF;
 
     -- Two reports of one kind on one account would count it twice: the moved one
     -- is switched off, not deleted.
@@ -259,7 +300,7 @@ BEGIN
     WHERE k.id = v_pair.keep
       AND d.id = v_pair.dup;
 
-    IF v_left = 0 THEN
+    IF v_blocking = 0 THEN
       DELETE FROM public.clients WHERE id = v_pair.dup AND tenant_id = c_tenant;
       RAISE NOTICE 'merge %: % rows moved to %, duplicate deleted', v_pair.dup, v_moved, v_pair.keep;
     ELSE
@@ -271,8 +312,9 @@ BEGIN
       WHERE id = v_pair.dup
         AND tenant_id = c_tenant;
       RAISE NOTICE 'merge %: % rows moved to %, % stay, duplicate ended and marked',
-        v_pair.dup, v_moved, v_pair.keep, v_left;
+        v_pair.dup, v_moved, v_pair.keep, v_blocking;
     END IF;
   END LOOP;
+  DROP TABLE merge_link;
 END
 $merge$;

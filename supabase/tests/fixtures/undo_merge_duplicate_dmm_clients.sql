@@ -7,6 +7,7 @@
 DO $undo$
 DECLARE
   c_reason constant text := 'dmm_duplicate_merge';
+  c_cascaded constant text[] := ARRAY['client_updates', 'client_team', 'campaign_pulse_snapshots'];
   v_old record;
   v_col text;
   v_set text;
@@ -52,14 +53,17 @@ BEGIN
 
     IF NOT v_exists THEN
       -- Only what the cascade took: a row someone deleted later stays deleted.
-      CONTINUE WHEN v_old.tbl NOT IN ('client_updates', 'client_team', 'campaign_pulse_snapshots');
+      IF v_old.tbl <> ALL (c_cascaded) THEN
+        RAISE NOTICE 'undo: % % was deleted after the merge; not restored', v_old.tbl, v_old.id;
+        CONTINUE;
+      END IF;
       EXECUTE format(
-        'INSERT INTO public.%1$I SELECT (jsonb_populate_record(NULL::public.%1$I, $1)).* ON CONFLICT DO NOTHING',
+        'INSERT INTO public.%1$I SELECT (jsonb_populate_record(NULL::public.%1$I, $1)).*',
         v_old.tbl
       ) USING v_old.data;
       CONTINUE;
     END IF;
-    CONTINUE WHEN v_old.tbl IN ('client_updates', 'client_team', 'campaign_pulse_snapshots');
+    CONTINUE WHEN v_old.tbl = ANY (c_cascaded);
 
     v_set := NULL;
     v_diff := NULL;
@@ -120,5 +124,6 @@ BEGIN
   WHERE a.source_table = 'clients'
     AND a.reason = c_reason
     AND c.id = a.row_id;
+  DROP TABLE undo_dup;
 END
 $undo$;

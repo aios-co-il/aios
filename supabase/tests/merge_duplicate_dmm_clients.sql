@@ -1,6 +1,6 @@
 -- One-off merge of duplicate clients (20270101100000_merge_duplicate_dmm_clients):
 -- runs the migration file itself (\ir) twice over synthetic cards that carry
--- two of its id pairs, and expects
+-- four of its id pairs, and expects
 --   * a pair with nothing in the way: rows moved, log copied with its author
 --     date, empty details filled, team not moved, duplicate deleted;
 --   * a pair with a row another tenant's check keeps: that row stays, the
@@ -8,7 +8,8 @@
 --     moves and is switched off;
 --   * every touched row archived as it was, and the second run changes nothing;
 --   * a pair in another organization is left alone;
---   * a duplicate with an automatic-send setting keeps it and is not deleted;
+--   * a pair whose duplicate has an automatic-send setting is left whole;
+--   * an SEO work item held by its program stays and does not stop the run;
 --   * no outgoing request is queued, though a task insert here queues one;
 --   * fixtures/undo_merge_duplicate_dmm_clients.sql brings every row back.
 BEGIN;
@@ -71,6 +72,10 @@ INSERT INTO public.seo_monthly_updates (tenant_id, client_id, month, status) VAL
   ('6ad8f321-25db-4a04-8e44-e57a7c8961b2', '1916c90c-916c-40a4-b2ad-1fe910da4f87', '2026-09-01', 'stable'),
   ('6ad8f321-25db-4a04-8e44-e57a7c8961b2', 'de6e6082-36b7-4330-aeb4-1157712a0881', '2026-09-01', 'stable');
 
+INSERT INTO public.marketing_work_items (id, tenant_id, client_id) VALUES
+  ('00000000-0000-4000-8000-0000000000f2', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', '1916c90c-916c-40a4-b2ad-1fe910da4f87');
+INSERT INTO public.seo_geo_programs (tenant_id, client_id, work_item_id) VALUES
+  ('6ad8f321-25db-4a04-8e44-e57a7c8961b2', '1916c90c-916c-40a4-b2ad-1fe910da4f87', '00000000-0000-4000-8000-0000000000f2');
 INSERT INTO public.campaign_pulse_snapshots (id, tenant_id, client_id, status) VALUES
   ('00000000-0000-4000-8000-0000000000c4', '6ad8f321-25db-4a04-8e44-e57a7c8961b2', '6536297c-b6d1-478a-8804-78da55d8d283', 'healthy');
 
@@ -91,7 +96,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'clients', 'client_team', 'client_updates', 'communication_logs', 'tasks', 'campaign_alerts',
     'campaign_pulse_snapshots', 'crm_tables', 'seo_monthly_updates', 'publishing_articles',
-    'client_auto_send_opt_ins'
+    'client_auto_send_opt_ins', 'marketing_work_items', 'seo_geo_programs'
   ] LOOP
     RETURN QUERY EXECUTE format(
       'SELECT %L::text, coalesce(to_jsonb(x) ->> ''id'', to_jsonb(x) ->> ''client_id''),
@@ -189,7 +194,14 @@ BEGIN
     RAISE EXCEPTION 'merge: a pair of another organization was touched';
   END IF;
 
+  IF (SELECT client_id FROM public.marketing_work_items WHERE id = '00000000-0000-4000-8000-0000000000f2') <> c_held_dup THEN
+    RAISE EXCEPTION 'merge: a work item was split from its SEO program';
+  END IF;
+
   -- Sending.
+  IF EXISTS (SELECT 1 FROM public.clients WHERE id = 'e38bbe78-bf77-4f22-ba48-a0fef7a91640' AND name <> 'QA send dup') THEN
+    RAISE EXCEPTION 'merge: a card with a sending setting was marked, and its name goes into what is sent';
+  END IF;
   IF (SELECT count(*) FROM public.client_auto_send_opt_ins WHERE client_id = 'e38bbe78-bf77-4f22-ba48-a0fef7a91640') <> 1
     OR EXISTS (SELECT 1 FROM public.client_auto_send_opt_ins WHERE client_id = '9c7b8b68-251a-4ae7-8e62-511e1b18b1ef') THEN
     RAISE EXCEPTION 'merge: an automatic-send setting changed card';
