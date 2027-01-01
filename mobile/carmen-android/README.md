@@ -87,6 +87,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Last phone call's recording, attached in WhatsApp or mail          | `ShareCallRecording.kt`, `CallRecordings.kt`   |
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
+| A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
 | Phone tools, the same in a live call and in the typed chat         | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
 | Reminder sounds, picked by number or name, in settings or by voice | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
