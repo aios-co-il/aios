@@ -14,6 +14,7 @@ object Notifications {
     const val LISTENING_ID = 1
     const val WAKE_ID = 2
     const val RESUME_ID = 3
+    const val CALENDAR_ID = 4
 
     /** Reminders count up from here ([PhoneReminders]), clear of the ids above. */
     const val FIRST_REMINDER_ID = 1_000
@@ -22,6 +23,7 @@ object Notifications {
     private const val CHANNEL_WAKE = "wake"
     private const val CHANNEL_ACTIVE = "active"
     private const val CHANNEL_RESUME = "resume"
+    private const val CHANNEL_SETUP = "setup"
     private const val CHANNEL_REMINDERS = "reminders"
 
     fun createChannels(context: Context) {
@@ -32,6 +34,9 @@ object Notifications {
                 NotificationChannel(CHANNEL_WAKE, "Carmen activation", NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CHANNEL_ACTIVE, "Carmen conversation", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_RESUME, "Resume listening", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(
+                    CHANNEL_SETUP, context.getString(R.string.setup_channel), NotificationManager.IMPORTANCE_DEFAULT,
+                ),
             ),
         )
         // The single reminders channel of version 0.9.52 to 0.9.55; now each sound has its own.
@@ -162,6 +167,17 @@ object Notifications {
             .setContentTitle(CarmenLook.voice(context).line(context.getString(R.string.resume_title)))
             .setContentText(context.getString(R.string.resume_text))
             .setContentIntent(activity(context, MainActivity::class.java, 3))
+            .setAutoCancel(true)
+            .build()
+
+    /** A meeting rule needs the phone's calendar: one tap shows Android's request ([RingSync]). */
+    fun askForCalendar(context: Context): Notification =
+        NotificationCompat.Builder(context, CHANNEL_SETUP)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.calendar_ask_title))
+            .setContentText(context.getString(R.string.calendar_ask_text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.calendar_ask_text)))
+            .setContentIntent(activity(context, CalendarPermissionActivity::class.java, 8))
             .setAutoCancel(true)
             .build()
 

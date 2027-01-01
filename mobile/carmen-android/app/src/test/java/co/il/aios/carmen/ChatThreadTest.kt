@@ -43,7 +43,7 @@ class ChatThreadTest {
                     conversation = conversation,
                     messages = listOf(
                         CarmenChat.Message(CarmenChat.Role.USER, "מה פתוח?", callStart = true),
-                        CarmenChat.Message(CarmenChat.Role.CARMEN, "שני דברים"),
+                        CarmenChat.Message(CarmenChat.Role.CARMEN, "שני דברים", surface = Surface.WHATSAPP, at = 7L, typedHere = false),
                     ),
                     watches = listOf(StoredWatch(conversation, "2026-12-22T07:00:00.123456+00:00", 5L, "העברתי ל-CTO ✅")),
                     unread = 3,

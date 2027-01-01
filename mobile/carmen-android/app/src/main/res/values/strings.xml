@@ -17,6 +17,9 @@
     <string name="chat_open_full_system">פתיחת המערכת המלאה</string>
     <string name="chat_live">שיחה חיה</string>
     <string name="chat_call_mark">שיחה חיה</string>
+    <string name="chat_from_whatsapp">וואטסאפ</string>
+    <string name="chat_from_app">האפליקציה</string>
+    <string name="chat_from_claude">קלוד</string>
     <string name="tasks_today">היום</string>
     <string name="tasks_open">פתוחות</string>
     <string name="tasks_done">הושלמו</string>
@@ -146,6 +149,19 @@
     <string name="mute">השתקת המיקרופון</string>
     <string name="settings">הגדרות {name}</string>
     <string name="call_recording_subject">הקלטת שיחה</string>
+    <string name="call_transcript_title">הקלטה ותמלול</string>
+    <string name="call_transcript_to">אל %1$s, ב%2$s</string>
+    <string name="call_transcript_to_mail">במייל, את הכתובת ממלאים שם</string>
+    <string name="call_transcript_working">מתמללים את השיחה. זה לוקח בדרך כלל עד דקה. שום דבר לא נשלח לבד.</string>
+    <string name="call_transcript_ready">התמלול מוכן. אפשר לקרוא, לתקן ולשלוח. הוא לא נשמר במסך ההקלטות.</string>
+    <string name="call_transcript_failed">התמלול לא הצליח. אפשר לנסות שוב, או לשלוח רק את ההקלטה.</string>
+    <string name="call_transcript_limit">נגמרו התמלולים להיום. אפשר לשלוח רק את ההקלטה.</string>
+    <string name="call_transcript_hint">התמלול ריק</string>
+    <string name="call_transcript_send_both">שליחת ההקלטה והתמלול</string>
+    <string name="call_transcript_send_text">שליחת התמלול בלבד</string>
+    <string name="call_transcript_send_recording">שליחת ההקלטה בלבד</string>
+    <string name="call_transcript_no_app">לא הצלחתי לפתוח את %1$s</string>
+    <string name="call_transcript_file">תמלול שיחה.txt</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
     <string name="reminders_channel">תזכורות: %1$s</string>
     <string name="reminder_title">תזכורת</string>
@@ -155,6 +171,10 @@
     <string name="mode_dark">מצב כהה</string>
     <string name="mode_light">מצב בהיר</string>
     <string name="settings_typing_sound">צליל הקלדה בזמן בדיקה</string>
+    <string name="meeting_untitled">פגישה</string>
+    <string name="setup_channel">הגדרות שחסרות</string>
+    <string name="calendar_ask_title">צלצול לפני הפגישות שלך</string>
+    <string name="calendar_ask_text">כדי לצלצל לפני פגישות, צריך אישור לקרוא את היומן בטלפון. לחיצה כאן תבקש אותו.</string>
     <string name="settings_reminder_sounds">צלילי תזכורות</string>
     <string name="reminder_sound_current">%1$s: %2$s</string>
     <string name="reminder_sounds_note">אפשר גם לבקש בשיחה, למשל: \"תזכירי לי בחמש בצליל מספר 3\".</string>

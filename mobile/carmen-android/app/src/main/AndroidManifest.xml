@@ -24,6 +24,9 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
 
+    <!-- Rings before meetings (PhoneCalendar); asked for once the user has such a rule. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <!-- Finds the last phone call's recording (ShareCallRecording); asked for on its first use. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission
@@ -103,6 +106,20 @@
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- A phone call's text, read and sent from here (ShareCallRecording). -->
+        <activity
+            android:name=".CallTranscriptActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".CalendarPermissionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".CommandCenterActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
@@ -172,6 +189,11 @@
 
         <receiver
             android:name=".ReminderReceiver"
+            android:exported="false" />
+
+        <!-- Fetches the rings asked for outside this phone (RingSync). -->
+        <receiver
+            android:name=".RingSyncReceiver"
             android:exported="false" />
 
         <!-- Hands a recording's file to a player or the share sheet (RecordingMenu). -->
