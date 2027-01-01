@@ -18,7 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
 
 /**
- * Duplicates of one kind ([TidyKind]), opened by the assistant ([TidyPhone]): it searches, the
+ * What can be tidied, of one kind ([TidyKind]), opened by the assistant ([TidyPhone]): it searches, the
  * user ticks groups and approves, and the last approval can be taken back. Nothing on the phone
  * changes without a tap here.
  */
@@ -65,7 +65,11 @@ class TidyActivity : AppCompatActivity() {
             work { settle(job.apply(picked)) }
         }
         findViewById<Button>(R.id.tidy_undo).setOnClickListener { work { settle(job.undo()) } }
-        if (allowed()) search() else askPermissions.launch(job.permissions.toTypedArray())
+        when {
+            allowed() -> search()
+            job.permissions.isEmpty() -> showMissingPermission()
+            else -> askPermissions.launch(job.permissions.toTypedArray())
+        }
     }
 
     override fun onRestart() {
@@ -79,7 +83,8 @@ class TidyActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun allowed() = job.permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    private fun allowed() = job.permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED } &&
+        (!job.allFilesAccess || PhoneDocuments.allowed())
 
     private fun search() = work {
         searched = false
@@ -167,10 +172,10 @@ class TidyActivity : AppCompatActivity() {
             // After a second refusal Android shows no request any more: only the settings are left.
             val canAsk = job.permissions.any(::shouldShowRequestPermissionRationale)
             setOnClickListener {
-                if (canAsk) {
-                    askPermissions.launch(job.permissions.toTypedArray())
-                } else {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                when {
+                    canAsk -> askPermissions.launch(job.permissions.toTypedArray())
+                    job.allFilesAccess -> startActivity(PhoneDocuments.accessScreen(context))
+                    else -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
                 }
             }
         }

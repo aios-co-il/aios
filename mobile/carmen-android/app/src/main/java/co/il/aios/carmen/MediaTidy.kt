@@ -1,7 +1,6 @@
 package co.il.aios.carmen
 
 import android.Manifest
-import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -22,7 +21,7 @@ class MediaTidy(private val context: Context, private val library: Library) : Ti
     }
 
     private val resolver = context.contentResolver
-    private val prefs = context.getSharedPreferences("media_tidy", Context.MODE_PRIVATE)
+    private val trash = MediaTrash(context, library.uri, library.name)
     private var found: List<FileCopies> = emptyList()
 
     override val permissions: List<String> = listOf(
@@ -30,7 +29,7 @@ class MediaTidy(private val context: Context, private val library: Library) : Ti
     )
 
     override fun scan(progress: (Int, Int) -> Unit, stopped: () -> Boolean): List<TidyGroup> {
-        found = FileDuplicates.find(files(), { resolver.openInputStream(uri(it.id)) }, progress, stopped)
+        found = FileDuplicates.find(files(), { resolver.openInputStream(trash.uri(it.id)) }, progress, stopped)
         return found.map { copies ->
             TidyGroup(
                 title = copies.keep.name,
@@ -41,7 +40,7 @@ class MediaTidy(private val context: Context, private val library: Library) : Ti
                     Formatter.formatShortFileSize(context, copies.extra.sumOf { it.size }),
                 ),
                 sure = true,
-                picture = uri(copies.keep.id),
+                picture = trash.uri(copies.keep.id),
             )
         }
     }
@@ -51,30 +50,12 @@ class MediaTidy(private val context: Context, private val library: Library) : Ti
         val here = files().associateBy { it.id }
         val extra = picked.map { found[it] }.filter { here[it.keep.id] == it.keep }
             .flatMap { copies -> copies.extra.filter { here[it.id] == it } }
-        // Android's dialog takes a limited number of files; the next search finds the rest.
-        val now = extra.take(MAX_FILES)
-        if (now.isEmpty()) return TidyOutcome.Done(context.getString(R.string.tidy_media_changed))
-        val request = MediaStore.createTrashRequest(resolver, now.map { uri(it.id) }, true)
-        return TidyOutcome.AskSystem(request.intentSender) {
-            prefs.edit().putString(library.name, now.joinToString(",") { it.id.toString() }).apply()
-            val freed = Formatter.formatShortFileSize(context, now.sumOf { it.size })
-            val moved = context.resources.getQuantityString(R.plurals.tidy_media_done, now.size, now.size, freed)
-            if (now.size < extra.size) "$moved ${context.getString(R.string.tidy_media_more, extra.size - now.size)}" else moved
-        }
+        return trash.move(extra, R.plurals.tidy_media_done)
     }
 
-    override fun canUndo(): Boolean = prefs.contains(library.name)
+    override fun canUndo(): Boolean = trash.canUndo()
 
-    override fun undo(): TidyOutcome {
-        val ids = prefs.getString(library.name, null).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
-        val request = MediaStore.createTrashRequest(resolver, ids.map(::uri), false)
-        return TidyOutcome.AskSystem(request.intentSender) {
-            prefs.edit().remove(library.name).apply()
-            context.getString(R.string.tidy_media_undone)
-        }
-    }
-
-    private fun uri(id: Long): Uri = ContentUris.withAppendedId(library.uri, id)
+    override fun undo(): TidyOutcome = trash.undo()
 
     /** What is on the phone now, without what is already in the trash. */
     private fun files(): List<StoredFile> {
@@ -99,9 +80,5 @@ class MediaTidy(private val context: Context, private val library: Library) : Ti
                 }
             }
         }
-    }
-
-    private companion object {
-        const val MAX_FILES = 500
     }
 }

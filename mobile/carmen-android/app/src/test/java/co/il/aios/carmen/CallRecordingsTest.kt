@@ -32,6 +32,15 @@ class CallRecordingsTest {
     }
 
     @Test
+    fun `only calls older than 30 days are old, the oldest first`() {
+        val day = 24L * 60 * 60
+        fun saved(id: Long, daysAgo: Long, folder: String = "Recordings/Call/") =
+            StoredFile(id, "$id.m4a", folder, size = 10, addedAt = 100 * day - daysAgo * day)
+        val audio = listOf(saved(1, 31), saved(2, 29), saved(3, 90), saved(4, 90, "Music/"))
+        assertEquals(listOf(3L, 1L), CallRecordings.old(audio, now = 100 * day).map { it.id })
+    }
+
+    @Test
     fun `an Israeli number is written the way WhatsApp keeps it`() {
         assertEquals("972520000000", PhoneNumber.international("052-000 0000"))
         assertEquals("972520000000", PhoneNumber.international("+972 52 000 0000"))
