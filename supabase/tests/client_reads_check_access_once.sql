@@ -1,4 +1,4 @@
--- Reading clients (20270101170000_client_reads_check_access_once): every role reads exactly the
+-- Reading clients (20270101171000_client_reads_check_access_once): every role reads exactly the
 -- clients it has access to, with their teams, and the access helpers run a fixed number of times
 -- per query, however many clients there are. Two organizations; the second one shares one of its
 -- agencies with the first. Synthetic data, rolled back.
