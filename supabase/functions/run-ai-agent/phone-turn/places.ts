@@ -21,6 +21,12 @@ export const ELSEWHERE: Record<
   share_call_recording: {
     onlyInApp: "the recording is a file on the phone; a request for it follows",
   },
+  open_file: {
+    onlyInApp: "the file is on the phone; a request for it follows",
+  },
+  print_file: {
+    onlyInApp: "the file is on the phone; a request for it follows",
+  },
   find_contact: {
     onlyInApp: "would send the phone's contacts to the server: David decides",
   },
