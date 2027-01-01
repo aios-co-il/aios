@@ -36,8 +36,12 @@ CREATE TABLE public.phone_reminders (
     REFERENCES public.tenant_users (tenant_id, user_id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_phone_reminders_open
-  ON public.phone_reminders (user_id, tenant_id) WHERE cancelled_at IS NULL;
+-- The same ring is open once: a task's by its time, any other also by its words.
+CREATE UNIQUE INDEX uq_phone_reminders_open
+  ON public.phone_reminders (
+    user_id, tenant_id, task_id, ring_at, minutes_before, (CASE WHEN task_id IS NULL THEN text END)
+  ) NULLS NOT DISTINCT
+  WHERE cancelled_at IS NULL;
 CREATE INDEX idx_phone_reminders_task ON public.phone_reminders (task_id) WHERE task_id IS NOT NULL;
 
 CREATE TABLE public.phone_meeting_rules (

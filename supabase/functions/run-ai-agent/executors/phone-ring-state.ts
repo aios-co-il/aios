@@ -46,7 +46,7 @@ const SYNC_MINUTES = 10;
 const QUIET_PHONE_MS = 30 * 60_000;
 
 const NO_PHONE =
-  'לא נשמר: אף טלפון של המשתמש לא מושך עדיין צלצולים מהמערכת. צריך את אפליקציית AIOS לאנדרואיד בגרסה 0.9.62 ומעלה, ולפתוח אותה פעם אחת כשהוא מחובר. אמרי זאת, והציעי בינתיים תזכורת בוואטסאפ (create_agent_task עם task_skills ["reminder"]).';
+  'לא נשמר: אף טלפון של המשתמש לא מושך עדיין צלצולים מהמערכת. צריך את אפליקציית AIOS לאנדרואיד בגרסה האחרונה, ולפתוח אותה פעם אחת כשהוא מחובר. אמרי זאת, והציעי בינתיים תזכורת בוואטסאפ (create_agent_task עם task_skills ["reminder"]).';
 
 /** The caller's own rings, meeting rules and phones in this org. */
 export async function loadRingState(

@@ -22,6 +22,9 @@ const MAX_MINUTES_BEFORE = 7 * 24 * 60;
 /** A ring for "now" may reach the tool a moment after its time. */
 const LATE_MS = 2 * 60_000;
 
+/** Date.parse turns February 30 into March 2. */
+const ISO_TIME = z.string().datetime({ offset: true });
+
 const inputSchema = toolInputObjectSchema.pipe(
   z.object({
     text: optionalToolTextSchema,
@@ -77,7 +80,7 @@ async function ringRow(
     return task;
   }
   const at = input.ring_at ? Date.parse(input.ring_at) : null;
-  if (at !== null && Number.isNaN(at)) {
+  if (at !== null && !ISO_TIME.safeParse(input.ring_at).success) {
     return {
       error: "הצלצול לא נשמר: ring_at צריך להיות תאריך ושעה ב-ISO UTC.",
     };

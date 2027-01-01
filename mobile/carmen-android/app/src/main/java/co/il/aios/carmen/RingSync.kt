@@ -32,7 +32,7 @@ class RingSync(context: Context) {
 
     /** Whether a meeting this ring is for is still in the calendar; an unreadable calendar counts as yes. */
     fun stillWanted(reminder: PhoneReminder, now: Long): Boolean {
-        if (reminder.origin?.startsWith(WantedRing.MEETING) != true) return true
+        if (!reminder.isFromCalendar) return true
         val owner = account.choiceOwner ?: return true
         if (!PhoneCalendar.isAllowed(app)) return true
         return runCatching {

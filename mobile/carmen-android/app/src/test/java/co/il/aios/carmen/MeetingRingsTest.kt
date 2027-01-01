@@ -10,7 +10,7 @@ class MeetingRingsTest {
     private val minute = 60_000L
 
     private fun meeting(title: String, inMinutes: Int, location: String = "", details: String = "") =
-        CalendarMeeting(title, now + inMinutes * minute, location, details)
+        CalendarMeeting(title.hashCode().toLong(), title, now + inMinutes * minute, location, details)
 
     private fun rule(
         before: Int = 5,
@@ -54,9 +54,18 @@ class MeetingRingsTest {
     fun `a meeting in two calendars or under two rules rings once, by the narrower rule`() {
         val rings = MeetingRings.of(
             listOf(rule(sound = null), rule(meetings = MeetingRule.Meetings.ZOOM, sound = ReminderSound.HARP)),
-            listOf(zoom, zoom.copy(details = "copy")), now,
+            listOf(zoom, zoom.copy(eventId = 7, details = "copy")), now,
         )
         assertEquals(listOf(ReminderSound.HARP), rings.map { it.sound })
+    }
+
+    @Test
+    fun `a renamed meeting, or its copies in another order, keep the ring's identity`() {
+        fun origin(vararg meetings: CalendarMeeting) = MeetingRings.of(listOf(rule()), meetings.toList(), now).single().origin
+        val copy = zoom.copy(eventId = zoom.eventId + 1)
+        assertEquals(origin(zoom), origin(zoom.copy(title = "אקו, עודכן")))
+        assertEquals(origin(zoom, copy), origin(copy, zoom))
+        assertFalse(origin(zoom) == origin(zoom.copy(beginMillis = zoom.beginMillis + minute)))
     }
 
     @Test

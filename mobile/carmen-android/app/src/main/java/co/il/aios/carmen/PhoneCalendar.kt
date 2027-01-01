@@ -36,6 +36,7 @@ object PhoneCalendar {
                 while (it.moveToNext()) {
                     add(
                         CalendarMeeting(
+                            eventId = it.getLong(4),
                             title = it.getString(0).orEmpty().trim().ifEmpty { context.getString(R.string.meeting_untitled) },
                             beginMillis = it.getLong(1),
                             location = it.getString(2).orEmpty(),
@@ -47,7 +48,7 @@ object PhoneCalendar {
         }
     }
 
-    private val COLUMNS = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.EVENT_LOCATION, Instances.DESCRIPTION)
+    private val COLUMNS = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.EVENT_LOCATION, Instances.DESCRIPTION, Instances.EVENT_ID)
 
     /** SQL drops a row whose column is null from a plain comparison, so both may be null. */
     private const val WHERE = "${Instances.VISIBLE} = 1 AND ${Instances.ALL_DAY} = 0" +

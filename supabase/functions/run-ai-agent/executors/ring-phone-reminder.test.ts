@@ -1,5 +1,8 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { MANAGER_SCOPE } from "./executor-client.test-fixture.ts";
+import {
+  executorClient,
+  MANAGER_SCOPE,
+} from "./executor-client.test-fixture.ts";
 import {
   callsTo,
   NOW,
@@ -8,6 +11,7 @@ import {
   TASK,
   USER,
 } from "./phone-rings.test-fixture.ts";
+import { saveRing } from "./phone-ring-rows.ts";
 import { executeRingPhoneReminder } from "./ring-phone-reminder.ts";
 
 Deno.test(
@@ -107,7 +111,7 @@ Deno.test("nothing is saved when the ring can't be set", async (t) => {
       "no app on a phone",
       { text: "א", ring_at: "2027-01-04T16:00:00Z" },
       [{ phones: [] }],
-      "0.9.62",
+      "בגרסה האחרונה",
     ],
     [
       "an unknown caller",
@@ -120,6 +124,12 @@ Deno.test("nothing is saved when the ring can't be set", async (t) => {
       { text: "א", ring_at: "2027-01-04T07:00:00Z" },
       [{}],
       "כבר עבר",
+    ],
+    [
+      "a date that doesn't exist",
+      { text: "א", ring_at: "2027-02-30T16:00:00Z" },
+      [{}],
+      "ISO UTC",
     ],
     ["no time", { text: "א" }, [{}], "חסרה שעה"],
     [
@@ -212,3 +222,22 @@ Deno.test(
     assert((last?.body as Record<string, unknown>).cancelled_at);
   },
 );
+
+Deno.test("losing to the same ask made at once updates its ring", async () => {
+  let updates = 0;
+  const fixture = executorClient((request: Request) => {
+    if (request.method === "POST") {
+      return Response.json({ code: "23505", message: "dup" }, { status: 409 });
+    }
+    updates += 1;
+    return updates === 1 ? [] : [{ id: RING }];
+  });
+  const ring = {
+    text: "א",
+    task_id: null,
+    ring_at: "2027-01-04T16:00:00.000Z",
+    minutes_before: 0,
+    sound: null,
+  };
+  assertEquals(await saveRing(ring, fixture.context, USER), RING);
+});

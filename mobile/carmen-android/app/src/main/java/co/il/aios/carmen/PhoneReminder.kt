@@ -23,6 +23,8 @@ data class PhoneReminder(
     val origin: String? = null,
 ) {
 
+    val isFromCalendar: Boolean get() = origin?.startsWith(WantedRing.MEETING) == true
+
     /** "29/12/2026 14:05: לקחת תרופה", as the model hears it and may pass it back to cancel. */
     fun line(zone: ZoneId): String = "${ReminderTime.spoken(Instant.ofEpochMilli(atMillis).atZone(zone))}: $text"
 
@@ -43,6 +45,16 @@ data class PhoneReminder(
         /** The reminders whose [line] holds [words]; two that read the same count as one. */
         fun matching(reminders: List<PhoneReminder>, words: String, zone: ZoneId): List<PhoneReminder> =
             reminders.filter { it.line(zone).contains(words, ignoreCase = true) }.distinctBy { it.line(zone) }
+
+        /**
+         * The reminders as the model may see them. A ring from the calendar ([MeetingRings]) is only
+         * counted: its meeting's name stays on the phone.
+         */
+        fun listed(reminders: List<PhoneReminder>, zone: ZoneId): String {
+            val (meetings, own) = reminders.partition { it.isFromCalendar }
+            val rest = if (meetings.isEmpty()) emptyList() else listOf("ועוד ${meetings.size} צלצולים לפני פגישות ביומן, לפי הכלל שנקבע.")
+            return (own.map { it.line(zone) } + rest).joinToString("\n")
+        }
 
         fun write(reminders: List<PhoneReminder>): String = JSONArray(
             reminders.map {

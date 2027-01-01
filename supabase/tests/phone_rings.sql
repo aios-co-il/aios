@@ -81,6 +81,20 @@ BEGIN
   INSERT INTO public.phone_meeting_rules (tenant_id, user_id, minutes_before, meetings, sound) VALUES
     (v_org, v_member, 5, 'zoom', 'irish_whistle'), (v_org, v_admin, 9, 'all', NULL);
 
+  -- The same open ring can't be added twice: by its words and time, or by its task.
+  FOR i IN 1..2 LOOP
+    v_denied := false;
+    BEGIN
+      INSERT INTO public.phone_reminders (tenant_id, user_id, text, ring_at, task_id, minutes_before)
+      SELECT tenant_id, user_id, CASE WHEN task_id IS NULL THEN text ELSE 'other words' END,
+        ring_at, task_id, minutes_before
+      FROM public.phone_reminders WHERE id = (ARRAY[v_set_ring, v_task_ring])[i];
+    EXCEPTION WHEN unique_violation THEN
+      v_denied := true;
+    END;
+    ASSERT v_denied, 'a ring was added twice: ' || i;
+  END LOOP;
+
   -- The member's phone: their own, of both their orgs; not the admin's and not an old one.
   v_sync := pg_temp.qa_sync(v_member, v_org, 'qa-device-1');
   ASSERT pg_temp.qa_texts(v_sync) = 'missed,second,set,task', 'own rings: ' || v_sync::text;
