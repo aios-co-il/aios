@@ -13010,6 +13010,145 @@ export type Database = {
           },
         ]
       }
+      phone_meeting_rules: {
+        Row: {
+          created_at: string
+          id: string
+          meetings: string
+          minutes_before: number
+          sound: string | null
+          tenant_id: string
+          title_contains: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          meetings?: string
+          minutes_before: number
+          sound?: string | null
+          tenant_id: string
+          title_contains?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          meetings?: string
+          minutes_before?: number
+          sound?: string | null
+          tenant_id?: string
+          title_contains?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_meeting_rules_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
+      phone_reminders: {
+        Row: {
+          cancelled_at: string | null
+          created_at: string
+          done_for: string | null
+          id: string
+          minutes_before: number
+          ring_at: string | null
+          sound: string | null
+          task_id: string | null
+          tenant_id: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          created_at?: string
+          done_for?: string | null
+          id?: string
+          minutes_before?: number
+          ring_at?: string | null
+          sound?: string | null
+          task_id?: string | null
+          tenant_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          created_at?: string
+          done_for?: string | null
+          id?: string
+          minutes_before?: number
+          ring_at?: string | null
+          sound?: string | null
+          task_id?: string | null
+          tenant_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_reminders_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "phone_reminders_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_ring_devices: {
+        Row: {
+          app: string
+          app_version: string
+          calendar_allowed: boolean
+          device_id: string
+          sounds_allowed: boolean
+          synced_at: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          app: string
+          app_version: string
+          calendar_allowed: boolean
+          device_id: string
+          sounds_allowed: boolean
+          synced_at?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          app?: string
+          app_version?: string
+          calendar_allowed?: boolean
+          device_id?: string
+          sounds_allowed?: boolean
+          synced_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_ring_devices_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
       processed_events: {
         Row: {
           event_key: string
@@ -22470,6 +22609,33 @@ export type Database = {
         Returns: number
       }
       phone_match_key: { Args: { p_phone: string }; Returns: string }
+      phone_ring_state: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: Json
+      }
+      phone_ring_sync: {
+        Args: {
+          p_app: string
+          p_app_version: string
+          p_calendar_allowed: boolean
+          p_device_id: string
+          p_done?: Json
+          p_sounds_allowed: boolean
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      phone_rings_active: {
+        Args: { p_tenant_ids: string[]; p_user_id: string }
+        Returns: {
+          id: string
+          rings_at: string
+          sound: string
+          task_id: string
+          tenant_id: string
+          text: string
+        }[]
+      }
       produce_video:
         | {
             Args: {

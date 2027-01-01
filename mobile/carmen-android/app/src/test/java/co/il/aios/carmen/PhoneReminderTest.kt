@@ -41,6 +41,20 @@ class PhoneReminderTest {
     }
 
     @Test
+    fun `the list the model sees counts calendar rings and never names their meetings`() {
+        val own = PhoneReminder(1, "לקחת תרופה", now.toInstant().toEpochMilli())
+        val meeting = own.copy(id = 2, text = "בעוד 5 דקות: ראיון סודי", origin = "${WantedRing.MEETING}1:5:7")
+
+        assertEquals(
+            "29/12/2026 14:00: לקחת תרופה\nועוד 1 צלצולים לפני פגישות ביומן, לפי הכלל שנקבע.",
+            PhoneReminder.listed(listOf(own, meeting), now.zone),
+        )
+        assertEquals("29/12/2026 14:00: לקחת תרופה", PhoneReminder.listed(listOf(own), now.zone))
+        assertEquals("התזכורת לפני הפגישה", meeting.name)
+        assertEquals("התזכורת \"לקחת תרופה\"", own.name)
+    }
+
+    @Test
     fun `an hour that comes twice when the clock goes back is the one still ahead`() {
         val betweenTheTwo = ZonedDateTime.parse("2027-10-31T01:30+02:00[Asia/Jerusalem]")
 
