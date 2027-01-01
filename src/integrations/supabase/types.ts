@@ -12742,6 +12742,7 @@ export type Database = {
       }
       org_ai_keys: {
         Row: {
+          aios_app_voice: boolean
           chats_per_day: number | null
           created_at: string
           key_source: string
@@ -12750,6 +12751,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          aios_app_voice?: boolean
           chats_per_day?: number | null
           created_at?: string
           key_source: string
@@ -12758,6 +12760,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aios_app_voice?: boolean
           chats_per_day?: number | null
           created_at?: string
           key_source?: string

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { OrgAppVoiceSwitch } from "./OrgAppVoiceSwitch";
 import { OrgVoiceAgentSection } from "./OrgVoiceAgentSection";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
@@ -112,6 +113,9 @@ export function OrgKeySourceCard({
         <p className="text-sm text-muted-foreground">
           חסר בארגון מפתח {missing.map(({ name }) => name).join(" ומפתח ")}.
         </p>
+      )}
+      {isSuperAdmin && source === "aios" && (
+        <OrgAppVoiceSwitch tenantId={tenantId} />
       )}
       {isSuperAdmin && <OrgVoiceAgentSection tenantId={tenantId} />}
     </Card>
