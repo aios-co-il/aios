@@ -3,7 +3,6 @@ package co.il.aios.carmen
 import android.app.Activity
 import android.text.InputType
 import android.view.View
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -46,9 +45,7 @@ class VaultEntryDialog(
             .setPositiveButton(R.string.vault_save, null)
             .setNegativeButton(R.string.recordings_cancel, null)
             .apply { if (entry != null) setNeutralButton(R.string.vault_delete, null) }
-            .create()
-        // A dialog is a window of its own, so the screen's flag does not cover it.
-        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            .createForVault()
         dialog.setCanceledOnTouchOutside(false)
         dialog.show()
 

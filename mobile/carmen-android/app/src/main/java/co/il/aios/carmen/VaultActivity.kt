@@ -18,6 +18,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,10 +97,8 @@ class VaultActivity : AppCompatActivity() {
         findViewById<Button>(R.id.vault_add).setOnClickListener { edit(null) }
         // Any type: phones name a CSV's type in many ways, and the content decides (VaultImport).
         findViewById<Button>(R.id.vault_import).setOnClickListener { pick.launch(arrayOf("*/*")) }
-        findViewById<Button>(R.id.vault_template).setOnClickListener {
-            saveTemplate.launch(getString(R.string.vault_template_file))
-        }
-        findViewById<Button>(R.id.vault_clear).setOnClickListener { askClear() }
+        findViewById<Button>(R.id.vault_template).setOnClickListener { downloadTemplate() }
+        findViewById<View>(R.id.vault_more).setOnClickListener(::showMore)
         findViewById<Button>(R.id.vault_lock).setOnClickListener { lock() }
         render()
     }
@@ -232,7 +231,9 @@ class VaultActivity : AppCompatActivity() {
         val found = VaultEntries.search(entries, query)
         rows.show(found)
         findViewById<View>(R.id.vault_actions).visibility = if (query.isBlank()) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.vault_clear).visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
+        // Once there are passwords the list needs the room, and the same two actions are in the menu.
+        findViewById<View>(R.id.vault_template).visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.vault_more).visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.vault_note).apply {
             visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
             setText(if (entries.isEmpty()) R.string.vault_empty else R.string.vault_none_found)
@@ -288,7 +289,7 @@ class VaultActivity : AppCompatActivity() {
     private fun askHowToAdd(imported: VaultImported, source: Source) {
         val understood = VaultImportSummary.text(this, imported)
         val question = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.vault_import_found, imported.entries.size))
+            .setTitle(resources.getQuantityString(R.plurals.vault_import_found, imported.entries.size, imported.entries.size))
             .setMessage(if (entries.isEmpty()) understood else understood + "\n\n" + getString(R.string.vault_import_how))
             .setPositiveButton(R.string.vault_import_add) { _, _ ->
                 finishImport(VaultEntries.add(entries, imported.entries, imported.savedBefore), imported, source)
@@ -299,10 +300,7 @@ class VaultActivity : AppCompatActivity() {
                     setNegativeButton(R.string.vault_import_replace) { _, _ -> finishImport(imported.entries, imported, source) }
                 }
             }
-            .create()
-        // A dialog is a window of its own, so the screen's flag does not cover it.
-        question.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        question.show()
+            .showForVault()
         closeOnLock(question)
     }
 
@@ -310,7 +308,8 @@ class VaultActivity : AppCompatActivity() {
     private fun finishImport(updated: List<VaultEntry>, imported: VaultImported, source: Source) {
         if (!save(updated)) return
 
-        val done = AlertDialog.Builder(this).setTitle(getString(R.string.vault_import_done, imported.entries.size))
+        val count = imported.entries.size
+        val done = AlertDialog.Builder(this).setTitle(resources.getQuantityString(R.plurals.vault_import_done, count, count))
         if (imported.complete) {
             done.setMessage(R.string.vault_delete_source)
                 .setPositiveButton(R.string.vault_delete_source_yes) { _, _ -> deleteSource(source) }
@@ -323,7 +322,7 @@ class VaultActivity : AppCompatActivity() {
             )
             done.setMessage(leftOut.joinToString("\n")).setPositiveButton(R.string.close, null)
         }
-        closeOnLock(done.show())
+        closeOnLock(done.showForVault())
     }
 
     /** Deletes the file only while it still holds what was imported. */
@@ -374,16 +373,32 @@ class VaultActivity : AppCompatActivity() {
             .setMessage(getString(R.string.vault_delete_ask, entry.name))
             .setPositiveButton(R.string.vault_delete) { _, _ -> if (save(entries - entry)) onDeleted() }
             .setNegativeButton(R.string.recordings_cancel, null)
-            .show()
+            .showForVault()
         closeOnLock(question)
+    }
+
+    private fun downloadTemplate() = saveTemplate.launch(getString(R.string.vault_template_file))
+
+    private fun showMore(anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menu.add(R.string.vault_template).setOnMenuItemClickListener {
+                downloadTemplate()
+                true
+            }
+            menu.add(R.string.vault_clear).setOnMenuItemClickListener {
+                // The menu can stay open while the vault locks.
+                if (vault != null) askClear()
+                true
+            }
+        }.show()
     }
 
     private fun askClear() {
         val question = AlertDialog.Builder(this)
-            .setMessage(getString(R.string.vault_clear_ask, entries.size))
+            .setMessage(resources.getQuantityString(R.plurals.vault_clear_ask, entries.size, entries.size))
             .setPositiveButton(R.string.vault_clear) { _, _ -> save(emptyList()) }
             .setNegativeButton(R.string.recordings_cancel, null)
-            .show()
+            .showForVault()
         closeOnLock(question)
     }
 
@@ -398,7 +413,7 @@ class VaultActivity : AppCompatActivity() {
                 unlock()
             }
             .setNegativeButton(R.string.recordings_cancel, null)
-            .show()
+            .showForVault()
         closeOnLock(question)
     }
 

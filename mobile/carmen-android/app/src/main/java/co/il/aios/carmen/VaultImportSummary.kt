@@ -15,13 +15,13 @@ object VaultImportSummary {
         } else {
             listOf(context.getString(R.string.vault_import_matched)) +
                 matches.fields.map { (field, title) ->
-                    context.getString(R.string.vault_import_match, context.getString(label(field)), title.take(MAX_LENGTH))
+                    context.getString(R.string.vault_import_match, context.getString(label(field)), isolated(title))
                 }
         }
-        val leftOut = matches.leftOut.take(MAX_TITLES).joinToString(", ") { it.take(MAX_LENGTH) }
+        val leftOut = matches.leftOut.take(MAX_TITLES).joinToString(", ") { isolated(it) }
         val first = imported.entries.first()
         val example = listOf(first.name, first.user, first.site).filter(String::isNotEmpty).distinct()
-            .joinToString(" · ") { it.take(MAX_LENGTH) }
+            .joinToString(" · ") { isolated(it) }
 
         return listOfNotNull(
             lines.joinToString("\n"),
@@ -29,6 +29,9 @@ object VaultImportSummary {
             context.getString(R.string.vault_import_example, example),
         ).joinToString("\n\n")
     }
+
+    /** Keeps a text's own direction, so Hebrew and English beside each other are not mixed up. */
+    private fun isolated(text: String) = "\u2068${text.take(MAX_LENGTH)}\u2069"
 
     @StringRes
     private fun label(field: VaultField): Int = when (field) {

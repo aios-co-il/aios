@@ -276,7 +276,7 @@
     <string name="vault_edit">עריכה</string>
     <string name="vault_edit_title">עריכת סיסמה</string>
     <string name="vault_field_name">שם הסיסמה (לא חובה)</string>
-    <string name="vault_field_name_hint">בלי שם, תישמר לפי האתר או המשתמש</string>
+    <string name="vault_field_name_hint">אם ריק: לפי האתר</string>
     <string name="vault_field_user">שם משתמש</string>
     <string name="vault_field_password">סיסמה</string>
     <string name="vault_field_site">כתובת אתר (לא חובה)</string>
@@ -284,8 +284,12 @@
     <string name="vault_save">שמירה</string>
     <string name="vault_delete">מחיקה</string>
     <string name="vault_delete_ask">למחוק את \"%1$s\" מהכספת? אי אפשר לשחזר.</string>
-    <string name="vault_import">ייבוא מקובץ CSV או אקסל</string>
-    <string name="vault_import_found">נמצאו %1$d סיסמאות בקובץ</string>
+    <string name="vault_import">ייבוא מקובץ</string>
+    <string name="vault_more">אפשרויות נוספות</string>
+    <plurals name="vault_import_found">
+        <item quantity="one">נמצאה סיסמה אחת בקובץ</item>
+        <item quantity="other">נמצאו %1$d סיסמאות בקובץ</item>
+    </plurals>
     <string name="vault_import_matched">כך זוהו העמודות:</string>
     <string name="vault_import_match">%1$s: העמודה \"%2$s\"</string>
     <string name="vault_import_name">שם הסיסמה</string>
@@ -301,7 +305,10 @@
     <string name="vault_import_how">להוסיף אותן לכספת, או להחליף בהן את כל מה ששמור?</string>
     <string name="vault_import_add">הוספה</string>
     <string name="vault_import_replace">החלפה</string>
-    <string name="vault_import_done">נשמרו %1$d סיסמאות מהקובץ</string>
+    <plurals name="vault_import_done">
+        <item quantity="one">נשמרה סיסמה אחת מהקובץ</item>
+        <item quantity="other">נשמרו %1$d סיסמאות מהקובץ</item>
+    </plurals>
     <string name="vault_import_skipped">שורות שלא נשמרו, כי חסר בהן שם או סיסמה או שהן נראות ככותרת: %1$d</string>
     <string name="vault_delete_source">נשמרו רק השם, שם המשתמש, הסיסמה, האתר וההערות, לפי כותרות העמודות. עמודות אחרות לא נשמרו. הסיסמאות בקובץ המקורי אינן מוצפנות. למחוק אותו? אם אין לך עותק נוסף, כדאי קודם לשמור אחד במקום בטוח: כספת שנעילת הטלפון שלה בוטלה לא תיפתח שוב.</string>
     <string name="vault_delete_source_yes">מחיקת הקובץ</string>
@@ -318,7 +325,10 @@
     <string name="vault_open_failed">פתיחת הכספת נכשלה, אפשר לנסות שוב</string>
     <string name="vault_save_failed">השמירה נכשלה, הכספת נשארה כמו שהייתה</string>
     <string name="vault_clear">מחיקת כל הסיסמאות</string>
-    <string name="vault_clear_ask">למחוק את כל %1$d הסיסמאות מהכספת? אי אפשר לשחזר אותן.</string>
+    <plurals name="vault_clear_ask">
+        <item quantity="one">למחוק את הסיסמה היחידה בכספת? אי אפשר לשחזר אותה.</item>
+        <item quantity="other">למחוק את כל %1$d הסיסמאות מהכספת? אי אפשר לשחזר אותן.</item>
+    </plurals>
     <string name="vault_lost_title">אי אפשר לפתוח את הכספת</string>
     <string name="vault_lost">ההצפנה נפתחת רק עם נעילת הטלפון שהייתה כשנשמרו הסיסמאות, והיא בוטלה או שהקובץ נפגע. אפשר להתחיל כספת חדשה ולייבא שוב. הסיסמאות הישנות יימחקו.</string>
     <string name="vault_start_over">כספת חדשה</string>
