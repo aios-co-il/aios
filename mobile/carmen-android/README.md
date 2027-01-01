@@ -90,6 +90,8 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
 | A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
+| Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |
 | Phone tools, the same in a live call and in the typed chat         | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
 | Reminder sounds, picked by number or name, in settings or by voice | `ReminderSound.kt`, `res/raw/reminder_*.mp3`   |
 | Typing heard while a call checks something, and its switch         | `WaitingSound.kt`, `TypingSound.kt`            |

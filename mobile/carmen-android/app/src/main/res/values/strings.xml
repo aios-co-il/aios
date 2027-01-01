@@ -155,6 +155,10 @@
     <string name="mode_dark">מצב כהה</string>
     <string name="mode_light">מצב בהיר</string>
     <string name="settings_typing_sound">צליל הקלדה בזמן בדיקה</string>
+    <string name="meeting_untitled">פגישה</string>
+    <string name="setup_channel">הגדרות שחסרות</string>
+    <string name="calendar_ask_title">צלצול לפני הפגישות שלך</string>
+    <string name="calendar_ask_text">כדי לצלצל לפני פגישות, צריך אישור לקרוא את היומן בטלפון. לחיצה כאן תבקש אותו.</string>
     <string name="settings_reminder_sounds">צלילי תזכורות</string>
     <string name="reminder_sound_current">%1$s: %2$s</string>
     <string name="reminder_sounds_note">אפשר גם לבקש בשיחה, למשל: \"תזכירי לי בחמש בצליל מספר 3\".</string>

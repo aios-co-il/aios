@@ -9,7 +9,7 @@ import { siteTools } from "./tool-schemas/site.ts";
 Deno.test(
   "catalog preserves every schema and its develop ordering",
   async () => {
-    assertEquals(ALL_TOOLS.length, 282);
+    assertEquals(ALL_TOOLS.length, 286);
     // Captured from the original develop catalog before extraction (2fe5ef954), then recaptured
     // when the landing page kind added its two tools and its kind to workshop_start_project
     // (AIO-607), then workshop_import_landing_page, when workshop_import_file let a direct
@@ -38,8 +38,9 @@ Deno.test(
     // spotify_player followed it, and when send_message learned to send files, and when
     // connect_spotify took reconnect and spotify_player said to run it first, and when
     // find_spotify_music followed find_spotify_episode, and when create_whatsapp_instance
-    // and get_whatsapp_qr_link moved to the AIOS gateway, and when create_client took
-    // open_anyway.
+    // and get_whatsapp_qr_link moved to the AIOS gateway, and when the phone ring tools
+    // (ring_phone_reminder and the three after it) followed spotify_player, and when
+    // create_client took open_anyway.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -50,7 +51,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "d574cbbc84b9bf726d8edd4323815b28e9ff96d1e3cbe6329c7e96b76eed1ee1",
+      "0f4446de2452da655f84634fd74827c2ffb14b11e4ed283a36bfdd5b29fb6c40",
     );
   },
 );
