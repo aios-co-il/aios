@@ -46,7 +46,7 @@ export async function tryFastLane(
     return null;
   }
 
-  const instructions = fastLaneInstructions({
+  const rules = fastLaneInstructions({
     agentName: speaker?.persona.displayName ?? turn.agentName,
     addressLine: speaker
       ? addressLine + personaPromptSection(speaker)
@@ -56,6 +56,7 @@ export async function tryFastLane(
     keep: turn.keep?.kinds,
     now: new Date(),
   });
+  const instructions = rules + turn.phoneDone;
   const { target, answer } = await askInOrder(
     targets,
     instructions,

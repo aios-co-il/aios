@@ -23,6 +23,7 @@ import { replyKeyOf } from "./conversation-history.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { turnFiles } from "./project-turn-files.ts";
 import { routeRunToOrgClaude } from "./route-run-to-org-claude.ts";
+import { phoneDoneNote } from "../phone-turn/done-note.ts";
 import { answerFastFirst, fastFirstTarget } from "./fast-answer-first.ts";
 
 /**
@@ -88,7 +89,7 @@ export async function routeRunToProject(
   }
   const outcome = await handOffOutcome(run.supabase, {
     route: trigger.route,
-    content: trigger.content,
+    content: trigger.content + phoneDoneNote(run),
     tenantId: run.resolvedTenantId,
     userId: caller.userId,
     agentId: run.agent_id ?? null,

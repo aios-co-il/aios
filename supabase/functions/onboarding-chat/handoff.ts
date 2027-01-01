@@ -29,7 +29,7 @@ export async function handOffToMarketing(
   }
   try {
     const route = await loadOnboardingRoute(db, link.tenantId);
-    const subject = await subjectOf(db, link);
+    const subject = route && (await subjectOf(db, link));
     if (!route || !subject) {
       return "skipped";
     }
@@ -96,16 +96,38 @@ async function subjectOf(
   if (!kind || !id) {
     return null;
   }
-  const { data, error } = await db
-    .from(kind === "client" ? "clients" : "leads")
-    .select("name")
-    .eq("tenant_id", link.tenantId)
-    .eq("id", id)
-    .maybeSingle();
+  // A lead has no `name` column: the visitor is its contact, or its company when none was given.
+  const { data, error } =
+    kind === "client"
+      ? await db
+          .from("clients")
+          .select("name")
+          .eq("tenant_id", link.tenantId)
+          .eq("id", id)
+          .maybeSingle()
+      : await db
+          .from("leads")
+          .select("contact_name, company_name")
+          .eq("tenant_id", link.tenantId)
+          .eq("id", id)
+          .maybeSingle();
   if (error) {
     throw new Error(`${kind} lookup: ${error.message}`);
   }
-  return { kind, id, name: data?.name ?? null, linkId: link.id };
+  return { kind, id, name: nameOf(data), linkId: link.id };
+}
+
+/** The name on a client's row, or on a lead's: the contact, else the company. */
+function nameOf(
+  row:
+    | { name: string }
+    | { contact_name: string | null; company_name: string }
+    | null,
+): string | null {
+  if (!row) {
+    return null;
+  }
+  return "name" in row ? row.name : row.contact_name || row.company_name;
 }
 
 /** The route owner's hand-off log conversation, created on first use. */

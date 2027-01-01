@@ -403,7 +403,8 @@ class ChatActivity : AppCompatActivity() {
         refreshSendButton()
         val brain = chat.brain(account)
         thread(name = "carmen-chat") {
-            val answer = brain.ask(question, history, outgoing.pictures.map { it.picture }) { partial ->
+            val phone = PhoneActions(applicationContext)
+            val answer = brain.ask(question, history, outgoing.pictures.map { it.picture }, phone) { partial ->
                 val handOff = ChatHandOff.projectOf(partial) != null
                 if (partial.isNotBlank() && !handOff) runOnUiThread { row.bubble.text = partial }
             }
