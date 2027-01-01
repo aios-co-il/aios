@@ -1,4 +1,4 @@
--- 20270101095000_carmen_one_thread: the owner of a Claude project route reads one thread in time
+-- 20270101105000_carmen_one_thread: the owner of a Claude project route reads one thread in time
 -- order from WhatsApp, the app, a call and Claude; group messages, other projects' chats and the
 -- "passed on" line stay out; a peer, an outsider, a super admin and anon read nothing. Saved app
 -- messages keep the time they were first saved. Synthetic users and tenants inside one
