@@ -220,6 +220,7 @@ export const TENANT_TABLES: Record<
   pbx_settings: { agencyId: false, clientId: false },
   phone_meeting_rules: { agencyId: false, clientId: false },
   phone_reminders: { agencyId: false, clientId: false },
+  phone_requests: { agencyId: false, clientId: false },
   phone_ring_devices: { agencyId: false, clientId: false },
   processed_events: { agencyId: false, clientId: false },
   processed_webhook_messages: { agencyId: false, clientId: false },
