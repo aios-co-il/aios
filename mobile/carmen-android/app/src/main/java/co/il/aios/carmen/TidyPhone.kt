@@ -23,6 +23,9 @@ interface TidyJob {
     /** Asked together; the job works once the phone granted all of them. */
     val permissions: List<String>
 
+    /** Needs "all files access" too, which only the phone's settings give ([PhoneDocuments]). */
+    val allFilesAccess: Boolean get() = false
+
     /** Finds the groups; [progress] gets done and total, and [stopped] ends the scan early. */
     fun scan(progress: (Int, Int) -> Unit, stopped: () -> Boolean): List<TidyGroup>
 
@@ -40,6 +43,7 @@ enum class TidyKind(val apiName: String, val title: Int, val note: Int, val appr
     CONTACTS("contacts", R.string.tidy_contacts_title, R.string.tidy_contacts_note, R.string.tidy_contacts_approve, ::ContactTidy),
     PHOTOS("photos", R.string.tidy_photos_title, R.string.tidy_media_note, R.string.tidy_media_approve, { MediaTidy(it, MediaTidy.Library.PHOTOS) }),
     VIDEOS("videos", R.string.tidy_videos_title, R.string.tidy_media_note, R.string.tidy_media_approve, { MediaTidy(it, MediaTidy.Library.VIDEOS) }),
+    FILES("files", R.string.tidy_files_title, R.string.tidy_files_note, R.string.tidy_media_approve, ::DocumentTidy),
 }
 
 /**

@@ -93,6 +93,8 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Duplicates screen, opened by the assistant, approved by the user   | `TidyPhone.kt`, `TidyActivity.kt`              |
 | Duplicate contacts: found, backed up and linked                    | `ContactDuplicates.kt`, `ContactTidy.kt`       |
 | Photos and videos saved twice, moved to the phone's trash          | `FileDuplicates.kt`, `MediaTidy.kt`            |
+| Documents on the phone, found and opened or shared                 | `PhoneDocuments.kt`, `OpenFile.kt`             |
+| Documents saved twice, moved to the trash                          | `DocumentTidy.kt`                              |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
 | Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
 | Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |

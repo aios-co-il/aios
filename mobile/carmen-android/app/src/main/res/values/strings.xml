@@ -378,6 +378,10 @@
     <string name="tidy_contact_empty">בלי מספר</string>
     <string name="tidy_photos_title">תמונות כפולות</string>
     <string name="tidy_videos_title">סרטונים כפולים</string>
+    <string name="tidy_files_title">קבצים כפולים</string>
+    <string name="tidy_files_note">אלה מסמכים זהים לגמרי, ומכל אחד נשאר עותק אחד. העותקים המיותרים מסומנים לאשפה ונמחקים אחרי 30 יום, ועד אז אפשר להחזיר מכאן את הפעולה האחרונה. עותק שנשמר בתיקיית וואטסאפ ייעלם גם מהצ\'אט שלו.</string>
+    <string name="tidy_files_left">%1$d קבצים לא הועברו, והם מופיעים שוב ברשימה.</string>
+    <string name="tidy_files_undone_partly">חזרו %1$d מתוך %2$d קבצים. אפשר לנסות שוב.</string>
     <string name="tidy_media_note">אלה קבצים זהים לגמרי, ומכל אחד נשאר עותק אחד. העותקים המיותרים עוברים לאשפה של הטלפון ונמחקים ממנה אחרי 30 יום. עותק שנשמר בתיקיית וואטסאפ ייעלם גם מהצ\'אט שלו.</string>
     <!-- \u2068 and \u2069 keep a folder or a size in its own reading order inside the Hebrew. -->
     <string name="tidy_media_details">נשאר: \u2068%1$s\u2069\nלאשפה: \u2068%2$s\u2069 · \u2068%3$s\u2069</string>

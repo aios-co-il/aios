@@ -12,6 +12,7 @@ const PHONE_TOOLS = [
   "cancel_reminder",
   "set_reminder_sound",
   "open_app",
+  "open_file",
   "navigate",
   "turn_on_gps",
   "tidy_phone",
@@ -87,6 +88,7 @@ const PHONE_WORDS = [
   /(?<![א-ת])ו?[תל]?פתחי?(?![א-ת])/,
   /(?<![א-ת])ו?[הלב]?שיר(?:ים)?(?![א-ת])/,
   /נווט|ניווט|תובילי|(?<![א-ת])[ובל]{0,2}ווי+ז(?![א-ת])|גוגל מ(?:פות|אפ)|ג'?י ?פי ?א?ס|תדליקי? (?:את )?ה?מיקום|הדליקי? (?:את )?ה?מיקום/,
+  /(?:קובץ|קבצים|מסמך|מסמכים).*טלפון|טלפון.*(?:קובץ|קבצים|מסמך|מסמכים)|שהורדתי|(?<![א-ת])[במ]?ה?הורדות(?![א-ת])/,
   /כפיל|כפול|גלריה|תמונות (?:ש?ב|של ה)טלפון/,
   /\b(?:remind(?:ers?)?|alarm|spotify|waze|open|call|play|pause|resume|music|volume|navigate|gps|google maps?|duplicates?)\b/i,
 ];
