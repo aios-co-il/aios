@@ -1,11 +1,11 @@
 /** Keeps the PDF and its document with the signatures of the org, as the signatures screen does. */
-import { buildFieldPrefillFromContact } from "../../_shared/signature/document-fields.ts";
+import { buildFieldPrefillFromContact } from "../signature/document-fields.ts";
 import {
   isSignatureFieldType,
   type DocumentField,
-} from "../../_shared/signature/field-types.ts";
-import { prepareSignatureDocumentForSigning } from "../../_shared/signature/prepare-signing.ts";
-import type { DbClient } from "../../_shared/supabase-clients.ts";
+} from "../signature/field-types.ts";
+import { prepareSignatureDocumentForSigning } from "../signature/prepare-signing.ts";
+import type { DbClient } from "../supabase-clients.ts";
 import type { Signer } from "./request.ts";
 
 const BUCKET = "signature-documents";

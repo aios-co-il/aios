@@ -10,6 +10,7 @@ import { transcribeRecordingTools } from "./tool-schemas/transcribe-recording.ts
 import { navigationTools } from "./tool-schemas/navigation.ts";
 import { phoneRequestTools } from "./tool-schemas/phone-requests.ts";
 import { phoneRingTools } from "./tool-schemas/phone-rings.ts";
+import { signatureDocumentTools } from "./tool-schemas/signature-document.ts";
 import { spotifyTools } from "./tool-schemas/spotify.ts";
 import { spotifyPlayerTools } from "./tool-schemas/spotify-player.ts";
 import { searchTools } from "./tool-schemas/search.ts";
@@ -80,6 +81,7 @@ export const ALL_TOOLS = [
   ...spotifyPlayerTools,
   ...phoneRingTools,
   ...navigationTools,
+  ...signatureDocumentTools,
   ...phoneRequestTools,
   ...searchTools,
   ...delegationTools,

@@ -4,7 +4,7 @@ import {
   getDefaultFieldSize,
   isSignatureFieldType,
   type DocumentField,
-} from "../../_shared/signature/field-types.ts";
+} from "../signature/field-types.ts";
 import type { FieldRequest } from "./request.ts";
 
 /**

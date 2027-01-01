@@ -56,6 +56,19 @@ Deno.test("a request for a drive asks for get_navigation_link", () => {
   }
 });
 
+Deno.test("a PDF to sign offers the signature tool", () => {
+  for (const text of [
+    "תעלי לי את ה-PDF ששלחתי לחתימה",
+    "תשימי את ההסכם במערכת כדי שאחתום עליו",
+    "put this PDF up for signature",
+  ]) {
+    assert(intentToolNames(text).includes("create_signature_document"), text);
+  }
+  for (const text of ["תוסיפי חתימה למייל", "מה המשימות שלי היום"]) {
+    assert(!intentToolNames(text).includes("create_signature_document"), text);
+  }
+});
+
 Deno.test("something to do on the phone asks for run_on_phone", () => {
   for (const text of [
     "תפתחי לי את האפליקציה של הבנק",
