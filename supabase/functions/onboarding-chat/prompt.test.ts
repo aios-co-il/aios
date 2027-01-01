@@ -27,3 +27,19 @@ Deno.test("a name is taken as typed, never asked in full again", () => {
 
   assert(prompt.includes("ואל תבקשי שם מלא שוב"));
 });
+
+Deno.test(
+  "a detail added to an answered question keeps what is recorded",
+  () => {
+    const prompt = onboardingPrompt(SET, { competitors: "חנות א" });
+
+    assert(prompt.includes("נענתה: חנות א"));
+    assert(prompt.includes("כל מה שכבר רשום, ועוד הפרט החדש"));
+  },
+);
+
+Deno.test("details given in one message are all recorded", () => {
+  const prompt = onboardingPrompt(SET, {});
+
+  assert(prompt.includes("רשמי את כולם ועברי לשאלה הראשונה שעוד לא נענתה"));
+});
