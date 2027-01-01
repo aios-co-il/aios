@@ -10,7 +10,12 @@ export type OnboardingKnown = {
   name?: string;
   business?: string;
   need?: string;
+  /** His own messages in that conversation, so any question he already answered there is skipped. */
+  said?: string;
 };
+
+/** The longest text kept for each known field; together they fit the column's 4 KB check. */
+const KNOWN_MAX_CHARS = { name: 300, business: 300, need: 300, said: 900 };
 
 /**
  * Creates an onboarding chat link for a client or lead of `tenantId` (or for no card yet, when
@@ -58,10 +63,10 @@ export async function createOnboardingLink(
 /** The known fields that have text, each trimmed and cut to fit. */
 function cleanKnown(known: OnboardingKnown): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const key of ["name", "business", "need"] as const) {
+  for (const key of ["name", "business", "need", "said"] as const) {
     const value = known[key]?.trim();
     if (value) {
-      out[key] = value.slice(0, 300);
+      out[key] = value.slice(0, KNOWN_MAX_CHARS[key]).toWellFormed();
     }
   }
   return out;

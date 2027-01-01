@@ -1,6 +1,10 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { fakeSupabase } from "../_shared/testing/fake-supabase.ts";
-import { offerOnboarding, ONBOARDING_OFFER } from "./onboarding.ts";
+import {
+  offerOnboarding,
+  ONBOARDING_OFFER,
+  visitorWords,
+} from "./onboarding.ts";
 
 type Db = Parameters<typeof offerOnboarding>[0];
 
@@ -61,12 +65,42 @@ Deno.test(
       name: "  דוד  ",
       business: "x".repeat(400),
       need: "",
+      said: "מתחרה: סטודיו דוגמה",
       phone: "0501234567",
     } as Parameters<typeof offerOnboarding>[3]);
     const insert = db.inserts.find((i) => i.table === "onboarding_links");
     assertEquals(insert?.rows[0].known, {
       name: "דוד",
       business: "x".repeat(300),
+      said: "מתחרה: סטודיו דוגמה",
     });
+  },
+);
+
+Deno.test("only the visitor's own messages pass on to the onboarding", () => {
+  assertEquals(
+    visitorWords([
+      { role: "visitor", content: "היי,\nאני מחפשת שיווק" },
+      { role: "lilo", content: "איך קוראים לך?" },
+      { role: "visitor", content: "050-123-4567" },
+      { role: "visitor", content: "+972 50 1234567 דנה, תקציב 5000 - 10000" },
+    ]),
+    "היי, אני מחפשת שיווק | דנה, תקציב 5000 - 10000",
+  );
+});
+
+Deno.test(
+  "a cut in the middle of an emoji still saves valid text",
+  async () => {
+    const db = fakeSupabase({
+      onboarding_question_sets: [
+        { id: "set-1", tenant_id: "org-1", key: "default" },
+      ],
+    });
+    await offerOnboarding(db as unknown as Db, "org-1", "lead-1", {
+      said: "x".repeat(899) + "😀",
+    });
+    const insert = db.inserts.find((i) => i.table === "onboarding_links");
+    assertEquals(insert?.rows[0].known, { said: "x".repeat(899) + "\uFFFD" });
   },
 );

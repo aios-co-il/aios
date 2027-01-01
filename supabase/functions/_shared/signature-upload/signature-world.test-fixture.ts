@@ -29,13 +29,19 @@ export async function samplePdf(
 /** A service client over `files` (by bucket and path) and empty tables; `failOn` names a table whose insert fails. */
 export function signatureWorld(
   files: Record<string, Uint8Array>,
-  options: { member?: boolean; failOn?: string } = {},
+  options: {
+    member?: boolean;
+    failOn?: string;
+    /** Rows of other tables, by name. */
+    rows?: Record<string, Array<Row>>;
+  } = {},
 ) {
-  const { member = true, failOn } = options;
+  const { member = true, failOn, rows } = options;
   const tables: Record<string, Array<Row>> = {
     tenant_users: member ? [{ tenant_id: TENANT, user_id: USER }] : [],
     signature_documents: [],
     signature_recipients: [],
+    ...rows,
   };
   const calls: Array<{ name: string; args: Row }> = [];
   const db = {
@@ -51,6 +57,15 @@ export function signatureWorld(
 
 function bucketOf(files: Record<string, Uint8Array>, bucket: string) {
   return {
+    /** The folder's files, the last name first. */
+    list(folder: string) {
+      const start = `${bucket}/${folder}/`;
+      const data = Object.keys(files)
+        .filter((path) => path.startsWith(start))
+        .map((path) => ({ name: path.slice(start.length) }))
+        .sort((a, b) => b.name.localeCompare(a.name));
+      return Promise.resolve({ data, error: null });
+    },
     download(path: string) {
       const bytes = files[`${bucket}/${path}`];
       return Promise.resolve(
