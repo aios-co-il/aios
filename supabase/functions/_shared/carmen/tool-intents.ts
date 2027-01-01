@@ -12,10 +12,14 @@ const SUPPLIER_INVOICE_INTENT =
 const VOICE_CHANGE_INTENT =
   /(תחליפ|להחליף|תשנ|לשנות|תעבר|לעבור|תדבר|לדבר|תענ|לענות).{0,25}(ה?קול|בקול|לקול)(?![א-ת])/;
 
+/** A reminder that rings on the phone, by its sound or before meetings (ring_phone_reminder). */
+const PHONE_RING_INTENT =
+  /צלצ|התרא(?:ה|ות|ת)|תתריע|להתריע|חליל|ריקוד אירי|נבל(?![א-ת])|מרימבה|\b(?:ring|alarm|ringtone)\b/i;
+
 /**
  * Tools a message's wording asks for, which the lazy router adds even when the
  * semantic match misses them: the pulse, chat media links, supplier invoices, her
- * own voice.
+ * own voice, rings on the phone.
  */
 export function intentToolNames(userText: string): Array<string> {
   const names: Array<string> = [];
@@ -30,6 +34,14 @@ export function intentToolNames(userText: string): Array<string> {
   }
   if (VOICE_CHANGE_INTENT.test(userText)) {
     names.push("change_carmen_voice");
+  }
+  if (PHONE_RING_INTENT.test(userText)) {
+    names.push(
+      "ring_phone_reminder",
+      "ring_before_meetings",
+      "list_phone_rings",
+      "cancel_phone_ring",
+    );
   }
   return names;
 }
