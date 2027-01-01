@@ -2,7 +2,7 @@
 -- admin sets it up, a key opens its own message's group and nothing else, an answer needs the
 -- key and comes at most 5 times. A project route takes new groups until the org has a connection, and
 -- none after, except a group returned to the project it was moved from
--- (20270101165000_claude_group_chat_return). Synthetic users and orgs inside one transaction that is rolled back; the runs' pg_net requests are rolled back with it.
+-- (20270101172000_claude_group_chat_return). Synthetic users and orgs inside one transaction that is rolled back; the runs' pg_net requests are rolled back with it.
 BEGIN;
 
 -- Signs in as the user; the caller then switches to the authenticated role.
