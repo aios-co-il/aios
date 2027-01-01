@@ -79,9 +79,15 @@ class ShareCallRecording(private val context: Context) {
 
     /** WhatsApp opens the chat of `jid`; a version that ignores it asks the user to pick the chat. */
     private fun whatsApp(file: Uri, via: Via, number: String): Intent =
-        attach(file).setPackage(via.app).putExtra("jid", "${PhoneNumber.international(number)}@s.whatsapp.net")
+        attach(file)
+            .setType(context.contentResolver.getType(file) ?: "audio/*")
+            .setPackage(via.app)
+            .putExtra("jid", "${PhoneNumber.international(number)}@s.whatsapp.net")
 
-    /** The selector keeps apps that are not mail apps out. */
+    /**
+     * The selector keeps apps that are not mail apps out. The message has no type: Android matches
+     * the selector together with it, and no app takes a `mailto:` of an audio type.
+     */
     private fun mail(file: Uri, address: String): Intent = attach(file).apply {
         selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
         putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.call_recording_subject))
@@ -89,7 +95,6 @@ class ShareCallRecording(private val context: Context) {
     }
 
     private fun attach(file: Uri): Intent = Intent(Intent.ACTION_SEND)
-        .setType(context.contentResolver.getType(file) ?: "audio/*")
         .putExtra(Intent.EXTRA_STREAM, file)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         .apply { clipData = ClipData.newRawUri(null, file) }

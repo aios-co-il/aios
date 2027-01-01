@@ -6,13 +6,6 @@ import type * as types from "./contracts.ts";
 import type { ConversationTurn } from "./conversation-history.ts";
 import type { McpLoaded } from "../../_shared/mcp-tools.ts";
 
-type SharedAgency = {
-  id: string;
-  name: string;
-  source_tenant_id: string;
-  source_tenant_name: string;
-};
-
 type MemoryRow = {
   key: string;
   content: string;
@@ -97,6 +90,7 @@ export class RunState {
   declare fastLaneReply: Promise<Response | null> | null;
   /** The kind of request the fast lane kept from the owner's Claude, for Carmen's own brain. */
   declare keptTurn: import("../fast-lane/kept-kinds.ts").KeptKind | undefined;
+  declare phoneSteps: import("../phone-turn/request.ts").DoneSteps;
   declare serverConversationHistory: Array<ConversationTurn>;
   /** The loaded chat before the model's trim: the answer is saved over it. */
   declare storedConversationHistory?: Array<ConversationTurn>;
@@ -106,7 +100,7 @@ export class RunState {
   declare memoryRes: QueryResult<Array<MemoryRow>>;
   declare teamRosterRes: QueryResult<Array<types.RosterRow>>;
   declare tenantName: string;
-  declare sharedAgencies: Array<SharedAgency>;
+  declare sharedAgencies: Array<types.SharedAgency>;
   declare memoryTenantIds: Array<string>;
   declare relevantLongTermMemory: Array<{
     label: string;
