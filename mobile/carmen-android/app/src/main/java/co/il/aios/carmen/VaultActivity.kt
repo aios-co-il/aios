@@ -66,13 +66,13 @@ class VaultActivity : AppCompatActivity() {
         if (vault != null) importPicked()
     }
 
-    /** Writes the sample file ([R.raw.vault_template]) where the user chose. It holds no saved password. */
+    /** Writes the sample file ([VaultTemplate]) where the user chose. It holds no saved password. */
     private val saveTemplate = registerForActivityResult(ActivityResultContracts.CreateDocument(XLSX)) { uri ->
         if (uri == null) return@registerForActivityResult
         thread(name = "carmen-vault-template") {
             val written = runCatching {
                 val target = contentResolver.openOutputStream(uri) ?: throw IOException("No file at the chosen address")
-                target.use { file -> resources.openRawResource(R.raw.vault_template).use { it.copyTo(file) } }
+                target.use(VaultTemplate::write)
             }.onFailure { logFailure(it) }
             runOnUiThread {
                 val message = if (written.isSuccess) R.string.vault_template_saved else R.string.vault_template_failed

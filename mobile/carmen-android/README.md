@@ -131,7 +131,7 @@ backups. Its key lives in the Android Keystore and works once for each opening o
 so removing the screen lock makes the saved passwords unreadable. The vault locks 30 seconds after
 leaving its screen, and blocks screenshots. Vault code never logs, uploads or puts in an error
 message anything read from the vault or an imported file. An import finds its columns by fixed title
-rules on the phone, and its sample file is `res/raw/vault_template.xlsx`.
+rules on the phone, and its sample file is written by `VaultTemplate.kt`.
 
 ## Checks
 

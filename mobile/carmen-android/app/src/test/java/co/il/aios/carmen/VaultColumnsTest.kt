@@ -3,7 +3,7 @@ package co.il.aios.carmen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import java.io.ByteArrayOutputStream
 
 class VaultColumnsTest {
     private val bank = VaultEntry("Bank", "test-1", "dana", "https://bank.test")
@@ -62,7 +62,7 @@ class VaultColumnsTest {
 
     @Test
     fun `the sample file offered in the vault imports in full`() {
-        val found = VaultImport.read(File("src/main/res/raw/vault_template.xlsx").readBytes())
+        val found = VaultImport.read(ByteArrayOutputStream().also(VaultTemplate::write).toByteArray())
 
         assertEquals(setOf(VaultField.NAME, VaultField.USER, VaultField.PASSWORD, VaultField.SITE), found.matches.fields.keys)
         assertEquals(emptyList<String>(), found.matches.leftOut)
