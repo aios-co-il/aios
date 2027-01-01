@@ -22612,6 +22612,7 @@ export type Database = {
         Args: { p_item_id?: string }
         Returns: number
       }
+      my_chat_line_ids: { Args: never; Returns: string[] }
       next_task_recurrence_date: {
         Args: {
           as_of_date?: string
