@@ -13249,12 +13249,57 @@ export type Database = {
           },
         ]
       }
+      phone_requests: {
+        Row: {
+          arguments: Json
+          created_at: string
+          expires_at: string
+          id: string
+          needs: string
+          taken_at: string | null
+          tenant_id: string
+          tool: string
+          user_id: string
+        }
+        Insert: {
+          arguments: Json
+          created_at?: string
+          expires_at?: string
+          id?: string
+          needs: string
+          taken_at?: string | null
+          tenant_id: string
+          tool: string
+          user_id: string
+        }
+        Update: {
+          arguments?: Json
+          created_at?: string
+          expires_at?: string
+          id?: string
+          needs?: string
+          taken_at?: string | null
+          tenant_id?: string
+          tool?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_requests_member_fk"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_users"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
       phone_ring_devices: {
         Row: {
           app: string
           app_version: string
           calendar_allowed: boolean
           device_id: string
+          request_tools: string[]
           sounds_allowed: boolean
           synced_at: string
           tenant_id: string
@@ -13265,6 +13310,7 @@ export type Database = {
           app_version: string
           calendar_allowed: boolean
           device_id: string
+          request_tools?: string[]
           sounds_allowed: boolean
           synced_at?: string
           tenant_id: string
@@ -13275,6 +13321,7 @@ export type Database = {
           app_version?: string
           calendar_allowed?: boolean
           device_id?: string
+          request_tools?: string[]
           sounds_allowed?: boolean
           synced_at?: string
           tenant_id?: string
@@ -22890,6 +22937,24 @@ export type Database = {
         Returns: number
       }
       phone_match_key: { Args: { p_phone: string }; Returns: string }
+      phone_request_add: {
+        Args: {
+          p_arguments: Json
+          p_needs: string
+          p_tenant_id: string
+          p_tool: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      phone_request_take: {
+        Args: { p_device_id: string; p_id: string }
+        Returns: Json
+      }
+      phone_requests_open: {
+        Args: { p_device_id: string; p_tenant_id: string; p_tools: string[] }
+        Returns: Json
+      }
       phone_ring_state: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: Json

@@ -43,7 +43,7 @@ export const NO_USER =
 
 /** The app fetches the rings every five minutes; an idle phone may space that out (RingSyncReceiver.kt). */
 const SYNC_MINUTES = 10;
-const QUIET_PHONE_MS = 30 * 60_000;
+export const QUIET_PHONE_MS = 30 * 60_000;
 
 const NO_PHONE =
   'לא נשמר: אף טלפון של המשתמש לא מושך עדיין צלצולים מהמערכת. צריך את אפליקציית AIOS לאנדרואיד בגרסה האחרונה, ולפתוח אותה פעם אחת כשהוא מחובר. אמרי זאת, והציעי בינתיים תזכורת בוואטסאפ (create_agent_task עם task_skills ["reminder"]).';

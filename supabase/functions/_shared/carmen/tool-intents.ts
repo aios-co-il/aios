@@ -20,10 +20,14 @@ const PHONE_RING_INTENT =
 const NAVIGATION_INTENT =
   /ני?ווט|ווי?יז(?!ה)|גוגל מפות|איך מגיעים|\b(?:waze|google maps|navigat\w*)\b/i;
 
+/** Something to do on the phone itself: an app, the music, GPS, duplicates (run_on_phone). */
+const ON_PHONE_INTENT =
+  /(?:פתח|לפתוח).{0,15}(?:אפליקצי|בטלפון|בנייד)|(?:אנשי ה?קשר|תמונות|סרטונים).{0,25}כפול|כפילויות.{0,25}(?:ב?טלפון|אנשי ה?קשר|תמונות)|(?:תגביר|תנמיכ|תעצר|להגביר|להנמיך|לעצור).{0,20}(?:מוזיקה|ווליום|עוצמה|שיר)|\bgps\b/i;
+
 /**
  * Tools a message's wording asks for, which the lazy router adds even when the
  * semantic match misses them: the pulse, chat media links, supplier invoices, her
- * own voice, rings on the phone, navigation.
+ * own voice, rings and actions on the phone, navigation.
  */
 export function intentToolNames(userText: string): Array<string> {
   const names: Array<string> = [];
@@ -49,6 +53,9 @@ export function intentToolNames(userText: string): Array<string> {
   }
   if (NAVIGATION_INTENT.test(userText)) {
     names.push("get_navigation_link");
+  }
+  if (ON_PHONE_INTENT.test(userText)) {
+    names.push("run_on_phone");
   }
   return names;
 }
