@@ -143,12 +143,12 @@ class ContactTidy(private val context: Context) : TidyJob {
         ) ?: throw IOException("No backup file")
         runCatching {
             resolver.openOutputStream(file)?.use { out ->
-                val cards = contacts.chunked(MAX_CARDS).sumOf { part ->
+                contacts.chunked(MAX_CARDS).forEach { part ->
                     val keys = Uri.encode(part.joinToString(":") { it.lookupKey })
                     val source = Uri.withAppendedPath(Contacts.CONTENT_MULTI_VCARD_URI, keys)
-                    resolver.openAssetFileDescriptor(source, "r")?.createInputStream()?.use { it.copyTo(out) } ?: 0L
+                    val saved = resolver.openAssetFileDescriptor(source, "r")?.createInputStream()?.use { it.copyTo(out) } ?: 0L
+                    if (saved == 0L) throw IOException("Some contacts are missing from the backup")
                 }
-                if (cards == 0L) throw IOException("The backup is empty")
             } ?: throw IOException("The backup file did not open")
         }.onFailure {
             resolver.delete(file, null, null)
