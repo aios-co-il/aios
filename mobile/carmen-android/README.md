@@ -116,6 +116,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Password vault: screen and list                                    | `VaultActivity.kt`, `VaultRows.kt`             |
 | Add, edit or delete one saved password                             | `VaultEntryDialog.kt`                          |
 | Vault import (CSV, xlsx)                                           | `VaultImport.kt`, `VaultSpreadsheet.kt`        |
+| Which column of an import is what, and its summary before saving   | `VaultColumns.kt`, `VaultImportSummary.kt`     |
 | Vault search and saved entries                                     | `VaultEntries.kt`                              |
 | Vault encryption and its file                                      | `VaultFile.kt`, `VaultStore.kt`                |
 | A text handed to the phone's WhatsApp                              | `WhatsAppShare.kt`                             |
@@ -130,7 +131,8 @@ The password vault (**הגדרות → פתיחת הכספת**) keeps its passwo
 backups. Its key lives in the Android Keystore and works once for each opening of the phone's lock,
 so removing the screen lock makes the saved passwords unreadable. The vault locks 30 seconds after
 leaving its screen, and blocks screenshots. Vault code never logs, uploads or puts in an error
-message anything read from the vault or an imported file.
+message anything read from the vault or an imported file. An import finds its columns by fixed title
+rules on the phone, and its sample file is written by `VaultTemplate.kt`.
 
 ## Checks
 
