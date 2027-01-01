@@ -1,14 +1,9 @@
 /** Where a placed signature field sits and how big it may get, in % of the page box. */
 import { SIGNATURE_FIELD_OPTIONS } from "../signatureFieldTypes";
 import type { SignatureFieldType } from "../signatureFieldTypes";
+import type { SignaturePosition } from "../../../../supabase/functions/_shared/signature/field-types.ts";
 
-export interface SignaturePosition {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  page: number;
-}
+export type { SignaturePosition };
 
 /** The page box's place on screen, from getBoundingClientRect. */
 export type PageRect = Pick<DOMRect, "left" | "top" | "width" | "height">;

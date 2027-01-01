@@ -57,6 +57,10 @@ async function answer(request: Request): Promise<unknown> {
           ];
     case "/rest/v1/agency_tenant_access":
       return [];
+    case "/rest/v1/rpc/find_similar_clients":
+      return [];
+    case "/rest/v1/rpc/similar_client_exists":
+      return false;
     case "/rest/v1/rpc/create_client_with_assignment":
       mocks.rpcBodies.push(await request.json());
       return "client-1";

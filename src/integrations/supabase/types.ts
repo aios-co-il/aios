@@ -21904,6 +21904,20 @@ export type Database = {
           lead_id: string
         }[]
       }
+      find_similar_clients: {
+        Args: {
+          p_email?: string
+          p_name: string
+          p_phone?: string
+          p_tenant_id: string
+        }
+        Returns: {
+          agency_name: string
+          id: string
+          name: string
+          status: Database["public"]["Enums"]["client_status"]
+        }[]
+      }
       format_client_mood_status_label: {
         Args: { status: Database["public"]["Enums"]["client_mood_status"] }
         Returns: string
@@ -23193,6 +23207,16 @@ export type Database = {
         Returns: boolean
       }
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
+      similar_client_exists: {
+        Args: {
+          p_email?: string
+          p_known?: string[]
+          p_name: string
+          p_phone?: string
+          p_tenant_id: string
+        }
+        Returns: boolean
+      }
       site_assert_editor: {
         Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
         Returns: undefined

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { buildAdRows } from "./ads.ts";
+import { analyzeCallerAllowed } from "./caller.ts";
 import { corsHeaders, jsonResponse } from "./cors.ts";
 import { resolveFbToken } from "./fb-token.ts";
 import { findAnomalies, readSignals, recommend } from "./findings.ts";
@@ -27,6 +28,12 @@ function campaignSummary(meta: any) {
 export async function handleAnalyze(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+  if (!analyzeCallerAllowed(req)) {
+    console.warn(
+      "[fb-campaign-analyze] refused a caller that is not a service",
+    );
+    return jsonResponse({ error: "forbidden" }, 403);
   }
   try {
     const supabase = createClient(
