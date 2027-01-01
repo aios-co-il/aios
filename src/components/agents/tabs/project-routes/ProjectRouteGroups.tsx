@@ -1,34 +1,10 @@
-import { useMemo, useState } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-/** The org's registered WhatsApp groups that are not blocked, by name. */
-function useOrgGroups(tenantId: string) {
-  return useQuery({
-    queryKey: ["carmen-project-route-groups", tenantId],
-    queryFn: tenantId
-      ? async () => {
-          const { data, error } = await supabase
-            .from("whatsapp_groups")
-            .select("group_chat_id, group_name")
-            .eq("tenant_id", tenantId)
-            .eq("is_blocked", false)
-            .order("group_name");
-          if (error) {
-            throw error;
-          }
-          return data ?? [];
-        }
-      : skipToken,
-  });
-}
+import { useOrgGroups } from "./useOrgGroups";
 
 /**
- * Picks the WhatsApp groups whose every message goes to this project (aios#1624). Anyone in a
- * picked group writes into the project's session, so the label says so.
+ * The WhatsApp groups this project already answers (aios#1624). One can be removed; a new group
+ * connects through the groups' own Claude (GroupConnection), because this project also holds its
+ * owner's private conversations.
  */
 export function ProjectRouteGroups({
   tenantId,
@@ -40,49 +16,30 @@ export function ProjectRouteGroups({
   onChange: (groups: Array<string>) => void;
 }) {
   const groups = useOrgGroups(tenantId);
-  const [filter, setFilter] = useState("");
-  const shown = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
-    return (groups.data ?? []).filter(
-      (group) =>
-        selected.includes(group.group_chat_id) ||
-        (needle && group.group_name.toLowerCase().includes(needle)),
-    );
-  }, [groups.data, filter, selected]);
+  if (selected.length === 0) {
+    return null;
+  }
 
-  /** Adds or removes one group. */
-  function toggle(chatId: string, on: boolean) {
-    onChange(
-      on
-        ? [...selected, chatId]
-        : selected.filter((picked) => picked !== chatId),
-    );
+  /** The group's name, or its WhatsApp id while the names are not loaded. */
+  function nameOf(chatId: string) {
+    const group = groups.data?.find((row) => row.group_chat_id === chatId);
+    return group?.group_name ?? chatId;
   }
 
   return (
     <div className="space-y-1">
-      <Label htmlFor="project-route-groups">
-        קבוצות וואטסאפ שכל הודעה בהן עוברת לפרויקט (כל חבר בקבוצה כותב לסשן)
-      </Label>
-      <Input
-        id="project-route-groups"
-        placeholder="חיפוש קבוצה לפי שם"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
-      {groups.error && (
-        <p className="text-sm text-destructive">לא הצלחתי לטעון את הקבוצות</p>
-      )}
-      {shown.map((group) => (
-        <label
-          key={group.group_chat_id}
-          className="flex items-center gap-2 text-sm"
-        >
+      <p className="text-sm font-medium">
+        קבוצות וואטסאפ שהפרויקט עונה בהן. קבוצה חדשה מחברים ב"קבוצות וואטסאפ".
+      </p>
+      {selected.map((chatId) => (
+        <label key={chatId} className="flex items-center gap-2 text-sm">
           <Checkbox
-            checked={selected.includes(group.group_chat_id)}
-            onCheckedChange={(on) => toggle(group.group_chat_id, on === true)}
+            checked
+            onCheckedChange={() =>
+              onChange(selected.filter((picked) => picked !== chatId))
+            }
           />
-          {group.group_name}
+          {nameOf(chatId)}
         </label>
       ))}
     </div>

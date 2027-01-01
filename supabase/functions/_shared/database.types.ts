@@ -6096,6 +6096,121 @@ export type Database = {
           },
         ]
       }
+      claude_group_chats: {
+        Row: {
+          created_at: string
+          group_chat_id: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_chat_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          group_chat_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_group_chats_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "claude_group_connections"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
+      claude_group_connections: {
+        Row: {
+          active: boolean
+          fire_token_secret: string
+          fire_url_secret: string
+          saved_by: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          fire_token_secret: string
+          fire_url_secret: string
+          saved_by?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          fire_token_secret?: string
+          fire_url_secret?: string
+          saved_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_group_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_group_requests: {
+        Row: {
+          created_at: string
+          expires_at: string
+          fire_log_id: string | null
+          group_chat_id: string
+          id: string
+          replied_at: string | null
+          replies: number
+          reply_key_hash: string
+          reply_whatsapp: Json
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          fire_log_id?: string | null
+          group_chat_id: string
+          id?: string
+          replied_at?: string | null
+          replies?: number
+          reply_key_hash: string
+          reply_whatsapp: Json
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          fire_log_id?: string | null
+          group_chat_id?: string
+          id?: string
+          replied_at?: string | null
+          replies?: number
+          reply_key_hash?: string
+          reply_whatsapp?: Json
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_group_requests_fire_log_id_fkey"
+            columns: ["fire_log_id"]
+            isOneToOne: false
+            referencedRelation: "claude_fire_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_group_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claude_send_as_lines: {
         Row: {
           hourly_limit: number
@@ -21228,10 +21343,6 @@ export type Database = {
           project_label: string
         }[]
       }
-      carmen_project_route_add_group: {
-        Args: { p_group_chat_id: string; p_route_id: string }
-        Returns: boolean
-      }
       carmen_project_route_grok_secret_delete: {
         Args: { p_route_id: string }
         Returns: undefined
@@ -21557,6 +21668,39 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_group_chat_claim: {
+        Args: { p_group_chat_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      claude_group_chat_set: {
+        Args: {
+          p_connected: boolean
+          p_group_chat_id: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
+      claude_group_connection_save: {
+        Args: { p_fire_token: string; p_fire_url: string; p_tenant_id: string }
+        Returns: undefined
+      }
+      claude_group_fire: {
+        Args: { p_message: string; p_reply_whatsapp: Json }
+        Returns: string
+      }
+      claude_group_request_chat: {
+        Args: { p_reply_key: string; p_request_id: string }
+        Returns: {
+          group_chat_id: string
+          tenant_id: string
+        }[]
+      }
+      claude_group_request_reply: {
+        Args: { p_reply_key: string; p_request_id: string }
+        Returns: {
+          reply_whatsapp: Json
+        }[]
+      }
       claude_mcp_token_issue: {
         Args: { p_label: string; p_link_id: string; p_scope?: string }
         Returns: string

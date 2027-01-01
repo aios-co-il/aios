@@ -1,5 +1,6 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { claimingRoute, claimNote } from "./group-claim.ts";
+import { claimGroupForOwner, claimingRoute, claimNote } from "./group-claim.ts";
+import type { DbClient } from "../supabase-clients.ts";
 import type { ProjectRoute } from "./route.ts";
 
 /** Lilo's route: David's phone owns it. */
@@ -45,3 +46,59 @@ Deno.test("claimNote: names the project and the group", () => {
   assertStringIncludes(note, "🐙 *לילו*");
   assertStringIncludes(note, "שיווק תקוע תיווך");
 });
+
+Deno.test(
+  "claimGroupForOwner: the group joins the org's connection, never the project",
+  async () => {
+    const rpcs: Array<{ name: string; args: unknown }> = [];
+    /** One query chain on a table. */
+    function from(table: string) {
+      const data =
+        table === "whatsapp_groups"
+          ? [{ id: "g", is_blocked: false, group_name: "QA" }]
+          : [LILO];
+      let rows: Array<unknown> = data;
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        eq: () => chain,
+        order: () => chain,
+        contains: () => {
+          rows = [];
+          return chain;
+        },
+        then: (resolve: (value: unknown) => unknown) =>
+          resolve({ data: rows, error: null }),
+      };
+      return chain;
+    }
+    /** The org has no connection, so the claim adds nothing. */
+    function rpc(name: string, args: unknown) {
+      rpcs.push({ name, args });
+      return Promise.resolve({ data: false, error: null });
+    }
+
+    const claimed = await claimGroupForOwner(
+      { from, rpc } as unknown as DbClient,
+      {
+        tenantId: "tenant",
+        integrationId: null,
+        connectionUserId: null,
+        groupChatId: "120363000000000001@g.us",
+        authorPhone: "972507677613",
+        senderName: null,
+        messageText: "לילו, תכירי את הקבוצה",
+      },
+    );
+
+    assertEquals(claimed, false);
+    assertEquals(rpcs, [
+      {
+        name: "claude_group_chat_claim",
+        args: {
+          p_tenant_id: "tenant",
+          p_group_chat_id: "120363000000000001@g.us",
+        },
+      },
+    ]);
+  },
+);

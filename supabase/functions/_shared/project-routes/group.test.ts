@@ -36,11 +36,16 @@ type Tables = {
   groups: Array<{ id: string; is_blocked: boolean }>;
   /** The fingerprint claim's result: a repeat finds an earlier claim. */
   repeat?: boolean;
+  /** The org's group connection has the group. */
+  connected?: boolean;
+  /** What starting a run answers. */
+  fireError?: string;
 };
 
 /** A database fake for the group lookup and the repeat claim; records the tables it writes. */
 function fakeDb(tables: Tables) {
   const writes: Array<string> = [];
+  const fires: Array<Record<string, unknown>> = [];
   /** One query chain on a table. */
   function builder(table: string) {
     /** What the chain resolves to. */
@@ -50,6 +55,10 @@ function fakeDb(tables: Tables) {
       }
       if (table === "whatsapp_groups") {
         return { data: tables.groups, error: null };
+      }
+      if (table === "claude_group_chats") {
+        const data = tables.connected ? { group_chat_id: GROUP } : null;
+        return { data, error: null };
       }
       if (table === "processed_webhook_messages") {
         return {
@@ -63,6 +72,9 @@ function fakeDb(tables: Tables) {
       select: () => chain,
       eq: () => chain,
       contains: () => chain,
+      or: () => chain,
+      ilike: () => chain,
+      limit: () => chain,
       order: () => chain,
       insert: () => {
         writes.push(table);
@@ -74,7 +86,13 @@ function fakeDb(tables: Tables) {
     };
     return chain;
   }
-  return { db: { from: builder } as unknown as DbClient, writes };
+  /** The only database function a connected group's message calls: starting its run. */
+  function rpc(name: string, args: Record<string, unknown>) {
+    fires.push({ name, ...args });
+    const error = tables.fireError ? { message: tables.fireError } : null;
+    return Promise.resolve({ data: null, error });
+  }
+  return { db: { from: builder, rpc } as unknown as DbClient, writes, fires };
 }
 
 Deno.test("routeGroupToProject", async (t) => {
@@ -115,5 +133,52 @@ Deno.test("routeGroupToProject", async (t) => {
     });
     assertEquals(await routeGroupToProject(db, MESSAGE), true);
     assertEquals(writes, []);
+  });
+
+  await t.step(
+    "sends a connected group to its own run, even when a project lists it",
+    async () => {
+      const { db, writes, fires } = fakeDb({
+        routes: [ROUTE],
+        groups: [{ id: "g", is_blocked: false }],
+        connected: true,
+      });
+      assertEquals(await routeGroupToProject(db, MESSAGE), true);
+      assertEquals(fires.length, 1);
+      assertEquals(fires[0].name, "claude_group_fire");
+      assertEquals(
+        fires[0].p_message,
+        "Felix (972521234567): תבנה לי אוטומציה",
+      );
+      const target = fires[0].p_reply_whatsapp as Record<string, unknown>;
+      assertEquals(target.chat_id, GROUP);
+      assertEquals(target.tenant_id, "tenant");
+      // No project session got the message.
+      assertEquals(writes.includes("claude_session_messages"), false);
+      assertEquals(writes.includes("carmen_project_requests"), false);
+    },
+  );
+
+  await t.step(
+    "keeps a connected group from Carmen when its run fails",
+    async () => {
+      const { db } = fakeDb({
+        routes: [],
+        groups: [{ id: "g", is_blocked: false }],
+        connected: true,
+        fireError: "down",
+      });
+      assertEquals(await routeGroupToProject(db, MESSAGE), true);
+    },
+  );
+
+  await t.step("leaves a blocked connected group to Carmen", async () => {
+    const { db, fires } = fakeDb({
+      routes: [],
+      groups: [{ id: "g", is_blocked: true }],
+      connected: true,
+    });
+    assertEquals(await routeGroupToProject(db, MESSAGE), false);
+    assertEquals(fires, []);
   });
 });

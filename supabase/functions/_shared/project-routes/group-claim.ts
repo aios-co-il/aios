@@ -1,10 +1,10 @@
 /**
- * A WhatsApp group the route's owner brings to a Claude project (aios#1624): the owner adds
- * the Carmen line to a group and writes there with the project's name ("לילו, …"). The group
- * then joins that route's allowed_groups by itself, the owner gets a private note, and from
- * then on every message there reaches the project with its author's name and phone
- * (group.ts). Only a phone in the route's allowed_phones can bring a group; anyone else's
- * message in an unbound group stays with Carmen as before.
+ * A WhatsApp group a project's owner brings to Claude (aios#1624): the owner adds the Carmen line
+ * to a group and writes there with the project's name ("לילו, …"). The group then joins the org's
+ * group connection (group-connection.ts), never the project itself, whose session also serves its
+ * owner's private requests. The owner gets a private note. Only a phone in the route's
+ * allowed_phones can bring a group; anyone else's message in an unbound group stays with Carmen,
+ * and so does every message in an org without a group connection.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { resolveCarmenIdentityPhone } from "../carmen/identity-phone.ts";
@@ -28,19 +28,20 @@ export function claimingRoute(
   return named.route;
 }
 
-/** The note the owner gets privately once the group is bound. */
+/** The note the owner gets privately once the group is connected. */
 export function claimNote(route: ProjectRoute, groupName: string): string {
-  return `${projectHeader(route.label, route.emoji)}\nחיברתי את הקבוצה "${groupName}" אליי. מעכשיו כל הודעה שם מגיעה אליי עם שם ומספר השולח, ואני עונה שם מהקו הזה.`;
+  return `${projectHeader(route.label, route.emoji)}\nחיברתי את הקבוצה "${groupName}". מעכשיו כל הודעה שם מקבלת תשובה מהקו הזה, לפי מה שנכתב בקבוצה בלבד. המידע הפרטי שלך לא זמין שם.`;
 }
 
 /**
- * Binds the group to the route its owner named and returns that route; null when the message
- * claims nothing. The group must be registered once in the org, not blocked, and on no route.
+ * Adds the group to the org's connection when a route's owner names their project in it. False
+ * when the message claims nothing or the org has no connection. The group must be registered once
+ * in the org, not blocked, and on no route.
  */
 export async function claimGroupForOwner(
   sb: DbClient,
   message: GroupMessage,
-): Promise<ProjectRoute | null> {
+): Promise<boolean> {
   const authorPhone = message.authorPhone
     ? (await resolveCarmenIdentityPhone(
         { from: () => sb.from("wa_lid_map") },
@@ -48,7 +49,7 @@ export async function claimGroupForOwner(
       )) || null
     : null;
   if (!authorPhone) {
-    return null;
+    return false;
   }
   const [routes, groups, listed] = await Promise.all([
     sb
@@ -74,7 +75,7 @@ export async function claimGroupForOwner(
       "[project-routes] group claim lookup failed:",
       routes.error?.message ?? groups.error?.message ?? listed.error?.message,
     );
-    return null;
+    return false;
   }
   const route = claimingRoute(
     message.messageText,
@@ -88,18 +89,21 @@ export async function claimGroupForOwner(
     registered.length !== 1 ||
     registered[0].is_blocked
   ) {
-    return null;
+    return false;
   }
-  const { error } = await sb.rpc("carmen_project_route_add_group", {
-    p_route_id: route.id,
+  const { data: added, error } = await sb.rpc("claude_group_chat_claim", {
+    p_tenant_id: message.tenantId,
     p_group_chat_id: message.groupChatId,
   });
   if (error) {
     console.error(`[project-routes] group claim failed: ${error.message}`);
-    return null;
+    return false;
+  }
+  if (!added) {
+    return false;
   }
   console.log(
-    `[project-routes] group ${message.groupChatId} bound to ${route.label} by its owner`,
+    `[project-routes] group ${message.groupChatId} connected by the owner of ${route.label}`,
   );
   await sendWhatsAppAnswer(
     sb,
@@ -114,5 +118,5 @@ export async function claimGroupForOwner(
     },
     claimNote(route, registered[0].group_name || message.groupChatId),
   );
-  return route;
+  return true;
 }

@@ -129,32 +129,17 @@ BEGIN
     END IF;
   END;
 
-  -- A route lists groups by their WhatsApp chat id only.
-  UPDATE public.carmen_project_routes
-  SET allowed_groups = ARRAY['120363000000000001@g.us']
-  WHERE id = v_route;
+  -- A route takes no new group: groups connect through the group connection. One it already
+  -- listed stays when the route is saved, and can be removed (claude_group_connection.sql).
   BEGIN
     UPDATE public.carmen_project_routes
-    SET allowed_groups = ARRAY['972521234567@c.us']
+    SET allowed_groups = ARRAY['120363000000000001@g.us']
     WHERE id = v_route;
-    RAISE EXCEPTION 'a private chat id must be refused as a group';
+    RAISE EXCEPTION 'a new group must be refused on a project route';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-
-  -- The owner brings a group: it is added once, and one the org already lists is not.
-  IF has_function_privilege('authenticated', 'public.carmen_project_route_add_group(uuid, text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'carmen_project_route_add_group must be service_role only';
-  END IF;
-  IF NOT public.carmen_project_route_add_group(v_route, '120363000000000002@g.us') THEN
-    RAISE EXCEPTION 'a new group must join the route';
-  END IF;
-  IF public.carmen_project_route_add_group(v_route, '120363000000000002@g.us')
-     OR public.carmen_project_route_add_group(v_route, '120363000000000001@g.us') THEN
-    RAISE EXCEPTION 'a group the org already lists must not be added again';
-  END IF;
-  IF (SELECT allowed_groups FROM public.carmen_project_routes WHERE id = v_route)
-     <> ARRAY['120363000000000001@g.us', '120363000000000002@g.us'] THEN
-    RAISE EXCEPTION 'the route must list each group once';
+  IF to_regprocedure('public.carmen_project_route_add_group(uuid, text)') IS NOT NULL THEN
+    RAISE EXCEPTION 'carmen_project_route_add_group must be gone';
   END IF;
 
   -- The worker's queue takes project messages.
