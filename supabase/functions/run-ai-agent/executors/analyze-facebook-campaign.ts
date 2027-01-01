@@ -1,12 +1,14 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
+import {
+  AccessDeniedError,
+  assertCallerCanAccessClient,
+} from "../../_shared/auth-helpers.ts";
 import {
   CAMPAIGN_NOT_OF_CLIENT,
   fbAnalyzeCampaignInline,
 } from "./campaign-analysis.ts";
-import { resolveClientTenantId } from "./client-tenant.ts";
 
 type AnalyzeFacebookCampaignArgs = {
   client_id: string;
@@ -20,11 +22,23 @@ export async function executeAnalyzeFacebookCampaign(
 ) {
   const input = analyzeFacebookCampaignInputSchema.parse(args);
 
-  const { supabase, tenantId, accessibleTenantIds, callerScope } = context;
+  const { supabase, tenantId, callerScope } = context;
 
   await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
   if (!input.campaign_id) {
     return { error: "campaign_id_required" };
+  }
+  // tenant-scope: the tool client narrows clients to the caller's tenant and the agencies shared with it.
+  const { data: client, error: clientError } = await supabase
+    .from("clients")
+    .select("tenant_id")
+    .eq("id", input.client_id)
+    .maybeSingle();
+  if (clientError) {
+    throw clientError;
+  }
+  if (!client) {
+    throw new AccessDeniedError("הלקוח לא נמצא או מחוץ להרשאה שלך");
   }
   // Prefer live inline analysis (includes ad-level CPL). Fall back to edge fn if present.
   const inline = await fbAnalyzeCampaignInline(
@@ -42,11 +56,6 @@ export async function executeAnalyzeFacebookCampaign(
   ) {
     return inline;
   }
-  const targetTenantId = await resolveClientTenantId(
-    supabase,
-    input.client_id,
-    accessibleTenantIds[0],
-  );
   const fnUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/fb-campaign-analyze`;
   const res = await fetch(fnUrl, {
     method: "POST",
@@ -55,7 +64,7 @@ export async function executeAnalyzeFacebookCampaign(
       Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
     },
     body: JSON.stringify({
-      tenant_id: targetTenantId,
+      tenant_id: client.tenant_id,
       client_id: input.client_id,
       campaign_id: input.campaign_id,
     }),
