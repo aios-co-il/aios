@@ -1,3 +1,4 @@
+import { israelClock } from "./israel-clock.ts";
 import type { RunState } from "./state.ts";
 
 export function appendV1Presentation(run: RunState): void {
@@ -40,11 +41,7 @@ export function appendV1Presentation(run: RunState): void {
     day: "numeric",
     timeZone: "Asia/Jerusalem",
   });
-  const currentTime = now.toLocaleTimeString("he-IL", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jerusalem",
-  });
+  const currentTime = israelClock(now);
   const tomorrowDate = new Date(now.getTime() + 24 * 60 * 60 * 1000)
     .toISOString()
     .split("T")[0];

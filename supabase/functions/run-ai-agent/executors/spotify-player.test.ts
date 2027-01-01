@@ -22,6 +22,7 @@ function spotify(
 ) {
   const calls: Array<string> = [];
   const ports: SpotifyPorts = {
+    deviceWaitMs: 0,
     env: (name) => ENV[name],
     fetch: async (input, init) => {
       const url = new URL(String(input));
@@ -160,6 +161,16 @@ Deno.test(
   },
 );
 
+Deno.test("it plays on a phone where nothing is playing yet", async () => {
+  const { ports, calls } = spotify([
+    { id: "d2", name: "Galaxy", type: "Smartphone", is_active: false },
+    { id: "d1", name: "Mac", type: "Computer", is_active: false },
+  ]);
+  const args = { action: "play", link: EPISODE };
+  await executeSpotifyPlayer(args, db("refresh").context, ports);
+  assertMatch(String(calls.at(-1)), /play\?device_id=d2/);
+});
+
 Deno.test(
   "a user who never signed in is told to connect, and Spotify is not called",
   async () => {
@@ -186,6 +197,9 @@ Deno.test(
       ports,
     );
     assertMatch(String((result as { error: string }).error), /מכשיר/);
+    // The list is read twice: an app that was just opened takes a moment to show up.
+    assertEquals(calls.filter((c) => c.includes("/devices")).length, 2);
+    assertEquals((result as { open_link: string }).open_link, EPISODE);
     assertEquals(
       calls.some((c) => c.startsWith("PUT")),
       false,

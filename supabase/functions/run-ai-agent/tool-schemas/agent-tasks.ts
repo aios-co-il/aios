@@ -9,7 +9,11 @@ export const agentTasksTools = [
       type: "object",
       properties: {
         title: { type: "string", description: "כותרת המשימה" },
-        description: { type: "string", description: "תיאור מפורט של המשימה" },
+        description: {
+          type: "string",
+          description:
+            "תיאור מפורט של המשימה. בתזכורת למשתמש: רק הנוסח שיישלח אליו מילה במילה, בלי הוראות ובלי תיאור הבקשה",
+        },
         priority: {
           type: "integer",
           description: "עדיפות 1-10 (ברירת מחדל 5)",
