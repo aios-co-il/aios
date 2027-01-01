@@ -19,6 +19,8 @@ export type Reply = {
   phone: string;
   /** The text the reply quotes, when it quotes one. */
   quotedBody: string | null;
+  /** The gateway's payload, which names the chat and the picture or file that came with it. */
+  payload: unknown;
 };
 
 export type AnsweredSend = {
@@ -103,12 +105,22 @@ async function sendsTo(
   return sends.sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 }
 
-/** Whether anything but the send itself went out to the phone on this line after it. */
+/**
+ * Whether anything but the send itself went out to the phone on this line after it. A message typed
+ * on the line's own phone may be stored with no phone, so it is found by the chat it shares.
+ */
 async function wroteSince(
   db: DbClient,
   reply: Reply,
   send: AnsweredSend,
 ): Promise<boolean> {
+  const chat = lidChat(reply.payload);
+  const sameChat = [
+    ...phoneForms(reply.phone.replace(/\D/g, "")).map(
+      (phone) => `sender_phone.eq.${phone}`,
+    ),
+    ...(chat ? [`raw_provider_data->>chatId.eq.${chat}`] : []),
+  ];
   const { data, error } = await db
     .from("chat_messages")
     .select("message_text")
@@ -116,7 +128,7 @@ async function wroteSince(
     .eq("integration_id", reply.integrationId)
     .eq("direction", "outbound")
     .is("group_id", null)
-    .in("sender_phone", phoneForms(reply.phone))
+    .or(sameChat.join(","))
     .gt("created_at", send.sentAt)
     .order("created_at", { ascending: false })
     .limit(MAX_SENDS);
@@ -126,6 +138,12 @@ async function wroteSince(
   return (data ?? []).some(
     (row) => squeezed(row.message_text) !== squeezed(send.message),
   );
+}
+
+/** The chat's WhatsApp id when it hides the phone ("…@lid"), else null. */
+function lidChat(payload: unknown): string | null {
+  const chat = isRecord(payload) ? textOf(payload.chatId) : null;
+  return chat && /^\d+@lid$/.test(chat) ? chat : null;
 }
 
 /** Whether the quoted text is this message, or the start of it when the line cut it. */
