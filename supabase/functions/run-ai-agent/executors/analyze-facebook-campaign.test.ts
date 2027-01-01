@@ -1,9 +1,11 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { executeAnalyzeFacebookCampaign } from "./analyze-facebook-campaign.ts";
+import { AccessDeniedError } from "../../_shared/auth-helpers.ts";
 import {
   CAMPAIGNER_SCOPE,
   executorClient,
+  MANAGER_SCOPE,
   withGlobalFetch,
 } from "./executor-client.test-fixture.ts";
 
@@ -40,5 +42,20 @@ describe("executeAnalyzeFacebookCampaign", () => {
     );
 
     assertEquals(result.error, "fb_not_connected");
+  });
+
+  it("needs a client the tool client can read, for a manager too", async () => {
+    const fixture = executorClient(() => [], 200, MANAGER_SCOPE);
+
+    await withGlobalFetch(noFallback, () =>
+      assertRejects(
+        () =>
+          executeAnalyzeFacebookCampaign(
+            { client_id: "another-orgs-client", campaign_id: "555" },
+            fixture.context,
+          ),
+        AccessDeniedError,
+      ),
+    );
   });
 });
