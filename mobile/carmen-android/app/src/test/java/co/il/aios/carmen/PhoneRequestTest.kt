@@ -40,8 +40,10 @@ class PhoneRequestTest {
 
     @Test
     fun reportsEachKindOfTidyingByItself() {
-        assertTrue(PhoneRequestWire.TOOLS.containsAll(listOf("open_app", "turn_on_gps", "media_control", "tidy_phone:contacts")))
-        assertFalse("tidy_phone" in PhoneRequestWire.TOOLS)
+        // The same names as the server's needs (run-ai-agent/executors/phone-request-actions.ts).
+        val tidying = listOf("contacts", "photos", "videos", "files", "call_recordings")
+        assertEquals(listOf("open_app", "turn_on_gps", "media_control") + tidying.map { "tidy_phone:$it" }, PhoneRequestWire.TOOLS)
+        tidying.forEach { assertEquals(1, waiting(row("tidy_phone", JSONObject().put("what", it))).size) }
     }
 
     @Test
