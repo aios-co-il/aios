@@ -372,6 +372,14 @@ class AiosAccount(context: Context) {
     fun syncRings(phone: RingSyncWire.Phone, done: List<DoneRing>): RingSyncWire.Answer =
         RingSyncWire.parse(rpc("phone_ring_sync", RingSyncWire.request(session().tenantId, phone, done)))
 
+    /** Blocking. Reports what this phone can run and returns what waits for it ([PhoneRequests]). Throws on failure. */
+    fun openPhoneRequests(deviceId: String): List<PhoneRequest> =
+        PhoneRequestWire.parseOpen(rpc("phone_requests_open", PhoneRequestWire.openBody(session().tenantId, deviceId)))
+
+    /** Blocking. Takes a request of the user's own, once. Throws on failure. */
+    fun takePhoneRequest(id: String, deviceId: String): TakenRequest =
+        PhoneRequestWire.parseTake(rpc("phone_request_take", PhoneRequestWire.takeBody(id, deviceId)))
+
     /** Blocking. The user's own Claude projects in the app's organization ([ProjectRoutes]). Throws on a failed read. */
     fun projectRoutes(): List<ProjectRoute> {
         val session = session()

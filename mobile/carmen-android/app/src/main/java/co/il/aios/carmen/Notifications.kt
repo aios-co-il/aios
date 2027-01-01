@@ -16,6 +16,9 @@ object Notifications {
     const val RESUME_ID = 3
     const val CALENDAR_ID = 4
 
+    /** Each request ([PhoneRequests]) has its own id as the tag. */
+    const val REQUEST_ID = 5
+
     /** Reminders count up from here ([PhoneReminders]), clear of the ids above. */
     const val FIRST_REMINDER_ID = 1_000
 
@@ -24,6 +27,7 @@ object Notifications {
     private const val CHANNEL_ACTIVE = "active"
     private const val CHANNEL_RESUME = "resume"
     private const val CHANNEL_SETUP = "setup"
+    private const val CHANNEL_REQUESTS = "requests"
     private const val CHANNEL_REMINDERS = "reminders"
 
     fun createChannels(context: Context) {
@@ -36,6 +40,9 @@ object Notifications {
                 NotificationChannel(CHANNEL_RESUME, "Resume listening", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(
                     CHANNEL_SETUP, context.getString(R.string.setup_channel), NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+                NotificationChannel(
+                    CHANNEL_REQUESTS, context.getString(R.string.request_channel), NotificationManager.IMPORTANCE_HIGH,
                 ),
             ),
         )
@@ -181,6 +188,21 @@ object Notifications {
             .setAutoCancel(true)
             .build()
 
+    /** An action asked for outside the app: a tap opens the screen that runs it, until it runs out of time. */
+    fun phoneRequest(context: Context, request: PhoneRequest, now: Long): Notification {
+        createChannels(context)
+        val open = PhoneRequestActivity.intent(context, request.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return NotificationCompat.Builder(context, CHANNEL_REQUESTS)
+            .setSmallIcon(R.drawable.ic_carmen)
+            .setContentTitle(context.getString(R.string.request_title))
+            .setContentText(PhoneRequests.describe(context, request))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setTimeoutAfter((request.expiresAt - now).coerceAtLeast(MIN_SHOWN_MS))
+            .setContentIntent(PendingIntent.getActivity(context, 9, open, IMMUTABLE))
+            .setAutoCancel(true)
+            .build()
+    }
+
     private fun activity(context: Context, target: Class<*>, requestCode: Int): PendingIntent {
         val intent = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(context, requestCode, intent, IMMUTABLE)
@@ -190,6 +212,9 @@ object Notifications {
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
+
+    /** A phone whose clock runs ahead still shows the request for a while. */
+    private const val MIN_SHOWN_MS = 60_000L
 
     const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 }

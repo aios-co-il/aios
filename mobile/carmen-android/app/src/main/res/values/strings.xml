@@ -354,6 +354,27 @@
         <item quantity="one">למחוק את הסיסמה היחידה בכספת? אי אפשר לשחזר אותה.</item>
         <item quantity="other">למחוק את כל %1$d הסיסמאות מהכספת? אי אפשר לשחזר אותן.</item>
     </plurals>
+    <string name="request_channel">פעולות שביקשתם מחוץ לאפליקציה</string>
+    <string name="request_title">פעולה מחכה לאישור שלך</string>
+    <string name="request_loading">רגע…</string>
+    <string name="request_run">לבצע</string>
+    <string name="request_retry">לנסות שוב</string>
+    <string name="request_sign_in">כדי לראות את הפעולה צריך להתחבר לאפליקציה, ואז לפתוח שוב את הקישור.</string>
+    <string name="request_sign_in_open">להתחברות</string>
+    <string name="request_offline">לא הייתה תשובה מהשרת, ולא בוצע כלום. כדאי לבדוק את החיבור לאינטרנט.</string>
+    <string name="request_gone">הפעולה כבר לא מחכה: היא בוצעה, עברה שעה, או שביקש אותה משתמש אחר. אפשר לבקש שוב.</string>
+    <string name="request_unsupported">הטלפון הזה עוד לא יכול לבצע את הפעולה. כדאי לעדכן את האפליקציה ולבקש שוב.</string>
+    <string name="request_no_app">אין בטלפון אפליקציה בשם \u2068%1$s\u2069. אפשר לבקש שוב בשם שמופיע מתחת לסמל שלה.</string>
+    <string name="request_many_apps">כמה אפליקציות מתאימות לשם \u2068%1$s\u2069: \u2068%2$s\u2069. אפשר לבקש שוב בשם המלא.</string>
+    <string name="request_open_app">לפתוח את האפליקציה \u2068%1$s\u2069</string>
+    <string name="request_gps">להדליק את המיקום (GPS)</string>
+    <string name="request_tidy">לפתוח את מסך הסידור: %1$s. שום דבר לא ישתנה בלי אישור נוסף שם.</string>
+    <string name="request_media_play">להפעיל את המדיה</string>
+    <string name="request_media_pause">לעצור את המדיה</string>
+    <string name="request_media_next">לעבור לבא בתור</string>
+    <string name="request_media_previous">לחזור לקודם בתור</string>
+    <string name="request_media_up">להגביר את עוצמת המדיה</string>
+    <string name="request_media_down">להנמיך את עוצמת המדיה</string>
     <string name="vault_lost_title">אי אפשר לפתוח את הכספת</string>
     <string name="vault_lost">ההצפנה נפתחת רק עם נעילת הטלפון שהייתה כשנשמרו הסיסמאות, והיא בוטלה או שהקובץ נפגע. אפשר להתחיל כספת חדשה ולייבא שוב. הסיסמאות הישנות יימחקו.</string>
     <string name="vault_start_over">כספת חדשה</string>

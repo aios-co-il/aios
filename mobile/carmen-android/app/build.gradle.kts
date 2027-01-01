@@ -107,6 +107,7 @@ val assistantDefaultName = backendSetting("carmen.assistantDefaultName", "ASSIST
 fun ApplicationProductFlavor.useProduction() {
     signingConfig = android.signingConfigs.getByName("release")
     manifestPlaceholders["authScheme"] = "carmen-aios"
+    manifestPlaceholders["webHost"] = "aios.co.il"
     buildConfigField("String", "AUTH_SCHEME", "\"carmen-aios\"")
     buildConfigField("String", "SUPABASE_URL", "\"${webEnvValue("VITE_SUPABASE_URL")}\"")
     buildConfigField("String", "SUPABASE_KEY", "\"${webEnvValue("VITE_SUPABASE_PUBLISHABLE_KEY")}\"")
@@ -165,6 +166,8 @@ android {
             resValue("string", "app_name", "$assistantDefaultName Staging")
             // Google sign-in returns to this scheme; each variant has its own so they never clash.
             manifestPlaceholders["authScheme"] = "carmen-aios-staging"
+            // Links open by themselves only in the apps assetlinks.json names, and this one is not there.
+            manifestPlaceholders["webHost"] = "staging.aios.co.il"
             buildConfigField("String", "AUTH_SCHEME", "\"carmen-aios-staging\"")
             buildConfigField("String", "SUPABASE_URL", "\"${backendSetting("carmen.supabaseUrl", "CARMEN_SUPABASE_URL")}\"")
             buildConfigField("String", "SUPABASE_KEY", "\"${backendSetting("carmen.supabaseKey", "CARMEN_SUPABASE_KEY")}\"")

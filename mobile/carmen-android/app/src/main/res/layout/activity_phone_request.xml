@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An action asked for outside the app (PhoneRequestActivity): what will happen, and the tap that runs it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/carmen_background"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/Carmen.TopBar">
+
+        <TextView
+            style="@style/Carmen.ScreenTitle"
+            android:text="@string/request_title" />
+
+        <Button
+            android:id="@+id/request_close"
+            style="@style/Carmen.Pill"
+            android:layout_height="40dp"
+            android:text="@string/tidy_close" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/request_text"
+        style="@style/Carmen.GroupText"
+        android:accessibilityLiveRegion="polite"
+        android:padding="16dp"
+        android:textAlignment="viewStart"
+        android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/request_action"
+        style="@style/Carmen.PrimaryButton"
+        android:layout_marginHorizontal="16dp"
+        android:visibility="gone" />
+</LinearLayout>
