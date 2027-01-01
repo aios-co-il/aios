@@ -22001,6 +22001,10 @@ export type Database = {
             }
             Returns: Json
           }
+      claude_project_reply_next: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
       claude_project_set_voice: {
         Args: { p_route_id: string; p_voice: string }
         Returns: string
