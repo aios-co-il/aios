@@ -14,6 +14,7 @@ import type { ProjectFile } from "./files.ts";
 import type { GroupSenderRole } from "./group-sender.ts";
 import type { SharedMemoryItem } from "../carmen/shared-memory.ts";
 import { sharedMemorySection } from "./prompt-memory.ts";
+import { oneThreadSection } from "./prompt-thread.ts";
 
 /** The prompt sent into the project's session. */
 export function buildProjectPrompt(args: {
@@ -46,6 +47,9 @@ export function buildProjectPrompt(args: {
     ...filesSection(args.files ?? []),
     ...(args.sharedMemory
       ? sharedMemorySection(args.sharedMemory, args.projectId ?? null)
+      : []),
+    ...(args.sharedMemory && !args.groupSenderRole
+      ? oneThreadSection(args.projectId ?? null)
       : []),
     "",
     `--- AIOS · Carmen ${args.label} ---`,
