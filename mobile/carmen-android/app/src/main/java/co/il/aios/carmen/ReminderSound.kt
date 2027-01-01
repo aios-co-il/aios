@@ -98,8 +98,10 @@ object ReminderSounds {
     fun of(context: Context, kind: ReminderKind): ReminderSound =
         ReminderSound.of(prefs(context).getString(kind.key, null)) ?: ReminderSound.default(BuildConfig.ASSISTANT_LOOK)
 
-    fun set(context: Context, kind: ReminderKind, sound: ReminderSound) =
+    fun set(context: Context, kind: ReminderKind, sound: ReminderSound) {
         prefs(context).edit { putString(kind.key, sound.key) }
+        PhoneReminders(context).keepForRestart()
+    }
 
     /** What [reminder] rings with: the sound asked for with it, else its kind's. */
     fun of(context: Context, reminder: PhoneReminder): ReminderSound = reminder.sound ?: of(context, reminder.kind)

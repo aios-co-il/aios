@@ -167,6 +167,8 @@
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
     <string name="reminders_channel">תזכורות: %1$s</string>
     <string name="reminder_title">תזכורת</string>
+    <string name="reminder_locked_title">יש לך תזכורת</string>
+    <string name="reminder_locked_text">הטקסט יוצג אחרי פתיחת הנעילה</string>
     <string name="reminder_snooze">עוד 10 דקות</string>
     <string name="reminder_snooze_failed">התזכורת לא נדחתה. אפשר לנסות שוב</string>
     <string name="settings_appearance">מראה</string>

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import android.widget.Toast
+import kotlin.concurrent.thread
 
 /** Rings a reminder when its alarm comes, and sets it again when the user taps "עוד 10 דקות". */
 class ReminderReceiver : BroadcastReceiver() {
@@ -15,14 +16,14 @@ class ReminderReceiver : BroadcastReceiver() {
         val reminders = PhoneReminders(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         when (intent.action) {
-            ACTION_RING -> runCatching {
-                reminders.ring(id) { reminder ->
-                    // A meeting cancelled or moved since the last sync doesn't ring.
-                    if (RingSync(context).stillWanted(reminder, System.currentTimeMillis())) {
-                        manager.notify(id, Notifications.reminder(context, reminder))
-                    }
+            ACTION_RING -> {
+                val pending = goAsync()
+                thread(name = "reminder-ring") {
+                    runCatching { ring(context.applicationContext, id) }
+                        .onFailure { Log.w(TAG, "Ringing a reminder failed", it) }
+                    pending.finish()
                 }
-            }.onFailure { Log.w(TAG, "Ringing a reminder failed", it) }
+            }
             ACTION_SNOOZE -> {
                 val text = intent.getStringExtra(EXTRA_TEXT) ?: return
                 val kind = ReminderKind.of(intent.getStringExtra(EXTRA_KIND))
@@ -38,6 +39,19 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun ring(context: Context, id: Int) {
+        val reminders = PhoneReminders(context)
+        val sync = RingSync(context)
+        if (reminders.all().any { it.id == id && it.isFromServer }) sync.runWithin(CHECK_MS)
+        reminders.ring(id) { reminder ->
+            // A meeting cancelled or moved since the last sync doesn't ring.
+            if (sync.stillWanted(reminder, System.currentTimeMillis())) {
+                context.getSystemService(NotificationManager::class.java)
+                    .notify(id, Notifications.reminder(context, reminder))
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "ReminderReceiver"
         private const val ACTION_RING = "co.il.aios.carmen.REMINDER_RING"
@@ -47,6 +61,9 @@ class ReminderReceiver : BroadcastReceiver() {
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_SOUND = "sound"
         private const val SNOOZE_MS = 10 * 60 * 1000L
+
+        /** How long a ring may wait for the server; Android allows a receiver about ten seconds. */
+        private const val CHECK_MS = 3_000L
 
         fun ring(context: Context, id: Int): Intent = intent(context, ACTION_RING, id)
 

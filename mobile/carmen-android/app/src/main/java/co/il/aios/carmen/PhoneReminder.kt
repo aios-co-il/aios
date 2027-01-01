@@ -23,6 +23,9 @@ data class PhoneReminder(
     val origin: String? = null,
 ) {
 
+    /** Asked for elsewhere, so it may have been cancelled or moved there since the last [RingSync]. */
+    val isFromServer: Boolean get() = origin?.startsWith(WantedRing.SERVER) == true
+
     val isFromCalendar: Boolean get() = origin?.startsWith(WantedRing.MEETING) == true
 
     /** What the model hears when this is cancelled; a meeting's title stays on the phone. */

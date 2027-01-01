@@ -98,6 +98,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | A photo or a PDF in Android's print screen                         | `PrintFile.kt`, `PrintActivity.kt`             |
 | Documents saved twice, moved to the trash                          | `DocumentTidy.kt`                              |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
+| Rings after a restart, before the first unlock                     | `LockedRings.kt`, `LockedRingReceiver.kt`      |
 | Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
 | Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |
 | Phone tools, the same in a live call and in the typed chat         | `PhoneActions.kt`, `TypedPhoneTurn.kt`         |
