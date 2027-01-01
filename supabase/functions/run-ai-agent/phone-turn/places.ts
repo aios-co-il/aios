@@ -16,6 +16,7 @@ export const ELSEWHERE: Record<
   open_app: { tool: "run_on_phone" },
   media_control: { tool: "run_on_phone" },
   turn_on_gps: { tool: "run_on_phone" },
+  tidy_phone: { tool: "run_on_phone" },
   navigate: { tool: "get_navigation_link" },
   share_call_recording: {
     onlyInApp: "the recording is a file on the phone; a request for it follows",
