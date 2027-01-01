@@ -33,6 +33,7 @@ Deno.test("captureRunInstruction", async (t) => {
   for (const message of [
     "תני לי תזכורת לעוד חמש דקות לצאת מהבית",
     "תזכרי אותי עוד דקה ללכת לישון",
+    "תקבעי לי תזכורות לשלוש פגישות מחר",
   ]) {
     await t.step(`saves no standing rule from "${message}"`, async () => {
       assertEquals(await captured(message), { instruction: null, tables: [] });

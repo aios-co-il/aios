@@ -6,7 +6,7 @@ export const INSTRUCTION_TRIGGER_RE =
   /(תזכרי|זכרי|תזכור|שמרי|תרשמי|מעכשיו|מהיום והלאה|תמיד|לעולם|אל\s*תעני|אל\s*תעשי|אל\s*תכתבי|אל\s*תשכחי|שימי\s*לב|תכניסי\s*לזיכרון|הוסיפי\s*לזיכרון|גם\s*בזיכרון|תזכרי\s*גם|remember|from\s*now\s*on|always|never|note\s*that|learn\s*this)/i;
 
 /** Asking to be reminded once or daily ("תזכורת", "תזכרי אותי"), which is a task and not a rule. */
-const REMINDER_RE = /תזכורת|תזכרי\s+אותי/g;
+const REMINDER_RE = /תזכורו?ת|תזכרי\s+אותי/g;
 
 /**
  * The words that make this message a standing instruction, or null. A reminder request alone is
