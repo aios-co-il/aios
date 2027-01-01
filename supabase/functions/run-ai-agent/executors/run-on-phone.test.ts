@@ -85,6 +85,8 @@ Deno.test("nothing is saved for an unknown action or caller", async () => {
     { action: "find_contact" },
     { action: "toString" },
     { action: "open_app" },
+    { action: "open_app", app_name: {} },
+    { action: "open_app", app_name: { toString: null } },
     { action: "media_control", media_action: "louder" },
     { action: "tidy_phone", tidy: "all" },
   ]) {

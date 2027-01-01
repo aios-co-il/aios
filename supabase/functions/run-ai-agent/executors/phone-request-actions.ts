@@ -32,9 +32,10 @@ const ACTIONS: Record<
   (args: Record<string, unknown>) => PhoneAction | { error: string }
 > = {
   open_app: ({ app_name }) => {
-    const name = String(app_name ?? "")
-      .trim()
-      .slice(0, MAX_APP_NAME);
+    const name =
+      typeof app_name === "string"
+        ? app_name.trim().slice(0, MAX_APP_NAME)
+        : "";
     return name
       ? plain("open_app", { app_name: name })
       : { error: "חסר app_name: איזו אפליקציה לפתוח." };
