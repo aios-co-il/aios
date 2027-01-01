@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useDefaultAgencyId } from "@/hooks/useDefaultAgencyId";
+import { useSimilarClientsCheck } from "@/components/forms/similar-clients/useSimilarClientsCheck";
 import { refreshClientLists } from "@/lib/refreshClientLists";
 import { useTerminology } from "@/hooks/useTerminology";
 import { toast } from "sonner";
+import { useConvertAgencies } from "./useConvertAgencies";
 import { useConvertChatProvider } from "./useConvertChatProvider";
 import { setNewClientChatProvider } from "./set-new-client-chat-provider";
 import {
@@ -33,14 +35,12 @@ import {
   convertClientSchema,
   convertLeadSchema,
   convertGroupSchema,
-  type ConvertClientFormValues,
-  type ConvertLeadFormValues,
-  type ConvertGroupFormValues,
+  type ConvertClientFormValues as ClientFormValues,
+  type ConvertLeadFormValues as LeadFormValues,
+  type ConvertGroupFormValues as GroupFormValues,
 } from "@/lib/formSchemas";
 
-type ClientFormValues = ConvertClientFormValues;
-type LeadFormValues = ConvertLeadFormValues;
-type GroupFormValues = ConvertGroupFormValues;
+type FormValues = ClientFormValues | LeadFormValues | GroupFormValues;
 
 interface ConvertContactDialogProps {
   open: boolean;
@@ -67,7 +67,7 @@ export function ConvertContactDialog({
   const { terms } = useTerminology();
   const [isConverting, setIsConverting] = useState(false);
 
-  const form = useForm<ClientFormValues | LeadFormValues | GroupFormValues>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(
       type === "client"
         ? convertClientSchema
@@ -85,22 +85,7 @@ export function ConvertContactDialog({
     },
   });
 
-  // Fetch agencies for select
-  const { data: agencies = [] } = useQuery({
-    queryKey: ["agencies", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [];
-      }
-      const { data } = await supabase
-        .from("agencies")
-        .select("id, name")
-        .eq("tenant_id", tenantId)
-        .order("name");
-      return data || [];
-    },
-    enabled: !!tenantId && open,
-  });
+  const agencies = useConvertAgencies(tenantId, open);
 
   // A new client starts on the organization's default agency; the user can
   // still pick another.
@@ -119,9 +104,7 @@ export function ConvertContactDialog({
   const activeChatProvider = useConvertChatProvider(tenantId, open);
 
   const createMutation = useMutation({
-    mutationFn: async (
-      values: ClientFormValues | LeadFormValues | GroupFormValues,
-    ) => {
+    mutationFn: async (values: FormValues) => {
       if (type === "group") {
         const groupData = values as GroupFormValues;
         const { data, error } = await supabase
@@ -243,11 +226,16 @@ export function ConvertContactDialog({
     },
   });
 
-  const onSubmit = (
-    values: ClientFormValues | LeadFormValues | GroupFormValues,
-  ) => {
-    createMutation.mutate(values);
-  };
+  const similar = useSimilarClientsCheck(tenantId);
+
+  function onSubmit(values: FormValues) {
+    if (type !== "client") {
+      return createMutation.mutate(values);
+    }
+    return similar.checkThenOpen(values as ClientFormValues, () =>
+      createMutation.mutate(values),
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -408,7 +396,9 @@ export function ConvertContactDialog({
             </Button>
             <Button
               type="submit"
-              disabled={createMutation.isPending || isConverting}
+              disabled={
+                createMutation.isPending || isConverting || similar.checking
+              }
             >
               {createMutation.isPending || isConverting ? (
                 <>
@@ -421,6 +411,7 @@ export function ConvertContactDialog({
             </Button>
           </div>
         </form>
+        {similar.dialog}
       </DialogContent>
     </Dialog>
   );
