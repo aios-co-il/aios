@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Duplicates on the phone (TidyActivity): what was found, ticked and approved by the user. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/carmen_background"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/Carmen.TopBar">
+
+        <TextView
+            android:id="@+id/tidy_title"
+            style="@style/Carmen.ScreenTitle" />
+
+        <Button
+            android:id="@+id/tidy_all"
+            style="@style/Carmen.Pill"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/tidy_close"
+            style="@style/Carmen.Pill"
+            android:layout_height="40dp"
+            android:text="@string/tidy_close" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tidy_done"
+        style="@style/Carmen.GroupText"
+        android:accessibilityLiveRegion="polite"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp"
+        android:textAlignment="viewStart"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tidy_note"
+        style="@style/Carmen.GroupText"
+        android:paddingHorizontal="16dp"
+        android:textAlignment="viewStart"
+        android:textColor="@color/carmen_muted" />
+
+    <ListView
+        android:id="@+id/tidy_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="12dp"
+        android:layout_weight="1"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp">
+
+        <Button
+            android:id="@+id/tidy_permission"
+            style="@style/Carmen.PrimaryButton"
+            android:text="@string/tidy_permission_allow"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/tidy_approve"
+            style="@style/Carmen.PrimaryButton" />
+
+        <Button
+            android:id="@+id/tidy_undo"
+            style="@style/Carmen.OutlineButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/tidy_undo" />
+    </LinearLayout>
+</LinearLayout>

@@ -335,4 +335,20 @@
     <string name="whatsapp">WhatsApp</string>
     <string name="whatsapp_business">WhatsApp Business</string>
     <string name="whatsapp_missing">וואטסאפ לא מותקן בטלפון</string>
+    <string name="tidy_close">סגירה</string>
+    <string name="tidy_tick_all">סימון הכול</string>
+    <string name="tidy_tick_none">ניקוי הסימון</string>
+    <string name="tidy_working">מחפש כפילויות…</string>
+    <string name="tidy_progress">נבדקו %1$d מתוך %2$d…</string>
+    <string name="tidy_nothing">לא נמצאו כפילויות.</string>
+    <string name="tidy_failed">הפעולה נכשלה. אפשר לנסות שוב.</string>
+    <string name="tidy_undo">ביטול הפעולה האחרונה</string>
+    <string name="tidy_permission_needed">כדי לחפש כפילויות צריך לאשר לאפליקציה גישה.</string>
+    <string name="tidy_permission_allow">אישור גישה</string>
+    <string name="tidy_contacts_title">אנשי קשר כפולים</string>
+    <string name="tidy_contacts_note">מסומנות הקבוצות שבהן השם והמספר מתאימים. בשאר כדאי לבדוק אם זה אותו אדם. האיחוד מציג אותם כאיש קשר אחד, לא מוחק שום פרט, ולפניו נשמר גיבוי בהורדות.</string>
+    <string name="tidy_contacts_approve">איחוד המסומנים (%1$d)</string>
+    <string name="tidy_contacts_done">אוחדו %1$d מתוך %2$d קבוצות. הגיבוי נשמר בהורדות: %3$s</string>
+    <string name="tidy_contacts_undone">האיחוד האחרון בוטל.</string>
+    <string name="tidy_contact_empty">בלי מספר</string>
 </resources>
