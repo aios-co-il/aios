@@ -531,6 +531,10 @@ verify_jwt = true
 entrypoint = "./functions/transcribe-voice/entry.ts"
 verify_jwt = true
 
+[functions.transcribe-phone-call]
+entrypoint = "./functions/transcribe-phone-call/entry.ts"
+verify_jwt = true
+
 [functions.suggest-correction]
 entrypoint = "./functions/suggest-correction/entry.ts"
 verify_jwt = true
