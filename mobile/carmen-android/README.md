@@ -76,7 +76,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Microphone foreground service, activation flow                     | `WakeWordService.kt`                           |
 | Hebrew Android Text-to-Speech                                      | `CarmenVoice.kt`                               |
 | CSV event log for the test report                                  | `EventLog.kt`                                  |
-| Resume prompt after reboot                                         | `BootReceiver.kt`                              |
+| Resume prompt after a reboot or an app update                      | `BootReceiver.kt`                              |
 | AIOS sign-in (Supabase Auth) and active tenant                     | `AiosAccount.kt`, `AccountSection.kt`          |
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
 | Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |

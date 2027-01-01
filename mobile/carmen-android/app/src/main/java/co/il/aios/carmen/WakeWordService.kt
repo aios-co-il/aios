@@ -104,6 +104,8 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
             stopSelf()
             return
         }
+        // Opening the app also resumes listening, and then the prompt to tap is no longer true.
+        getSystemService(NotificationManager::class.java).cancel(Notifications.RESUME_ID)
         acquireWakeLock()
         status = Status.STARTING
         engine = VoskWakeWordEngine(this).also { it.start(this) }
