@@ -55,6 +55,18 @@ object NavigationLinks {
         )
     }
 
+    /**
+     * Where the drive goes, as the assistant says it: a place keeps the name the user gave it, with
+     * the street address that was found beside it, so a wrong match can be heard.
+     */
+    fun spoken(destination: String, address: String?): String = when {
+        destination == "home" -> "הבית"
+        destination == "work" -> "העבודה"
+        address == null -> destination
+        destination.any(Char::isDigit) -> address
+        else -> "$destination, $address"
+    }
+
     /** Percent-encoded, with %20 for a space: a + would be read as part of the name. */
     private fun encoded(text: String): String = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
