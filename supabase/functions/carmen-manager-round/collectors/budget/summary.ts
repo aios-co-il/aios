@@ -17,7 +17,7 @@ export function budgetSummary(change: DayChange): string {
   const pct = changePct(from, to);
   const move =
     from === to
-      ? `השתנה וחזר ל־${money(to, last)}`
+      ? `השתנה ל־${amount(furthest(events, from))} וחזר ל־${money(to, last)}`
       : `${to > from ? "עלה" : "ירד"} מ־${amount(from)} ל־${money(to, last)}` +
         (from > 0 ? ` (${Math.abs(pct)}%)` : "");
   const steps = events.length > 1 ? `, ב־${events.length} שינויים` : "";
@@ -25,6 +25,15 @@ export function budgetSummary(change: DayChange): string {
     `${clip(account.clientName)}: התקציב של "${clip(last.objectName)}" ב${PLATFORM_HE[account.platform]} ` +
     `${move}${steps}, ${israelDayAndClock(new Date(last.at))}. ${doneBy(change)}`;
   return doer === "unknown" ? `${line} לוודא שזה אנחנו.` : line;
+}
+
+/** The day's budget furthest from the one it started at. */
+function furthest(events: Array<BudgetEvent>, from: number): number {
+  return events
+    .map((event) => event.to)
+    .reduce((far, to) =>
+      Math.abs(to - from) > Math.abs(far - from) ? to : far,
+    );
 }
 
 /** Who made the change, naming the change nobody we know made when there is one. */

@@ -105,3 +105,11 @@ export type RunDependencies = {
   CORE_TOOLS: typeof CORE_TOOLS;
   supabase: DbClient;
 };
+
+/** An agency another org shared with this one. */
+export type SharedAgency = {
+  id: string;
+  name: string;
+  source_tenant_id: string;
+  source_tenant_name: string;
+};

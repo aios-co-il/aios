@@ -18,6 +18,7 @@ import {
   ownClaudeSentLine,
   withoutSentLines,
 } from "../../_shared/project-routes/hand-off-line.ts";
+import { phoneDoneNote } from "../phone-turn/done-note.ts";
 import { appConversation } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { replyKeyOf, type ConversationTurn } from "./conversation-history.ts";
@@ -49,7 +50,8 @@ export async function routeRunToOrgClaude(
       p_tenant_id: run.resolvedTenantId,
       p_user_id: caller.userId,
       p_conversation_id: conversation.id,
-      p_message: withRecentTurns(conversation.history, message),
+      p_message:
+        withRecentTurns(conversation.history, message) + phoneDoneNote(run),
     });
     const fired = Array.isArray(data) ? data[0] : null;
     if (error || !fired?.request_id) {
