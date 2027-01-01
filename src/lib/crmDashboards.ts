@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAgencyClientIds, fetchCallerClientIds } from "@/lib/clientIds";
 
 export type CrmDashboardListRow = {
   id: string;
@@ -107,6 +108,7 @@ async function fetchDashboardsByIds(
  * 2) foreign-tenant rows for agencies we own
  * 3) foreign-tenant rows for agencies shared in via agency_tenant_access
  * 4) client-linked dashboards for clients in those agencies
+ * 5) dashboards of the clients the user works on, in any organization
  */
 export async function fetchAccessibleDashboards(
   tenantId: string,
@@ -151,23 +153,16 @@ export async function fetchAccessibleDashboards(
     new Set([...ownedAgencyIds, ...sharedAgencyIds]),
   );
 
-  let foreignRows: Array<CrmDashboardListRow> = [];
-  if (accessibleAgencyIds.length > 0) {
-    const { data: agencyClients, error: clientsErr } = await supabase
-      .from("clients")
-      .select("id")
-      .in("agency_id", accessibleAgencyIds);
-    if (clientsErr) {
-      throw clientsErr;
-    }
-    const clientIds = (agencyClients || []).map((c) => c.id).filter(Boolean);
-    foreignRows = await fetchDashboardsByIds(
-      select,
-      tenantId,
-      accessibleAgencyIds,
-      clientIds,
-    );
-  }
+  const clientIds = new Set([
+    ...(await fetchAgencyClientIds(accessibleAgencyIds)),
+    ...(await fetchCallerClientIds()),
+  ]);
+  const foreignRows = await fetchDashboardsByIds(
+    select,
+    tenantId,
+    accessibleAgencyIds,
+    Array.from(clientIds),
+  );
 
   const map = new Map<string, CrmDashboardListRow>();
   for (const row of [

@@ -22959,6 +22959,10 @@ export type Database = {
         Args: { p_agency_ids?: string[]; p_user_id: string }
         Returns: undefined
       }
+      report_agency_shared_with_caller: {
+        Args: { _table_id: string }
+        Returns: boolean
+      }
       report_whatsapp_sender_usable: {
         Args: {
           p_integration_id: string
@@ -23642,6 +23646,11 @@ export type Database = {
         Args: { p_integration_id: string }
         Returns: boolean
       }
+      user_seo_shared_agency_ids: {
+        Args: { _user_id: string }
+        Returns: string[]
+      }
+      user_seo_tenant_ids: { Args: { _user_id: string }; Returns: string[] }
       validate_crm_record: {
         Args: { p_data: Json; p_table_id: string }
         Returns: boolean
