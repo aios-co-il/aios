@@ -605,12 +605,16 @@ class ChatActivity : AppCompatActivity() {
     /**
      * A PDF's first pages and a video's frames join the message as pictures; a recording (and a
      * video's sound) is transcribed into the text box, so the user sees what goes before sending.
+     * The PDF itself is uploaded too, and the message waits for it: sent earlier, a request about
+     * "this document" would find the PDF attached before it.
      */
     private fun onFilePicked(uri: Uri, kind: AttachKind) {
         Toast.makeText(this, R.string.chat_file_reading, Toast.LENGTH_SHORT).show()
         val room = CarmenChat.pending.room
         val app = applicationContext
+        val held = kind == AttachKind.PDF && CarmenChat.hold()
         thread(name = "carmen-chat-file") {
+            val original = if (kind == AttachKind.PDF) runCatching { ChatFiles.uploadOriginal(app, account, uri) } else null
             val pictures = runCatching {
                 when (kind) {
                     AttachKind.PDF -> ChatFiles.pdfPages(app, uri, room)
@@ -622,7 +626,12 @@ class ChatActivity : AppCompatActivity() {
                 ChatFiles.transcript(app, account, uri, MAX_TRANSCRIBED_BYTES)
             }
             runOnUiThread {
+                if (held) CarmenChat.release()
                 if (isDestroyed) return@runOnUiThread
+                original?.onFailure {
+                    Log.w(TAG, "Uploading a picked PDF failed", it)
+                    Toast.makeText(this, R.string.chat_pdf_not_kept, Toast.LENGTH_LONG).show()
+                }
                 pictures.onSuccess { if (it.isNotEmpty()) CarmenChat.attachRendered(this, it) }
                     .onFailure { Log.w(TAG, "Reading a picked file failed", it) }
                 heard?.onFailure { Log.w(TAG, "Transcribing a picked file failed", it) }

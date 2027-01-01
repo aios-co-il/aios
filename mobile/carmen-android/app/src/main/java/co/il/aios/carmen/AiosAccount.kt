@@ -475,6 +475,17 @@ class AiosAccount(context: Context) {
         return TurnPicture(name, path, jpeg.size)
     }
 
+    /**
+     * Uploads a PDF attached in the chat, as it is, beside the chat's pictures. The brain's tools
+     * find the user's last PDF by the time its name starts with. Throws on failure.
+     */
+    fun uploadChatPdf(name: String, pdf: java.io.File) {
+        val session = session()
+        if (session.userId.isEmpty()) throw IOException("לא מחובר ל-AIOS")
+        val path = ChatPictures.storagePath(session.userId, name, System.currentTimeMillis(), index = 0, extension = "pdf")
+        store(ChatPictures.BUCKET, path, pdf.asRequestBody("application/pdf".toMediaType()), session, uploadHttp)
+    }
+
     /** Stores [body] at a new [path] of [bucket] as the user, never over an existing file. Throws on failure. */
     private fun store(bucket: String, path: String, body: RequestBody, session: Session, client: OkHttpClient) {
         val request = Request.Builder()

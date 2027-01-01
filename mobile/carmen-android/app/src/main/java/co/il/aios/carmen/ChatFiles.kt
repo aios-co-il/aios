@@ -20,6 +20,26 @@ object ChatFiles {
     /** The longest side a rendered page or frame is drawn at, before the picture rules shrink it. */
     const val RENDER_SIDE = 1600
 
+    /** The largest PDF kept whole: the site's own limit for a chat file. */
+    private const val MAX_PDF_BYTES = 15L * 1024 * 1024
+
+    /**
+     * Uploads the PDF at [uri] itself, which its page pictures can't replace: a document put up
+     * for signature is made from it. Throws when it is too large or the upload fails.
+     */
+    fun uploadOriginal(context: Context, account: AiosAccount, uri: Uri) {
+        val name = displayName(context, uri, "document.pdf")
+        val copy = File.createTempFile("attached", ".pdf", context.cacheDir)
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("cannot open $name")
+            input.use { source -> copy.outputStream().use { source.copyTo(it) } }
+            if (copy.length() > MAX_PDF_BYTES) throw IOException("the PDF is ${copy.length()} bytes, over the limit")
+            account.uploadChatPdf(name, copy)
+        } finally {
+            copy.delete()
+        }
+    }
+
     /** The first [max] pages of the PDF at [uri], on white, named after the file. */
     fun pdfPages(context: Context, uri: Uri, max: Int): List<Pair<String, Bitmap>> {
         val name = displayName(context, uri, "document.pdf")
