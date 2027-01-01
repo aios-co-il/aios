@@ -83,12 +83,15 @@ export function useSeoScope(clientId: string | undefined) {
       let gscTables: Array<SeoCrmTable> = [];
 
       if (accessibleTenantIds.length > 0) {
+        // The client's own tables count in any organization; RLS decides which
+        // the user may read.
+        const inScope = `tenant_id.in.(${accessibleTenantIds.join(",")}),client_id.eq.${clientId}`;
         const { data: seoCandidates } = await supabase
           .from("crm_tables")
           .select(
             "id, tenant_id, name, slug, integration_type, integration_settings, client_id, agency_id, created_at, updated_at",
           )
-          .in("tenant_id", accessibleTenantIds)
+          .or(inScope)
           .eq("integration_type", "ahrefs")
           .limit(200);
 
@@ -103,7 +106,7 @@ export function useSeoScope(clientId: string | undefined) {
           .select(
             "id, tenant_id, name, slug, integration_type, integration_settings, client_id, agency_id",
           )
-          .in("tenant_id", accessibleTenantIds)
+          .or(inScope)
           .in("integration_type", [
             "google_search_console",
             "google_analytics",

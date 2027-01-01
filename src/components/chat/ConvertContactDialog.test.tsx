@@ -7,6 +7,7 @@ import { ConvertContactDialog } from "./ConvertContactDialog";
 
 const mocks = vi.hoisted(() => ({
   rpcBody: "",
+  defaultAgency: [] as Array<{ id: string }>,
   provider: null as null | { integration_type: string },
   updatedRows: [] as Array<{ id: string }>,
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -30,7 +31,9 @@ vi.mock("@/integrations/supabase/client", async () => {
           const path = new URL(request.url).pathname;
           let response;
           if (path === "/rest/v1/agencies") {
-            response = [{ id: "agency-1", name: "Test agency" }];
+            response = new URL(request.url).searchParams.has("is_default")
+              ? mocks.defaultAgency
+              : [{ id: "agency-1", name: "Test agency" }];
           } else if (path === "/rest/v1/tenant_integrations") {
             response = mocks.provider;
           } else if (
@@ -156,5 +159,38 @@ describe("ConvertContactDialog chat provider on a new client", () => {
     await convert();
     expect(mocks.toast.success).toHaveBeenCalledTimes(1);
     expect(mocks.toast.warning).not.toHaveBeenCalled();
+  });
+});
+
+describe("ConvertContactDialog agency of a new client", () => {
+  beforeEach(() => {
+    mocks.rpcBody = "";
+    mocks.provider = null;
+    vi.clearAllMocks();
+  });
+
+  it("starts on the organization's default agency", async () => {
+    mocks.defaultAgency = [{ id: "agency-1" }];
+    const user = userEvent.setup();
+    const onSuccess = vi.fn();
+    render(
+      withTestQuery(
+        <ConvertContactDialog
+          open
+          type="client"
+          senderName="New client"
+          senderPhone=""
+          onOpenChange={vi.fn()}
+          onSuccess={onSuccess}
+        />,
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("combobox")).toHaveTextContent("Test agency"),
+    );
+    await user.click(screen.getByRole("button", { name: "המר" }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(JSON.parse(mocks.rpcBody).p_agency_id).toBe("agency-1");
+    mocks.defaultAgency = [];
   });
 });

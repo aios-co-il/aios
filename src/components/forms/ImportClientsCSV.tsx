@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { useImportAgencies } from "./import-clients/useImportAgencies";
 import {
   Dialog,
   DialogContent,
@@ -160,24 +161,13 @@ export function ImportClientsCSV({
   const [fieldMappings, setFieldMappings] = useState<Record<string, string>>(
     {},
   );
-  const [defaultAgencyId, setDefaultAgencyId] = useState<string>("");
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
 
-  // Fetch agencies for agency name resolution
-  const { data: agencies } = useQuery({
-    queryKey: ["agencies-for-import"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("agencies")
-        .select("id, name");
-      if (error) {
-        throw error;
-      }
-      return data || [];
-    },
-    enabled: open,
-  });
+  const { agencies, defaultAgencyId, setDefaultAgencyId } = useImportAgencies(
+    tenantId,
+    open,
+  );
 
   // Fetch campaigners for campaigner name resolution
   const { data: campaigners } = useQuery({

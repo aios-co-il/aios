@@ -89,6 +89,22 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "GET also lists another tenant's reports of the clients the caller works on",
+  async () => {
+    const { handle } = handlerOver(tenantTables(), {
+      rpc: { get_user_client_ids: ["cl-x"] },
+    });
+    const url = `${BASE}?tenant_id=${TENANT_ID}`;
+
+    const all = ids(await (await handle(new Request(url))).json());
+    const other = await handle(new Request(`${url}&agency_id=ag-own`));
+
+    assertEquals(all.at(-1), "stranger");
+    assertEquals(ids(await other.json()).includes("stranger"), false);
+  },
+);
+
 Deno.test("GET ignores a tenant the user is not in", async () => {
   const { handle } = handlerOver(tenantTables(), {
     rpc: { get_user_tenant_id: OTHER_TENANT },

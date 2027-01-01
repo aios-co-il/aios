@@ -90,6 +90,35 @@ export async function readForeignByClient(
     return [];
   }
   const clientIds = (relevantClients || []).map((c) => c.id);
+  return readForeignOfClients(read, clientIds, "none");
+}
+
+/**
+ * Foreign tenants' tables of the clients the caller works on: their team's,
+ * and for SEO staff the SEO clients of every organization they belong to. A
+ * failure is logged and returns none.
+ */
+export async function readForeignByPermission(
+  read: TableRead,
+  userId: string,
+): Promise<Array<TableRow>> {
+  const { data: clientIds, error } = await read.supabase.rpc(
+    "get_user_client_ids",
+    { _user_id: userId },
+  );
+  if (error) {
+    console.error("Error fetching the caller's clients:", error);
+    return [];
+  }
+  return readForeignOfClients(read, clientIds || [], "exact");
+}
+
+/** Foreign tenants' tables of these clients; a failure is logged and returns none. */
+async function readForeignOfClients(
+  read: TableRead,
+  clientIds: Array<string>,
+  agencyFilter: AgencyFilter,
+): Promise<Array<TableRow>> {
   if (clientIds.length === 0) {
     return [];
   }
@@ -101,7 +130,7 @@ export async function readForeignByClient(
   const { data, error } = await withFilters(
     ordered(query),
     read.filters,
-    "none",
+    agencyFilter,
   );
   if (error) {
     console.error("Error fetching foreign tables by client:", error);
