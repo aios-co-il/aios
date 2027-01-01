@@ -9,6 +9,7 @@ import { meetingSummaryLinkTools } from "./tool-schemas/meeting-summary-link.ts"
 import { transcribeRecordingTools } from "./tool-schemas/transcribe-recording.ts";
 import { navigationTools } from "./tool-schemas/navigation.ts";
 import { phoneRingTools } from "./tool-schemas/phone-rings.ts";
+import { signatureDocumentTools } from "./tool-schemas/signature-document.ts";
 import { spotifyTools } from "./tool-schemas/spotify.ts";
 import { spotifyPlayerTools } from "./tool-schemas/spotify-player.ts";
 import { searchTools } from "./tool-schemas/search.ts";
@@ -79,6 +80,7 @@ export const ALL_TOOLS = [
   ...spotifyPlayerTools,
   ...phoneRingTools,
   ...navigationTools,
+  ...signatureDocumentTools,
   ...searchTools,
   ...delegationTools,
   ...facebookInspectionTools,

@@ -1,9 +1,9 @@
 /** Reads create_signature_document's arguments; throws, naming the argument, when one is wrong. */
-import { isEmailAddress } from "../../_shared/broadcast/email-address.ts";
+import { isEmailAddress } from "../broadcast/email-address.ts";
 import {
   SIGNATURE_FIELD_OPTIONS,
   type SignatureFieldType,
-} from "../../_shared/signature/field-types.ts";
+} from "../signature/field-types.ts";
 
 /** More signers than this would push the default signature places far up the page. */
 export const MAX_SIGNERS = 6;
@@ -24,22 +24,22 @@ export type FieldRequest = {
 };
 
 export type SignatureDocumentRequest = {
-  filePath: unknown;
   title: string;
   signers: Array<Signer>;
   fields: Array<FieldRequest>;
 };
 
+/** `self` is the person asking: the only signer when no signers are named. */
 export function readRequest(
   args: Record<string, unknown>,
+  self: { name: string | null; email: string | null },
 ): SignatureDocumentRequest {
   const title = textOf(args.title);
   if (!title || title.length > MAX_TITLE) {
     throw new Error(`title must be 1 to ${MAX_TITLE} characters`);
   }
-  const signers = readSigners(args.signers);
+  const signers = readSigners(args.signers ?? [self]);
   return {
-    filePath: args.file_path,
     title,
     signers,
     fields: readFields(args.fields, signers.length),
