@@ -40,20 +40,10 @@ export async function fileUploadLinks(
   tenantId: string,
   args: Record<string, unknown>,
 ): Promise<{ files: Array<{ path: string; upload_url: string }> }> {
-  const names = args.file_names;
-  if (
-    !Array.isArray(names) ||
-    names.length === 0 ||
-    names.length > MAX_SEND_FILES
-  ) {
-    throw new Error(`file_names must be a list of 1 to ${MAX_SEND_FILES}`);
-  }
-  const paths = names.map((name) => {
-    const path = newUploadPath(tenantId, String(name));
+  const paths = givenFileNames(args).map((name) => {
+    const path = newUploadPath(tenantId, name);
     if (!path) {
-      throw new Error(
-        `${String(name)}: only png, jpg, webp, gif, mp4 and pdf files`,
-      );
+      throw new Error(`${name}: only png, jpg, webp, gif, mp4 and pdf files`);
     }
     return path;
   });
@@ -65,4 +55,17 @@ export async function fileUploadLinks(
       })),
     ),
   };
+}
+
+/** The names an agent asks links for, at most MAX_SEND_FILES. */
+export function givenFileNames(args: Record<string, unknown>): Array<string> {
+  const names = args.file_names;
+  if (
+    !Array.isArray(names) ||
+    names.length === 0 ||
+    names.length > MAX_SEND_FILES
+  ) {
+    throw new Error(`file_names must be a list of 1 to ${MAX_SEND_FILES}`);
+  }
+  return names.map(String);
 }
