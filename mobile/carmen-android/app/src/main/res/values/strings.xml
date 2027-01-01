@@ -369,6 +369,8 @@
     <string name="request_open_app">לפתוח את האפליקציה \u2068%1$s\u2069</string>
     <string name="request_gps">להדליק את המיקום (GPS)</string>
     <string name="request_tidy">לפתוח את מסך הסידור: %1$s. שום דבר לא ישתנה בלי אישור נוסף שם.</string>
+    <string name="request_ran">הבקשה הופעלה. אם לא נפתח מסך, אפשר לבקש שוב.</string>
+    <string name="request_ran_gps">את המיקום מדליקים במסך ההגדרות שנפתח. אם לא נפתח מסך, המיקום כבר פועל.</string>
     <string name="request_media_play">להפעיל את המדיה</string>
     <string name="request_media_pause">לעצור את המדיה</string>
     <string name="request_media_next">לעבור לבא בתור</string>

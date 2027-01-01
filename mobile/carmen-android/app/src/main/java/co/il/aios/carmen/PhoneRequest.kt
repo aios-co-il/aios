@@ -15,6 +15,17 @@ data class PhoneRequest(
     val ask: String get() = "$id:$askedAt"
 }
 
+/** What a sync announces now ([fresh]), and the asks it keeps as [announced] for the next one. */
+data class RequestNews(val fresh: List<PhoneRequest>, val announced: Set<String>) {
+    companion object {
+        /** The request [onScreen] needs no notification, and isn't kept as announced: its screen may not show this ask. */
+        fun of(waiting: List<PhoneRequest>, announced: Set<String>, onScreen: String?): RequestNews {
+            val fresh = waiting.filter { it.ask !in announced && it.id != onScreen }
+            return RequestNews(fresh, (waiting.filter { it.ask in announced } + fresh).map { it.ask }.toSet())
+        }
+    }
+}
+
 /** What came of taking a request: it may run now, or nothing runs. */
 enum class TakenRequest { TAKEN, UNSUPPORTED, GONE }
 

@@ -17,15 +17,19 @@ class RingSync(context: Context) {
     private val account = AiosAccount(app)
     private val reminders = PhoneReminders(app)
 
-    /** Blocking. Without a network only the calendar is followed, by the rules last read. */
-    fun run() {
+    /**
+     * Blocking. Without a network only the calendar is followed, by the rules last read. Returns
+     * whether the server answered.
+     */
+    fun run(): Boolean {
         synchronized(LOCK) {
-            val owner = account.choiceOwner ?: return
-            runCatching { fetch(owner) }
+            val owner = account.choiceOwner ?: return false
+            val fetched = runCatching { fetch(owner) }
                 .onSuccess { announceRequests(owner) }
                 .onFailure { Log.w(TAG, "Reading the rings failed", it) }
             runCatching { followCalendar(storedRules(owner)) }.onFailure { Log.w(TAG, "Following the calendar failed", it) }
             prefs.edit { putLong(KEY_RAN_AT, System.currentTimeMillis()) }
+            return fetched.isSuccess
         }
     }
 

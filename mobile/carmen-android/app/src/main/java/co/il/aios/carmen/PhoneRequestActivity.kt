@@ -20,8 +20,11 @@ class PhoneRequestActivity : AppCompatActivity() {
     private val requests by lazy { PhoneRequests(this) }
     private var id: String? = null
 
-    /** The request ran; leaving the screen closes it. */
-    private var ran = false
+    /** Whether the last sync reached the server, which knows a phone only from that. */
+    @Volatile private var synced = false
+
+    /** The request was taken to run, off the main thread; leaving the screen then closes it. */
+    @Volatile private var ran = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,8 +56,7 @@ class PhoneRequestActivity : AppCompatActivity() {
     private fun load() {
         say(getString(R.string.request_loading))
         work {
-            // The server knows a phone from its first sync, which may not have happened yet.
-            RingSync(this).let { if (!it.isFresh(System.currentTimeMillis())) it.run() }
+            synced = RingSync(this).run()
             val request = requests.open().firstOrNull { it.id == id }
             // Reading the names of all the apps takes a moment, so it is done here too.
             val problem = request?.takeIf { it.tool == OpenApp.TOOL }?.let { appProblem(PhoneRequestWire.appName(it)) }
@@ -63,7 +65,7 @@ class PhoneRequestActivity : AppCompatActivity() {
     }
 
     private fun ask(request: PhoneRequest, problem: String?) {
-        requests.dismiss(request.id)
+        requests.seen(request)
         if (problem != null) return say(problem)
         say(PhoneRequests.describe(this, request), R.string.request_run) { run(request) }
     }
@@ -83,16 +85,15 @@ class PhoneRequestActivity : AppCompatActivity() {
         work {
             when (requests.take(request.id)) {
                 TakenRequest.TAKEN -> {
+                    // Before it runs: another app's screen may cover this one at once.
+                    ran = true
                     val result = PhoneActions(applicationContext).run(request.tool, request.arguments)
                     // Only "play" waits for a conversation to end, and here there is none.
                     result.afterConversation?.invoke()
-                    val done = if (result.afterConversation != null) MediaAction.PLAY.done else result.output
-                    runOnUiThread {
-                        ran = true
-                        say(done)
-                    }
+                    Log.i(TAG, "${request.tool}: ${result.output}")
+                    runOnUiThread { say(PhoneRequests.outcome(this, request)) }
                 }
-                TakenRequest.UNSUPPORTED -> runOnUiThread { say(getString(R.string.request_unsupported)) }
+                TakenRequest.UNSUPPORTED -> runOnUiThread { if (synced) say(getString(R.string.request_unsupported)) else offline() }
                 TakenRequest.GONE -> runOnUiThread(::gone)
             }
         }
@@ -108,10 +109,12 @@ class PhoneRequestActivity : AppCompatActivity() {
         thread(name = "carmen-phone-request") {
             runCatching(step).onFailure {
                 Log.w(TAG, "The phone request failed", it)
-                runOnUiThread { say(getString(R.string.request_offline), R.string.request_retry, ::load) }
+                runOnUiThread(::offline)
             }
         }
     }
+
+    private fun offline() = say(getString(R.string.request_offline), R.string.request_retry, ::load)
 
     private fun say(text: String, action: Int? = null, onTap: () -> Unit = {}) {
         findViewById<TextView>(R.id.request_text).text = text

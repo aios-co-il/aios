@@ -29,13 +29,23 @@ class PhoneRequests(context: Context) {
             .filter { shown -> shown.id == Notifications.REQUEST_ID && waiting.none { it.id == shown.tag } }
             .forEach { manager.cancel(it.tag, it.id) }
 
-        val announced = prefs.getStringSet(KEY_ANNOUNCED, null).orEmpty()
         val now = System.currentTimeMillis()
-        waiting.filter { it.ask !in announced && it.id != onScreen }.forEach {
-            manager.notify(it.id, Notifications.REQUEST_ID, Notifications.phoneRequest(app, it, now))
+        synchronized(LOCK) {
+            val news = RequestNews.of(waiting, announced(), onScreen)
+            news.fresh.forEach {
+                manager.notify(it.id, Notifications.REQUEST_ID, Notifications.phoneRequest(app, it, now))
+            }
+            prefs.edit { putStringSet(KEY_ANNOUNCED, news.announced) }
         }
-        prefs.edit { putStringSet(KEY_ANNOUNCED, waiting.map { it.ask }.toSet()) }
     }
+
+    /** The user saw [request] on its screen, so it needs no notification unless it is asked for again. */
+    fun seen(request: PhoneRequest) {
+        dismiss(request.id)
+        synchronized(LOCK) { prefs.edit { putStringSet(KEY_ANNOUNCED, announced() + request.ask) } }
+    }
+
+    private fun announced(): Set<String> = prefs.getStringSet(KEY_ANNOUNCED, null).orEmpty()
 
     fun dismiss(id: String) = app.getSystemService(NotificationManager::class.java).cancel(id, Notifications.REQUEST_ID)
 
@@ -45,6 +55,21 @@ class PhoneRequests(context: Context) {
 
         private const val PREFS = "carmen_phone_requests"
         private const val KEY_ANNOUNCED = "announced"
+        private val LOCK = Any()
+
+        /** After a sign-out: the notifications tell what the user who left asked for. */
+        fun forget(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.activeNotifications.filter { it.id == Notifications.REQUEST_ID }.forEach { manager.cancel(it.tag, it.id) }
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() }
+        }
+
+        /** What the user reads after it ran. The tools' own answers are worded for the model and can't tell whether a screen opened. */
+        fun outcome(context: Context, request: PhoneRequest): String = when (request.tool) {
+            PhoneTools.MEDIA_CONTROL -> PhoneRequestWire.media(request)?.done.orEmpty()
+            Navigate.LOCATION_TOOL -> context.getString(R.string.request_ran_gps)
+            else -> context.getString(R.string.request_ran)
+        }
 
         /** What will happen, for the user to approve. */
         fun describe(context: Context, request: PhoneRequest): String = when (request.tool) {

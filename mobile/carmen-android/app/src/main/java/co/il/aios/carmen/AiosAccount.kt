@@ -391,6 +391,7 @@ class AiosAccount(context: Context) {
         prefs.edit { clear() }
         VoicePreference.forget(app)
         CarmenLook.forget(app)
+        PhoneRequests.forget(app)
         chats.clear()
         // Recording copies handed to other apps belong to the user who signed out.
         File(app.cacheDir, RecordingMenu.SHARED_FOLDER).deleteRecursively()

@@ -32,5 +32,6 @@
         android:id="@+id/request_action"
         style="@style/Carmen.PrimaryButton"
         android:layout_marginHorizontal="16dp"
+        android:filterTouchesWhenObscured="true"
         android:visibility="gone" />
 </LinearLayout>

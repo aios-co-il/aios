@@ -53,6 +53,24 @@ class PhoneRequestTest {
     }
 
     @Test
+    fun announcesEachAskOnce() {
+        val first = waiting(row("turn_on_gps", JSONObject())).single()
+        val again = first.copy(askedAt = 2_000L)
+        assertEquals(RequestNews(listOf(first), setOf(first.ask)), RequestNews.of(listOf(first), emptySet(), null))
+        assertEquals(RequestNews(emptyList(), setOf(first.ask)), RequestNews.of(listOf(first), setOf(first.ask), null))
+        assertEquals(RequestNews(listOf(again), setOf(again.ask)), RequestNews.of(listOf(again), setOf(first.ask), null))
+    }
+
+    @Test
+    fun anAskMadeWhileItsScreenIsOpenIsAnnouncedAfterIt() {
+        val first = waiting(row("turn_on_gps", JSONObject())).single()
+        val again = first.copy(askedAt = 2_000L)
+        val whileOpen = RequestNews.of(listOf(again), setOf(first.ask), id)
+        assertTrue(whileOpen.fresh.isEmpty())
+        assertEquals(listOf(again), RequestNews.of(listOf(again), whileOpen.announced, null).fresh)
+    }
+
+    @Test
     fun readsTheIdFromTheLink() {
         assertEquals(id, PhoneRequestWire.idIn("/phone/$id"))
         assertEquals(id, PhoneRequestWire.idIn("/phone/${id.uppercase()}/"))
