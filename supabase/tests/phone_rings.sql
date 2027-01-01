@@ -145,6 +145,10 @@ BEGIN
   ASSERT pg_temp.qa_texts(v_sync) = 'missed,task'
     AND jsonb_array_length(v_sync -> 'rules') = 1
     AND jsonb_array_length(v_sync -> 'phones') = 2, 'state: ' || v_sync::text;
+  -- The phone with this org open speaks for it, also when another one synced later.
+  UPDATE public.phone_ring_devices SET app = 'lilo', synced_at = now() - interval '1 hour'
+  WHERE user_id = v_member AND device_id = 'qa-device-1';
+  ASSERT public.phone_ring_state(v_org, v_member) #>> '{phones,0,app}' = 'lilo', 'phone of this org';
 
   -- An outsider's phone is refused, also for an org the member is in.
   v_denied := false;

@@ -65,7 +65,7 @@ export async function loadRingState(
 
 /**
  * What the model must tell the person about the phone, or a refusal when no phone would ring.
- * The newest phone speaks for all of them.
+ * The first phone is the one that rings for this org, so it speaks for all of them.
  */
 export function phoneNotes(
   state: PhoneRingState,

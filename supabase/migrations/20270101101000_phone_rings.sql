@@ -118,6 +118,7 @@ REVOKE ALL ON FUNCTION public.phone_rings_active(uuid, uuid[]) FROM PUBLIC, anon
 GRANT EXECUTE ON FUNCTION public.phone_rings_active(uuid, uuid[]) TO service_role;
 
 -- What Carmen's tools show one person: their rings and rules in this org, and their phones in any.
+-- The phone that rings for this org comes first: the one with it open, as phone_ring_sync picks.
 CREATE FUNCTION public.phone_ring_state(p_tenant_id uuid, p_user_id uuid)
 RETURNS jsonb
 LANGUAGE sql
@@ -142,7 +143,9 @@ AS $fn$
       SELECT jsonb_agg(jsonb_build_object(
         'app', d.app, 'app_version', d.app_version, 'calendar_allowed', d.calendar_allowed,
         'sounds_allowed', d.sounds_allowed, 'synced_at', d.synced_at
-      ) ORDER BY d.synced_at DESC)
+      ) ORDER BY
+        (d.tenant_id = p_tenant_id AND d.synced_at > now() - interval '2 days') DESC,
+        d.synced_at DESC)
       FROM public.phone_ring_devices d
       WHERE d.user_id = p_user_id AND d.synced_at > now() - interval '30 days'
     ), '[]'::jsonb)

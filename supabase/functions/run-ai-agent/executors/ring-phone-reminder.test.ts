@@ -185,6 +185,7 @@ Deno.test(
       calls.map((call) => call.method),
       ["PATCH"],
     );
+    assertEquals((calls[0].body as { sound: string }).sound, "harp");
     const query = new URL(calls[0].url).searchParams;
     assertEquals(
       [query.get("user_id"), query.get("tenant_id")],
