@@ -38,7 +38,8 @@ Deno.test(
     // spotify_player followed it, and when send_message learned to send files, and when
     // connect_spotify took reconnect and spotify_player said to run it first, and when
     // find_spotify_music followed find_spotify_episode, and when create_whatsapp_instance
-    // and get_whatsapp_qr_link moved to the AIOS gateway.
+    // and get_whatsapp_qr_link moved to the AIOS gateway, and when create_client took
+    // open_anyway.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -49,7 +50,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "fecba9cf243009aeca9f9f270e19a854bf3e735608f003ff0fbc962cca5e8679",
+      "d574cbbc84b9bf726d8edd4323815b28e9ff96d1e3cbe6329c7e96b76eed1ee1",
     );
   },
 );
