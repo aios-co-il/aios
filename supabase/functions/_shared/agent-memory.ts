@@ -16,6 +16,8 @@ export async function summarizeAndStoreAgentMemory(opts: {
   /** Who said it and where: decides who it is released to later. */
   user_id: string | null;
   conversation_id: string | null;
+  /** The WhatsApp chat it was said in: a client group's belongs to that client. */
+  chat_id?: string | null;
 }) {
   try {
     const {
@@ -55,6 +57,7 @@ export async function summarizeAndStoreAgentMemory(opts: {
         tools_used,
         user_id: opts.user_id,
         conversation_id: opts.conversation_id,
+        ...(opts.chat_id ? { chat_id: opts.chat_id } : {}),
       },
     });
   } catch (e) {

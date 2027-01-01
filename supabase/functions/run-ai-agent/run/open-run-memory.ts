@@ -1,4 +1,7 @@
-import { loadMemoryReader } from "../../_shared/carmen/memory-gate.ts";
+import {
+  loadMemoryReader,
+  type MemoryReader,
+} from "../../_shared/carmen/memory-gate.ts";
 import type { RunState } from "./state.ts";
 
 /**
@@ -6,13 +9,23 @@ import type { RunState } from "./state.ts";
  * Not awaited: it runs beside the next stages, and the first read waits for it.
  */
 export async function openRunMemory(run: RunState): Promise<void> {
-  run.memoryReader = loadMemoryReader(run.supabase, {
+  run.memoryReader = readRunMemory(run);
+}
+
+/** What the caller may read right now: a tool asks again, so access taken away mid-answer counts. */
+export function readRunMemory(run: RunState): Promise<MemoryReader> {
+  return loadMemoryReader(run.supabase, {
     tenantId: run.resolvedTenantId,
     userId: run.callerUserId,
-    chat: run.wa_notify,
+    chat: runChat(run),
     unidentified: callerIsUnidentified(run),
     automated: run.automationRun && !run.callerPhone,
   });
+}
+
+/** The WhatsApp chat of this turn, also when its delivery details are not complete. */
+export function runChat(run: RunState) {
+  return run.wa_notify ?? run.input.bodyJson.wa_chat_scope ?? null;
 }
 
 /**

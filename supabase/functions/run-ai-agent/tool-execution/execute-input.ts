@@ -31,7 +31,7 @@ export type ExecuteToolInput = {
   findingDraftReply?: FindingDraftReply | null;
   /** What the signed-in member may read (member-scope.ts); omitted = the phone caller's scope. */
   memberScope?: ClientScope | null;
-  /** What the run already found its caller may read from memory; omitted = worked out here. */
+  /** What the run's caller may read from memory now; omitted = worked out here. */
   memoryReader?: MemoryReader;
   /** The caller writes its own log row for a send (direct-send.ts). */
   sendLogged?: boolean;

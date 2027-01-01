@@ -88,9 +88,13 @@ BEGIN
   VALUES (v_org, v_chat::text, 'P', 'x'), (v_org, v_group_chat::text, 'C', 'x'), (v_org, NULL, 'U', 'x');
   INSERT INTO public.carmen_memory_episodes (tenant_id, topic, summary, participants)
   VALUES (v_org, 'P', 'x', jsonb_build_object('user_id', v_boss)),
-    (v_org, 'C', 'x', jsonb_build_object('user_id', v_boss, 'conversation_id', v_group_chat));
+    (v_org, 'C', 'x', jsonb_build_object('user_id', v_boss, 'conversation_id', v_group_chat)),
+    -- A WhatsApp turn names its chat and no conversation: the client's group, and a group of no client.
+    (v_org, 'C', 'x', jsonb_build_object('user_id', v_boss, 'conversation_id', NULL, 'chat_id', v_tag || '@g.us')),
+    (v_org, 'P', 'x', jsonb_build_object('user_id', v_boss, 'chat_id', 'none@g.us'));
   INSERT INTO public.agent_memory (tenant_id, agent_id, title, metadata)
   VALUES (v_org, v_agent, 'U', '{}'), (v_org, v_agent, 'P', jsonb_build_object('user_id', v_boss)),
+    (v_org, v_agent, 'C', jsonb_build_object('user_id', v_boss, 'chat_id', v_tag || '@g.us')),
     (v_org, v_agent, 'U', '{"user_id": "system"}');
   -- One instruction, kept in both stores.
   INSERT INTO public.ai_memory (tenant_id, user_id, category, key, content)
@@ -128,12 +132,13 @@ BEGIN
   END LOOP;
 
   -- Who reads what: C and D the two clients, P the boss's private memory,
-  -- U private with no recorded person, E everyone. Before and after preparing the access.
+  -- U private with no recorded person, E everyone; for pointers, episodes, agent memories and
+  -- sessions in turn. Before and after preparing the access.
   FOR v_case IN
     SELECT * FROM (VALUES
-      ('owner', v_boss, 'CDEP'), ('team manager', v_manager, 'E'),
-      ('campaigner', v_campaigner, 'CE'), ('member of another org', v_outsider, NULL),
-      ('super admin', v_super, 'CDEPU')
+      ('owner', v_boss, 'CDEP/CP/CP/CP'), ('team manager', v_manager, 'E///'),
+      ('campaigner', v_campaigner, 'CE/C/C/C'), ('member of another org', v_outsider, '///'),
+      ('super admin', v_super, 'CDEPU/CPU/CPU/CP')
     ) AS t(who, user_id, reads) CROSS JOIN (VALUES (false), (true)) AS p(prepared)
     ORDER BY p.prepared
   LOOP
@@ -143,13 +148,12 @@ BEGIN
     PERFORM set_config('request.jwt.claims',
       json_build_object('sub', v_case.user_id, 'role', 'authenticated')::text, true);
     SET LOCAL ROLE authenticated;
-    SELECT string_agg(DISTINCT letter, '' ORDER BY letter) INTO v_seen
-    FROM (
-      SELECT title AS letter FROM public.carmen_memory_pointers WHERE tenant_id = v_org
-      UNION ALL SELECT topic FROM public.carmen_memory_episodes WHERE tenant_id = v_org
-      UNION ALL SELECT title FROM public.agent_memory WHERE tenant_id = v_org
-      UNION ALL SELECT sender_name FROM public.carmen_whatsapp_sessions WHERE tenant_id = v_org
-    ) AS rows_read;
+    SELECT concat_ws('/',
+      (SELECT coalesce(string_agg(DISTINCT title, '' ORDER BY title), '') FROM public.carmen_memory_pointers WHERE tenant_id = v_org),
+      (SELECT coalesce(string_agg(DISTINCT topic, '' ORDER BY topic), '') FROM public.carmen_memory_episodes WHERE tenant_id = v_org),
+      (SELECT coalesce(string_agg(DISTINCT title, '' ORDER BY title), '') FROM public.agent_memory WHERE tenant_id = v_org),
+      (SELECT coalesce(string_agg(DISTINCT sender_name, '' ORDER BY sender_name), '') FROM public.carmen_whatsapp_sessions WHERE tenant_id = v_org)
+    ) INTO v_seen;
     RESET ROLE;
     PERFORM set_config('request.jwt.claims', '', true);
     IF v_seen IS DISTINCT FROM v_case.reads THEN
@@ -225,6 +229,12 @@ BEGIN
   RESET ROLE;
   IF (SELECT audience FROM public.ai_memory WHERE tenant_id = v_org AND key = 'tone') <> 'everyone' THEN
     RAISE EXCEPTION 'opening an instruction leaves its other copy closed';
+  END IF;
+  -- Editing it closes both copies in the same write.
+  UPDATE public.ai_memory SET content = 'other words' WHERE tenant_id = v_org AND key = 'tone';
+  IF (SELECT audience FROM public.ai_memory WHERE tenant_id = v_org AND key = 'tone') <> 'owner'
+    OR (SELECT audience FROM public.agent_memory WHERE id = v_rule) <> 'owner' THEN
+    RAISE EXCEPTION 'an edited instruction stays open in one of its copies';
   END IF;
   PERFORM set_config('request.jwt.claims', '', true);
 

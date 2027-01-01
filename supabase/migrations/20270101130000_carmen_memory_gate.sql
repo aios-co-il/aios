@@ -150,6 +150,17 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- The instruction's copy in agent_memory closes in the same write.
+  IF TG_TABLE_NAME = 'ai_memory' AND TG_OP = 'UPDATE' AND NEW.audience = 'everyone' THEN
+    UPDATE public.agent_memory AS m
+    SET audience = 'derive'
+    WHERE m.tenant_id = NEW.tenant_id
+      AND m.category = NEW.category
+      AND m.metadata ->> 'key' = NEW.key
+      AND m.owner_user_id IS NOT DISTINCT FROM NEW.user_id
+      AND m.audience = 'everyone';
+  END IF;
+
   IF TG_TABLE_NAME = 'carmen_whatsapp_sessions' THEN
     v_private := true;
     v_client := public.carmen_chat_client_id(NEW.tenant_id, NEW.chat_id);
@@ -208,6 +219,9 @@ BEGIN
     SELECT s.client_id, coalesce(s.owner_user_id, v_owner)
     INTO v_client, v_owner
     FROM public.carmen_conversation_scope(NEW.tenant_id, v_source) AS s;
+  ELSIF v_client IS NULL AND v_metadata ? 'chat_id' THEN
+    -- A WhatsApp turn has no conversation, but names its chat.
+    v_client := public.carmen_chat_client_id(NEW.tenant_id, v_metadata ->> 'chat_id');
   END IF;
 
   -- A client that no longer exists leaves the row without one.
@@ -515,6 +529,12 @@ DECLARE
   v_member record;
   v_count  integer := 0;
 BEGIN
+  -- One run at a time: a slower run could store an answer older than a change
+  -- that this one has already cleared from the log.
+  IF NOT pg_try_advisory_xact_lock(hashtextextended('carmen_memory_access_prepare', 0)) THEN
+    RETURN 0;
+  END IF;
+
   DELETE FROM public.carmen_memory_access AS a
   WHERE NOT EXISTS (
     SELECT 1 FROM public.tenant_users AS tu

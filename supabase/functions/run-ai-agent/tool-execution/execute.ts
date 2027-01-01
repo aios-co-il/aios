@@ -96,7 +96,7 @@ export async function executeTool({
     (await loadMemoryReader(supabase, {
       tenantId,
       userId: asUuidOrNull(userId),
-      chat: waNotify,
+      chat: waNotify ?? waChatScope,
       unidentified: !!callerPhone && !callerCampaignerId && !callerRole,
     }));
   const toolContext: ToolExecutionContext = {

@@ -49,3 +49,21 @@ Deno.test(
     assertObjectMatch(fixture.calls[0].body as object, { summary });
   },
 );
+
+Deno.test(
+  "record_action_episode names the WhatsApp chat it was learned in",
+  async () => {
+    const fixture = executorClient([{ id: "episode" }]);
+    await route(
+      { action_type: "campaign_analysis", summary: "x" },
+      {
+        ...fixture.context,
+        waChatScope: { chat_id: "1@g.us", is_group: true },
+      },
+      async () => undefined,
+    );
+    assertObjectMatch(fixture.calls[0].body as object, {
+      participants: { chat_id: "1@g.us" },
+    });
+  },
+);

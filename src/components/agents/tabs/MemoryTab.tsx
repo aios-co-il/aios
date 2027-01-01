@@ -68,9 +68,8 @@ function CarmenMemoryLibrary({ agentId }: { agentId: string }) {
   const tree = data?.tree ?? [];
   const episodesCount = data?.episodesCount ?? 0;
 
-  const { data: agentTree } = useAgentMemoryTree(agentId);
-  const taughtCount =
-    agentTree?.find((node) => node.category === "instructions")?.count ?? 0;
+  const { data: taught } = useAgentMemory(agentId, "instructions");
+  const taughtCount = taught?.length ?? 0;
 
   const fullTree: Array<MemoryTreeNode> = useMemo(
     () => [
