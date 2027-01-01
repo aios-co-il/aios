@@ -16,7 +16,7 @@ function renderFor(label: string | null) {
           : [
               {
                 id: "1",
-                surface: "whatsapp",
+                surface: "call",
                 role: "user",
                 content: "החוזה נחתם",
                 created_at: "2027-01-01T09:00:00Z",
