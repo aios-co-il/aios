@@ -29,7 +29,9 @@ Deno.test("a budget that moves again the same day alerts again", async () => {
 Deno.test(
   "a closed finding returns only when the budget moves again",
   async () => {
-    const closed = [{ fingerprint: "meta:act_1:700:2026-12-14T08:00:00.000Z" }];
+    const closed = [
+      { fingerprint: "meta:act_1:700:2026-12-14T08:00:00.000Z:1" },
+    ];
     const same = await run({
       closed,
       meta: today(change(STRANGER, AT, 10000, 20000)),
@@ -45,3 +47,16 @@ Deno.test(
     assertEquals(moved.result.candidates.length, 1);
   },
 );
+
+Deno.test("a second change in the same second alerts again", async () => {
+  const raised = change(STAFF, AT, 10000, 20000);
+  const first = await run({ meta: today(raised) });
+  const both = [raised, change(STAFF, AT, 20000, 40000)];
+  const second = await run({ meta: today(...both) });
+  const swapped = await run({ meta: today(...both.toReversed()) });
+  const [one, two, other] = [first, second, swapped].map(
+    (r) => r.result.candidates[0].fingerprint,
+  );
+  assertNotEquals(one, two);
+  assertEquals(two, other);
+});

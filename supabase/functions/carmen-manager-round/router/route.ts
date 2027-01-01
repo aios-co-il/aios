@@ -108,7 +108,8 @@ function toBriefRecipients(
       actions: null,
     });
   }
-  const urgent = isUrgent(finding, kind);
+  // A tenant whose own mode does not send gets no brief (tenant-steps.ts).
+  const urgent = isUrgent(finding, kind) || !isSendingMode(ctx.settings.mode);
   const at = urgent ? sendTime(finding, ctx) : briefTime(ctx);
   return decide(finding, ctx, {
     level: 2,

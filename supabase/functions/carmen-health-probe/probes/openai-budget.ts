@@ -1,24 +1,22 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { SYSTEM_AI_TENANT_ID } from "../../_shared/openai/resolve-key.ts";
+import { ownSavedSettings } from "../../_shared/org-keys/key-settings.ts";
+import { serviceClient } from "../../_shared/supabase-clients.ts";
 import { DAVID_TENANT } from "../config.ts";
 
 /**
  * 3c. Monthly budget guard — warn at 80%, alert + WhatsApp at 95%.
- * Budget lives in the llm integration settings (monthly_budget_usd).
+ * The budget is monthly_budget_usd in the llm integration settings of AIOS's own org.
  */
 export async function checkOpenAIBudget(
   supabase: SupabaseClient,
 ): Promise<void> {
   try {
-    const { data: llmRow } = await supabase
-      .from("tenant_integrations")
-      .select("settings")
-      .eq("integration_type", "llm")
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle();
-    const budget = Number(
-      (llmRow?.settings as Record<string, unknown>)?.monthly_budget_usd ?? 0,
+    const settings = await ownSavedSettings(
+      serviceClient(),
+      SYSTEM_AI_TENANT_ID,
     );
+    const budget = Number(settings.monthly_budget_usd ?? 0);
     if (budget > 0) {
       const monthStart = new Date();
       monthStart.setUTCDate(1);

@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { buildTeamBrief } from "./team-brief.ts";
 import {
-  buildTeamBrief,
   executeTeamMemoryTool,
   finishTeamMemory,
   readTeamMemory,

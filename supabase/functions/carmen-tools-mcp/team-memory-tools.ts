@@ -53,7 +53,7 @@ export const TEAM_MEMORY_TOOLS: Array<TeamMemoryToolDefinition> = [
   {
     name: "team_brief",
     description:
-      "Return the authenticated owner's last Production release, open work, work finished in the last 36 hours, standing rules (long scope) and the latest medium and short shared memory items. Open items say where to look: check the live source before reporting one.",
+      "Return the authenticated owner's last Production release, open work, work finished in the last 36 hours, standing rules (long scope) and the latest medium and short shared memory items. Open items say where to look: check the live source before reporting one. stale_open is work nobody updated for days: look it up, close what is finished with team_memory_finish and write again what is still open. A content that ends in … is cut: team_memory_read with its key gives all of it.",
     inputSchema: { type: "object", properties: {} },
   },
 ];

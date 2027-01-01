@@ -4,6 +4,7 @@
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { collectClients, toClientRow } from "./client-rows.ts";
+import { defaultAgencyId } from "./default-agency.ts";
 import { corsHeaders, respond } from "./respond.ts";
 import { fetchSheetRows } from "./sheet-values.ts";
 
@@ -42,7 +43,11 @@ export async function handleImportClients(req: Request): Promise<Response> {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
-    const { clients, errors } = collectClients(headers, rows.slice(1));
+    const { clients, errors } = collectClients(
+      headers,
+      rows.slice(1),
+      await defaultAgencyId(serviceClient, tenantId),
+    );
 
     // Insert clients into database with tenant_id
     const { data, error } = await serviceClient

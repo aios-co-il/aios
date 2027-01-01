@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { CARMEN_OWNER_ALLOWLIST } from "../carmen/voice-access.ts";
 import type { Database } from "../database.types.ts";
 import { fakeSupabaseHttp } from "../testing/fake-supabase-http.ts";
 import { appVoiceKeys } from "./app-voice.ts";
@@ -11,10 +12,15 @@ const MEMBER = "33333333-3333-4333-8333-333333333333";
 const CALLER = { id: MEMBER, email: "member@example.invalid" };
 
 /** What a member of ORG, whose org chose `source`, runs on in Production when asking for `asked`. */
-function voiceOf(source: "aios" | "org" | null, asked?: string) {
+function voiceOf(
+  source: "aios" | "org" | null,
+  asked?: string,
+  { appVoice = true, caller = CALLER } = {},
+) {
   const chosen = [ORG, OTHER].map((tenant_id) => ({
     tenant_id,
     key_source: source,
+    aios_app_voice: appVoice,
   }));
   const { fetch } = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
@@ -36,7 +42,7 @@ function voiceOf(source: "aios" | "org" | null, asked?: string) {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch },
   });
-  return appVoiceKeys(CALLER, asked, db, "production");
+  return appVoiceKeys(caller, asked, db, "production");
 }
 
 Deno.test("a member's voice runs on the keys their org runs on", async () => {
@@ -53,6 +59,21 @@ Deno.test("a member's voice runs on the keys their org runs on", async () => {
 Deno.test("an org nobody chose for opens no shared key", async () => {
   assertEquals(await voiceOf(null, ORG), { payer: "none" });
 });
+
+Deno.test(
+  "an org on AIOS's keys can leave its members' voice on their own keys",
+  async () => {
+    const appVoice = false;
+    assertEquals(await voiceOf("aios", ORG, { appVoice }), { payer: "none" });
+    const owner = { id: MEMBER, email: CARMEN_OWNER_ALLOWLIST[0] };
+    assertEquals(await voiceOf("aios", ORG, { appVoice, caller: owner }), {
+      payer: "aios",
+      tenantId: ORG,
+    });
+    const own = await voiceOf("org", ORG, { appVoice });
+    assertEquals(own.payer, "org");
+  },
+);
 
 Deno.test("naming an org the caller is not in opens no key of it", async () => {
   assertEquals(await voiceOf("aios", OTHER), { payer: "none" });

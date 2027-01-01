@@ -12,15 +12,13 @@ import {
   type SharedMemoryGroup,
   type SharedMemoryItem,
 } from "./shared-memory-groups.ts";
+import { fitSharedMemory, isStandingRule } from "./shared-memory-fit.ts";
 import { ageText, isFresh, jerusalemTime } from "./shared-memory-time.ts";
 
 export type { SharedMemoryItem };
 
 // The database keeps many more items (carmen_shared_memory_max_items) than the prompt shows.
 const MAX_PROMPT_CHARS = 8000;
-
-/** Keys of lasting items about the user: rules, preferences, people, and what they asked to remember. */
-const STANDING_KEY = /^(rules?|prefs?|people|said)\./;
 
 const LOG = "[carmen-shared-memory]";
 
@@ -52,57 +50,9 @@ export async function loadSharedMemory(
     .filter((row): row is SharedMemoryItem => row.scope in GROUP_ORDER)
     .sort(
       (a, b) =>
-        GROUP_ORDER[groupOf(a)] - GROUP_ORDER[groupOf(b)] ||
+        GROUP_ORDER[groupOf(a, now)] - GROUP_ORDER[groupOf(b, now)] ||
         Number(isStandingRule(b)) - Number(isStandingRule(a)),
     );
-}
-
-/** A lasting item about the user, rather than a note such as `research.<subject>`. */
-function isStandingRule(item: SharedMemoryItem): boolean {
-  return item.scope === "long" && STANDING_KEY.test(item.key);
-}
-
-/**
- * The items that fit in `maxChars`, in the order given. The release goes in first, then today's
- * checks in up to a third of the rest and open work in up to half of what remains, so a long list
- * of open work never pushes out today's updates or the lasting rules; room left over goes to
- * whatever still waits. An item too long for what is left is skipped, so a shorter one gets in.
- */
-export function fitSharedMemory(
-  items: ReadonlyArray<SharedMemoryItem>,
-  lineOf: (item: SharedMemoryItem) => string,
-  maxChars: number,
-): Array<SharedMemoryItem> {
-  const chosen = new Set<SharedMemoryItem>();
-  let used = 0;
-
-  /** Adds each of these items that fits while the total stays within `limit`. */
-  function take(candidates: ReadonlyArray<SharedMemoryItem>, limit: number) {
-    for (const item of candidates) {
-      const length = lineOf(item).length + 1;
-      if (!chosen.has(item) && used + length <= limit) {
-        chosen.add(item);
-        used += length;
-      }
-    }
-  }
-
-  take(
-    items.filter((item) => groupOf(item) === "release"),
-    maxChars,
-  );
-  take(
-    items.filter((item) => groupOf(item) === "daily"),
-    used + (maxChars - used) / 3,
-  );
-  const open = items.filter((item) => groupOf(item) === "open");
-  take(open, used + (maxChars - used) / 2);
-  take(
-    items.filter((item) => groupOf(item) !== "open"),
-    maxChars,
-  );
-  take(open, maxChars);
-  return items.filter((item) => chosen.has(item));
 }
 
 /**
@@ -120,23 +70,26 @@ export function sharedMemoryPromptSection(
 
   /** One item as the prompt shows it. */
   function lineOf(item: SharedMemoryItem): string {
+    const group = groupOf(item, now);
+    const clock =
+      group === "daily" ? `, ב-${jerusalemTime(item.updated_at)}` : "";
     const age =
-      groupOf(item) === "long"
+      group === "long" || group === "stale"
         ? ""
-        : ` (${ageText(item.updated_at, now)}, ב-${jerusalemTime(item.updated_at)})`;
+        : ` (${ageText(item.updated_at, now)}${clock})`;
     return `- [${item.source_label}] ${item.content}${age}`;
   }
 
-  const fitting = fitSharedMemory(items, lineOf, MAX_PROMPT_CHARS);
+  const fitting = fitSharedMemory(items, lineOf, MAX_PROMPT_CHARS, now);
   const lines = ["🧠 זיכרון משותף שהפרויקטים של המשתמש שמרו בשבילך:"];
   let shown: SharedMemoryGroup | null = null;
-  for (const item of fitting) {
-    const group = groupOf(item);
+  for (const { item, line } of fitting) {
+    const group = groupOf(item, now);
     if (group !== shown) {
       lines.push(`${GROUP_TITLES[group]}:`);
       shown = group;
     }
-    lines.push(lineOf(item));
+    lines.push(line);
   }
   if (fitting.length < items.length) {
     lines.push(
@@ -146,14 +99,20 @@ export function sharedMemoryPromptSection(
 
   lines.push(
     "כששואלים אותך, עני מהזיכרון הזה ישירות במקום להעביר לפרויקט. העבירי לפרויקט רק בקשה לפעולה, שאלה שאין לה תשובה כאן, או הודעה שהמשתמש פנה בה לפרויקט בשמו. קריאה בשם שלך היא פנייה אלייך, גם אם יש פרויקט באותו שם. כשהתשובה נשענת על פריט עם שעת עדכון, אמרי ממתי הוא.",
-    ...(fitting.some((item) => groupOf(item) === "release")
+    ...(fitting.some(({ item }) => groupOf(item, now) === "release")
       ? [
           "כששואלים מה חדש בשחרור, במערכת או באפליקציה, עני מיד מפריט השחרור האחרון, בלי לבדוק ובלי להעביר.",
         ]
       : []),
     "חריג: על שאלה מה פתוח, מה המצב או אם משהו הסתיים, הזיכרון הוא רק נקודת פתיחה. בדקי את המצב החי לפני שאת עונה (בשיחה קולית דרך ask_carmen, ובינתיים אמרי מה ידוע וממתי). אל תציגי פריט ישן כאילו נבדק עכשיו.",
+    ...(fitting.some(({ item }) => groupOf(item, now) === "stale")
+      ? [
+          "פריט שלא עודכן כמה ימים אולי כבר נסגר. אל תציגי אותו כפתוח לפני שבדקת. אם בדקת והוא באמת פתוח, אמרי ממתי הוא תקוע.",
+        ]
+      : []),
     ...(fitting.some(
-      (item) => groupOf(item) === "daily" && isFresh(item.updated_at, now),
+      ({ item }) =>
+        groupOf(item, now) === "daily" && isFresh(item.updated_at, now),
     )
       ? [
           "עדכון אחרון שעודכן בשעתיים האחרונות הוא בדיקה טרייה: כששואלים מה חדש בוואטסאפ, אם מישהו חיפש את המשתמש או מה עלה בסבב, ויש כאן עדכון טרי על זה, עני ממנו מיד, אמרי עד איזו שעה נבדק והציעי לבדוק שוב. צאי לבדיקה חדשה רק כשאין כאן עדכון טרי על מה ששאלו, או כשביקשו במפורש לבדוק שוב.",

@@ -76,6 +76,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { isSeoTaggedClient } from "@/lib/seoClients";
+import { useReportClients } from "@/hooks/useReportClients";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -241,40 +242,7 @@ export default function DynamicTables() {
     enabled: !!tenantId,
   });
 
-  // Clients across owned + shared agencies (so editing Google Ads tables can assign clients
-  // belonging to cross-tenant shared agencies like DMM-MC).
-  const { data: clients = [] } = useQuery({
-    queryKey: [
-      "clients-all-with-shared",
-      tenantId,
-      agencies.map((a) => a.id).join(","),
-    ],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [];
-      }
-      const agencyIds = agencies.map((a) => a.id);
-      if (agencyIds.length === 0) {
-        const { data, error } = await supabase
-          .from("clients")
-          .select("id, name, agency_id, website, is_seo_client, services")
-          .eq("tenant_id", tenantId);
-        if (error) {
-          throw error;
-        }
-        return data || [];
-      }
-      const { data, error } = await supabase
-        .from("clients")
-        .select("id, name, agency_id, website, is_seo_client, services")
-        .in("agency_id", agencyIds);
-      if (error) {
-        throw error;
-      }
-      return data || [];
-    },
-    enabled: !!tenantId && agencies.length >= 0,
-  });
+  const { data: clients = [] } = useReportClients(tenantId, agencies);
 
   // Fetch ad accounts for edit dialog (Facebook tables)
   const isEditingFacebook =

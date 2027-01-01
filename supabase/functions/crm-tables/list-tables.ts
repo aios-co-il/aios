@@ -6,15 +6,17 @@ import {
   type TableRow,
   readForeignByClient,
   readForeignByAgency,
+  readForeignByPermission,
   readOwnTables,
 } from "./table-reads.ts";
 import { resolveViewTenant } from "./view-tenant.ts";
 
 /**
  * GET: the tables the caller's tenant sees, deduped: its own, foreign
- * tenants' tables of agencies shared with it or owned by it, and foreign
- * tables of clients in those agencies. `agency_id`, `slug` and `client_id`
- * narrow the list; a client filter also keeps legacy settings-only links.
+ * tenants' tables of agencies shared with it or owned by it, foreign tables of
+ * clients in those agencies, and foreign tables of the clients the caller works
+ * on. `agency_id`, `slug` and `client_id` narrow the list; a client filter also
+ * keeps legacy settings-only links.
  */
 export async function listTables(call: TableCall): Promise<Response> {
   const { req, supabase } = call;
@@ -71,6 +73,10 @@ export async function listTables(call: TableCall): Promise<Response> {
       ...(await readForeignByClient(read, accessibleAgencyIds)),
     ];
   }
+  allTables = [
+    ...allTables,
+    ...(await readForeignByPermission(read, call.userId)),
+  ];
 
   return jsonResponse(dedupeTables(allTables, filters.clientId));
 }

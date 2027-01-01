@@ -38,41 +38,46 @@ export async function readGoogleBudgetEvents(
   return googleBudgetEvents(changes, campaigns);
 }
 
-/** Change rows as budget changes, named by the campaigns that use the budget. */
+/**
+ * Change rows, newest first, as budget changes, oldest first: the times are cut
+ * to the second, so only this order tells two changes of one second apart.
+ */
 export function googleBudgetEvents(
   changes: Array<GoogleRow>,
   campaigns: Array<GoogleRow>,
 ): Array<BudgetEvent> {
   const customer = campaigns[0]?.customer;
   const zone = customer?.timeZone || APP_TIME_ZONE;
-  return changes.flatMap(({ changeEvent: change }): Array<BudgetEvent> => {
-    const budget = change?.changeResourceName;
-    const from = change?.oldResource?.campaignBudget?.amountMicros;
-    const to = change?.newResource?.campaignBudget?.amountMicros;
-    const at = zonedToUtc(change?.changeDateTime ?? "", zone);
-    if (!budget || from === undefined || to === undefined || !at) {
-      return [];
-    }
-    const using = campaigns.filter(
-      (row) => row.campaign?.campaignBudget === budget,
-    );
-    const email = change?.userEmail?.toLowerCase() || null;
-    return [
-      {
-        objectId: budget.split("/").at(-1) ?? budget,
-        objectName: budgetName(using),
-        loggedIds: using.map((row) => String(row.campaign?.id)),
-        at,
-        from: Number(from) / MICROS,
-        to: Number(to) / MICROS,
-        currency: customer?.currencyCode ?? "",
-        lifetime: false,
-        actorKey: email && `google:${email}`,
-        actorName: email,
-        via: change?.clientType || null,
-      },
-    ];
-  });
+  return changes
+    .toReversed()
+    .flatMap(({ changeEvent: change }): Array<BudgetEvent> => {
+      const budget = change?.changeResourceName;
+      const from = change?.oldResource?.campaignBudget?.amountMicros;
+      const to = change?.newResource?.campaignBudget?.amountMicros;
+      const at = zonedToUtc(change?.changeDateTime ?? "", zone);
+      if (!budget || from === undefined || to === undefined || !at) {
+        return [];
+      }
+      const using = campaigns.filter(
+        (row) => row.campaign?.campaignBudget === budget,
+      );
+      const email = change?.userEmail?.toLowerCase() || null;
+      return [
+        {
+          objectId: budget.split("/").at(-1) ?? budget,
+          objectName: budgetName(using),
+          loggedIds: using.map((row) => String(row.campaign?.id)),
+          at,
+          from: Number(from) / MICROS,
+          to: Number(to) / MICROS,
+          currency: customer?.currencyCode ?? "",
+          lifetime: false,
+          actorKey: email && `google:${email}`,
+          actorName: email,
+          via: change?.clientType || null,
+        },
+      ];
+    });
 }
 
 /** The campaign the budget pays for; a shared budget names the first and counts the rest. */

@@ -20,7 +20,10 @@ Deno.test("a stranger's change is urgent, however small", async () => {
     ["c1", "critical", "unknown", 100, 105],
   ]);
   const [finding] = result.candidates;
-  assertEquals(finding.fingerprint, "meta:act_1:700:2026-12-14T08:00:00.000Z");
+  assertEquals(
+    finding.fingerprint,
+    "meta:act_1:700:2026-12-14T08:00:00.000Z:1",
+  );
   assertStringIncludes(finding.summary_he, "Alex Unknown");
   assertStringIncludes(finding.summary_he, "לוודא שזה אנחנו");
 });

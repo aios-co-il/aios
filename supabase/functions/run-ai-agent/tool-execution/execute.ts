@@ -1,16 +1,15 @@
 import { executeWithContext } from "./dispatch.ts";
-import type { DbClient } from "../../_shared/supabase-clients.ts";
-import type { ToolApproval } from "../tool-context.ts";
-import type { FindingDraftReply } from "../finding-draft/reply.ts";
 import { prepareToolDispatch } from "../tool-dispatch.ts";
 import { loadDevEscalationTierFromDb } from "../../_shared/carmen-access-policy.ts";
 import { getAccessibleTenantIds } from "./tenants.ts";
 import { guardedToolClient } from "./tenant-guard-scope.ts";
 import { loadTenantGuardScope } from "./tenant-guard-scope.ts";
-import { loadClientScope, type ClientScope } from "./client-scope.ts";
+import { loadClientScope } from "./client-scope.ts";
+import type { ExecuteToolInput } from "./execute-input.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
 import { financeRefusal } from "./finance-access.ts";
+import { logUserSend } from "./user-send-log.ts";
 import { orgApprovalAnswer } from "../org-approval/gate.ts";
 import { SUPABASE_URL } from "../runtime.ts";
 import { SUPABASE_SERVICE_ROLE_KEY } from "../runtime.ts";
@@ -37,6 +36,7 @@ export async function executeTool({
   humanRequesterUserId,
   findingDraftReply,
   memberScope,
+  sendLogged = false,
 }: ExecuteToolInput): Promise<unknown> {
   const prepared = await prepareToolDispatch(
     name,
@@ -119,34 +119,12 @@ export async function executeTool({
     return waiting;
   }
 
-  return executeWithContext(args, toolContext, executeTool);
-}
+  const result = await executeWithContext(args, toolContext, executeTool);
 
-/** Inputs supplied before caller/tenant scope is prepared. */
-export type ExecuteToolInput = {
-  name: string;
-  args: Record<string, unknown>;
-  supabase: DbClient;
-  tenantId: string;
-  userId: string | null;
-  callerCampaignerId?: string | null;
-  agentId?: string | null;
-  callerRole?: string | null;
-  callerManagedAgencyIds?: Array<string> | null;
-  callerPhone?: string | null;
-  waNotify?: ToolExecutionContext["waNotify"];
-  waChatScope?: ToolExecutionContext["waChatScope"];
-  surface?: string | null;
-  runningAgentTaskId?: string | null;
-  conversationId?: string | null;
-  approval?: ToolApproval;
-  /** The chat's app origin (request Origin), for full links to files the app serves. */
-  appLinkOrigin?: string | null;
-  // The person talking to Carmen in this run (resolveHumanRequesterUserId).
-  // Omitted = nobody can vouch for a client contact, so calls are not logged.
-  humanRequesterUserId?: string | null;
-  // The "תעדי <code>" this run answers (confirm_finding_draft); omitted = none.
-  findingDraftReply?: FindingDraftReply | null;
-  /** What the signed-in member may read (member-scope.ts); omitted = the phone caller's scope. */
-  memberScope?: ClientScope | null;
-};
+  // An approved call and a logged direct send already have their own row.
+  if (!approval.approvalId && !sendLogged) {
+    await logUserSend(supabase, { context: toolContext, args, result });
+  }
+
+  return result;
+}
