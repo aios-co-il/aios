@@ -18,7 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
 
 /**
- * Duplicates of one kind ([TidyKind]), opened by the assistant ([TidyPhone]): it searches, the
+ * What can be tidied, of one kind ([TidyKind]), opened by the assistant ([TidyPhone]): it searches, the
  * user ticks groups and approves, and the last approval can be taken back. Nothing on the phone
  * changes without a tap here.
  */

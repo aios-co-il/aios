@@ -45,7 +45,8 @@ class DocumentTidy(private val context: Context) : TidyJob {
         val moved = extra.filter { setTrashed(it.id, true) }
         if (moved.isEmpty()) return TidyOutcome.Done(context.getString(R.string.tidy_failed))
         prefs.edit().putString(LAST, moved.joinToString(",") { it.id.toString() }).apply()
-        val done = context.getString(R.string.tidy_media_done, moved.size, Formatter.formatShortFileSize(context, moved.sumOf { it.size }))
+        val size = Formatter.formatShortFileSize(context, moved.sumOf { it.size })
+        val done = context.resources.getQuantityString(R.plurals.tidy_media_done, moved.size, moved.size, size)
         return TidyOutcome.Done(
             if (moved.size < extra.size) "$done ${context.getString(R.string.tidy_files_left, extra.size - moved.size)}" else done,
         )
