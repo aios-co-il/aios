@@ -16,6 +16,8 @@ export type FastLaneRequest = {
   conversationId: string | null;
   history: Array<ChatTurn>;
   message: string;
+  /** What the phone already did for this message (phoneDoneNote); "" when nothing. */
+  phoneDone: string;
   /** The key the web chat saves the answer under; null for other callers. */
   replyKey: string | null;
   surface: Surface;

@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The tools Carmen can call during a live conversation, whichever voice provider runs it:
- * her brain (`ask_carmen`), the pronunciation dictionary, WhatsApp sends, reminders, call recordings and the phone tools.
+ * her brain (`ask_carmen`), the pronunciation dictionary, WhatsApp sends and the phone's own tools ([PhoneActions]).
  */
 class ConversationTools(
     context: Context,
@@ -33,10 +33,7 @@ class ConversationTools(
     private val sharedMemory = SharedMemory(account, log)
     private val pronunciations = Pronunciations(account)
     private val whatsApp = WhatsAppSend(account)
-    private val phone = PhoneTools(context)
-    private val reminders = ReminderTools(context)
-    private val callRecording = ShareCallRecording(context)
-    private val openApp = OpenApp(context)
+    private val phone = PhoneActions(context)
 
     /** The user's own Claude once it got a question of this call: its answer is the assistant's own. */
     @Volatile private var ownClaude: String? = null
@@ -51,12 +48,10 @@ class ConversationTools(
     fun answersAs(reply: ProjectReply): String? = speaksAs(reply, activeProject(), ownClaude)
 
     fun handles(name: String): Boolean =
-        name == ASK_CARMEN || name == Pronunciations.TOOL || name == WhatsAppSend.TOOL ||
-            name == ShareCallRecording.TOOL || name == OpenApp.TOOL || phone.handles(name) || reminders.handles(name)
+        name == ASK_CARMEN || name == Pronunciations.TOOL || name == WhatsAppSend.TOOL || phone.handles(name)
 
     /** The tools the phone adds to the session's own ones (OpenAI Realtime only). */
-    fun phoneDefinitions(): List<JSONObject> =
-        phone.definitions() + reminders.definitions() + callRecording.definition() + openApp.definition() + whatsApp.definition()
+    fun phoneDefinitions(): List<JSONObject> = phone.definitions() + whatsApp.definition()
 
     /**
      * Blocking. Runs a tool and returns the answer for the voice model, plus a step to run once
@@ -101,12 +96,7 @@ class ConversationTools(
         }
         else -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
-            when {
-                name == ShareCallRecording.TOOL -> callRecording.run(args)
-                name == OpenApp.TOOL -> openApp.run(args)
-                reminders.handles(name) -> reminders.run(name, args)
-                else -> phone.run(name, args)
-            }
+            phone.run(name, args)
         }
     }
 
