@@ -216,6 +216,7 @@
   "ring_before_meetings": "executeRingBeforeMeetings",
   "list_phone_rings": "executeListPhoneRings",
   "cancel_phone_ring": "executeCancelPhoneRing",
+  "get_navigation_link": "executeGetNavigationLink",
   "create_signature_document": "executeCreateSignatureDocument",
   "get_openai_billing_status": "executeGetOpenaiBillingStatus",
   "lookup_staff_whatsapp": "executeLookupStaffWhatsapp",

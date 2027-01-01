@@ -76,7 +76,7 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | Microphone foreground service, activation flow                     | `WakeWordService.kt`                           |
 | Hebrew Android Text-to-Speech                                      | `CarmenVoice.kt`                               |
 | CSV event log for the test report                                  | `EventLog.kt`                                  |
-| Resume prompt after reboot                                         | `BootReceiver.kt`                              |
+| Resume prompt after a reboot or an app update                      | `BootReceiver.kt`                              |
 | AIOS sign-in (Supabase Auth) and active tenant                     | `AiosAccount.kt`, `AccountSection.kt`          |
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
 | Call audio (echo cancellation)                                     | `ConversationAudio.kt`                         |
@@ -90,6 +90,9 @@ On an unlocked phone a live call runs inside the chat, with no screen of its own
 | A call's text, read and sent with its recording                    | `CallTranscriptActivity.kt`                    |
 | Another app opened by name during a call                           | `OpenApp.kt`                                   |
 | A drive in Waze or Google Maps, and the location switch            | `Navigate.kt`, `NavigationLinks.kt`            |
+| Duplicates screen, opened by the assistant, approved by the user   | `TidyPhone.kt`, `TidyActivity.kt`              |
+| Duplicate contacts: found, backed up and linked                    | `ContactDuplicates.kt`, `ContactTidy.kt`       |
+| Photos and videos saved twice, moved to the phone's trash          | `FileDuplicates.kt`, `MediaTidy.kt`            |
 | Reminders that ring on the phone                                   | `PhoneReminders.kt`, `ReminderReceiver.kt`     |
 | Rings asked for outside the phone, fetched every few minutes       | `RingSync.kt`, `RingSyncReceiver.kt`           |
 | Rings before meetings in the phone's calendar                      | `MeetingRings.kt`, `PhoneCalendar.kt`          |

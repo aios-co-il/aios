@@ -18,17 +18,23 @@ import {
   SEND_STATUS_TOOLS,
   sendStatus,
 } from "./send-status-tool.ts";
+import {
+  callMediaLibraryTool,
+  isMediaLibraryTool,
+  MEDIA_LIBRARY_TOOLS,
+} from "./media-library-tools.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import type { Ctx } from "./direct-runner.ts";
 
 const MAX_RESULT = 60_000;
 
-/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads and send status. */
+/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads, send status and the media library. */
 export const LOCAL_TOOLS = [
   ...CURSOR_HANDOFF_TOOLS,
   ...TEAM_MEMORY_TOOLS,
   ...FILE_UPLOAD_TOOLS,
   ...SEND_STATUS_TOOLS,
+  ...MEDIA_LIBRARY_TOOLS,
 ];
 
 export function isLocalTool(name: string): boolean {
@@ -36,7 +42,8 @@ export function isLocalTool(name: string): boolean {
     isCursorHandoffTool(name) ||
     isTeamMemoryTool(name) ||
     isFileUploadTool(name) ||
-    isSendStatusTool(name)
+    isSendStatusTool(name) ||
+    isMediaLibraryTool(name)
   );
 }
 
@@ -57,6 +64,10 @@ export async function callLocalTool(
   if (isSendStatusTool(name)) {
     const status = await sendStatus(serviceClient(), ctx.tenantId, args);
     return JSON.stringify(status);
+  }
+  if (isMediaLibraryTool(name)) {
+    const result = await callMediaLibraryTool(serviceClient(), ctx, name, args);
+    return JSON.stringify(result);
   }
   return teamMemoryText(ctx, name, args);
 }

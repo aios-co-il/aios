@@ -35,6 +35,7 @@ import { broadcastRoutes } from "./routes/broadcast.ts";
 import { calendarToolRoutes } from "./routes/calendar-tool.ts";
 import { billingToolRoutes } from "./routes/billing-tool.ts";
 import { projectRoutes } from "./routes/project.ts";
+import { navigationRoutes } from "./routes/navigation.ts";
 import { phoneRingRoutes } from "./routes/phone-rings.ts";
 import { spotifyRoutes } from "./routes/spotify.ts";
 import { signatureDocumentRoutes } from "./routes/signature-document.ts";
@@ -81,5 +82,6 @@ export const TOOL_ROUTES: Record<string, ToolRoute> = {
   ...projectRoutes,
   ...spotifyRoutes,
   ...phoneRingRoutes,
+  ...navigationRoutes,
   ...signatureDocumentRoutes,
 };
