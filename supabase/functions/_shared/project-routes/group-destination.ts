@@ -15,16 +15,15 @@ export function nameOf(destination: GroupDestination): string {
     : destination.label;
 }
 
-/** Who answers this group: what it is bound to, or the connection its project's owner brings in. */
+/** Who answers this group: what it is bound to, or what its project's owner brings it to. */
 export async function groupDestination(
   sb: DbClient,
   message: GroupMessage,
 ): Promise<GroupDestination | null> {
-  const bound = await boundDestination(sb, message);
-  if (bound) {
-    return bound;
-  }
-  return (await claimGroupForOwner(sb, message)) ? "connection" : null;
+  return (
+    (await boundDestination(sb, message)) ??
+    (await claimGroupForOwner(sb, message))
+  );
 }
 
 /** The connection or active route that has this group, when it is registered and not blocked. */

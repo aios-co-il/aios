@@ -1,10 +1,10 @@
 /**
  * A WhatsApp group a project's owner brings to Claude (aios#1624): the owner adds the Carmen line
- * to a group and writes there with the project's name ("לילו, …"). The group then joins the org's
- * group connection (group-connection.ts), never the project itself, whose session also serves its
- * owner's private requests. The owner gets a private note. Only a phone in the route's
- * allowed_phones can bring a group; anyone else's message in an unbound group stays with Carmen,
- * and so does every message in an org without a group connection.
+ * to a group and writes there with the project's name ("לילו, …"). In an org with a group
+ * connection (group-connection.ts) the group joins that connection, never the project, whose
+ * session also serves its owner's private requests. In an org without one it joins the project's
+ * allowed_groups. The owner gets a private note. Only a phone in the route's allowed_phones can
+ * bring a group; anyone else's message in an unbound group stays with Carmen.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { resolveCarmenIdentityPhone } from "../carmen/identity-phone.ts";
@@ -14,6 +14,7 @@ import { projectHeader } from "./prefix.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { sendWhatsAppAnswer } from "./whatsapp.ts";
 import type { GroupMessage } from "./group.ts";
+import type { GroupDestination } from "./group-destination.ts";
 
 /** The route the owner's message names, when its author owns that route; else null. */
 export function claimingRoute(
@@ -28,20 +29,27 @@ export function claimingRoute(
   return named.route;
 }
 
-/** The note the owner gets privately once the group is connected. */
-export function claimNote(route: ProjectRoute, groupName: string): string {
+/** The note the owner gets privately once the group is bound. */
+export function claimNote(
+  route: ProjectRoute,
+  groupName: string,
+  destination: GroupDestination,
+): string {
+  if (destination !== "connection") {
+    return `${projectHeader(route.label, route.emoji)}\nחיברתי את הקבוצה "${groupName}" אליי. מעכשיו כל הודעה שם מגיעה אליי עם שם ומספר השולח, ואני עונה שם מהקו הזה.`;
+  }
   return `${projectHeader(route.label, route.emoji)}\nחיברתי את הקבוצה "${groupName}". מעכשיו כל הודעה שם מקבלת תשובה מהקו הזה, לפי מה שנכתב בקבוצה בלבד. המידע הפרטי שלך לא זמין שם.`;
 }
 
 /**
- * Adds the group to the org's connection when a route's owner names their project in it. False
- * when the message claims nothing or the org has no connection. The group must be registered once
- * in the org, not blocked, and on no route.
+ * Binds the group when a route's owner names their project in it, and returns what answers it from
+ * now on; null when the message claims nothing. The group must be registered once in the org, not
+ * blocked, and on no route.
  */
 export async function claimGroupForOwner(
   sb: DbClient,
   message: GroupMessage,
-): Promise<boolean> {
+): Promise<GroupDestination | null> {
   const authorPhone = message.authorPhone
     ? (await resolveCarmenIdentityPhone(
         { from: () => sb.from("wa_lid_map") },
@@ -49,7 +57,7 @@ export async function claimGroupForOwner(
       )) || null
     : null;
   if (!authorPhone) {
-    return false;
+    return null;
   }
   const [routes, groups, listed] = await Promise.all([
     sb
@@ -75,7 +83,7 @@ export async function claimGroupForOwner(
       "[project-routes] group claim lookup failed:",
       routes.error?.message ?? groups.error?.message ?? listed.error?.message,
     );
-    return false;
+    return null;
   }
   const route = claimingRoute(
     message.messageText,
@@ -89,21 +97,14 @@ export async function claimGroupForOwner(
     registered.length !== 1 ||
     registered[0].is_blocked
   ) {
-    return false;
+    return null;
   }
-  const { data: added, error } = await sb.rpc("claude_group_chat_claim", {
-    p_tenant_id: message.tenantId,
-    p_group_chat_id: message.groupChatId,
-  });
-  if (error) {
-    console.error(`[project-routes] group claim failed: ${error.message}`);
-    return false;
-  }
-  if (!added) {
-    return false;
+  const destination = await bindGroup(sb, message, route);
+  if (!destination) {
+    return null;
   }
   console.log(
-    `[project-routes] group ${message.groupChatId} connected by the owner of ${route.label}`,
+    `[project-routes] group ${message.groupChatId} bound by the owner of ${route.label}`,
   );
   await sendWhatsAppAnswer(
     sb,
@@ -116,7 +117,40 @@ export async function claimGroupForOwner(
       phone_number: authorPhone,
       is_group: false,
     },
-    claimNote(route, registered[0].group_name || message.groupChatId),
+    claimNote(
+      route,
+      registered[0].group_name || message.groupChatId,
+      destination,
+    ),
   );
-  return true;
+  return destination;
+}
+
+/** Adds the group to the org's connection, or to the project when the org has none. */
+async function bindGroup(
+  sb: DbClient,
+  message: GroupMessage,
+  route: ProjectRoute,
+): Promise<GroupDestination | null> {
+  const connection = await sb.rpc("claude_group_chat_claim", {
+    p_tenant_id: message.tenantId,
+    p_group_chat_id: message.groupChatId,
+  });
+  if (connection.data) {
+    return "connection";
+  }
+  // The database refuses this one when the org has a connection.
+  const project = connection.error
+    ? connection
+    : await sb.rpc("carmen_project_route_add_group", {
+        p_route_id: route.id,
+        p_group_chat_id: message.groupChatId,
+      });
+  if (project.error) {
+    console.error(
+      `[project-routes] group claim failed: ${project.error.message}`,
+    );
+    return null;
+  }
+  return route;
 }

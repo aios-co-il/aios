@@ -1,7 +1,7 @@
 -- A WhatsApp group's own Claude connection (20270101140000_claude_group_connection): only an org
 -- admin sets it up, a key opens its own message's group and nothing else, an answer needs the
--- key and comes at most 5 times, and a project route takes no new group. Synthetic users and orgs
--- inside one transaction that is rolled back; the runs' pg_net requests are rolled back with it.
+-- key and comes at most 5 times. A project route takes new groups until the org has a connection, and
+-- none after. Synthetic users and orgs inside one transaction that is rolled back; the runs' pg_net requests are rolled back with it.
 BEGIN;
 
 -- Signs in as the user; the caller then switches to the authenticated role.
@@ -73,19 +73,33 @@ BEGIN
   VALUES ('QA ROLLBACK other', 'qa-group-other-' || v_tag) RETURNING id INTO v_other;
   INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
     (v_own, v_admin, 'admin'), (v_own, v_owner, 'admin'), (v_own, v_member, 'member');
+  -- Only a super admin may hold a project route.
+  INSERT INTO public.user_roles (user_id, role) VALUES (v_owner, 'super_admin');
   INSERT INTO public.whatsapp_groups (tenant_id, group_chat_id, group_name, is_blocked) VALUES
     (v_own, v_group, 'QA first', false),
     (v_own, v_second_group, 'QA second', false),
     (v_own, v_listed, 'QA listed', false),
     (v_own, v_blocked, 'QA blocked', true);
 
-  -- A group bound to a project before this migration.
-  ALTER TABLE public.carmen_project_routes DISABLE TRIGGER trg_carmen_project_routes_no_new_groups;
+  -- Without a connection a project takes groups: on insert, from its owner's message, and when its
+  -- owner saves it.
   INSERT INTO public.carmen_project_routes
     (tenant_id, owner_user_id, trigger_word, label, cloud_session_id, allowed_groups)
   VALUES (v_own, v_owner, 'QA', 'QA', 'session_abc123', ARRAY[v_listed])
   RETURNING id INTO v_route;
-  ALTER TABLE public.carmen_project_routes ENABLE TRIGGER trg_carmen_project_routes_no_new_groups;
+  IF NOT public.carmen_project_route_add_group(v_route, v_second_group) THEN
+    RAISE EXCEPTION 'a project must take a new group before the org has a connection';
+  END IF;
+  PERFORM pg_temp.qa_sign_in(v_owner);
+  v_text := pg_temp.qa_error(format(
+    'UPDATE public.carmen_project_routes SET allowed_groups = ARRAY[%L, %L] WHERE id = %L',
+    v_listed, v_group, v_route));
+  IF v_text IS NOT NULL
+     OR (SELECT allowed_groups FROM public.carmen_project_routes WHERE id = v_route)
+        <> ARRAY[v_listed, v_group] THEN
+    RAISE EXCEPTION 'the owner must change the project''s groups before the org has a connection: %', v_text;
+  END IF;
+  UPDATE public.carmen_project_routes SET allowed_groups = ARRAY[v_listed] WHERE id = v_route;
 
   -- Every table and function is closed to the signed-in and the anonymous, except what an admin
   -- reads and the two setup functions.
@@ -243,13 +257,19 @@ BEGIN
     RAISE EXCEPTION 'a disconnected group must open nothing';
   END IF;
 
-  -- The project keeps the group it had and takes no other.
+  -- With a connection the project keeps the group it had and takes no other, whoever adds it.
   UPDATE public.carmen_project_routes SET allowed_groups = ARRAY[v_listed], active = true WHERE id = v_route;
   BEGIN
     UPDATE public.carmen_project_routes SET allowed_groups = ARRAY[v_listed, v_second_group] WHERE id = v_route;
     RAISE EXCEPTION 'a project must take no new group';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+  PERFORM pg_temp.qa_sign_in(v_owner);
+  IF pg_temp.qa_error(format(
+    'UPDATE public.carmen_project_routes SET allowed_groups = ARRAY[%L, %L] WHERE id = %L',
+    v_listed, v_second_group, v_route)) NOT LIKE '%through the group connection%' THEN
+    RAISE EXCEPTION 'the owner must meet the same rule';
+  END IF;
   BEGIN
     INSERT INTO public.carmen_project_routes
       (tenant_id, owner_user_id, trigger_word, label, cloud_session_id, allowed_groups)

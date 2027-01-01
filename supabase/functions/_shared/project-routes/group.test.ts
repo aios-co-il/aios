@@ -45,6 +45,7 @@ type Tables = {
 /** A database fake for the group lookup and the repeat claim; records the tables it writes. */
 function fakeDb(tables: Tables) {
   const writes: Array<string> = [];
+  const rows: Array<{ table: string; row: Record<string, unknown> }> = [];
   const fires: Array<Record<string, unknown>> = [];
   /** One query chain on a table. */
   function builder(table: string) {
@@ -66,7 +67,15 @@ function fakeDb(tables: Tables) {
           error: null,
         };
       }
-      return { data: null, error: null };
+      const kept = [
+        "ai_conversations",
+        "carmen_project_requests",
+        "claude_session_messages",
+      ];
+      return {
+        data: kept.includes(table) ? { id: "row", status: "sent" } : null,
+        error: null,
+      };
     }
     const chain: Record<string, unknown> = {
       select: () => chain,
@@ -76,8 +85,11 @@ function fakeDb(tables: Tables) {
       ilike: () => chain,
       limit: () => chain,
       order: () => chain,
-      insert: () => {
+      update: () => chain,
+      lt: () => chain,
+      insert: (row: Record<string, unknown>) => {
         writes.push(table);
+        rows.push({ table, row });
         return chain;
       },
       maybeSingle: () => Promise.resolve(result()),
@@ -92,7 +104,12 @@ function fakeDb(tables: Tables) {
     const error = tables.fireError ? { message: tables.fireError } : null;
     return Promise.resolve({ data: null, error });
   }
-  return { db: { from: builder, rpc } as unknown as DbClient, writes, fires };
+  return {
+    db: { from: builder, rpc } as unknown as DbClient,
+    writes,
+    rows,
+    fires,
+  };
 }
 
 Deno.test("routeGroupToProject", async (t) => {
@@ -134,6 +151,35 @@ Deno.test("routeGroupToProject", async (t) => {
     assertEquals(await routeGroupToProject(db, MESSAGE), true);
     assertEquals(writes, []);
   });
+
+  await t.step(
+    "sends a group its project lists to that project, as before the connection",
+    async () => {
+      const { db, rows, fires } = fakeDb({
+        routes: [ROUTE],
+        groups: [{ id: "g", is_blocked: false }],
+      });
+      Deno.env.set("CLAUDE_SESSION_WORKER", "1");
+      try {
+        assertEquals(await routeGroupToProject(db, MESSAGE), true);
+      } finally {
+        Deno.env.delete("CLAUDE_SESSION_WORKER");
+      }
+      assertEquals(fires, []);
+      const request = rows.find((r) => r.table === "carmen_project_requests");
+      assertEquals(request?.row.route_id, "route");
+      // Nothing marks the answer for the check, so it returns to the group directly.
+      assertEquals(request?.row.group_request_id, null);
+      const target = request?.row.reply_whatsapp as Record<string, unknown>;
+      assertEquals([target.chat_id, target.is_group], [GROUP, true]);
+      const sent = rows.find((r) => r.table === "claude_session_messages");
+      assertEquals(sent?.row.cloud_session_id, "session_abc");
+      assertEquals(
+        JSON.stringify(sent?.row).includes("תבנה לי אוטומציה"),
+        true,
+      );
+    },
+  );
 
   await t.step(
     "sends a connected group to its own run, even when a project lists it",

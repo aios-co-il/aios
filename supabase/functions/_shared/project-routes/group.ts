@@ -1,7 +1,7 @@
 /**
  * A WhatsApp group that Claude answers instead of Carmen (aios#1624), through the org's group
- * connection (group-connection.ts) or, for a group bound before it existed, through the project
- * session that lists it in carmen_project_routes.allowed_groups. Every message a person writes
+ * connection (group-connection.ts) or through the project session that lists it in
+ * carmen_project_routes.allowed_groups. Every message a person writes
  * there goes to that one place, and the answers return to the group.
  */
 import type { DbClient } from "../supabase-clients.ts";

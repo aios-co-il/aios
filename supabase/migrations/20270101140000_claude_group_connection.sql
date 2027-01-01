@@ -21,9 +21,10 @@
 -- group's message, and carmen-project-reply checks the project's answer before the group sees it
 -- (carmen_project_requests.group_request_id marks such a request).
 --
--- carmen_project_routes takes no new group from here on (trg_carmen_project_routes_no_new_groups):
--- those sessions also serve their owner's private requests. Groups already listed stay until they
--- are moved, and can be removed. carmen_project_route_add_group is dropped with its only caller.
+-- Nothing changes for an org until an admin saves its group connection: its projects keep their
+-- groups and take new ones. From then on carmen_project_routes takes no new group of that org
+-- (trg_carmen_project_routes_no_new_groups), since those sessions also serve their owner's private
+-- requests. Groups already listed stay until they are moved, and can be removed.
 --
 -- Triggers fired: none on existing rows. Safe to re-run.
 -- Rollback: DROP TRIGGER trg_carmen_project_routes_no_new_groups ON public.carmen_project_routes;
@@ -427,12 +428,15 @@ $fn$;
 REVOKE ALL ON FUNCTION public.claude_group_request_work(uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claude_group_request_work(uuid, text) TO service_role;
 
--- ── Project routes take no new group ───────────────────────────────────────────────────────
+-- ── Project routes take no new group once the org has a connection ─────────────────────────
 
--- Refuses a group the route did not list before; keeping or removing a listed one passes.
+-- Refuses a group the route did not list before, in an org whose group connection is active;
+-- keeping or removing a listed one passes. SECURITY DEFINER, so that the rule holds for a caller
+-- who cannot read the connection.
 CREATE OR REPLACE FUNCTION public.carmen_project_routes_no_new_groups()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
 DECLARE
@@ -441,7 +445,10 @@ BEGIN
   IF TG_OP = 'UPDATE' THEN
     v_before := OLD.allowed_groups;
   END IF;
-  IF NOT NEW.allowed_groups <@ v_before THEN
+  IF NOT NEW.allowed_groups <@ v_before AND EXISTS (
+    SELECT 1 FROM public.claude_group_connections c
+    WHERE c.tenant_id = NEW.tenant_id AND c.active
+  ) THEN
     RAISE EXCEPTION 'carmen_project_routes: groups connect through the group connection'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -449,9 +456,9 @@ BEGIN
 END;
 $fn$;
 
+REVOKE ALL ON FUNCTION public.carmen_project_routes_no_new_groups() FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS trg_carmen_project_routes_no_new_groups ON public.carmen_project_routes;
 CREATE TRIGGER trg_carmen_project_routes_no_new_groups
   BEFORE INSERT OR UPDATE OF allowed_groups ON public.carmen_project_routes
   FOR EACH ROW EXECUTE FUNCTION public.carmen_project_routes_no_new_groups();
-
-DROP FUNCTION IF EXISTS public.carmen_project_route_add_group(uuid, text);
