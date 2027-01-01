@@ -1,4 +1,8 @@
-import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import {
+  assertEquals,
+  assertMatch,
+  assertStringIncludes,
+} from "jsr:@std/assert@1";
 import {
   loadSharedMemory,
   type SharedMemoryItem,
@@ -56,31 +60,22 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
 
     assertStringIncludes(text, "קבוע (העדפות, אנשים, כללים):");
     assertStringIncludes(text, "- [לילו] שורות קצרות בוואטסאפ");
-    assertStringIncludes(
-      text,
-      "- [לילו] פגישה ב-10 (עודכן לפני 2 שע', ב-08.12 20:30)",
-    );
+    assertStringIncludes(text, "- [לילו] פגישה ב-10 (עודכן לפני 2 שע')");
     assertStringIncludes(text, "במקום להעביר לפרויקט");
   });
 
   await t.step("shows open and finished work first, each with its age", () => {
     const text = sharedMemoryPromptSection(
       [
-        { ...item("medium", "סבב וואטסאפ", 60 * 72), key: "open.round" },
+        { ...item("medium", "סבב וואטסאפ", 60 * 48), key: "open.round" },
         { ...item("short", "PR 12 מוזג", 30), key: "done.pr-12" },
       ],
       NOW,
     );
 
-    assertStringIncludes(
-      text,
-      "- [לילו] סבב וואטסאפ (עודכן לפני 3 ימים, ב-05.12 22:00)",
-    );
+    assertStringIncludes(text, "- [לילו] סבב וואטסאפ (עודכן לפני 2 ימים)");
     assertStringIncludes(text, "הסתיים ביממה וחצי האחרונות:");
-    assertStringIncludes(
-      text,
-      "- [לילו] PR 12 מוזג (עודכן לפני 30 דק', ב-08.12 21:30)",
-    );
+    assertStringIncludes(text, "- [לילו] PR 12 מוזג (עודכן לפני 30 דק')");
   });
 
   await t.step("never lets a status question rest on memory alone", () => {
@@ -91,15 +86,48 @@ Deno.test("sharedMemoryPromptSection", async (t) => {
   });
 
   await t.step("stops before the prompt grows too long", () => {
-    const many = Array.from({ length: 20 }, (_, i) =>
+    const many = Array.from({ length: 200 }, (_, i) =>
       item("medium", `${i}`.padEnd(900, "א")),
     );
 
     const text = sharedMemoryPromptSection(many, NOW);
 
     assertEquals(text.length < 9200, true);
-    assertStringIncludes(text, "ועוד 12 פריטים שמורים שלא מופיעים כאן");
+    assertMatch(text, /ועוד \d+ פריטים שמורים שלא מופיעים כאן/);
   });
+
+  await t.step("never shows open work nobody updated as open", () => {
+    const text = sharedMemoryPromptSection(
+      [
+        { ...item("medium", "מחכה להילה", 60), key: "open.hila" },
+        { ...item("medium", "כפתור חדש", 60 * 80), key: "open.button" },
+      ],
+      NOW,
+    );
+
+    const [open, stale] = text.split("אולי כבר נסגר (לבדוק");
+    assertStringIncludes(open, "מחכה להילה");
+    assertEquals(open.includes("כפתור חדש"), false);
+    assertStringIncludes(stale, "כפתור חדש");
+    assertStringIncludes(stale, "לפני שבדקת");
+  });
+
+  await t.step(
+    "gives each open item a line before any gets its full text",
+    () => {
+      const open = Array.from({ length: 30 }, (_, i) => ({
+        ...item("medium", `עבודה ${i}.`.padEnd(450, "א"), 60),
+        key: `open.work-${i}`,
+      }));
+
+      const text = sharedMemoryPromptSection(open, NOW);
+
+      for (const { content } of open) {
+        assertStringIncludes(text, content.slice(0, 9));
+      }
+      assertEquals(text.length < 9200, true);
+    },
+  );
 
   await t.step(
     "keeps the lasting rules when open work fills the prompt",

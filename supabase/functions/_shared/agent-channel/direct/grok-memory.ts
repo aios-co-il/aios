@@ -1,9 +1,10 @@
 import type { DbClient } from "../../supabase-clients.ts";
+import { fitSharedMemory } from "../../carmen/shared-memory-fit.ts";
 import {
-  fitSharedMemory,
   loadSharedMemory,
   type SharedMemoryItem,
 } from "../../carmen/shared-memory.ts";
+import { groupOf } from "../../carmen/shared-memory-groups.ts";
 
 const MAX_GROK_MEMORY_CHARS = 4000;
 
@@ -12,18 +13,23 @@ const FOOTER =
   "Use this shared memory for continuity with Lilo, Claude, Carmen and Cursor.";
 
 /** Formats live shared memory items into a compact prompt block for Grok. */
-export function formatGrokSharedMemory(items: Array<SharedMemoryItem>): string {
+export function formatGrokSharedMemory(
+  items: Array<SharedMemoryItem>,
+  now: Date = new Date(),
+): string {
   if (items.length === 0) {
     return "";
   }
 
   /** One item as Grok reads it. */
   function lineOf(item: SharedMemoryItem): string {
-    return `- [${item.scope}][${item.source_label}] ${item.key}: ${item.content}`;
+    return `- [${groupOf(item, now)}][${item.source_label}] ${item.key}: ${item.content}`;
   }
 
   const room = MAX_GROK_MEMORY_CHARS - HEADER.length - FOOTER.length - 2;
-  const lines = fitSharedMemory(items, lineOf, room).map(lineOf);
+  const lines = fitSharedMemory(items, lineOf, room, now).map(
+    ({ line }) => line,
+  );
   if (lines.length === 0) {
     return "";
   }
