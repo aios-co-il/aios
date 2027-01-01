@@ -16,10 +16,14 @@ const VOICE_CHANGE_INTENT =
 const PHONE_RING_INTENT =
   /צלצ|התרא(?:ה|ות|ת)|תתריע|להתריע|חליל|ריקוד אירי|נבל(?![א-ת])|מרימבה|\b(?:ring|alarm|ringtone)\b/i;
 
+/** A PDF to put up for digital signature (create_signature_document). */
+const SIGNATURE_INTENT =
+  /(?:לחתימה|לחתום|שאחתום|שיחתום|חתימה דיגיטלית|לחתימות)(?![א-ת])|\bfor (?:my )?signature\b/i;
+
 /**
  * Tools a message's wording asks for, which the lazy router adds even when the
  * semantic match misses them: the pulse, chat media links, supplier invoices, her
- * own voice, rings on the phone.
+ * own voice, rings on the phone, a PDF to sign.
  */
 export function intentToolNames(userText: string): Array<string> {
   const names: Array<string> = [];
@@ -42,6 +46,9 @@ export function intentToolNames(userText: string): Array<string> {
       "list_phone_rings",
       "cancel_phone_ring",
     );
+  }
+  if (SIGNATURE_INTENT.test(userText)) {
+    names.push("create_signature_document", "search_conversation_history");
   }
   return names;
 }

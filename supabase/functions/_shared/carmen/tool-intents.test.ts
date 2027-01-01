@@ -39,3 +39,16 @@ Deno.test("a request for another voice asks for change_carmen_voice", () => {
     assertFalse(intentToolNames(text).includes("change_carmen_voice"), text);
   }
 });
+
+Deno.test("a PDF to sign offers the signature tool", () => {
+  for (const text of [
+    "תעלי לי את ה-PDF ששלחתי לחתימה",
+    "תשימי את ההסכם במערכת כדי שאחתום עליו",
+    "put this PDF up for signature",
+  ]) {
+    assert(intentToolNames(text).includes("create_signature_document"), text);
+  }
+  for (const text of ["תוסיפי חתימה למייל", "מה המשימות שלי היום"]) {
+    assert(!intentToolNames(text).includes("create_signature_document"), text);
+  }
+});

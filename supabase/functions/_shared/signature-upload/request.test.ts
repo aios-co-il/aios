@@ -4,8 +4,9 @@ import { readRequest } from "./request.ts";
 const DANA = { name: " Dana Cohen ", email: "dana@example.com" };
 const SAME_ADDRESS = { name: "Noam Levi", email: "DANA@example.com" };
 
+const SELF = { name: "Noa Bar", email: "noa@example.com" };
+
 const asked = (more: Record<string, unknown> = {}) => ({
-  file_path: "path",
   title: "Service agreement",
   signers: [DANA],
   ...more,
@@ -14,6 +15,7 @@ const asked = (more: Record<string, unknown> = {}) => ({
 Deno.test("a field is a signature of the first signer by default", () => {
   const { signers, fields } = readRequest(
     asked({ fields: [{ page: 1, x: 10, y: 70 }] }),
+    SELF,
   );
   assertEquals(signers, [{ name: "Dana Cohen", email: "dana@example.com" }]);
   assertEquals(fields[0].type, "signature");
@@ -36,6 +38,16 @@ Deno.test("a wrong argument is refused by name", () => {
     [{ fields: [{ type: "stamp", page: 1, x: 1, y: 1 }] }, "type"],
   ];
   for (const [change, message] of cases) {
-    assertThrows(() => readRequest(asked(change)), Error, message);
+    assertThrows(() => readRequest(asked(change), SELF), Error, message);
   }
+});
+
+Deno.test("without signers the person asking is the only one", () => {
+  const { signers } = readRequest({ title: "Agreement" }, SELF);
+  assertEquals(signers, [SELF]);
+  assertThrows(
+    () => readRequest({ title: "Agreement" }, { name: "Noa", email: null }),
+    Error,
+    "signers[0]",
+  );
 });

@@ -18,23 +18,17 @@ import {
   SEND_STATUS_TOOLS,
   sendStatus,
 } from "./send-status-tool.ts";
-import {
-  createSignatureDocument,
-  isSignatureDocumentTool,
-} from "./signature-document-tool.ts";
-import { SIGNATURE_DOCUMENT_TOOLS } from "./signature-document/tool-schema.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import type { Ctx } from "./direct-runner.ts";
 
 const MAX_RESULT = 60_000;
 
-/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads, send status and signature documents. */
+/** Tools this server runs itself, without run-ai-agent: Cursor handoff, team memory, file uploads and send status. */
 export const LOCAL_TOOLS = [
   ...CURSOR_HANDOFF_TOOLS,
   ...TEAM_MEMORY_TOOLS,
   ...FILE_UPLOAD_TOOLS,
   ...SEND_STATUS_TOOLS,
-  ...SIGNATURE_DOCUMENT_TOOLS,
 ];
 
 export function isLocalTool(name: string): boolean {
@@ -42,8 +36,7 @@ export function isLocalTool(name: string): boolean {
     isCursorHandoffTool(name) ||
     isTeamMemoryTool(name) ||
     isFileUploadTool(name) ||
-    isSendStatusTool(name) ||
-    isSignatureDocumentTool(name)
+    isSendStatusTool(name)
   );
 }
 
@@ -64,11 +57,6 @@ export async function callLocalTool(
   if (isSendStatusTool(name)) {
     const status = await sendStatus(serviceClient(), ctx.tenantId, args);
     return JSON.stringify(status);
-  }
-  if (isSignatureDocumentTool(name)) {
-    return JSON.stringify(
-      await createSignatureDocument(serviceClient(), ctx, args),
-    );
   }
   return teamMemoryText(ctx, name, args);
 }
