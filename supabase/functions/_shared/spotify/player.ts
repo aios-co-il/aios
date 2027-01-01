@@ -80,6 +80,10 @@ export function toSpotifyLink(uri: string): string {
   return `https://open.spotify.com/${type}/${id}`;
 }
 
+function isPhone(device: SpotifyDevice): boolean {
+  return device.type.toLowerCase() === "smartphone";
+}
+
 /** The named device, else the active one, else the only one, else a phone; null when none fits. */
 export function pickDevice(devices: Array<SpotifyDevice>, wanted: string) {
   const name = wanted.trim().toLowerCase();
@@ -88,28 +92,37 @@ export function pickDevice(devices: Array<SpotifyDevice>, wanted: string) {
   }
   return (
     devices.find((d) => d.is_active) ??
-    (devices.length === 1
-      ? devices[0]
-      : (devices.find((d) => d.type.toLowerCase() === "smartphone") ?? null))
+    (devices.length === 1 ? devices[0] : (devices.find(isPhone) ?? null))
   );
 }
 
-/** How long an app that was just opened may take to show up in the device list. */
-const DEVICE_WAIT_MS = 3000;
+/** How often the device list is read again while an app that was just opened shows up in it. */
+const DEVICE_WAIT_MS = 2000;
+/** Waits when no device is open: a phone that starts Spotify from closed takes several seconds. */
+const WAITS_FOR_ANY = 6;
+/** Waits when only idle computers or speakers are open, in case the phone is just joining them. */
+const WAITS_FOR_PHONE = 3;
 
-/** The devices and the one to play on; an empty list is read once more after a short wait. */
+/** The devices and the one to play on, read again until the phone that opens Spotify is there. */
 export async function findDevice(
   token: string,
   wanted: string,
   fetcher: typeof fetch,
   waitMs = DEVICE_WAIT_MS,
 ) {
-  let devices = await listDevices(token, fetcher);
-  if (devices.length === 0) {
+  for (let waits = 0; ; waits++) {
+    const devices = await listDevices(token, fetcher);
+    const target = pickDevice(devices, wanted);
+    const settled =
+      target && (wanted.trim() || target.is_active || isPhone(target));
+    if (
+      settled ||
+      waits >= (devices.length === 0 ? WAITS_FOR_ANY : WAITS_FOR_PHONE)
+    ) {
+      return { devices, target };
+    }
     await new Promise((resolve) => setTimeout(resolve, waitMs));
-    devices = await listDevices(token, fetcher);
   }
-  return { devices, target: pickDevice(devices, wanted) };
 }
 
 /** Starts the URI on the device: an episode or track alone, a show, artist, album or playlist as context. */

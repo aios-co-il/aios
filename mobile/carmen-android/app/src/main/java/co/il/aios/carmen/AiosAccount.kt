@@ -15,6 +15,7 @@ import org.json.JSONObject
 import android.net.Uri
 import androidx.core.net.toUri
 import android.util.Base64
+import android.util.Log
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -167,6 +168,9 @@ class AiosAccount(context: Context) {
     /** Blocking. `carmen_project_replies` rows (a JSON array) for [body] ([ProjectReplies]). Throws on failure. */
     fun projectReplies(body: JSONObject): String = rpc("carmen_project_replies", body)
 
+    /** Blocking. `carmen_project_thread` rows (a JSON array) for [body] ([SharedThread]). Throws on failure. */
+    fun projectThread(body: JSONObject): String = rpc("carmen_project_thread", body)
+
     /** Blocking. The organizations the user belongs to, in the server's order. Throws on a failed read. */
     fun organizations(): List<Organization> {
         val session = session()
@@ -275,15 +279,34 @@ class AiosAccount(context: Context) {
      * Blocking. Uploads [recording] to the user's app folder of [tenantId], reporting the
      * percent sent, and returns its path. The bucket's policy checks membership.
      */
-    fun uploadRecording(tenantId: String, recording: PickedRecording, onPercent: (Int) -> Unit): String {
+    fun uploadRecording(tenantId: String, recording: PickedRecording, prefix: String = "", onPercent: (Int) -> Unit): String {
         val session = session()
         if (session.userId.isEmpty()) throw IOException("לא מחובר ל-AIOS")
         val path = RecordingList.storagePath(
-            tenantId, session.userId, recording.name, recording.contentType, System.currentTimeMillis(),
+            tenantId, session.userId, recording.name, recording.contentType, System.currentTimeMillis(), prefix,
         )
         val body = ProgressBody(recording.file, recording.contentType.toMediaType(), onPercent)
         store(RecordingList.BUCKET, path, body, session, recordingHttp)
         return path
+    }
+
+    /**
+     * Blocking. The text of a phone call, which the server reads once and keeps nowhere
+     * ([CallTranscript]). Throws [CallTranscriptRefused] when it gives none.
+     */
+    fun transcribeCall(recording: PickedRecording): String {
+        val tenantId = session().tenantId
+        val path = uploadRecording(tenantId, recording, CallTranscript.FILE_PREFIX) {}
+        try {
+            callFunction(CallTranscript.FUNCTION, CallTranscript.body(tenantId, path), callTranscriptHttp).use { response ->
+                return CallTranscript.parse(response.code, response.body?.string().orEmpty())
+            }
+        } catch (error: IOException) {
+            // The server removes the file it was asked about; this covers a request that never got there.
+            runCatching { removeFiles(RecordingList.BUCKET, listOf(path), session()) }
+                .onFailure { Log.w(TAG, "Removing a call's file failed", it) }
+            throw error
+        }
     }
 
     /** Blocking. Adds the row of an uploaded file ([uploadRecording]) in [tenantId] and returns its id. */
@@ -629,6 +652,8 @@ class AiosAccount(context: Context) {
             .writeTimeout(60, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .build()
+        // The server answers within its own 150 seconds, with nothing on the connection until then.
+        private val callTranscriptHttp = OkHttpClient.Builder().readTimeout(160, TimeUnit.SECONDS).build()
         private const val REFRESH_MARGIN_MS = 60_000L
         const val NO_TENANT_MESSAGE = "החשבון הזה לא שייך לאף ארגון ב-AIOS. התחברו עם חשבון של הארגון, או בקשו הזמנה ממנהל הארגון."
         private val REFRESH_LOCK = Any()
