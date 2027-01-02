@@ -41,9 +41,13 @@ function staffMember(fields: Partial<StaffMember>): StaffMember {
 function directory(
   assignments: Array<CampaignerAssignment>,
   known = true,
+  responsible: string | null = null,
 ): PeopleDirectory {
   return {
-    client: () => Promise.resolve(known ? client : null),
+    client: () =>
+      Promise.resolve(
+        known ? { ...client, responsible_campaigner_id: responsible } : null,
+      ),
     campaigners: () => Promise.resolve(assignments),
     staff: () => Promise.resolve([]),
     names: () => Promise.resolve(new Map()),
@@ -111,6 +115,38 @@ Deno.test("resolveClientRecipients", async (t) => {
           ["campaigner:k2", "יוסי", "972502222222"],
           ["user:u-dana", "דנה", "972501111111"],
         ],
+      );
+    },
+  );
+
+  await t.step(
+    "the card's responsible campaigner alone, while active; else the team",
+    async () => {
+      const team = [
+        assignment({ campaigner_id: "k1", name: "דנה", campaign_role: true }),
+        assignment({ campaigner_id: "k2", name: "יוסי" }),
+        assignment({
+          campaigner_id: "k3",
+          name: "סיים",
+          end_date: "2026-10-31",
+        }),
+      ];
+      const input = { tenantId: "t", clientId: "c1", today: TODAY, staff };
+      const named = await resolveClientRecipients(
+        directory(team, true, "k2"),
+        input,
+      );
+      assertEquals(
+        named.campaigners.map((r) => r.key),
+        ["campaigner:k2"],
+      );
+      const ended = await resolveClientRecipients(
+        directory(team, true, "k3"),
+        input,
+      );
+      assertEquals(
+        ended.campaigners.map((r) => r.key),
+        ["campaigner:k1", "campaigner:k2"],
       );
     },
   );

@@ -4,12 +4,14 @@
  * Keys owned here (the mode rules live in ./modes.ts): mode, kinds,
  * notify_since (database-stamped, read only), brief_recipients,
  * business_hours, holidays, escalation_hours and
- * max_alerts_per_recipient_per_day. Other keys under
+ * max_alerts_per_recipient_per_day; quiet_agency_ids and agency_since are
+ * read by ./agency-quiet.ts. Other keys under
  * manager (cost from AIO-236, card_log_system_sends from AIO-242, future
  * collectors' keys) are read by their own modules and never rewritten here.
  * unanswered_reply_hours comes from the top level of pulse_alert_rules
  * (_shared/pulse/unanswered-reply.ts), where every member edits it.
  */
+import { type AgencyQuiet, parseAgencyQuiet } from "./agency-quiet.ts";
 import { type FindingKind, isFindingKind } from "./kinds.ts";
 import {
   DEFAULT_MANAGER_MODE,
@@ -48,9 +50,14 @@ export type ManagerSettings = {
   /** Business hours after the first send: [to the manager, to the owner]. */
   escalation_hours: [number, number];
   max_alerts_per_recipient_per_day: number;
+  /** Agencies whose findings are recorded and never sent (./agency-quiet.ts). */
+  agencies: AgencyQuiet;
 };
 
-export const MANAGER_DEFAULTS: Omit<ManagerSettings, "mode" | "kinds"> = {
+export const MANAGER_DEFAULTS: Omit<
+  ManagerSettings,
+  "mode" | "kinds" | "agencies"
+> = {
   notify_since: null,
   brief_recipients: [],
   business_hours: {
@@ -94,6 +101,7 @@ export function resolveManagerSettings(
       manager.max_alerts_per_recipient_per_day,
       MANAGER_DEFAULTS.max_alerts_per_recipient_per_day,
     ),
+    agencies: parseAgencyQuiet(manager),
   };
 }
 
