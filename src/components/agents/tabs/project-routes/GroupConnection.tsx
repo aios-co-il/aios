@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConnectedGroups } from "./ConnectedGroups";
 import { showWriteFailure } from "./showWriteFailure";
 import {
   useGroupConnection,
   useGroupConnectionMutations,
 } from "./useGroupConnection";
-import { useOrgGroups } from "./useOrgGroups";
 
 /**
  * The Claude that answers the org's WhatsApp groups. It sees only the group a message came from,
@@ -105,61 +104,6 @@ function RoutineForm({
       >
         {connected ? "החלפת החיבור" : "חיבור"}
       </Button>
-    </div>
-  );
-}
-
-/** The groups the connection answers, and a search that adds one. */
-function ConnectedGroups({
-  tenantId,
-  connected,
-}: {
-  tenantId: string;
-  connected: Array<string>;
-}) {
-  const groups = useOrgGroups(tenantId);
-  const { setGroup } = useGroupConnectionMutations(tenantId);
-  const [filter, setFilter] = useState("");
-
-  const needle = filter.trim().toLowerCase();
-  const shown = (groups.data ?? []).filter(
-    (group) =>
-      connected.includes(group.group_chat_id) ||
-      (needle && group.group_name.toLowerCase().includes(needle)),
-  );
-
-  return (
-    <div className="space-y-1">
-      <Label htmlFor="group-connection-groups">
-        הקבוצות המחוברות. כל הודעה בהן מקבלת תשובה, וכל חברי הקבוצה רואים אותה.
-      </Label>
-      <Input
-        id="group-connection-groups"
-        placeholder="חיפוש קבוצה לפי שם"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
-      {groups.error && (
-        <p className="text-sm text-destructive">לא הצלחתי לטעון את הקבוצות</p>
-      )}
-      {shown.map((group) => (
-        <label
-          key={group.group_chat_id}
-          className="flex items-center gap-2 text-sm"
-        >
-          <Checkbox
-            checked={connected.includes(group.group_chat_id)}
-            disabled={setGroup.isPending}
-            onCheckedChange={(on) =>
-              setGroup.mutate(
-                { chatId: group.group_chat_id, connected: on === true },
-                { onError: showWriteFailure },
-              )
-            }
-          />
-          {group.group_name}
-        </label>
-      ))}
     </div>
   );
 }
