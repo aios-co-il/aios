@@ -87,7 +87,10 @@ export async function isShareDue(
   }
 }
 
-/** The shared item's key: one per conversation, so a later telling replaces it. */
+/**
+ * The shared item's key: one per conversation, so a later telling replaces it. The SQL function
+ * team_memory_write knows a summary by this `talk.` prefix and makes room for it at the cap.
+ */
 function itemKey(conversationId: string): string {
   return `talk.${conversationId}`;
 }
