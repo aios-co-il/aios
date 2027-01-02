@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readWebhookJson } from "../_shared/http/webhook-body.ts";
+import { GA_FIELDS } from "./ga-fields.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,39 +30,19 @@ interface GoogleAnalyticsRecord {
   conversion_rate?: number;
 }
 
-// Field definitions for Google Analytics data
-const GA_FIELDS = [
-  { key: "date", name: "תאריך", type: "date", position: 0 },
-  { key: "source_medium", name: "מקור / מדיום", type: "text", position: 1 },
-  { key: "sessions", name: "Sessions", type: "number", position: 2 },
-  { key: "users", name: "משתמשים", type: "number", position: 3 },
-  { key: "new_users", name: "משתמשים חדשים", type: "number", position: 4 },
-  { key: "pageviews", name: "צפיות בדפים", type: "number", position: 5 },
-  { key: "bounce_rate", name: "אחוז נטישה", type: "number", position: 6 },
-  {
-    key: "avg_session_duration",
-    name: "זמן ממוצע (שניות)",
-    type: "number",
-    position: 7,
-  },
-  {
-    key: "pages_per_session",
-    name: "דפים לביקור",
-    type: "number",
-    position: 8,
-  },
-  { key: "page_path", name: "נתיב דף", type: "text", position: 9 },
-  { key: "page_title", name: "כותרת דף", type: "text", position: 10 },
-  { key: "campaign", name: "קמפיין", type: "text", position: 11 },
-  { key: "transactions", name: "עסקאות", type: "number", position: 12 },
-  { key: "revenue", name: "הכנסות", type: "number", position: 13 },
-  { key: "conversion_rate", name: "אחוז המרה", type: "number", position: 14 },
-];
-
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // A bad request is refused before the database is touched.
+  const read = await readWebhookJson(req);
+  if (!read.ok) {
+    return new Response(JSON.stringify({ success: false, error: read.error }), {
+      status: read.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   try {
@@ -68,11 +50,9 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const body = await req.json();
-    const { table_id, records, tenant_id, clear_existing } = body as {
+    const { table_id, records, clear_existing } = read.body as {
       table_id: string;
       records: Array<GoogleAnalyticsRecord>;
-      tenant_id?: string;
       clear_existing?: boolean;
     };
 

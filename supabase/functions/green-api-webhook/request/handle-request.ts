@@ -9,6 +9,7 @@ import { handleOutgoingStatus } from "../outgoing-status/handle-outgoing-status.
 import { handleReadStatus } from "../read-status.ts";
 import { corsHeaders, jsonResponse } from "../respond.ts";
 import { openCall } from "./open-call.ts";
+import { readWebhookBody } from "./read-body.ts";
 import type { WebhookCall } from "./webhook-call.ts";
 
 /** This delivery's idMessage claim, once the message step has taken it. */
@@ -20,12 +21,18 @@ export async function handleRequest(req: Request): Promise<Response> {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // A bad request is refused before the database is touched.
+  const read = await readWebhookBody(req);
+  if (!read.ok) {
+    return jsonResponse({ error: read.error }, read.status);
+  }
+
   // Released if processing fails so Green API's retry is handled instead of
   // dropped as a duplicate.
   const claim: ClaimHolder = { current: null };
 
   try {
-    const call = await openCall(req);
+    const call = await openCall(req, read.body);
     if (call instanceof Response) {
       return call;
     }
