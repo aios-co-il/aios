@@ -19,7 +19,7 @@ import {
   REACTION,
 } from "../project-routes/inbound.ts";
 import { isVoiceNoteText } from "../project-routes/match.ts";
-import { withRecentChat } from "./chat-history.ts";
+import { withBackground } from "./chat-history.ts";
 import { firedText, writtenText } from "./fired-text.ts";
 import { followedRoute } from "./follow-up.ts";
 import { matchTenantClaudeRoute, routesOnLine } from "./wake-word.ts";
@@ -101,7 +101,7 @@ export async function routeToTenantClaude(
         p_route_id: hit.route.id,
         p_integration_id: msg.integrationId,
         p_chat_phone: msg.senderPhone,
-        p_message: await withRecentChat(sb, msg, asked),
+        p_message: await withBackground(sb, msg, ownerUserId, asked),
         p_sender_name: msg.senderName ?? undefined,
       },
     );

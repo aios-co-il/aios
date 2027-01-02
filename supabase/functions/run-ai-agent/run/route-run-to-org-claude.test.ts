@@ -7,7 +7,7 @@ import type { RunState } from "./state.ts";
 import type { ProjectCaller } from "../project-routes/authorize.ts";
 
 /** Answers every query of the turn: the member has a route, and the chat is new. */
-function fakeDb() {
+function fakeDb(thread: Array<Record<string, string>> = []) {
   const query: Record<string, unknown> = {};
   for (const method of ["select", "eq", "update", "insert"]) {
     query[method] = () => query;
@@ -18,8 +18,13 @@ function fakeDb() {
   query.then = (done: (result: unknown) => unknown) => done({ error: null });
   return {
     from: () => query,
-    rpc: () =>
-      Promise.resolve({ data: [{ request_id: "req-a", label: "זומי" }] }),
+    rpc: (name: string) =>
+      Promise.resolve({
+        data:
+          name === "own_claude_thread_for_message"
+            ? thread
+            : [{ request_id: "req-a", label: "זומי" }],
+      }),
   };
 }
 
@@ -71,7 +76,9 @@ Deno.test(
   "Lilo's wake word still reaches the own Claude; Carmen's name does not",
   async () => {
     const fires: Array<Record<string, unknown>> = [];
-    const db = fakeDb();
+    const db = fakeDb([
+      { surface: "whatsapp", role: "user", content: "החוזה נחתם" },
+    ]);
     function turn(message: string): RunState {
       return {
         command_text: message,
@@ -82,9 +89,11 @@ Deno.test(
         input: {},
         supabase: {
           ...db,
-          rpc: (_name: string, args: Record<string, unknown>) => {
-            fires.push(args);
-            return db.rpc();
+          rpc: (name: string, args: Record<string, unknown>) => {
+            if (name === "tenant_claude_app_fire") {
+              fires.push(args);
+            }
+            return db.rpc(name);
           },
         },
         dependencies: { corsHeaders: {} },
@@ -100,6 +109,11 @@ Deno.test(
 
     await routeRunToOrgClaude(turn("לילו מה ביומן?"), caller);
     assertEquals(fires.length, 1);
+    // What they said on WhatsApp goes along.
+    assertStringIncludes(
+      String(fires[0].p_message),
+      "המשתמש (בוואטסאפ): החוזה נחתם",
+    );
     assertEquals(fires[0].p_user_id, "user-a");
     assertEquals(fires[0].p_tenant_id, "tenant-a");
     // The database names the sender from the signed-in user, not from a name the app sent.

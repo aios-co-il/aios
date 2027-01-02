@@ -1,5 +1,5 @@
-// The tools a member's own Claude answers with: one per place a message can come from, and its
-// files.
+// The tools a member's own Claude answers with: one per place a message can come from, its files,
+// and the one conversation they have in all those places.
 import {
   APP_CHAT_REPLY_TOOL,
   appChatReply,
@@ -16,6 +16,13 @@ import {
 } from "./file-tools.ts";
 import type { Ctx } from "./store.ts";
 import {
+  logThread,
+  readThread,
+  THREAD_LOG_TOOL,
+  THREAD_READ_TOOL,
+  THREAD_TOOL_DEFS,
+} from "./thread-tools.ts";
+import {
   WHATSAPP_REPLY_TOOL,
   whatsappReply,
   whatsappReplyToolDef,
@@ -30,6 +37,7 @@ export const REPLY_TOOL_DEFS = [
   whatsappReplyToolDef,
   appChatReplyToolDef,
   ...FILE_TOOL_DEFS,
+  ...THREAD_TOOL_DEFS,
 ];
 
 const HANDLERS: Record<string, ReplyHandler> = {
@@ -39,6 +47,8 @@ const HANDLERS: Record<string, ReplyHandler> = {
     uploadFileToSend(serviceClient(), ctx, args),
   [VIEW_PICTURE_TOOL]: (ctx, args) =>
     viewPicture(projectFileStore(serviceClient()), ctx, args),
+  [THREAD_READ_TOOL]: readThread,
+  [THREAD_LOG_TOOL]: logThread,
 };
 
 /** The reply tool of this name, or null when the name is not one. */

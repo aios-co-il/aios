@@ -20856,6 +20856,17 @@ export type Database = {
         Args: { p_new: Json; p_old: Json }
         Returns: Json
       }
+      ai_conversations_said: {
+        Args: { p_conversation_ids: string[]; p_word: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          position: number
+          role: string
+          surface: string
+        }[]
+      }
       ai_usage_summary: {
         Args: { p_days?: number }
         Returns: {
@@ -21850,6 +21861,17 @@ export type Database = {
           work_route_id: string
         }[]
       }
+      claude_log_keep: {
+        Args: {
+          p_answer: string
+          p_label: string
+          p_owner_text: string
+          p_ref: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       claude_mcp_token_issue: {
         Args: { p_label: string; p_link_id: string; p_scope?: string }
         Returns: string
@@ -22714,6 +22736,10 @@ export type Database = {
         Returns: boolean
       }
       is_google_integration_type: { Args: { p_type: string }; Returns: boolean }
+      is_passed_on_line: {
+        Args: { p_content: string; p_role: string }
+        Returns: boolean
+      }
       is_public_team_channel: {
         Args: { p_channel_id: string; p_user_id: string }
         Returns: boolean
@@ -22992,6 +23018,98 @@ export type Database = {
       onboarding_merged_links: {
         Args: { p_card: Json; p_new: Json }
         Returns: Json
+      }
+      own_claude_label: { Args: { p_tenant_id: string }; Returns: string }
+      own_claude_messages: {
+        Args: {
+          p_after: string
+          p_before: string
+          p_limit: number
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          surface: string
+        }[]
+      }
+      own_claude_phone: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
+      }
+      own_claude_routes: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: {
+          allowed_phones: string[]
+          integration_id: string
+          is_first: boolean
+          label: string
+          route_id: string
+        }[]
+      }
+      own_claude_thread: {
+        Args: { p_before?: string; p_limit?: number; p_tenant_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          surface: string
+        }[]
+      }
+      own_claude_thread_for_message: {
+        Args: { p_phone?: string; p_tenant_id: string; p_user_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          role: string
+          surface: string
+        }[]
+      }
+      own_claude_thread_log: {
+        Args: {
+          p_answer: string
+          p_owner_text: string
+          p_ref: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      own_claude_thread_open: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
+      }
+      own_claude_thread_read: {
+        Args: {
+          p_after?: string
+          p_limit?: number
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          role: string
+          surface: string
+        }[]
+      }
+      own_claude_whatsapp: {
+        Args: {
+          p_after: string
+          p_before: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+        }[]
       }
       patch_marketing_work_item: {
         Args: {

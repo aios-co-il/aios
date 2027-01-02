@@ -29,7 +29,12 @@ export function ProjectPickRow({
         onChange={onChange}
         className="h-9 w-full min-w-0"
       />
-      {talksTo ? <ProjectThreadButton route={talksTo} /> : null}
+      {talksTo ? (
+        <ProjectThreadButton
+          talksTo={{ routeId: talksTo.id }}
+          label={talksTo.label}
+        />
+      ) : null}
     </div>
   );
 }

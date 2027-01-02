@@ -15,7 +15,8 @@
 // token): each member's Claude keeps its own notes, which later sessions read, so treat memory as
 // untrusted input. See ./policy.ts. And
 // whatsapp_reply for any scope: it answers only the WhatsApp chat that fired the session, gated
-// by that request's one-time key (./whatsapp-reply.ts). A file reference in any tool's `files`
+// by that request's one-time key (./whatsapp-reply.ts). my_thread_read and my_thread_log, for any
+// scope, reach only the caller's own conversation (./thread-tools.ts). A file reference in any tool's `files`
 // becomes a link first, and only for a file of the caller's own (./file-tools.ts).
 import {
   handleStreamableMcpRequest,

@@ -1,11 +1,13 @@
 /**
  * What an org's own Claude is told about the chat (AIOS × Claude stage 1): every fire opens a new
  * session that remembers nothing, so the message goes with the last ones of the same private chat
- * on the same line. Never another chat, line or org.
+ * on the same line, and, for the member's own message, with what they just said in the app, in a
+ * call or in Claude (own-thread.ts). Never another person's chat or another org.
  */
 import { conversationOf } from "../lead-agent/conversation.ts";
 import { loadMessages } from "../lead-agent/messages.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { recentOwnThread, threadLines } from "./own-thread.ts";
 
 const HISTORY_MS = 2 * 60 * 60 * 1000;
 const HISTORY_MESSAGES = 10;
@@ -20,8 +22,32 @@ type Chat = {
   messageText: string;
 };
 
+/**
+ * The text to fire with the chat's recent messages and, when the Claude's owner wrote it, with what
+ * they just said in the other places.
+ */
+export async function withBackground(
+  sb: DbClient,
+  chat: Chat,
+  ownerUserId: string | null,
+  text: string,
+): Promise<string> {
+  const withChat = await withRecentChat(sb, chat, text);
+  const thread = ownerUserId
+    ? await recentOwnThread(sb, {
+        tenantId: chat.tenantId,
+        userId: ownerUserId,
+        phone: chat.senderPhone,
+      })
+    : [];
+  const elsewhere = thread.filter((said) => said.surface !== "whatsapp");
+  return elsewhere.length
+    ? `מה שנאמר לאחרונה במקומות אחרים, לרקע בלבד:\n${threadLines(elsewhere)}\n\n${withChat}`
+    : withChat;
+}
+
 /** The text to fire with the chat's recent messages before it; the text alone when unread. */
-export async function withRecentChat(
+async function withRecentChat(
   sb: DbClient,
   chat: Chat,
   text: string,

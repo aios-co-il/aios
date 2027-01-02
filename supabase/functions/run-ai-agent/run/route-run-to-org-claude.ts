@@ -18,6 +18,10 @@ import {
   ownClaudeSentLine,
   withoutSentLines,
 } from "../../_shared/project-routes/hand-off-line.ts";
+import {
+  recentOwnThread,
+  threadLines,
+} from "../../_shared/claude-byo/own-thread.ts";
 import { phoneDoneNote } from "../phone-turn/done-note.ts";
 import { appConversation } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
@@ -51,7 +55,12 @@ export async function routeRunToOrgClaude(
       p_user_id: caller.userId,
       p_conversation_id: conversation.id,
       p_message:
-        withRecentTurns(conversation.history, message) + phoneDoneNote(run),
+        (await withOwnThread(
+          run,
+          caller.userId,
+          conversation.history,
+          message,
+        )) + phoneDoneNote(run),
     });
     const fired = Array.isArray(data) ? data[0] : null;
     if (error || !fired?.request_id) {
@@ -125,6 +134,22 @@ async function hasOwnClaude(run: RunState, userId: string): Promise<boolean> {
     throw new Error(`own Claude: ${error.message}`);
   }
   return (data ?? []).length > 0;
+}
+
+/** The message with what the member just said in every place, or with this chat's turns alone. */
+async function withOwnThread(
+  run: RunState,
+  userId: string,
+  history: ReadonlyArray<ConversationTurn>,
+  message: string,
+): Promise<string> {
+  const thread = await recentOwnThread(run.supabase, {
+    tenantId: run.resolvedTenantId,
+    userId,
+  });
+  return thread.some((said) => said.surface !== "app")
+    ? `מה שנאמר לאחרונה בכל המקומות, לרקע בלבד:\n${threadLines(thread)}\n\nההודעה החדשה:\n${message}`
+    : withRecentTurns(history, message);
 }
 
 /** The message with the chat's last turns before it, each cut short. Pure. */
