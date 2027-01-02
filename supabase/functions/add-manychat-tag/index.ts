@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -48,8 +50,20 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get ManyChat API key from tenant_integrations
-    const { data: integration, error: integrationError } = await supabase
+    const admin = serviceClient();
+    const refusal = await refuseUnlessTenantMember(
+      admin,
+      tenantId,
+      user.id,
+      corsHeaders,
+    );
+    if (refusal) {
+      return refusal;
+    }
+
+    // Signed-in users may not read api_key, so the key is read with the
+    // service role, for the tenant checked above.
+    const { data: integration, error: integrationError } = await admin
       .from("tenant_integrations")
       .select("api_key, is_active")
       .eq("tenant_id", tenantId)

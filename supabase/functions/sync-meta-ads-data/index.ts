@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { MetaAdsRecord } from "./meta-ads-record.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -67,13 +68,18 @@ Deno.serve(async (req) => {
     const tenantId = table.tenant_id;
 
     // Get unified connection for Meta Ads
-    const { data: integration } = await supabase
+    const { data: integration, error: integrationError } = await supabase
       .from("tenant_integrations")
-      .select("*")
+      .select("settings")
       .eq("tenant_id", tenantId)
       .eq("integration_type", "unified_ads")
       .eq("is_active", true)
       .maybeSingle();
+
+    if (integrationError) {
+      console.error("Error fetching integration:", integrationError);
+      throw new Error("Failed to fetch integration");
+    }
 
     if (!integration?.settings?.unified_connection_id) {
       return new Response(
@@ -223,20 +229,6 @@ Deno.serve(async (req) => {
     }
 
     // Process reports into records
-    interface MetaAdsRecord {
-      date: string;
-      campaign_name: string;
-      campaign_id: string;
-      impressions: number;
-      clicks: number;
-      ctr: number;
-      cpc: number;
-      cost: number;
-      conversions: number;
-      cost_per_conversion: number;
-      roas: number;
-    }
-
     const records: Array<MetaAdsRecord> = [];
 
     if (Array.isArray(reports)) {

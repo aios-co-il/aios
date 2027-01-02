@@ -2,7 +2,8 @@
 // ManyChat integrations and settings, subscribers and ManyChat answers
 // (notify-world.test-fixture.ts) go through the served handler at a fixed
 // moment; every response, network call (raw bodies too) and log line is
-// hashed into one digest pinned on the handler before it was split.
+// hashed into one digest pinned on the handler before it was split. The
+// tenant gate's own lookups are left out: that handler had no gate.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
@@ -12,7 +13,7 @@ const NOW = Date.parse("2026-12-10T10:00:00Z");
 
 const RUNS = Number(Deno.env.get("SMN_RUNS") ?? 1500);
 const DIGEST =
-  "050b4c0242e3583cc357214d5939ed573d380282d00c6999a19b05acdd930def";
+  "cb5f878e6b5b3e267ea0ec43464b5042843cce27622a5bdf170d0c84be3e452c";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
@@ -71,6 +72,11 @@ function freeze(): () => void {
   };
 }
 
+/** Whether a request is one of the tenant gate's lookups. */
+function isGateLookup(url: string): boolean {
+  return /\/rest\/v1\/(tenant_users|rpc\/is_super_admin)\b/.test(url);
+}
+
 async function run(handler: Handler, seed: number): Promise<string> {
   const { request, routes } = scenario(seed);
   const logs: Array<string> = [];
@@ -88,9 +94,11 @@ async function run(handler: Handler, seed: number): Promise<string> {
   const raw: Array<string> = [];
   globalThis.fetch = async (input, init) => {
     const req = new Request(input, init);
-    raw.push(
-      `${req.method} ${req.url} ${req.body ? await req.clone().text() : ""}`,
-    );
+    if (!isGateLookup(req.url)) {
+      raw.push(
+        `${req.method} ${req.url} ${req.body ? await req.clone().text() : ""}`,
+      );
+    }
     return recorded(input, init);
   };
   try {
@@ -99,7 +107,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
       status: response.status,
       headers: [...response.headers],
       body: await response.text(),
-      calls: network.calls,
+      calls: network.calls.filter((call) => !isGateLookup(call.url)),
       raw,
       logs,
     });

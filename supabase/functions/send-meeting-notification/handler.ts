@@ -1,7 +1,9 @@
 // Tells a lead or client about a scheduled meeting through the tenant's
 // ManyChat: the meeting's custom fields, then the meeting flow.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 import { corsHeaders, json } from "../_shared/http/cors-json.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
   meetingFieldUpdates,
   setMeetingFields,
@@ -48,9 +50,20 @@ export async function handleMeetingNotification(
       );
     }
 
+    const admin = serviceClient();
+    const refusal = await refuseUnlessTenantMember(
+      admin,
+      tenantId,
+      user.id,
+      corsHeaders,
+    );
+    if (refusal) {
+      return refusal;
+    }
+
     let integration;
     try {
-      integration = await loadIntegration(supabase, tenantId);
+      integration = await loadIntegration(admin, tenantId);
     } catch (integrationError) {
       console.error("Error fetching integration:", integrationError);
       return json({ error: "Failed to fetch integration" }, 500);

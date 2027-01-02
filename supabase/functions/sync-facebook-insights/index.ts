@@ -4,13 +4,13 @@ import {
   buildCampaignOptimizationGoalMap,
   buildResultLeadTypeMaps,
   buildResultMetricMaps,
-  type CampaignStatus,
-  type InsightRecord,
   FB_INSIGHTS_FIELD_KEYS,
   FB_INSIGHTS_FIELD_NAMES,
   FB_INSIGHTS_FIELD_TYPES,
   latestCampaignUpdatedTime,
 } from "../_shared/fbInsights.ts";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
+import { fetchCampaignStatuses } from "../_shared/fb-insights/campaigns.ts";
 import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   buildDestinationTypeMaps,
@@ -129,6 +129,17 @@ Deno.serve(async (req) => {
 
     // Use the table's tenant_id for subsequent operations
     const tableTenantId = table.tenant_id;
+    if (user.id) {
+      const refusal = await refuseUnlessTenantMember(
+        supabaseAdmin,
+        tableTenantId,
+        user.id,
+        corsHeaders,
+      );
+      if (refusal) {
+        return refusal;
+      }
+    }
 
     if (table.integration_type !== "facebook_insights") {
       return new Response(
@@ -160,11 +171,13 @@ Deno.serve(async (req) => {
     }
 
     // The table's stored connection only when its tenant may use it (_shared/fb-insights/table-token.ts).
+    // Signed-in users may not read api_key, so it is read with the service role.
     const accessToken = await resolveFacebookToken(
-      supabase,
+      supabaseAdmin,
       tableTenantId,
       settings,
       SOURCE,
+      user.id !== null,
     );
     if (!accessToken) {
       return new Response(
@@ -295,23 +308,10 @@ Deno.serve(async (req) => {
     const untilStr = syncWindow.endDate;
 
     // First, fetch campaign statuses to detect real blocks
-    const campaignsUrl = `https://graph.facebook.com/v21.0/${adAccountId}/campaigns?fields=id,name,effective_status,configured_status,objective,updated_time&limit=500&access_token=${accessToken}`;
-    const campaignsResponse = await fetch(campaignsUrl);
-    const campaignsData = await campaignsResponse.json();
-
-    const campaignStatuses: Record<string, CampaignStatus> = {};
-    if (campaignsData.data) {
-      for (const campaign of campaignsData.data) {
-        campaignStatuses[campaign.id] = {
-          id: campaign.id,
-          name: campaign.name,
-          effective_status: campaign.effective_status,
-          configured_status: campaign.configured_status,
-          objective: campaign.objective || null,
-          updated_time: campaign.updated_time || null,
-        };
-      }
-    }
+    const campaignStatuses = await fetchCampaignStatuses(
+      adAccountId,
+      accessToken,
+    );
 
     // Fetch ad sets' promoted_object so we know the EXACT event each campaign is
     // optimized for (its "Result" in Ads Manager) — e.g. the custom pixel event

@@ -91,7 +91,7 @@ async function sendFile(req: Request): Promise<Response> {
   const send = await prepareGreenFileSend(
     {
       store: lineStore(admin),
-      legacyLine: (tenant, user) => legacyGreenLine(client, tenant, user),
+      legacyLine: (tenant, user) => legacyGreenLine(admin, tenant, user),
       guard: checkWhatsAppSend,
       clientSendGuard: (request) => authorizeClientSend(admin, request),
     },
