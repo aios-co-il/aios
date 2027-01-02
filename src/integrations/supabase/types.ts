@@ -22932,6 +22932,8 @@ export type Database = {
         Returns: number
       }
       my_chat_line_ids: { Args: never; Returns: string[] }
+      my_managed_agency_ids: { Args: never; Returns: string[] }
+      my_shared_agency_ids: { Args: never; Returns: string[] }
       next_task_recurrence_date: {
         Args: {
           as_of_date?: string
