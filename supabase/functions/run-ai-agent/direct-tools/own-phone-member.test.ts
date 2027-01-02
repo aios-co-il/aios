@@ -9,6 +9,7 @@ const USER = "22222222-2222-4222-8222-222222222222";
 const OTHER_USER = "99999999-9999-4999-8999-999999999999";
 const CAMPAIGNER = "55555555-5555-4555-8555-555555555555";
 const RING = "33333333-3333-4333-8333-333333333333";
+const REQUEST = "44444444-4444-4444-8444-444444444444";
 const AT = new Date(Date.now() + 60 * 60_000).toISOString();
 
 const STATE = {
@@ -35,6 +36,12 @@ async function call(name: string, args: Record<string, unknown>) {
     profiles: { campaigner_id: CAMPAIGNER, sales_person_id: null },
     campaigners: null,
     phone_ring_state: STATE,
+    phone_request_add: {
+      status: "added",
+      id: REQUEST,
+      app: "zumi",
+      synced_at: new Date().toISOString(),
+    },
   };
   const { context, calls } = executorClient((request: Request) => {
     const table = new URL(request.url).pathname.split("/").at(-1) ?? "";
@@ -101,6 +108,30 @@ describe("a member's own Claude and their phone", () => {
       assertEquals(query.get("tenant_id"), `eq.${TENANT}`);
     }
     assertEquals(to("phone_reminders").length, 1);
+  });
+
+  it("leaves an action on that member's phone, whoever the arguments name", async () => {
+    const { body, to } = await call("run_on_phone", {
+      action: "turn_on_gps",
+      user_id: OTHER_USER,
+      tenant_id: OTHER_USER,
+    });
+
+    assertEquals(body.result.status, "waiting_on_phone");
+    assertMatch(body.result.link, new RegExp(`/phone/${REQUEST}$`));
+    assertEquals(to("phone_request_add")[0]?.body, {
+      p_tenant_id: TENANT,
+      p_user_id: USER,
+      p_tool: "turn_on_gps",
+      p_arguments: {},
+      p_needs: "turn_on_gps",
+    });
+  });
+
+  it("gives that member a navigation link", async () => {
+    const { body } = await call("get_navigation_link", { destination: "חיפה" });
+
+    assertEquals(body.result.links.length, 2);
   });
 
   it("finds a task only among the tasks that member sees in AIOS", async () => {
